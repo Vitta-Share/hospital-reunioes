@@ -20,9 +20,11 @@ import re
 import sys
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 
+import httpx
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from postgrest.exceptions import APIError
 from slowapi import _rate_limit_exceeded_handler
@@ -45,8 +47,10 @@ from test_ouvidoria_validacao_acionamento import (  # noqa: E402
     _SupabaseFake,
     _TabelaFake,
 )
+from test_seguranca_do_paciente_agente_de_triagem import _ModeloDublado, _sugestao  # noqa: E402
 
 from app import dependencies  # noqa: E402
+from app.config import settings  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
@@ -54,6 +58,7 @@ from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
 from app.routers import ouvidoria_setor as ouvidoria_setor_router  # noqa: E402
 from app.routers import seguranca_do_paciente_notificacoes as nsp_router  # noqa: E402
 from app.services import ouvidoria_acionamentos, ouvidoria_notificacoes, ouvidoria_nucleo  # noqa: E402
+from app.services.seguranca_do_paciente import agente_de_triagem  # noqa: E402
 
 SETOR_ID = "11111111-1111-1111-1111-111111111111"
 MEMBRO_DO_NUCLEO = {"id": "P20", "nome_completo": "Dra. Marta Membro", "email": "marta@hsm.br", "ativo": True}
@@ -624,6 +629,7 @@ class TestOKitDeConhecimento:
             "relato integral",
             "não traz o nome nem o contato de quem manifestou",
             "Confirmar de novo não cria outra",
+            "O agente de triagem lê essa notificação como as outras",
             "com login",
             "abrir o caso já marca o recebido",
             "segue o curso dela",
@@ -643,3 +649,261 @@ class TestOKitDeConhecimento:
         ):
             assert termo in trecho, termo
         assert "O link abre sem senha e mostra o relato integral" not in trecho
+
+
+# =====================================================================
+# 9. A notificação que nasce pela ponte vai ao agente de triagem (#2341)
+# =====================================================================
+
+SUGESTAO_DA_QUEDA = _sugestao(
+    assunto="Queda do leito na madrugada, sem ajuda por meia hora",
+    natureza="evento_adverso",
+    grau_de_dano="leve",
+    categoria="QUE",
+    incidente="queda do leito",
+    protocolo_basico="quedas",
+    faixa="D",
+    justificativa="A paciente caiu do leito e teve escoriação no braço.",
+)
+
+
+class _BancoComCota(_Banco):
+    """O banco da ponte com a cota do agente do Núcleo (migration 188)."""
+
+    def __init__(self, *args, vagas: int = 100, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.vagas = vagas
+
+    def rpc(self, nome: str, params: dict):
+        if nome != agente_de_triagem.FUNCAO_DA_COTA:
+            return super().rpc(nome, params)
+        reservada = self.vagas > 0
+        if reservada:
+            self.vagas -= 1
+        return SimpleNamespace(execute=lambda: SimpleNamespace(data=[{"reservada": reservada}]))
+
+    @property
+    def triagens(self) -> list[dict]:
+        return self.tabelas.get("nsp_triagens", [])
+
+
+def _banco_com_cota(caso: dict | None = None, **kwargs) -> _BancoComCota:
+    supabase = _BancoComCota(
+        [caso if caso is not None else _caso(setor_id=SETOR_ID)],
+        responsaveis=_banco().tabelas["ouvidoria_setor_responsaveis"],
+        **kwargs,
+    )
+    supabase.tabelas["setores"].append({"id": SETOR_ID, "nome": "Recepcao", "ativo": True})
+    supabase.tabelas["ouvidoria_config"] = [{"id": True, "nsp_setor": NUCLEO}]
+    return supabase
+
+
+@pytest.fixture
+def agente_ligado(monkeypatch):
+    monkeypatch.setattr(settings, "anthropic_api_key", "chave-de-teste")
+    monkeypatch.setattr(settings, "nsp_agente_ligado", True)
+
+
+def _com_modelo(monkeypatch, *respostas) -> _ModeloDublado:
+    modelo = _ModeloDublado(*respostas)
+    monkeypatch.setattr(agente_de_triagem, "_cliente_do_nucleo", lambda: modelo)
+    return modelo
+
+
+class TestOAgenteTriaOQueNascePelaPonte:
+    def test_enviar_ao_nsp_deixa_a_sugestao_do_agente_na_notificacao_de_origem_ouvidoria(
+        self, monkeypatch, agente_ligado
+    ):
+        modelo = _com_modelo(monkeypatch, SUGESTAO_DA_QUEDA)
+        client, supabase = _client(monkeypatch, _banco_com_cota())
+
+        r = _enviar_ao_nucleo(client)
+
+        assert r.status_code == 200, r.text
+        [notificacao] = supabase.notificacoes_do_nucleo
+        [triagem] = supabase.triagens
+        assert triagem["notificacao_id"] == notificacao["id"]
+        assert triagem["autor_tipo"] == "agente"
+        assert triagem["faixa"] == "D"
+        assert triagem["assunto"] == "Queda do leito na madrugada, sem ajuda por meia hora"
+        assert len(modelo.chamadas) == 1
+        assert "caiu da cama" in modelo.chamadas[0]["messages"][0]["content"]
+
+    def test_a_nova_tentativa_de_um_envio_pela_metade_nao_chama_o_agente_de_novo(self, monkeypatch, agente_ligado):
+        """A notificação nasceu na primeira tentativa, que parou na decisão, e
+        o agente a leu mesmo com a resposta de erro. A segunda reusa a
+        notificação e não gasta outra vaga da cota."""
+        modelo = _com_modelo(monkeypatch, SUGESTAO_DA_QUEDA)
+        supabase = _BancoComCotaQueFalhaNaDecisao(
+            [_caso(setor_id=SETOR_ID)], responsaveis=_banco().tabelas["ouvidoria_setor_responsaveis"]
+        )
+        supabase.tabelas["ouvidoria_config"] = [{"id": True, "nsp_setor": NUCLEO}]
+        client, supabase = _client(monkeypatch, supabase)
+        assert _enviar_ao_nucleo(client).status_code == 500
+        assert len(modelo.chamadas) == 1
+
+        segunda = _enviar_ao_nucleo(client)
+
+        assert segunda.status_code == 200, segunda.text
+        assert len(supabase.notificacoes_do_nucleo) == 1
+        assert len(modelo.chamadas) == 1
+        assert len(supabase.triagens) == 1
+        assert supabase.vagas == 99
+
+    def test_confirmar_o_envio_na_validacao_deixa_a_sugestao_do_agente(self, monkeypatch, agente_ligado):
+        modelo = _com_modelo(monkeypatch, SUGESTAO_DA_QUEDA)
+        client, supabase = _client(monkeypatch, _banco_com_cota(_caso_apontado(setor_id=SETOR_ID)))
+
+        r = _validar(client, nsp_decisao="confirmado")
+
+        assert r.status_code == 200, r.text
+        [notificacao] = supabase.notificacoes_do_nucleo
+        [triagem] = supabase.triagens
+        assert triagem["notificacao_id"] == notificacao["id"]
+        assert triagem["autor_tipo"] == "agente"
+        assert triagem["faixa"] == "D"
+        assert len(modelo.chamadas) == 1
+
+    def test_a_validacao_que_cai_no_acionamento_depois_do_envio_ainda_leva_a_notificacao_ao_agente(
+        self, monkeypatch, agente_ligado
+    ):
+        """O envio ao Núcleo gravou e o acionamento da área caiu: a nova
+        tentativa lê `nsp_decisao = confirmado` e não passa mais pelo Núcleo,
+        então a leitura do agente tem de sair da primeira."""
+        modelo = _com_modelo(monkeypatch, SUGESTAO_DA_QUEDA)
+        client, supabase = _client(monkeypatch, _banco_com_cota(_caso_apontado(setor_id=SETOR_ID)))
+        acionador_original = ouvidoria_router.acionador_do_tipo
+        quedas = [1]
+
+        def _acionador(pedido):
+            if quedas[0]:
+                quedas[0] -= 1
+
+                def _caiu(*_a, **_kw):
+                    raise HTTPException(status_code=503, detail="O acionamento da área caiu.")
+
+                return _caiu
+            return acionador_original(pedido)
+
+        monkeypatch.setattr(ouvidoria_router, "acionador_do_tipo", _acionador)
+
+        primeira = _validar(client, nsp_decisao="confirmado")
+
+        assert primeira.status_code == 503, primeira.text
+        assert primeira.json() == {"detail": "O acionamento da área caiu."}
+        [notificacao] = supabase.notificacoes_do_nucleo
+        [triagem] = supabase.triagens
+        assert triagem["notificacao_id"] == notificacao["id"]
+        assert len(modelo.chamadas) == 1
+
+        segunda = _validar(client, nsp_decisao="confirmado")
+
+        assert segunda.status_code == 200, segunda.text
+        assert len(modelo.chamadas) == 1
+        assert len(supabase.triagens) == 1
+
+    def test_o_envio_ao_nsp_que_cai_no_timeout_da_decisao_ainda_leva_a_notificacao_ao_agente(
+        self, monkeypatch, agente_ligado
+    ):
+        """A decisão gravou e o PostgREST não respondeu (503): a nova
+        tentativa recebe 409, já enviado, e não passa mais pelo envio."""
+        modelo = _com_modelo(monkeypatch, SUGESTAO_DA_QUEDA)
+        supabase = _BancoComCotaComTimeoutNaDecisao(
+            [_caso(setor_id=SETOR_ID)], responsaveis=_banco().tabelas["ouvidoria_setor_responsaveis"]
+        )
+        supabase.tabelas["ouvidoria_config"] = [{"id": True, "nsp_setor": NUCLEO}]
+        client, supabase = _client(monkeypatch, supabase)
+
+        primeira = _enviar_ao_nucleo(client)
+
+        assert primeira.status_code == 503, primeira.text
+        assert supabase.tabelas["ouvidoria_protocolos"][0]["nsp_decisao"] == "confirmado"
+        [notificacao] = supabase.notificacoes_do_nucleo
+        [triagem] = supabase.triagens
+        assert triagem["notificacao_id"] == notificacao["id"]
+        assert len(modelo.chamadas) == 1
+
+        assert _enviar_ao_nucleo(client).status_code == 409
+        assert len(modelo.chamadas) == 1
+
+    @pytest.mark.parametrize(
+        ("vagas", "respostas", "motivo"),
+        [
+            (100, (TimeoutError("o modelo não respondeu"),), "agente_fora"),
+            (0, (SUGESTAO_DA_QUEDA,), "teto"),
+            (100, ({**SUGESTAO_DA_QUEDA, "faixa": "A"}, {**SUGESTAO_DA_QUEDA, "faixa": "A"}), "validacao"),
+        ],
+        ids=["agente-falhou", "sem-cota", "duas-saidas-invalidas"],
+    )
+    def test_sem_a_sugestao_a_notificacao_da_ouvidoria_fica_para_classificar_manualmente(
+        self, monkeypatch, agente_ligado, vagas, respostas, motivo
+    ):
+        _com_modelo(monkeypatch, *respostas)
+        client, supabase = _client(monkeypatch, _banco_com_cota(vagas=vagas))
+
+        assert _enviar_ao_nucleo(client).status_code == 200
+
+        [notificacao] = supabase.notificacoes_do_nucleo
+        assert notificacao["classificar_manualmente"] is True
+        assert notificacao["motivo_classificar_manualmente"] == motivo
+        assert supabase.triagens == []
+
+    def test_com_o_agente_desligado_a_notificacao_da_ouvidoria_fica_para_classificar_manualmente(self, monkeypatch):
+        monkeypatch.setattr(settings, "anthropic_api_key", "chave-de-teste")
+        monkeypatch.setattr(settings, "nsp_agente_ligado", False)
+        modelo = _com_modelo(monkeypatch, SUGESTAO_DA_QUEDA)
+        client, supabase = _client(monkeypatch, _banco_com_cota())
+
+        assert _enviar_ao_nucleo(client).status_code == 200
+
+        [notificacao] = supabase.notificacoes_do_nucleo
+        assert notificacao["classificar_manualmente"] is True
+        assert notificacao["motivo_classificar_manualmente"] == "agente_fora"
+        assert modelo.chamadas == []
+
+    def test_a_entrada_do_agente_aguenta_o_que_o_caso_da_ouvidoria_nao_tem(self, monkeypatch, agente_ligado):
+        """A notificação da Ouvidoria não responde se chegou ao paciente, se
+        foi grave nem se a família percebeu, e não tem quem notificou."""
+        modelo = _com_modelo(monkeypatch, SUGESTAO_DA_QUEDA)
+        client, _supabase = _client(monkeypatch, _banco_com_cota())
+
+        assert _enviar_ao_nucleo(client).status_code == 200
+
+        texto = modelo.chamadas[0]["messages"][0]["content"]
+        assert "<atingiu_paciente>nao_sei</atingiu_paciente>" in texto
+        assert "<grave_ou_morte>nao_respondido</grave_ou_morte>" in texto
+        assert "<percepcao_familia></percepcao_familia>" in texto
+        assert "<local>Recepcao</local>" in texto
+
+
+class _BancoComCotaQueFalhaNaDecisao(_BancoQueFalhaNaDecisao, _BancoComCota):
+    """A decisão estoura uma vez, e a cota do agente conta as vagas."""
+
+
+class _BancoComCotaComTimeoutNaDecisao(_BancoComCota):
+    """A decisão grava, e a resposta do PostgREST não chega (timeout do httpx)."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.timeouts_da_decisao = 1
+
+    def table(self, nome: str):
+        tabela = super().table(nome)
+        if nome == "ouvidoria_protocolos":
+            update_original = tabela.update
+
+            def _update(payload: dict):
+                consulta = update_original(payload)
+                if "nsp_decisao" in payload and self.timeouts_da_decisao:
+                    self.timeouts_da_decisao -= 1
+                    execute_original = consulta.execute
+
+                    def _execute():
+                        execute_original()
+                        raise httpx.ReadTimeout("o PostgREST não respondeu")
+
+                    consulta.execute = _execute
+                return consulta
+
+            tabela.update = _update
+        return tabela
