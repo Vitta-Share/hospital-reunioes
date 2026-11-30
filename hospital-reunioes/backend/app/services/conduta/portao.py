@@ -234,9 +234,9 @@ async def portao_dos_membros(
     current_user: dict = Depends(get_current_user),
     supabase: Client = Depends(get_supabase_client),
 ) -> dict:
-    """A tela Membros: quem está no Comitê hoje e quem tem o perfil de
-    cadastro. Devolve a pessoa com `pode_cadastrar`. O super admin sem um dos
-    dois recebe a mesma recusa."""
+    """A tela Membros: quem está no Comitê hoje e a diretoria executiva.
+    Devolve a pessoa com `pode_cadastrar`. O super admin sem um dos dois
+    recebe a mesma recusa."""
     me = await _quem_esta_logado(current_user, supabase)
     if not membros.ve_os_membros(supabase, me, hoje_em_sao_paulo()):
         raise _recusar()
@@ -247,8 +247,9 @@ async def portao_do_cadastro(
     current_user: dict = Depends(get_current_user),
     supabase: Client = Depends(get_supabase_client),
 ) -> dict:
-    """Incluir e encerrar membro: só com o perfil de cadastro do módulo
-    (ADR 0097, decisão 3). O super admin não herda o perfil."""
+    """Incluir e encerrar membro e cuidar do Termo: só a diretoria executiva
+    (ADR 0097, decisão 3, emendada pela issue #2318). O super admin e o
+    Presidente não cadastram."""
     me = await _quem_esta_logado(current_user, supabase)
     if me.get("perfil_conduta") != membros.PERFIL_DE_CADASTRO:
         raise _recusar()

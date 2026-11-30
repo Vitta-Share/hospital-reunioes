@@ -5,7 +5,7 @@ O Comitê é o segundo Colegiado, sobre as tabelas `colegiados` e
 dois anos) e a marcação de diretor, que a Rota Especial usa depois. A
 situação é calculada, nunca gravada.
 
-Toda mudança na composição (inclusão, saída) e no perfil de cadastro (dado,
+Toda mudança na composição (inclusão, saída) e nos perfis do Canal (dado,
 tirado) passa por `mudanca_no_comite`: grava o registro do módulo, com autor
 e data, e avisa os membros vigentes no sino e por e-mail. O e-mail não leva
 nome nem conteúdo de caso: diz que houve mudança e aponta para a tela.
@@ -31,7 +31,9 @@ CADEIRAS = {
     "suplente": "Suplente",
 }
 
-PERFIL_DE_CADASTRO = "cadastro_de_membros"
+# Quem nomeia e retira os membros do Comitê: a diretoria executiva, e só ela
+# (issue #2318, emenda da ADR 0097, decisão 3). O perfil próprio de cadastro saiu.
+PERFIL_DE_CADASTRO = "diretoria_executiva"
 
 COLUNAS = "id, participante_id, papel, e_diretor, vigencia_inicio, vigencia_fim, encerrada_em, termo_assinado_em"
 
@@ -152,8 +154,8 @@ def ids_dos_membros_vigentes(supabase, hoje: date) -> list[str]:
 
 
 def ve_os_membros(supabase, participante: dict | None, hoje: date) -> bool:
-    """A tela Membros abre para quem tem o perfil de cadastro e para quem está
-    no Comitê hoje. O super admin sem um dos dois não entra."""
+    """A tela Membros abre para a diretoria executiva, que nomeia o Comitê, e
+    para quem está no Comitê hoje. O super admin sem um dos dois não entra."""
     if not participante:
         return False
     if participante.get("perfil_conduta") == PERFIL_DE_CADASTRO:
