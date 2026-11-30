@@ -190,13 +190,15 @@ def _sem_comentarios(caminho: Path) -> str:
 
 def test_nenhuma_migration_do_canal_poe_pessoa_no_comite():
     """Os membros entram pela tela. Nenhuma migration do Canal insere pessoa,
-    Participação ou perfil, e nenhuma dá o perfil de cadastro a alguém."""
+    Participação ou perfil, e nenhuma dá perfil a alguém. Tirar o perfil
+    (`SET perfil_conduta = NULL`, a 244) e comparar no WHERE são permitidos."""
     do_canal = sorted(MIGRATIONS.glob("*conduta*.sql"))
     assert MIGRATION in do_canal
     for caminho in do_canal:
         sql = _sem_comentarios(caminho)
         assert re.search(r"INSERT\s+INTO\s+(participacoes|participantes)\b", sql, re.IGNORECASE) is None, caminho
-        assert re.search(r"perfil_conduta\s*=", sql, re.IGNORECASE) is None, caminho
+        for atribuicoes in re.findall(r"\bSET\b(.*?)(?:\bWHERE\b|;)", sql, re.IGNORECASE | re.DOTALL):
+            assert re.search(r"perfil_conduta\s*=(?!\s*NULL\b)", atribuicoes, re.IGNORECASE) is None, caminho
 
 
 def test_o_seed_nao_poe_ninguem_no_comite():
