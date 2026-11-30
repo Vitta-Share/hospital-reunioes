@@ -2,6 +2,49 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-11-29T22:04:57-03:00",
+      "sha": "9fe5b13a0bcdc8d52bd0937e04e8520c79a538f4",
+      "app_version": "0.395.2",
+      "subject": "Onda onda-c-onda1: Notificação que vem da Ouvidoria chega ao Núcleo com a sugestão do agente; /divulgar não cita mais o Estúdio e diz que é só a página por enquanto",
+      "raw_subject": "chore(deploy): registro da onda onda-c-onda1 (#2349 #2344)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 504,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-c-onda1: PR #2349 (issue #2341), PR #2344 (issue #2334), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 8,
+        "build_s": {
+          "backend": 107
+        },
+        "health_s": 10
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-11-27T14:22:02-03:00",
       "sha": "39ebf716c3f790bdd3b70f884a0891d5e4f54ba9",
       "app_version": "0.395.1",
