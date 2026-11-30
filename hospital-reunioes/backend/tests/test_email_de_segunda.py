@@ -280,17 +280,14 @@ def test_rodar_o_job_varias_vezes_na_mesma_segunda_manda_um_email_so_por_pessoa(
     assert len(_para(estado, "P_BRUNO")) == 2
 
 
-def test_o_job_roda_na_segunda_de_hora_em_hora_das_8h_as_12h():
-    from apscheduler.triggers.cron import CronTrigger
-
+def test_o_job_esta_desligado_pela_cota_da_resend():
+    """Desligado desde 30/11/2026: a rajada de segunda passava da cota diária
+    do plano grátis da Resend. O resto do arquivo segue testando o envio, para
+    o dia em que ele voltar."""
     try:
         cron.start_scheduler()
-        job = cron.scheduler.get_job("email_de_segunda_reunioes")
-        assert job.func is cron.enviar_email_de_segunda
-        assert isinstance(job.trigger, CronTrigger)
-        campos = {c.name: str(c) for c in job.trigger.fields}
-        assert (campos["day_of_week"], campos["hour"], campos["minute"]) == ("mon", "8-12", "0")
-        assert str(job.trigger.timezone) == "America/Sao_Paulo"
+        assert cron.scheduler.get_job("email_de_segunda_reunioes") is None
+        assert all(job.func is not cron.enviar_email_de_segunda for job in cron.scheduler.get_jobs())
     finally:
         cron.stop_scheduler()
 
@@ -785,15 +782,13 @@ def test_template_e_email_de_segunda_sem_travessao_nem_meia_risca(job):
 # ─── 7. O kit de conhecimento ────────────────────────────────────────────────
 
 
-def test_o_texto_de_reunioes_no_kit_diz_o_email_de_segunda():
+def test_o_texto_de_reunioes_no_kit_diz_que_o_email_de_segunda_esta_pausado():
+    """ADR 0117: o assistente não pode prometer o e-mail que não sai mais."""
     from app.services.conhecimento import CONHECIMENTO_DIR
 
     texto = (CONHECIMENTO_DIR / "reunioes.md").read_text(encoding="utf-8")
-    assert "Toda segunda-feira, a partir das 8h, cada pessoa recebe um e-mail" in texto
-    assert "o que foi concluído, atualizado e repactuado na semana" in texto
-    assert "só as pendências dele em aberto" in texto
-    assert "um e-mail só, com as duas partes separadas" in texto
-    assert "Quem não tem nada para ver não recebe e-mail" in texto
+    assert "O e-mail de segunda, com o resumo da semana, está pausado" in texto
+    assert "Toda segunda-feira, a partir das 8h, cada pessoa recebe um e-mail" not in texto
 
 
 def test_o_texto_de_reunioes_no_kit_diz_as_rotinas_no_email_e_no_ranking():
@@ -801,8 +796,6 @@ def test_o_texto_de_reunioes_no_kit_diz_as_rotinas_no_email_e_no_ranking():
     from app.services.conhecimento import CONHECIMENTO_DIR
 
     texto = (CONHECIMENTO_DIR / "reunioes.md").read_text(encoding="utf-8")
-    assert "o facilitador recebe as verificações marcadas na semana e as não realizadas" in texto
-    assert "os ciclos das rotinas dele que ainda não foram marcados" in texto
     assert "As rotinas aparecem no ranking ao lado dos atrasos e das reaberturas" in texto
     assert "marcado depois do fim do ciclo ou que terminou sem marcação" in texto
     assert "A rotina encerrada deixa de contar a partir do encerramento" in texto

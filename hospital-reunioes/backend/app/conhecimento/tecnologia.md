@@ -77,7 +77,7 @@ Quando a Vitta publica o plano de um pedido para você validar, o card do Quadro
 
 Depois que você valida o plano pela página, o pedido aberto mostra, ao lado da Etapa, o selo verde **Plano validado em** com a data, por exemplo "Plano validado em 16/11/2026". Só os pedidos que passaram pela página do plano têm o selo. Se a Vitta publica o plano de novo, o selo sai até você validar a versão nova. Se, ao validar, você escreveu uma observação, o Pedro revê o plano por causa dela, e o documento mostra a faixa "O Pedro está ajustando o plano pela sua observação. As partes que esperam por isso começam depois." Cada parte que espera esse ajuste mostra **Espera o ajuste do plano** no lugar do "Espera a #N". Quando o ajuste termina, a faixa sai, e as partes voltam a mostrar só o que ainda as segura. O ajuste não é uma parte da entrega e não conta nas partes entregues. A sua observação não volta para a tela: ela fica guardada junto do plano, no desenvolvimento. O Quadro, as Entregas e a lista do celular continuam como estavam.
 
-Quando o pedido entra em produção, e quando o vídeo de demonstração fica pronto, chega um aviso no sino e por e-mail. No seu pedido, o aviso vai para você; nos pedidos que a Vitta abriu, vai para a diretoria. O e-mail traz a frase e os tópicos do documento, e o link dele, como o clique no sino, abre o pedido. Cada coisa avisa uma vez só: o mesmo vídeo de novo não gera outro aviso.
+Quando o pedido entra em produção, e quando o vídeo de demonstração fica pronto, chega um aviso pelo sino. No seu pedido, o aviso vai para você; nos pedidos que a Vitta abriu, vai para a diretoria. O clique no aviso abre o pedido. Esse aviso não vai por e-mail. Cada coisa avisa uma vez só: o mesmo vídeo de novo não gera outro aviso.
 
 Esse texto vem do planejamento da Vitta e não se edita no aplicativo. Enquanto a Vitta não escreve o resumo, o documento mostra "Descrição em preparação".
 
@@ -145,7 +145,7 @@ Em **Relatar um bug**, o robô faz cinco perguntas, uma por vez: onde aconteceu,
 - O vídeo de demonstração de uma entrega vem do desenvolvimento da Vitta, só por link seguro (https), e aparece no pedido com o selo Tem demonstração e a seção Demonstração.
 - O plano de um pedido aparece no card do Quadro com o botão Ver o plano e no documento com o cartão Plano, só quando a Vitta publicou a página do plano; o check no botão diz que o diretor já validou, e validar continua sendo pela página do plano.
 - O pedido validado pela página do plano mostra ao lado da Etapa o selo Plano validado em, com a data, que sai quando o plano é publicado de novo; com o Ajuste do plano aberto, o documento mostra a faixa do ajuste e as partes que o esperam dizem Espera o ajuste do plano; o ajuste não conta como parte, e o número dele aparece para todos.
-- Quando o pedido entra em produção ou o vídeo de demonstração fica pronto, chega um aviso no sino e por e-mail, uma vez só: para quem pediu, no pedido do diretor, e para a diretoria, no pedido da Vitta.
+- Quando o pedido entra em produção ou o vídeo de demonstração fica pronto, chega um aviso pelo sino, uma vez só: para quem pediu, no pedido do diretor, e para a diretoria, no pedido da Vitta.
 - O texto que sai da Demanda para o material público do desenvolvimento passa por uma peneira que esconde CPF, telefone, nome e outros dados pessoais.
 - Os prints ficam só dentro do aplicativo e são apagados 30 dias depois de Em produção, ou logo quando a entrega fica Não será feita.
 - Títulos, botões e abas aparecem em caixa alta só na tela, e o título de cada Demanda aparece como foi escrito.

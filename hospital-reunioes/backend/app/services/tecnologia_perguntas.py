@@ -51,7 +51,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.dependencies import selecionar_participantes
-from app.services import github_client, tecnologia_email
+from app.services import github_client
 from app.services.notificacao_service import criar_notificacao_tecnologia
 from app.services.paginacao import ler_tudo
 from app.services.tecnologia import (
@@ -381,22 +381,13 @@ def _lembrar_uma(supabase, pergunta: dict[str, Any], agora: datetime) -> bool:
         mensagem=assunto,
         demanda_id=str(pergunta["demanda_id"]),
     )
-    autor_id = str(pergunta.get("autor_id") or "")
-    tecnologia_email.enviar_lembrete_da_pergunta(
-        supabase,
-        destinatario_id=destinatario_id,
-        assunto=assunto,
-        dias=dias,
-        autor_nome=_nomes(supabase, {autor_id}).get(autor_id) or "A Vitta",
-        demanda=demandas[0],
-        acao=acao,
-    )
     return True
 
 
 def lembrar(supabase, agora: datetime) -> int:
     """O lembrete unico da Pergunta aberta ha 3 dias corridos (issue #2120,
-    ADR 0109, decisao 7): sino e e-mail ao Destinatario, com o Assunto e ha
+    ADR 0109, decisao 7): sino ao Destinatario (o e-mail saiu em 30/11/2026,
+    ADR 0117), com o Assunto e ha
     quantos dias ela espera. Quem chama e o agendador de hora em hora.
     Devolve quantas foram lembradas. A falha de uma nao impede as outras."""
     abertas = ler_tudo(

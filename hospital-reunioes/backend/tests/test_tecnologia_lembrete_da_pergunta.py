@@ -2,11 +2,11 @@
 (issue #2120, PRD #2112, ADR 0109, decisão 7).
 
 O agendador de hora em hora lembra o Destinatário da Pergunta aberta há 3
-dias corridos, por sino e e-mail, com o Assunto e há quantos dias ela espera.
+dias corridos, pelo sino (o e-mail saiu em 30/11/2026, ADR 0117), com o Assunto e há quantos dias ela espera.
 A data do lembrete fica gravada na Pergunta, e nunca sai um segundo.
 
-Com o Supabase em memória de `test_tecnologia_vinculo`; o e-mail é gravado na
-porta do transporte.
+Com o Supabase em memória de `test_tecnologia_vinculo`; a porta da Resend é
+espiada para provar que nenhum e-mail sai.
 """
 
 from __future__ import annotations
@@ -23,11 +23,10 @@ from test_tecnologia_vinculo import _demanda, _pessoa, _SupabaseMock  # noqa: E4
 
 from app.config import settings  # noqa: E402
 from app.cron import scheduler  # noqa: E402
-from app.services import tecnologia_email, tecnologia_perguntas  # noqa: E402
+from app.services import email_service, tecnologia_perguntas  # noqa: E402
 
 AGORA = datetime(2026, 11, 21, 15, 0, tzinfo=UTC)
 DEMANDA = "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
-LINK = f"https://app.hsm.test/admin/tecnologia?demanda={DEMANDA}"
 
 PEDRO = _pessoa("P001", "Pedro Rezende", github_login="pedrorezendefig")
 DIRETORA = _pessoa("P004", "Diretora Clínica")
@@ -37,15 +36,14 @@ TABELA = "tecnologia_perguntas"
 
 
 @pytest.fixture(autouse=True)
-def emails(monkeypatch) -> list[dict]:
-    """Cada e-mail que sairia, gravado na porta do transporte."""
-    enviados: list[dict] = []
-
-    def _gravar(destinatario, assunto, html_content, texto_fallback, *a, **kw):
-        enviados.append({"para": destinatario, "assunto": assunto, "html": html_content, "texto": texto_fallback})
-        return True
-
-    monkeypatch.setattr(tecnologia_email, "_enviar_email", _gravar)
+def emails(monkeypatch) -> list[str]:
+    """Todo e-mail que sairia pela Resend, de qualquer modulo. Desde a ADR 0117
+    o lembrete e so no sino: a lista fica vazia."""
+    enviados: list[str] = []
+    monkeypatch.setattr(email_service, "_resend_configurado", lambda: True)
+    monkeypatch.setattr(
+        email_service, "_enviar_via_resend", lambda _para, assunto, *a, **kw: enviados.append(assunto) or True
+    )
     monkeypatch.setattr(settings, "frontend_url", "https://app.hsm.test")
     return enviados
 
@@ -87,7 +85,7 @@ def _sinos(sb: _SupabaseMock) -> list[dict]:
 # ═══════════════════════════════════════════════════════════════════════════
 
 
-def test_pergunta_aberta_ha_3_dias_lembra_o_destinatario_no_sino_e_no_email(emails):
+def test_pergunta_aberta_ha_3_dias_lembra_o_destinatario_so_no_sino(emails):
     sb = _banco(_pergunta("q1", ha=timedelta(days=3)))
 
     assert tecnologia_perguntas.lembrar(sb, AGORA) == 1
@@ -99,12 +97,7 @@ def test_pergunta_aberta_ha_3_dias_lembra_o_destinatario_no_sino_e_no_email(emai
     assert "quem assina a Ata (q1)" in sino["mensagem"]
     assert "há 3 dias" in sino["titulo"] + " " + sino["mensagem"]
 
-    [email] = emails
-    assert email["para"] == DIRETORA["email"]
-    assert "quem assina a Ata (q1)" in email["assunto"]
-    assert "há 3 dias" in email["texto"]
-    assert LINK in email["texto"]
-    assert f'href="{LINK}"' in email["html"]
+    assert emails == []
 
     [pergunta] = sb.tabelas[TABELA]
     assert pergunta["lembrete_enviado_em"] == AGORA.isoformat()
@@ -117,7 +110,6 @@ def test_o_lembrete_diz_ha_quantos_dias_a_pergunta_espera(emails):
 
     [sino] = _sinos(sb)
     assert "há 5 dias" in sino["titulo"] + " " + sino["mensagem"]
-    assert "há 5 dias" in emails[0]["texto"]
 
 
 def test_pergunta_aberta_ha_menos_de_3_dias_ainda_nao_lembra(emails):
@@ -138,7 +130,7 @@ def test_a_mesma_pergunta_nunca_recebe_um_segundo_lembrete(emails):
     assert tecnologia_perguntas.lembrar(sb, AGORA + timedelta(days=4)) == 0
 
     assert len(_sinos(sb)) == 1
-    assert len(emails) == 1
+    assert emails == []
     assert sb.tabelas[TABELA][0]["lembrete_enviado_em"] == AGORA.isoformat()
 
 
@@ -180,18 +172,17 @@ def test_a_falha_no_lembrete_de_uma_pergunta_nao_impede_as_outras(emails, monkey
         _pergunta("q1", ha=timedelta(days=4), destinatario=DIRETORA),
         _pergunta("q2", ha=timedelta(days=4), destinatario=DIRETOR),
     )
-    original = tecnologia_email.enviar_lembrete_da_pergunta
+    original = tecnologia_perguntas.criar_notificacao_tecnologia
 
     def _quebra_para_a_diretora(supabase, **kw):
         if kw["destinatario_id"] == DIRETORA["id"]:
-            raise RuntimeError("o provedor caiu")
+            raise RuntimeError("o banco caiu")
         return original(supabase, **kw)
 
-    monkeypatch.setattr(tecnologia_email, "enviar_lembrete_da_pergunta", _quebra_para_a_diretora)
+    monkeypatch.setattr(tecnologia_perguntas, "criar_notificacao_tecnologia", _quebra_para_a_diretora)
 
     assert tecnologia_perguntas.lembrar(sb, AGORA) == 1
 
-    assert [e["para"] for e in emails] == [DIRETOR["email"]]
     assert DIRETOR["id"] in [s["destinatario_id"] for s in _sinos(sb)]
 
 

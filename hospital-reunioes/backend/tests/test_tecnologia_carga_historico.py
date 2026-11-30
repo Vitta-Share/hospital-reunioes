@@ -20,7 +20,7 @@ from test_tecnologia_webhook_github import (  # noqa: E402
     _SupabaseMock,
 )
 
-from app.services import email_service, github_client, tecnologia_carga_historico, tecnologia_email  # noqa: E402
+from app.services import email_service, github_client, tecnologia_carga_historico  # noqa: E402
 from app.services.tecnologia_carga_historico import carregar  # noqa: E402
 from app.services.tecnologia_sincronizacao import sincronizar_demanda  # noqa: E402
 from app.services.tecnologia_vinculo import ETAPA_EM_PRODUCAO, ETAPA_ENTREGUE  # noqa: E402
@@ -361,7 +361,6 @@ class TestSemAviso:
     def test_carga_nao_cria_notificacao_nem_manda_email(self, monkeypatch):
         enviados: list[tuple] = []
         monkeypatch.setattr(email_service, "_enviar_email", lambda *a, **kw: enviados.append(a) or True)
-        monkeypatch.setattr(tecnologia_email, "_enviar_email", lambda *a, **kw: enviados.append(a) or True)
         existente = _demanda("D1", github_issue_numero=1800, etapa=ETAPA_ENTREGUE, autor_id="P1")
         cenario = _Cenario(
             monkeypatch,
@@ -383,7 +382,7 @@ class TestSemAviso:
         produção traz o link de Demonstração, e há diretoria para avisar no
         card da Vitta. Nem o sino nem o e-mail saem."""
         enviados: list[tuple] = []
-        monkeypatch.setattr(tecnologia_email, "_enviar_email", lambda *a, **kw: enviados.append(a) or True)
+        monkeypatch.setattr(email_service, "_enviar_email", lambda *a, **kw: enviados.append(a) or True)
         corpo = f"{CORPO_DE_RAIZ}\n\n<!-- demonstracao: https://youtu.be/demo-antiga -->"
         cenario = _Cenario(monkeypatch, fechadas=[_fechada(1600, fechada_em="2026-10-08T15:00:00Z", corpo=corpo)])
         cenario.sb.tabelas["participantes"].append(
@@ -547,7 +546,6 @@ class TestDataDoPedido:
         sino nem o e-mail saem."""
         enviados: list[tuple] = []
         monkeypatch.setattr(email_service, "_enviar_email", lambda *a, **kw: enviados.append(a) or True)
-        monkeypatch.setattr(tecnologia_email, "_enviar_email", lambda *a, **kw: enviados.append(a) or True)
         cenario = self._cenario_da_carga(monkeypatch)
         cenario.sb.tabelas["participantes"].extend(
             {
