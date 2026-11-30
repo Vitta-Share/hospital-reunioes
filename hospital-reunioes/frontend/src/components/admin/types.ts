@@ -1,7 +1,7 @@
 import { AccessProfile, PerfilOuvidoria, PerfilPop, UserRole } from "@/types";
 
-/** O perfil nominal do Canal de Conduta: cadastra membros, ou lê a Recomendação do Comitê (issue #1835). */
-export type PerfilConduta = "cadastro_de_membros" | "presidente" | "diretoria_executiva";
+/** O perfil nominal do Canal de Conduta: lê a Recomendação do Comitê (issue #1835); a diretoria executiva também nomeia o Comitê (issue #2318). */
+export type PerfilConduta = "presidente" | "diretoria_executiva";
 
 /** Linha vinda de GET /api/admin/usuarios */
 export interface AdminUsuario {

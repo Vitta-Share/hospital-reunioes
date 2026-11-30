@@ -38,7 +38,7 @@ function diaDoCarimbo(carimbo: string): string {
 /**
  * A tela Membros do Comitê de Conduta (issue #1822): quem compõe o Comitê e
  * até quando, a composição de qualquer data passada e o registro das
- * mudanças. Incluir e encerrar aparecem só para quem tem o perfil de cadastro
+ * mudanças. Incluir e encerrar aparecem só para a diretoria executiva
  * (`pode_cadastrar`, do servidor), que recusa de novo quem chamar a API
  * direto. Encerrar não apaga: a linha fica, como encerrada.
  *

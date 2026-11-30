@@ -35,12 +35,13 @@ export interface CurrentParticipante {
   // O papel na Ouvidoria (ADR 0099): decide o item do menu e a rota. Nulo
   // quando o servidor não conseguiu ler o cadastro de responsáveis.
   papel_ouvidoria?: PapelOuvidoria | null;
-  // A tela Membros do Comitê de Conduta (issue #1822): quem está no Comitê
-  // hoje ou tem o perfil de cadastro de membros. Calculado no servidor.
+  // A tela Membros do Comitê de Conduta (issues #1822 e #2318): quem está no
+  // Comitê hoje ou é da diretoria executiva. Calculado no servidor.
   ve_membros_do_comite?: boolean;
   // O perfil nominal do Canal de Conduta (ADR 0097, decisão 3; issue #1835):
-  // o Presidente e a diretoria executiva leem a Recomendação do Comitê.
-  perfil_conduta?: "cadastro_de_membros" | "presidente" | "diretoria_executiva" | null;
+  // o Presidente e a diretoria executiva leem a Recomendação do Comitê, e a
+  // diretoria executiva nomeia os membros (issue #2318).
+  perfil_conduta?: "presidente" | "diretoria_executiva" | null;
 }
 
 interface State {
