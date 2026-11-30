@@ -143,6 +143,20 @@ def test_sem_a_rotina_de_cada_pessoa_a_rotina_sem_dono_continua_ativa():
     assert [r["status"] for r in sb.rotinas] == ["ATIVA"]
 
 
+@pytest.mark.parametrize("falta", ["sem a Rotina de P2", "com a Rotina de P2 ENCERRADA"])
+def test_com_a_rotina_de_so_parte_das_pessoas_a_rotina_sem_dono_continua_ativa(falta):
+    sb = _ata_com_a_linha_repetida()
+    if falta == "sem a Rotina de P2":
+        sb.rotinas[:] = [r for r in sb.rotinas if r["id"] != "ROT-P2"]
+    else:
+        next(r for r in sb.rotinas if r["id"] == "ROT-P2")["status"] = "ENCERRADA"
+
+    relatorio = reparar(sb, "R1", acao=CONTINGENCIA["acao"], aplicar=True)
+
+    assert relatorio.rotinas_encerradas == []
+    assert next(r for r in sb.rotinas if r["id"] == "ROT-TODOS")["status"] == "ATIVA"
+
+
 def test_o_card_acoes_e_o_contador_ficam_com_as_acoes_que_sobram():
     sb = _ata_com_a_linha_repetida()
 

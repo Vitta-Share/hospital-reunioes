@@ -10,9 +10,10 @@ virou Pendência para cada pessoa. Este comando, para uma Reunião só:
    Pendência (ADR 0098, decisão 6);
 2. tira a linha do quadro do `json_ata`. Só a última linha sai: as posições das
    outras não mudam, e elas são a chave das Pendências e das Rotinas;
-3. encerra a Rotina sem dono da linha de todos que já tem a Rotina de alguém,
-   pelo encerramento de sempre (anotação e dia). O `reparo_da_liberacao`
-   cancela a Pendência órfã, mas deixava a Rotina órfã ativa;
+3. encerra a Rotina sem dono da linha de todos em que cada pessoa que a linha
+   desdobra já tem a Rotina ATIVA dela, pelo encerramento de sempre (anotação
+   e dia). O `reparo_da_liberacao` cancela a Pendência órfã, mas deixava a
+   Rotina órfã ativa;
 4. grava `reunioes.total_acoes` com a conta das Ações que sobram, a mesma do
    "de Y" do contador.
 
@@ -98,11 +99,8 @@ def reparar(supabase, id_reuniao: str, *, acao: str, aplicar: bool = False) -> R
             raise ReparoRecusadoError(f"A linha {posicao} não é Ação: o reparo só tira Ação repetida.")
         relatorio.linha_tirada = posicao
     quadro_novo = quadro if relatorio.linha_tirada is None else quadro[: relatorio.linha_tirada]
-    relatorio.total_acoes = sum(
-        1
-        for _posicao, linha in pendencia_service.linhas_por_pessoa(supabase, id_reuniao, quadro_novo)
-        if tipo_da_linha(linha) == ACAO
-    )
+    linhas = pendencia_service.linhas_por_pessoa(supabase, id_reuniao, quadro_novo)
+    relatorio.total_acoes = sum(1 for _posicao, linha in linhas if tipo_da_linha(linha) == ACAO)
     pendencias = (
         supabase.table("pendencias")
         .select("id_acao, quadro_pos, responsavel_id, status, prazo, deleted_at")
@@ -129,15 +127,22 @@ def reparar(supabase, id_reuniao: str, *, acao: str, aplicar: bool = False) -> R
         .data
         or []
     )
-    com_dono = {r.get("quadro_pos") for r in rotinas if r.get("responsavel_id")}
-    de_todos = _posicoes_de_todos(quadro)
+    # A sem dono só sai quando cada pessoa que a linha de todos desdobra já tem
+    # a Rotina ATIVA dela; faltando uma, a sem dono é a única que a cobre.
+    ativas = {(r.get("quadro_pos"), r.get("responsavel_id")) for r in rotinas if r.get("status") == ATIVA}
+    pessoas: dict[int, set] = {}
+    for posicao, linha in linhas:
+        if linha.get("responsavel_id"):
+            pessoas.setdefault(posicao, set()).add(linha["responsavel_id"])
+    cobertas = {
+        posicao
+        for posicao in _posicoes_de_todos(quadro)
+        if pessoas.get(posicao) and all((posicao, pessoa) in ativas for pessoa in pessoas[posicao])
+    }
     orfas = [
         r
         for r in rotinas
-        if not r.get("responsavel_id")
-        and r.get("status") == ATIVA
-        and r.get("quadro_pos") in de_todos
-        and r.get("quadro_pos") in com_dono
+        if not r.get("responsavel_id") and r.get("status") == ATIVA and r.get("quadro_pos") in cobertas
     ]
     relatorio.rotinas_encerradas = [r["id"] for r in orfas]
     if not aplicar:
