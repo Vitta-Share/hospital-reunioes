@@ -102,3 +102,13 @@ def test_as_pendencias_da_linha_repetida_ficam_canceladas_com_a_anotacao_no_hist
     assert set(_status_por_posicao(sb, 0).values()) == {"PENDENTE"}
     assert set(_status_por_posicao(sb, 1).values()) == {"PENDENTE"}
     assert {p["deleted_at"] for p in sb.pendencias} == {None}
+
+
+def test_a_linha_repetida_sai_do_quadro_da_ata_e_as_outras_ficam_na_mesma_posicao():
+    sb = _ata_com_a_linha_repetida()
+
+    reparar(sb, "R1", acao=CONTINGENCIA["acao"], aplicar=True)
+
+    # A tela e o PDF da Ata leem o quadro do `json_ata`.
+    quadro = sb.reunioes[0]["json_ata"]["quadro_atribuicoes"]
+    assert [linha["acao"] for linha in quadro] == [ZERAR["acao"], CAROLINE["acao"], RHID_ROTINA["acao"]]

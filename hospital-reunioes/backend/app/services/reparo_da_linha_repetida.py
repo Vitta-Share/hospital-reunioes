@@ -84,6 +84,11 @@ def reparar(supabase, id_reuniao: str, *, acao: str, aplicar: bool = False) -> R
             autor_nome=AUTOR,
             hoje=hoje_em_brasilia(),
         )
+    # A linha sai depois das Pendências: se o comando cair no meio, rodar de
+    # novo ainda acha a linha e cancela o que ficou aberto.
+    if relatorio.linha_tirada is not None:
+        json_ata["quadro_atribuicoes"] = quadro[: relatorio.linha_tirada]
+        supabase.table("reunioes").update({"json_ata": json_ata}).eq("id_reuniao", id_reuniao).execute()
     return relatorio
 
 
