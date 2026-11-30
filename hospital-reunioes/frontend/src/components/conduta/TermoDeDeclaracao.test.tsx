@@ -219,7 +219,8 @@ describe("a certidão de recusa", () => {
     const { aoMudar } = desenhar({ termo: TERMO });
 
     fireEvent.click(screen.getByRole("button", { name: "REGISTRAR RECUSA DE ASSINATURA" }));
-    fireEvent.change(screen.getByLabelText("Quem assina com você"), { target: { value: "COORD" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Quem assina com você" }));
+    fireEvent.click(screen.getByRole("option", { name: "Ana Coordenadora" }));
     fireEvent.click(screen.getByRole("button", { name: "ENVIAR CERTIDÃO PARA ASSINATURA" }));
 
     await waitFor(() => expect(aoMudar).toHaveBeenCalled());

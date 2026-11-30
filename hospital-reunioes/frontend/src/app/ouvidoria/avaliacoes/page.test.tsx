@@ -16,6 +16,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AvaliacoesPage from "./page";
 
+/** Abre o Select do design system pelo rótulo e escolhe a opção pelo texto. */
+function escolher(rotulo: string, opcao: string) {
+  fireEvent.click(screen.getByRole("combobox", { name: rotulo }));
+  fireEvent.click(screen.getByRole("option", { name: opcao }));
+}
+
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
     auth: {
@@ -184,7 +190,7 @@ describe("os números do período", () => {
   it("trocar o período pede os números e a lista do período novo", async () => {
     await abrir();
 
-    fireEvent.change(screen.getByLabelText("Período"), { target: { value: "7d" } });
+    escolher("Período", "Últimos 7 dias");
 
     await waitFor(() =>
       expect(chamadas.some((c) => c.url === "/api/ouvidoria/avaliacoes/numeros?periodo=7d")).toBe(true)
@@ -224,13 +230,13 @@ describe("a lista com os filtros", () => {
   it("cada filtro vai no endereço da lista", async () => {
     await abrir();
 
-    fireEvent.change(screen.getByLabelText("Nota"), { target: { value: "1" } });
+    escolher("Nota", "1");
     await waitFor(() => expect(listas().at(-1)?.url).toContain("nota=1"));
     fireEvent.click(screen.getByLabelText("Só com comentário"));
     await waitFor(() => expect(listas().at(-1)?.url).toContain("com_comentario=true"));
     fireEvent.click(screen.getByLabelText(/Para revisar/));
     await waitFor(() => expect(listas().at(-1)?.url).toContain("para_revisar=true"));
-    fireEvent.change(screen.getByLabelText("Ponto"), { target: { value: "pt-e" } });
+    escolher("Ponto", "Emergência adulta");
     await waitFor(() => expect(listas().at(-1)?.url).toContain("ponto_id=pt-e"));
   });
 

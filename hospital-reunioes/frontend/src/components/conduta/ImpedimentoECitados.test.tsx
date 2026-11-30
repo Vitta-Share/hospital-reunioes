@@ -88,8 +88,10 @@ describe("Contestar a participação", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "CONTESTAR PARTICIPAÇÃO" }));
     const form = screen.getByRole("form", { name: "Contestar a participação" });
-    fireEvent.change(within(form).getByLabelText("Membro"), { target: { value: "MEMB" } });
-    fireEvent.change(within(form).getByLabelText("Motivo"), { target: { value: "interesse" } });
+    fireEvent.click(within(form).getByRole("combobox", { name: "Membro" }));
+    fireEvent.click(within(form).getByRole("option", { name: "Marcos Membro" }));
+    fireEvent.click(within(form).getByRole("combobox", { name: "Motivo" }));
+    fireEvent.click(within(form).getByRole("option", { name: "Interesse no resultado" }));
     fireEvent.click(within(form).getByRole("button", { name: "CONTESTAR PARTICIPAÇÃO" }));
 
     await waitFor(() => expect(aoMudar).toHaveBeenCalled());

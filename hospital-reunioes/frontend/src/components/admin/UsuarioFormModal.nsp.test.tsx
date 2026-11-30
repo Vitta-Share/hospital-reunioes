@@ -181,14 +181,22 @@ describe("o Responsável técnico (issue #2248)", () => {
 });
 
 describe("o perfil do Canal de Conduta (issues #1822 e #1835)", () => {
-  const perfil = () => screen.getByRole("combobox", { name: "Perfil no Canal de Conduta" }) as HTMLSelectElement;
+  const perfil = () => screen.getByRole("combobox", { name: "Perfil no Canal de Conduta" });
+  const NENHUM = "Nenhum";
+  const PRESIDENTE = "Presidente (só lê a Recomendação do Comitê)";
+  const DIRETORIA = "Diretoria executiva (nomeia os membros do Comitê e registra a decisão da medida)";
+  const ROTULO_DO_PERFIL: Record<string, string> = { presidente: PRESIDENTE, diretoria_executiva: DIRETORIA };
+  const escolherPerfil = (rotulo: string) => {
+    fireEvent.click(perfil());
+    fireEvent.click(screen.getByRole("option", { name: rotulo }));
+  };
 
   it.each(["presidente", "diretoria_executiva"])(
     "dar o perfil %s manda o perfil do módulo",
     async (valor) => {
       const enviados = montar(PESSOA, "edit");
 
-      fireEvent.change(perfil(), { target: { value: valor } });
+      escolherPerfil(ROTULO_DO_PERFIL[valor]);
       salvar();
 
       await vi.waitFor(() => expect(enviados[0]?.perfil_conduta).toBe(valor));
@@ -198,8 +206,8 @@ describe("o perfil do Canal de Conduta (issues #1822 e #1835)", () => {
   it("tirar o perfil manda null", async () => {
     const enviados = montar({ ...PESSOA, perfil_conduta: "diretoria_executiva" }, "edit");
 
-    expect(perfil().value).toBe("diretoria_executiva");
-    fireEvent.change(perfil(), { target: { value: "" } });
+    expect(perfil().textContent).toBe(DIRETORIA);
+    escolherPerfil(NENHUM);
     salvar();
 
     await vi.waitFor(() => expect(enviados[0]?.perfil_conduta).toBeNull());
@@ -208,10 +216,10 @@ describe("o perfil do Canal de Conduta (issues #1822 e #1835)", () => {
   it("o cadastro de membros saiu: a diretoria executiva é quem nomeia o Comitê (issue #2318)", () => {
     montar(PESSOA, "edit");
 
-    const valores = Array.from(perfil().options).map((opcao) => opcao.value);
-    expect(valores).toEqual(["", "presidente", "diretoria_executiva"]);
-    const diretoria = Array.from(perfil().options).find((opcao) => opcao.value === "diretoria_executiva");
-    expect(diretoria?.textContent).toContain("nomeia os membros do Comitê");
+    fireEvent.click(perfil());
+    const opcoes = screen.getAllByRole("option").map((opcao) => opcao.textContent);
+    expect(opcoes).toEqual([NENHUM, PRESIDENTE, DIRETORIA]);
+    expect(opcoes[2]).toContain("nomeia os membros do Comitê");
   });
 
   it("quem não mexeu no perfil não manda o perfil", async () => {

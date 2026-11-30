@@ -82,11 +82,17 @@ function escolher(grupo: string, opcao: string) {
   fireEvent.click(within(screen.getByRole("group", { name: grupo })).getByRole("button", { name: opcao }));
 }
 
+/** O setor no Select do design system: abre a lista, espera os setores do servidor e escolhe. */
+async function escolherSetor(nome: string) {
+  const setor = await screen.findByRole("combobox", { name: "Setor" });
+  if (setor.getAttribute("aria-expanded") !== "true") fireEvent.click(setor);
+  fireEvent.click(await screen.findByRole("option", { name: nome }));
+}
+
 async function irAteOEnvio() {
   fireEvent.change(screen.getByLabelText("O que aconteceu"), { target: { value: "O soro acabou e ninguém viu." } });
   fireEvent.click(botao("Continuar"));
-  await waitFor(() => expect(screen.getByRole("option", { name: "UTI Adulto" })).toBeTruthy());
-  fireEvent.change(screen.getByLabelText("Setor"), { target: { value: "setor-uti" } });
+  await escolherSetor("UTI Adulto");
   escolher("Turno", "Noite");
   fireEvent.click(botao("Continuar"));
   escolher("O incidente chegou ao paciente?", "Não chegou");

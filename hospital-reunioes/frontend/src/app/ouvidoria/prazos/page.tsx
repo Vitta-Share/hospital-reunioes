@@ -13,6 +13,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { AlertCircle, ArrowLeft, CalendarOff, Check, Loader2, Plus, Trash2 } from "lucide-react";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
+import { Select } from "@/components/ui/Select";
 import {
   LABEL_UNIDADE,
   MARCOS_DE_PRAZO,
@@ -308,11 +309,12 @@ export default function PrazosDaOuvidoriaPage() {
                               {LABEL_UNIDADE[unidadeFixa]}
                             </span>
                           ) : (
-                            <select
+                            <Select
+                              size="sm"
                               aria-label={`Unidade do prazo ${LABEL_MARCO[marco]} para gravidade ${LABEL_GRAVIDADE[gravidade]}`}
                               value={prazo.unidade}
-                              onChange={(e) => {
-                                const unidade = e.target.value as Unidade;
+                              onChange={(v) => {
+                                const unidade = v as Unidade;
                                 setPrazos((atuais) =>
                                   atuais.map((p) =>
                                     chave(p.gravidade, p.marco) === id ? { ...p, unidade } : p
@@ -320,11 +322,11 @@ export default function PrazosDaOuvidoriaPage() {
                                 );
                                 salvarPrazo(gravidade, marco, prazo.valor, unidade);
                               }}
-                              className="px-2 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
-                            >
-                              <option value="horas_uteis">horas úteis</option>
-                              <option value="dias_uteis">dias úteis</option>
-                            </select>
+                              options={[
+                                { value: "horas_uteis", label: "horas úteis" },
+                                { value: "dias_uteis", label: "dias úteis" },
+                              ]}
+                            />
                           )}
                           {salvando === id && (
                             <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-300" />
@@ -385,25 +387,23 @@ export default function PrazosDaOuvidoriaPage() {
               className="px-2 py-1.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-slate-500">
-            Abrangência
-            <select
+          <div className="flex flex-col gap-1 text-xs text-slate-500">
+            <label htmlFor="feriado-abrangencia">Abrangência</label>
+            <Select
+              id="feriado-abrangencia"
               value={novoFeriado.abrangencia}
-              onChange={(e) =>
+              onChange={(v) =>
                 setNovoFeriado({
                   ...novoFeriado,
-                  abrangencia: e.target.value as Feriado["abrangencia"],
+                  abrangencia: v as Feriado["abrangencia"],
                 })
               }
-              className="px-2 py-1.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
-            >
-              {(Object.keys(LABEL_ABRANGENCIA) as Feriado["abrangencia"][]).map((a) => (
-                <option key={a} value={a}>
-                  {LABEL_ABRANGENCIA[a]}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={(Object.keys(LABEL_ABRANGENCIA) as Feriado["abrangencia"][]).map((a) => ({
+                value: a,
+                label: LABEL_ABRANGENCIA[a],
+              }))}
+            />
+          </div>
           <button
             onClick={cadastrarFeriado}
             disabled={!novoFeriado.data || !novoFeriado.nome.trim()}

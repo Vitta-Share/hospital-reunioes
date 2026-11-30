@@ -24,6 +24,7 @@ import { useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowLeft, Flag, Loader2, MessageSquareText } from "lucide-react";
 
 import { CardPadrao } from "@/components/ouvidoria/CardDeCaso";
+import { Select } from "@/components/ui/Select";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { FRASE_DO_TOPO } from "@/lib/ouvidoria/orientacao";
 import { createClient } from "@/lib/supabase/client";
@@ -195,18 +196,13 @@ function AbaAvaliacoes() {
         <label className={ROTULO} htmlFor="periodo">
           Período
         </label>
-        <select
+        <Select
           id="periodo"
-          className={CAMPO}
+          size="lg"
           value={filtros.periodo}
-          onChange={(e) => mudar({ periodo: e.target.value as PeriodoDaAba })}
-        >
-          {PERIODOS_DA_ABA.map((p) => (
-            <option key={p.valor} value={p.valor}>
-              {p.rotulo}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => mudar({ periodo: v as PeriodoDaAba })}
+          options={PERIODOS_DA_ABA.map((p) => ({ value: p.valor, label: p.rotulo }))}
+        />
       </div>
 
       {erro && (
@@ -227,37 +223,31 @@ function AbaAvaliacoes() {
             <label className={ROTULO} htmlFor="filtro-ponto">
               Ponto
             </label>
-            <select
+            <Select
               id="filtro-ponto"
-              className={CAMPO}
+              size="lg"
               value={filtros.pontoId}
-              onChange={(e) => mudar({ pontoId: e.target.value })}
-            >
-              <option value="">Todos os pontos</option>
-              {pontos.map((p) => (
-                <option key={p.ponto_id} value={p.ponto_id!}>
-                  {p.nome}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => mudar({ pontoId: v })}
+              options={[
+                { value: "", label: "Todos os pontos" },
+                ...pontos.map((p) => ({ value: p.ponto_id!, label: p.nome })),
+              ]}
+            />
           </div>
           <div>
             <label className={ROTULO} htmlFor="filtro-nota">
               Nota
             </label>
-            <select
+            <Select
               id="filtro-nota"
-              className={CAMPO}
+              size="lg"
               value={filtros.nota}
-              onChange={(e) => mudar({ nota: e.target.value })}
-            >
-              <option value="">Todas as notas</option>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <option key={n} value={String(n)}>
-                  {n}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => mudar({ nota: v })}
+              options={[
+                { value: "", label: "Todas as notas" },
+                ...[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) })),
+              ]}
+            />
           </div>
           <label className={`flex items-center gap-2 ${TOQUE} text-sm text-slate-700 sm:self-end`}>
             <input

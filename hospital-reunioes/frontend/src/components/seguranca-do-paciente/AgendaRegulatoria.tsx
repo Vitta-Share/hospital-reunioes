@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { AlertCircle, ExternalLink, Loader2, Plus } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
+import { Select } from "@/components/ui/Select";
 
 export type Periodicidade = "mensal" | "anual" | "bienal" | "avulsa";
 
@@ -157,18 +158,15 @@ function FormularioDoEvento({
           <label htmlFor={`${id}-periodicidade`} className="text-xs font-medium text-slate-600">
             Periodicidade
           </label>
-          <select
+          <Select
             id={`${id}-periodicidade`}
-            className={CAMPO}
             value={campos.periodicidade}
-            onChange={mudar("periodicidade")}
-          >
-            {(Object.keys(LABEL_PERIODICIDADE) as Periodicidade[]).map((p) => (
-              <option key={p} value={p}>
-                {LABEL_PERIODICIDADE[p]}
-              </option>
-            ))}
-          </select>
+            onChange={(valor) => mudar("periodicidade")({ target: { value: valor } })}
+            options={(Object.keys(LABEL_PERIODICIDADE) as Periodicidade[]).map((p) => ({
+              value: p,
+              label: LABEL_PERIODICIDADE[p],
+            }))}
+          />
         </div>
         <div>
           <label htmlFor={`${id}-regra`} className="text-xs font-medium text-slate-600">

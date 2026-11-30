@@ -87,18 +87,24 @@ function escolher(grupo: string | RegExp, opcao: string) {
   fireEvent.click(within(screen.getByRole("group", { name: grupo })).getByRole("button", { name: opcao }));
 }
 
+/** O setor no Select do design system: abre a lista, espera os setores do servidor e escolhe. */
+async function escolherSetor(nome: string) {
+  const setor = await screen.findByRole("combobox", { name: "Setor" });
+  if (setor.getAttribute("aria-expanded") !== "true") fireEvent.click(setor);
+  fireEvent.click(await screen.findByRole("option", { name: nome }));
+}
+
 /** O que a pessoa vê de campo na tela: cada caixa de texto, data, hora ou
  * lista, e cada grupo de escolhas de um toque. */
 function camposVisiveis(): number {
   const formulario = screen.getByRole("form", { name: "Notificação de incidente" });
-  return formulario.querySelectorAll("input:not([type=hidden]), textarea, select, [role=group]").length;
+  return formulario.querySelectorAll("input:not([type=hidden]), textarea, select, [role=combobox], [role=group]").length;
 }
 
 async function preencherAteAIdentificacao() {
   escrever("O que aconteceu", "A bomba de infusão alarmou e ninguém ouviu.");
   fireEvent.click(botao("Continuar"));
-  await waitFor(() => expect(screen.getByRole("option", { name: "UTI Adulto" })).toBeTruthy());
-  escrever("Setor", "setor-uti");
+  await escolherSetor("UTI Adulto");
   escolher("Turno", "Noite");
   fireEvent.click(botao("Continuar"));
   escolher("O incidente chegou ao paciente?", "Chegou, com dano");
@@ -130,9 +136,8 @@ describe("as quatro telas", () => {
         escrever("O que aconteceu", "A bomba de infusão alarmou e ninguém ouviu.");
       }
       if (indice === 1) {
-        await waitFor(() => expect(screen.getByRole("option", { name: "UTI Adulto" })).toBeTruthy());
+        await escolherSetor("UTI Adulto");
         expect((screen.getByLabelText("Data") as HTMLInputElement).value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-        escrever("Setor", "setor-uti");
         escolher("Turno", "Noite");
       }
       if (indice === 2) {
@@ -157,8 +162,7 @@ describe("as quatro telas", () => {
     render(<FormularioDeNotificacao porta="endereco" />);
     escrever("O que aconteceu", "Queda no banheiro.");
     fireEvent.click(botao("Continuar"));
-    await waitFor(() => expect(screen.getByRole("option", { name: "UTI Adulto" })).toBeTruthy());
-    escrever("Setor", "setor-uti");
+    await escolherSetor("UTI Adulto");
     escolher("Turno", "Tarde");
     fireEvent.click(botao("Continuar"));
 
@@ -287,13 +291,13 @@ describe("a lista de setores", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert").textContent).toMatch(/Não foi possível carregar a lista de setores/)
     );
+    fireEvent.click(screen.getByRole("combobox", { name: "Setor" }));
     expect(screen.queryByRole("option", { name: "UTI Adulto" })).toBeNull();
 
     fireEvent.click(botao("Carregar os setores de novo"));
 
-    await waitFor(() => expect(screen.getByRole("option", { name: "UTI Adulto" })).toBeTruthy());
+    await escolherSetor("UTI Adulto");
     expect(screen.queryByRole("alert")).toBeNull();
-    escrever("Setor", "setor-uti");
     escolher("Turno", "Noite");
     expect(botao("Continuar").disabled).toBe(false);
     fireEvent.click(botao("Voltar"));

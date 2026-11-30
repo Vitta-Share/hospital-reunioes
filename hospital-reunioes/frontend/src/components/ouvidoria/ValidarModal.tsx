@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Send, ShieldAlert } from "lucide-react";
 import { AdminModal } from "@/components/admin/AdminModal";
+import { Select } from "@/components/ui/Select";
 import { RotuloComAjuda } from "@/components/ouvidoria/Ajuda";
 import { FRASE_DO_TOPO } from "@/lib/ouvidoria/orientacao";
 import {
@@ -435,19 +436,15 @@ export function ValidarModal({
           <label className={ROTULO} htmlFor="validar-tipo">
             Tipo da manifestação
           </label>
-          <select
+          <Select
             id="validar-tipo"
-            className={CAMPO}
             value={tipo}
-            onChange={(e) => setTipo(e.target.value as TipoManifestacao)}
-          >
-            <option value="">Escolha o tipo</option>
-            {TIPOS_MANIFESTACAO.map((valor) => (
-              <option key={valor} value={valor}>
-                {LABEL_TIPO[valor]}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setTipo(v as TipoManifestacao)}
+            options={[
+              { value: "", label: "Escolha o tipo" },
+              ...TIPOS_MANIFESTACAO.map((valor) => ({ value: valor, label: LABEL_TIPO[valor] })),
+            ]}
+          />
           <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">
             Denúncia e relato de conduta são sigilosos por natureza: o caso sai do painel de quem
             está fora da Ouvidoria e o email do setor vai sem a identificação de quem manifestou.
@@ -494,26 +491,22 @@ export function ValidarModal({
             explicacao="Quem vai apurar e responder. O lugar de onde o relato veio não decide a área."
             className={ROTULO_DA_LINHA}
           />
-          <select
+          <Select
             id="validar-setor"
-            className={CAMPO}
             value={setor}
-            onChange={(e) => setSetor(e.target.value)}
-          >
-            <option value="">Escolha o setor</option>
-            {setores.map((nome) => (
-              <option key={nome} value={nome}>
-                {nome}
-              </option>
-            ))}
-            {/* Enquanto a lista não chega (fetch em voo, ou que falhou), o
-                estado guarda a área gravada e o seletor precisa ter a opção
-                dela: sem isto o campo apareceria em branco com valor por
-                dentro, e o ouvidor levaria um erro num campo que a tela mostra
-                vazio. Quando a lista chega, `setorPreSelecionado` já podou o
-                que não existe, e esta opção some. */}
-            {setores.length === 0 && setor && <option value={setor}>{setor}</option>}
-          </select>
+            onChange={(v) => setSetor(v)}
+            options={[
+              { value: "", label: "Escolha o setor" },
+              ...setores.map((nome) => ({ value: nome, label: nome })),
+              /* Enquanto a lista não chega (fetch em voo, ou que falhou), o
+                 estado guarda a área gravada e o seletor precisa ter a opção
+                 dela: sem isto o campo apareceria em branco com valor por
+                 dentro, e o ouvidor levaria um erro num campo que a tela mostra
+                 vazio. Quando a lista chega, `setorPreSelecionado` já podou o
+                 que não existe, e esta opção some. */
+              ...(setores.length === 0 && setor ? [{ value: setor, label: setor }] : []),
+            ]}
+          />
           {devolvidaPelaArea && (
             <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">
               {devolvidaPelaArea} devolveu este caso à Ouvidoria. Escolha a área certa. Confirmar sem

@@ -100,7 +100,8 @@ describe("VotoETrava", () => {
 
     const voto = screen.getByRole("form", { name: "Seu voto" });
     fireEvent.click(within(voto).getByLabelText("Procedente"));
-    fireEvent.change(within(voto).getByLabelText("Medida da Matriz"), { target: { value: "suspensao" } });
+    fireEvent.click(within(voto).getByRole("combobox", { name: "Medida da Matriz" }));
+    fireEvent.click(within(voto).getByRole("option", { name: "Suspensão (1 a 30 dias)" }));
     fireEvent.change(within(voto).getByLabelText("Dias de suspensão"), { target: { value: "5" } });
     fireEvent.change(within(voto).getByLabelText("Justificativa, em até três linhas"), {
       target: { value: "Os depoimentos confirmam." },

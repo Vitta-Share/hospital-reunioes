@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 
 import { AfastamentoCautelar } from "@/components/conduta/AfastamentoCautelar";
@@ -21,6 +21,7 @@ import { ArquivarPapel } from "@/components/conduta/ArquivarPapel";
 import { TrilhaDoCaso } from "@/components/conduta/TrilhaDoCaso";
 import { VerificacaoDeRetaliacao } from "@/components/conduta/VerificacaoDeRetaliacao";
 import { VotoETrava } from "@/components/conduta/VotoETrava";
+import { Select } from "@/components/ui/Select";
 import {
   CATEGORIAS,
   DESTINOS,
@@ -64,6 +65,7 @@ function CamposDaTriagem({
   aoMudar: (v: TriagemDoFormulario) => void;
 }) {
   const fora = valor.escopo === "fora";
+  const id = useId();
   return (
     <div className="grid grid-cols-1 gap-3">
       <fieldset className="space-y-1">
@@ -90,45 +92,41 @@ function CamposDaTriagem({
           ))}
         </div>
       </fieldset>
-      <label className="text-sm font-semibold text-slate-700 space-y-1">
-        <span>Categoria</span>
-        <select className={CAMPO} value={valor.categoria} onChange={(e) => aoMudar({ ...valor, categoria: e.target.value })}>
-          <option value="">Escolha</option>
-          {CATEGORIAS.map((c) => (
-            <option key={c.valor} value={c.valor}>
-              {c.rotulo}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="text-sm font-semibold text-slate-700 space-y-1">
-        <span>Rito</span>
-        <select
-          className={CAMPO}
+      <div className="text-sm font-semibold text-slate-700 space-y-1">
+        <label htmlFor={`${id}-categoria`}>Categoria</label>
+        <Select
+          id={`${id}-categoria`}
+          value={valor.categoria}
+          onChange={(v) => aoMudar({ ...valor, categoria: v })}
+          options={[{ value: "", label: "Escolha" }, ...CATEGORIAS.map((c) => ({ value: c.valor, label: c.rotulo }))]}
+        />
+      </div>
+      <div className="text-sm font-semibold text-slate-700 space-y-1">
+        <label htmlFor={`${id}-rito`}>Rito</label>
+        <Select
+          id={`${id}-rito`}
           value={valor.rito}
           disabled={fora}
-          onChange={(e) => aoMudar({ ...valor, rito: e.target.value as Rito })}
-        >
-          <option value="">Escolha</option>
-          {RITOS.filter((r) => (fora ? r.valor === "encaminhamento" : r.valor !== "encaminhamento")).map((r) => (
-            <option key={r.valor} value={r.valor}>
-              {`${r.rotulo} (${r.prazo})`}
-            </option>
-          ))}
-        </select>
-      </label>
+          onChange={(v) => aoMudar({ ...valor, rito: v as Rito })}
+          options={[
+            { value: "", label: "Escolha" },
+            ...RITOS.filter((r) => (fora ? r.valor === "encaminhamento" : r.valor !== "encaminhamento")).map((r) => ({
+              value: r.valor,
+              label: `${r.rotulo} (${r.prazo})`,
+            })),
+          ]}
+        />
+      </div>
       {valor.escopo && valor.escopo !== "dentro" && (
-        <label className="text-sm font-semibold text-slate-700 space-y-1">
-          <span>Para onde vai o que não é do canal</span>
-          <select className={CAMPO} value={valor.destino} onChange={(e) => aoMudar({ ...valor, destino: e.target.value })}>
-            <option value="">Escolha</option>
-            {DESTINOS.map((d) => (
-              <option key={d.valor} value={d.valor}>
-                {d.rotulo}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="text-sm font-semibold text-slate-700 space-y-1">
+          <label htmlFor={`${id}-destino`}>Para onde vai o que não é do canal</label>
+          <Select
+            id={`${id}-destino`}
+            value={valor.destino}
+            onChange={(v) => aoMudar({ ...valor, destino: v })}
+            options={[{ value: "", label: "Escolha" }, ...DESTINOS.map((d) => ({ value: d.valor, label: d.rotulo }))]}
+          />
+        </div>
       )}
     </div>
   );

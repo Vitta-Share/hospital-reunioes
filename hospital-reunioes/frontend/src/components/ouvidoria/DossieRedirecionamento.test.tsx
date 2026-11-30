@@ -21,6 +21,23 @@ import { PREFIXO_DA_DEVOLUCAO_A_OUVIDORIA } from "@/lib/ouvidoria/devolucao-a-ou
 import { PREFIXO_DO_REDIRECIONAMENTO } from "@/lib/ouvidoria/redirecionamento";
 import { Dossie } from "./Dossie";
 
+/** O combobox da área: o Select do design system mostra o rótulo escolhido no texto. */
+function area(): HTMLElement {
+  return screen.getByRole("combobox", { name: /Área responsável/ });
+}
+
+/**
+ * Escolhe a área no Select. A lista chega por fetch: abre o seletor (só se
+ * ainda estiver fechado) até a opção aparecer, e então clica nela.
+ */
+async function escolherArea(setor: string) {
+  await waitFor(() => {
+    if (area().getAttribute("aria-expanded") !== "true") fireEvent.click(area());
+    expect(screen.getByRole("option", { name: setor })).toBeTruthy();
+  });
+  fireEvent.click(screen.getByRole("option", { name: setor }));
+}
+
 const MOTIVO = "O caso é de conduta médica: a Recepção não tem como apurar.";
 
 function caso(overrides: Record<string, unknown> = {}) {
@@ -192,7 +209,8 @@ describe("o botão Redirecionar no Dossiê (issue #710)", () => {
     );
     // A área em branco e o motivo obrigatório são o que distingue este ato da
     // validação (ADR 0055, decisão 1).
-    expect((screen.getByLabelText(/Área responsável/) as HTMLSelectElement).value).toBe("");
+    // O valor vazio aparece pelo rótulo da opção vazia.
+    expect(area().textContent).toBe("Escolha o setor");
     expect(screen.getByLabelText(/Motivo do redirecionamento/)).toBeTruthy();
     // E a tela continua trazendo o que já foi decidido, para o ouvidor só
     // trocar a área e explicar.
@@ -220,10 +238,7 @@ describe("o que o Dossiê diz depois de redirecionar (issue #710)", () => {
     await waitFor(() => expect(botaoDeRedirecionar()).toBeTruthy());
     fireEvent.click(botaoDeRedirecionar()!);
 
-    await screen.findByRole("option", { name: "Centro Medico" });
-    fireEvent.change(screen.getByLabelText(/Área responsável/), {
-      target: { value: "Centro Medico" },
-    });
+    await escolherArea("Centro Medico");
     fireEvent.change(screen.getByLabelText(/Motivo do redirecionamento/), {
       target: { value: MOTIVO },
     });

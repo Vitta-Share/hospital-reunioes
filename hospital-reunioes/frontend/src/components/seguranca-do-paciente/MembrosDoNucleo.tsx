@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { AlertCircle, ChevronDown, Loader2, Plus } from "lucide-react";
 
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
+import { Select } from "@/components/ui/Select";
 import {
   ACOES_DO_TERMO,
   COR_ESTADO,
@@ -302,18 +303,12 @@ function CamposDoMembro({
         <label className={ROTULO} htmlFor={`${prefixo}-papel`}>
           Papel
         </label>
-        <select
+        <Select
           id={`${prefixo}-papel`}
-          className={CAMPO}
           value={rascunho.papel}
-          onChange={(e) => mudar({ ...rascunho, papel: e.target.value as Papel })}
-        >
-          {PAPEIS.map((papel) => (
-            <option key={papel} value={papel}>
-              {LABEL_PAPEL[papel]}
-            </option>
-          ))}
-        </select>
+          onChange={(valor) => mudar({ ...rascunho, papel: valor as Papel })}
+          options={PAPEIS.map((papel) => ({ value: papel, label: LABEL_PAPEL[papel] }))}
+        />
       </div>
       {campo("area", "Área")}
       <datalist id={`${prefixo}-setores`}>
@@ -408,14 +403,15 @@ function FormularioDeCadastro({
           <label className={ROTULO} htmlFor="nsp-novo-pessoa">
             Pessoa
           </label>
-          <select id="nsp-novo-pessoa" className={CAMPO} value={pessoa} onChange={(e) => setPessoa(e.target.value)}>
-            <option value="">Escolha no cadastro de pessoas</option>
-            {pessoas.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nome}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="nsp-novo-pessoa"
+            value={pessoa}
+            onChange={setPessoa}
+            options={[
+              { value: "", label: "Escolha no cadastro de pessoas" },
+              ...pessoas.map((p) => ({ value: p.id, label: p.nome })),
+            ]}
+          />
         </div>
         <CamposDoMembro rascunho={rascunho} mudar={setRascunho} prefixo="nsp-novo" setores={setores} />
       </div>

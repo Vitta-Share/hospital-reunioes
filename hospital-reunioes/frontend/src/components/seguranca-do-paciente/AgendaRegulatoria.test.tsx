@@ -186,7 +186,8 @@ describe("o que a Presidência faz", () => {
     fireEvent.click(screen.getByRole("button", { name: "Incluir evento" }));
     const formulario = within(screen.getByRole("form", { name: "Novo evento" }));
     fireEvent.change(formulario.getByLabelText("Evento"), { target: { value: "Inspeção da vigilância" } });
-    fireEvent.change(formulario.getByLabelText("Periodicidade"), { target: { value: "anual" } });
+    fireEvent.click(formulario.getByRole("combobox", { name: "Periodicidade" }));
+    fireEvent.click(formulario.getByRole("option", { name: "Anual" }));
     fireEvent.click(formulario.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(chamadas.some((c) => c.metodo === "POST")).toBe(true));

@@ -7,10 +7,11 @@
  * operacional"; o servidor recusa os outros de novo.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { AlertCircle, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
 
 import { Ditar, juntarDitado } from "@/components/contas-medicas/Ditar";
+import { Select } from "@/components/ui/Select";
 import {
   type AbaDeCenarios,
   type CamposDoCenario,
@@ -64,6 +65,7 @@ export function AbaCenarios({ token }: { token: string }) {
   const [aba, setAba] = useState<AbaDeCenarios | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [edicao, setEdicao] = useState<Edicao | null>(null);
+  const idDaOperadora = useId();
   const [texto, setTexto] = useState("");
   const [lendo, setLendo] = useState(false);
   const [salvando, setSalvando] = useState(false);
@@ -224,21 +226,19 @@ export function AbaCenarios({ token }: { token: string }) {
               Nome
               <input value={edicao.campos.nome} onChange={(e) => mudar({ nome: e.target.value })} className={`${CAMPO} mt-1`} />
             </label>
-            <label className="block text-sm text-slate-700">
-              Operadora
-              <select
+            <div className="block text-sm text-slate-700">
+              <label htmlFor={idDaOperadora}>Operadora</label>
+              <Select
+                id={idDaOperadora}
                 value={edicao.campos.operadora_sigla ?? ""}
-                onChange={(e) => mudar({ operadora_sigla: e.target.value || null })}
-                className={`${CAMPO} mt-1`}
-              >
-                <option value="">Todas as operadoras</option>
-                {aba?.operadoras.map((operadora) => (
-                  <option key={operadora.sigla} value={operadora.sigla}>
-                    {operadora.sigla}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(v) => mudar({ operadora_sigla: v || null })}
+                className="mt-1"
+                options={[
+                  { value: "", label: "Todas as operadoras" },
+                  ...(aba?.operadoras ?? []).map((operadora) => ({ value: operadora.sigla, label: operadora.sigla })),
+                ]}
+              />
+            </div>
           </div>
           <label className="block text-sm text-slate-700">
             Quando dispara

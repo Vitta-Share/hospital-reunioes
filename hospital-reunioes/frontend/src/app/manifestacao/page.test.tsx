@@ -88,9 +88,15 @@ function escrever(rotulo: string | RegExp, valor: string) {
 }
 
 async function escolherLocal(nome: string) {
-  const onde = (await screen.findByLabelText("Onde foi?")) as HTMLSelectElement;
-  await waitFor(() => expect(within(onde).getByRole("option", { name: nome })).toBeTruthy());
-  fireEvent.change(onde, { target: { value: nome } });
+  // O Select do design system: abre a lista (uma vez, porque os lugares chegam
+  // por fetch e a lista aberta se redesenha) e clica na opção.
+  const onde = await screen.findByRole("combobox", { name: "Onde foi?" });
+  await waitFor(() => {
+    if (onde.getAttribute("aria-expanded") !== "true") fireEvent.click(onde);
+    expect(screen.getByRole("option", { name: nome })).toBeTruthy();
+  });
+  fireEvent.click(screen.getByRole("option", { name: nome }));
+  expect(onde.textContent).toBe(nome);
 }
 
 /** Passos 1 a 4 respondidos com o mínimo, parando no passo 5. */

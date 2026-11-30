@@ -129,7 +129,8 @@ describe("a conversa com o Auditor", () => {
     abrir();
     await screen.findByText(/Equipo macrogotas\./);
 
-    fireEvent.change(screen.getByLabelText("Dia"), { target: { value: "2026-10-04" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Dia" }));
+    fireEvent.click(screen.getByRole("option", { name: "04/10" }));
     fireEvent.change(screen.getByLabelText("Item que faltou"), { target: { value: "Fralda geriátrica" } });
     fireEvent.change(screen.getByLabelText("Página do prontuário"), { target: { value: "12" } });
     fireEvent.change(screen.getByLabelText("Mensagem para o auditor"), { target: { value: "E a fralda?" } });
@@ -157,7 +158,8 @@ describe("a conversa com o Auditor", () => {
   it("o dia escolhido no Guia chega ao formulário", async () => {
     abrir({ dia: "2026-10-05", vez: 1 });
 
-    await waitFor(() => expect((screen.getByLabelText("Dia") as HTMLSelectElement).value).toBe("2026-10-05"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Dia" }).textContent).toBe("05/10"));
+    fireEvent.click(screen.getByRole("combobox", { name: "Dia" }));
     expect(screen.getAllByRole("option").map((opcao) => opcao.textContent)).toEqual(["03/10", "04/10", "05/10"]);
   });
 });

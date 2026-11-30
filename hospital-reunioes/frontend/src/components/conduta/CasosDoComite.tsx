@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AlertCircle, Inbox, Loader2 } from "lucide-react";
+
+import { Select } from "@/components/ui/Select";
 
 import { PedidosDeAfastamento } from "@/components/conduta/AfastamentoCautelar";
 import { OQueFazerAgora } from "@/components/conduta/OQueFazerAgora";
@@ -29,7 +31,6 @@ const CAIXA_DOS_CASOS = {
   acao: "minha_vez",
   bloqueio: null,
 };
-const CAMPO = "w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-slate-900";
 
 /**
  * Casos (issue #1824; especificação, seção 5.2): todos os casos a que a
@@ -39,6 +40,8 @@ const CAMPO = "w-full rounded-xl border border-border bg-white px-3 py-2 text-sm
 export function CasosDoComite() {
   const [situacao, setSituacao] = useState("");
   const [rito, setRito] = useState("");
+  const idDaSituacao = useId();
+  const idDoRito = useId();
   const [casos, setCasos] = useState<CasoDaLista[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -63,29 +66,28 @@ export function CasosDoComite() {
       <ContagemDaRotaEspecialNaLista />
       <PedidosDeAfastamento />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label className="text-sm font-semibold text-slate-700 space-y-1">
-          <span>Situação</span>
-          <select className={CAMPO} value={situacao} onChange={(e) => setSituacao(e.target.value)}>
-            <option value="">Todas</option>
-            {SITUACOES.map((s) => (
-              <option key={s.valor} value={s.valor}>
-                {s.rotulo}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-sm font-semibold text-slate-700 space-y-1">
-          <span>Rito</span>
-          <select className={CAMPO} value={rito} onChange={(e) => setRito(e.target.value)}>
-            <option value="">Todos</option>
-            {RITOS.map((r) => (
-              <option key={r.valor} value={r.valor}>
-                {r.rotulo}
-              </option>
-            ))}
-            <option value="sem_rito">Sem rito ainda</option>
-          </select>
-        </label>
+        <div className="text-sm font-semibold text-slate-700 space-y-1">
+          <label htmlFor={idDaSituacao}>Situação</label>
+          <Select
+            id={idDaSituacao}
+            value={situacao}
+            onChange={setSituacao}
+            options={[{ value: "", label: "Todas" }, ...SITUACOES.map((s) => ({ value: s.valor, label: s.rotulo }))]}
+          />
+        </div>
+        <div className="text-sm font-semibold text-slate-700 space-y-1">
+          <label htmlFor={idDoRito}>Rito</label>
+          <Select
+            id={idDoRito}
+            value={rito}
+            onChange={setRito}
+            options={[
+              { value: "", label: "Todos" },
+              ...RITOS.map((r) => ({ value: r.valor, label: r.rotulo })),
+              { value: "sem_rito", label: "Sem rito ainda" },
+            ]}
+          />
+        </div>
       </div>
 
       {erro ? (

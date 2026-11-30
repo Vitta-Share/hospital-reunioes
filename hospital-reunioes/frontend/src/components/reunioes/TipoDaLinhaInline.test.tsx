@@ -50,7 +50,7 @@ describe("TipoDaLinhaInline", () => {
   it("linha sem tipo aparece como Ação e sem escolha de frequência", () => {
     renderizar({});
 
-    expect((screen.getByLabelText("Tipo da linha 3") as HTMLSelectElement).value).toBe("ACAO");
+    expect(screen.getByRole("combobox", { name: "Tipo da linha 3" }).textContent).toBe("Ação");
     expect(screen.queryByLabelText("Frequência da linha 3")).toBeNull();
   });
 
@@ -58,7 +58,8 @@ describe("TipoDaLinhaInline", () => {
     const fetchMock = responderCom({ tipo: "ROTINA", frequencia: null });
     const onAtualizado = renderizar({ tipo: "ACAO" });
 
-    fireEvent.change(screen.getByLabelText("Tipo da linha 3"), { target: { value: "ROTINA" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Tipo da linha 3" }));
+    fireEvent.click(screen.getByRole("option", { name: "Rotina" }));
 
     await waitFor(() => expect(onAtualizado).toHaveBeenCalledWith({ tipo: "ROTINA", frequencia: null }));
     expect(fetchMock).toHaveBeenCalledWith(
@@ -70,7 +71,8 @@ describe("TipoDaLinhaInline", () => {
     const fetchFreq = responderCom({ tipo: "ROTINA", frequencia: "QUINZENAL" });
     const onFreq = renderizar({ tipo: "ROTINA", frequencia: null });
 
-    fireEvent.change(screen.getByLabelText("Frequência da linha 3"), { target: { value: "QUINZENAL" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Frequência da linha 3" }));
+    fireEvent.click(screen.getByRole("option", { name: "Quinzenal" }));
 
     await waitFor(() => expect(onFreq).toHaveBeenCalledWith({ tipo: "ROTINA", frequencia: "QUINZENAL" }));
     expect(fetchFreq).toHaveBeenCalledWith(

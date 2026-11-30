@@ -76,7 +76,7 @@ describe("o reacionamento abre a validação preenchida (issue #601)", () => {
     montar(caso({ gravidade: "medio", extrato_para_o_setor: EXTRATO }), "Recepcao");
 
     await waitFor(() => {
-      expect((screen.getByLabelText(/Área responsável/) as HTMLSelectElement).value).toBe("Recepcao");
+      expect(screen.getByRole("combobox", { name: /Área responsável/ }).textContent).toBe("Recepcao");
     });
     expect(screen.getByText(/Recepcao devolveu este caso/)).toBeTruthy();
   });

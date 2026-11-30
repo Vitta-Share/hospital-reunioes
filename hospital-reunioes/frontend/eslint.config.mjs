@@ -21,6 +21,12 @@ const TRAVESSAO = "/[\\u2014\\u2013]/";
 const MSG_TRAVESSAO =
   "Sem travessao (U+2014) nem meia-risca (U+2013) em texto visivel (ADR 0013): use virgula, ou hifen entre numeros.";
 
+// O <select> nativo deixa o sistema operacional desenhar a lista aberta (preta
+// no macOS e no Windows escuro), fora do design system. A ADR 0012 o baniu e
+// deixou esta regra como candidata; a issue #2355 a ligou.
+const MSG_SELECT_NATIVO =
+  "Sem <select> nativo (ADR 0012): use o Select de components/ui/Select.tsx (ou o MultiSelect, para escolha multipla).";
+
 // Cacoetes regexaveis de texto gerado ("nao e X, e Y" e variantes, fecho
 // repetido) em string e texto de JSX (ADR 0071, decisao 1). A lista vive em
 // eslint-rules/tells.mjs, espelho de tools/tells_texto.py, e os casos dos dois
@@ -41,6 +47,7 @@ const eslintConfig = [
         "error",
         { selector: `Literal[value=${TRAVESSAO}]`, message: MSG_TRAVESSAO },
         { selector: `JSXText[value=${TRAVESSAO}]`, message: MSG_TRAVESSAO },
+        { selector: "JSXOpeningElement[name.name='select']", message: MSG_SELECT_NATIVO },
       ],
     },
   },

@@ -39,7 +39,7 @@ describe("o setor do Núcleo na configuração", () => {
     montar("Nucleo de Seguranca do Paciente");
 
     await waitFor(() =>
-      expect((screen.getByLabelText(/Setor do Núcleo/) as HTMLSelectElement).value).toBe(
+      expect(screen.getByRole("combobox", { name: /Setor do Núcleo/ }).textContent).toBe(
         "Nucleo de Seguranca do Paciente"
       )
     );
@@ -55,9 +55,8 @@ describe("o setor do Núcleo na configuração", () => {
     montar("");
     await waitFor(() => expect(screen.getByText(/Enquanto nenhum setor for escolhido/)).toBeTruthy());
 
-    fireEvent.change(screen.getByLabelText(/Setor do Núcleo/), {
-      target: { value: "Nucleo de Seguranca do Paciente" },
-    });
+    fireEvent.click(screen.getByRole("combobox", { name: /Setor do Núcleo/ }));
+    fireEvent.click(screen.getByRole("option", { name: "Nucleo de Seguranca do Paciente" }));
     fireEvent.click(screen.getByRole("button", { name: "Salvar setor do Núcleo" }));
 
     await waitFor(() => expect(screen.getByText(/Setor do Núcleo salvo/)).toBeTruthy());

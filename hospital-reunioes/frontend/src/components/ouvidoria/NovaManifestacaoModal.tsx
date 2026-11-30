@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Info, Loader2, Megaphone, Paperclip, Trash2 } from "lucide-react";
 import { AdminModal } from "@/components/admin/AdminModal";
+import { Select } from "@/components/ui/Select";
 import { useCanalDeCondutaAberto } from "@/hooks/useCanalDeCondutaAberto";
 import {
   agoraParaCampoLocal,
@@ -312,18 +313,12 @@ export function NovaManifestacaoModal({
               <label className={ROTULO} htmlFor="canal">
                 Canal de origem
               </label>
-              <select
+              <Select
                 id="canal"
-                className={CAMPO}
                 value={form.canal}
-                onChange={(e) => alterar("canal", e.target.value as CanalManual)}
-              >
-                {CANAIS.map((c) => (
-                  <option key={c.valor} value={c.valor}>
-                    {c.rotulo}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => alterar("canal", v as CanalManual)}
+                options={CANAIS.map((c) => ({ value: c.valor, label: c.rotulo }))}
+              />
             </div>
             <div>
               <label className={ROTULO} htmlFor="contato-em">
@@ -347,19 +342,15 @@ export function NovaManifestacaoModal({
               <label className={ROTULO} htmlFor="tipo-manifestacao">
                 Tipo da manifestação
               </label>
-              <select
+              <Select
                 id="tipo-manifestacao"
-                className={CAMPO}
                 value={form.tipoManifestacao}
-                onChange={(e) => alterar("tipoManifestacao", e.target.value as TipoManifestacao)}
-              >
-                <option value="">Escolha o tipo</option>
-                {TIPOS_MANIFESTACAO.map((valor) => (
-                  <option key={valor} value={valor}>
-                    {LABEL_TIPO[valor]}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => alterar("tipoManifestacao", v as TipoManifestacao)}
+                options={[
+                  { value: "", label: "Escolha o tipo" },
+                  ...TIPOS_MANIFESTACAO.map((valor) => ({ value: valor, label: LABEL_TIPO[valor] })),
+                ]}
+              />
               <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">
                 Denúncia e relato de conduta nascem com sigilo reforçado: o caso fica restrito ao
                 Ouvidor e à Diretoria Executiva.
@@ -381,19 +372,15 @@ export function NovaManifestacaoModal({
               <label className={ROTULO} htmlFor="setor">
                 Setor
               </label>
-              <select
+              <Select
                 id="setor"
-                className={CAMPO}
                 value={form.setor}
-                onChange={(e) => alterar("setor", e.target.value)}
-              >
-                <option value="">Escolha o setor</option>
-                {setores.map((nome) => (
-                  <option key={nome} value={nome}>
-                    {nome}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => alterar("setor", v)}
+                options={[
+                  { value: "", label: "Escolha o setor" },
+                  ...setores.map((nome) => ({ value: nome, label: nome })),
+                ]}
+              />
               {listaFalhou && (
                 <p className="mt-1 text-xs text-red-600">
                   A lista de setores não carregou. Feche e abra a janela para tentar de novo.
@@ -468,19 +455,15 @@ export function NovaManifestacaoModal({
                 <label className={ROTULO} htmlFor="vinculo">
                   Vínculo
                 </label>
-                <select
+                <Select
                   id="vinculo"
-                  className={CAMPO}
                   value={form.manifestanteVinculo}
-                  onChange={(e) => alterar("manifestanteVinculo", e.target.value)}
-                >
-                  <option value="">Não informado</option>
-                  {VINCULOS.map((v) => (
-                    <option key={v.valor} value={v.valor}>
-                      {v.rotulo}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => alterar("manifestanteVinculo", v)}
+                  options={[
+                    { value: "", label: "Não informado" },
+                    ...VINCULOS.map((v) => ({ value: v.valor, label: v.rotulo })),
+                  ]}
+                />
               </div>
             </div>
           )}

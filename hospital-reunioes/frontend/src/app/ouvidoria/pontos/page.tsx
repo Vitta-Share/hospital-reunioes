@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { RotuloComAjuda } from "@/components/ouvidoria/Ajuda";
+import { Select } from "@/components/ui/Select";
 import { FRASE_DO_TOPO } from "@/lib/ouvidoria/orientacao";
 import {
   CARTAZ_VAZIO,
@@ -162,18 +163,12 @@ function CamposDoCartaz({
           explicacao="Os dois títulos aprovados pela Diretoria. O subtítulo do cartaz muda junto com o título."
           className={ROTULO_DA_LINHA}
         />
-        <select
+        <Select
           id={`${prefixo}-titulo`}
-          className={CAMPO}
           value={form.titulo_cartaz}
-          onChange={(e) => mudar({ titulo_cartaz: e.target.value as TituloDoCartaz })}
-        >
-          {TITULOS_DO_CARTAZ.map(({ valor, rotulo }) => (
-            <option key={valor} value={valor}>
-              {rotulo}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => mudar({ titulo_cartaz: v as TituloDoCartaz })}
+          options={TITULOS_DO_CARTAZ.map(({ valor, rotulo }) => ({ value: valor, label: rotulo }))}
+        />
       </div>
       <div>
         <RotuloComAjuda
@@ -456,19 +451,15 @@ export default function PontosDeEscutaPage() {
               explicacao="O setor de onde o relato veio. Não decide a área que vai responder."
               className={ROTULO_DA_LINHA}
             />
-            <select
+            <Select
               id="ponto-setor"
-              className={CAMPO}
               value={novo.setor}
-              onChange={(e) => setNovo({ ...novo, setor: e.target.value })}
-            >
-              <option value="">Escolha o setor</option>
-              {setores.map((nome) => (
-                <option key={nome} value={nome}>
-                  {nome}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setNovo({ ...novo, setor: v })}
+              options={[
+                { value: "", label: "Escolha o setor" },
+                ...setores.map((nome) => ({ value: nome, label: nome })),
+              ]}
+            />
           </div>
           <CamposDoCartaz prefixo="ponto" form={novo} mudar={(m) => setNovo({ ...novo, ...m })} />
         </div>

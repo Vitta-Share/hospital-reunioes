@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Loader2, Plus } from "lucide-react";
 
+import { Select } from "@/components/ui/Select";
+
 import {
   CADEIRAS,
   COR_SITUACAO,
@@ -346,31 +348,24 @@ function FormularioDeInclusao({
           <label htmlFor="inclusao-pessoa" className={ROTULO}>
             Pessoa
           </label>
-          <select id="inclusao-pessoa" className={CAMPO} value={pessoa} onChange={(e) => setPessoa(e.target.value)} required>
-            <option value="">Escolha a pessoa</option>
-            {pessoas.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nome}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="inclusao-pessoa"
+            value={pessoa}
+            onChange={setPessoa}
+            required
+            options={[{ value: "", label: "Escolha a pessoa" }, ...pessoas.map((p) => ({ value: p.id, label: p.nome }))]}
+          />
         </div>
         <div>
           <label htmlFor="inclusao-cadeira" className={ROTULO}>
             Cadeira
           </label>
-          <select
+          <Select
             id="inclusao-cadeira"
-            className={CAMPO}
             value={cadeira}
-            onChange={(e) => setCadeira(e.target.value as Cadeira)}
-          >
-            {CADEIRAS.map((c) => (
-              <option key={c.valor} value={c.valor}>
-                {c.rotulo}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setCadeira(v as Cadeira)}
+            options={CADEIRAS.map((c) => ({ value: c.valor, label: c.rotulo }))}
+          />
         </div>
         <div>
           <label htmlFor="inclusao-inicio" className={ROTULO}>

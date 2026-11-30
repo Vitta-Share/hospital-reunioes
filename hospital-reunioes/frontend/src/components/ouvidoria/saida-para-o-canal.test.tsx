@@ -112,7 +112,9 @@ async function ateORelato() {
   clicar("Sobre outra pessoa");
   clicar("Continuar");
   clicar("Tarde");
-  fireEvent.change(await screen.findByLabelText("Onde foi?"), { target: { value: "Outro lugar do hospital" } });
+  // O Select do design system: abre a lista e clica no lugar.
+  fireEvent.click(await screen.findByRole("combobox", { name: "Onde foi?" }));
+  fireEvent.click(await screen.findByRole("option", { name: "Outro lugar do hospital" }));
   clicar("Continuar");
   return (await screen.findByLabelText("Seu relato")) as HTMLTextAreaElement;
 }
@@ -181,8 +183,11 @@ describe("a orientação no registro manual do ouvidor", () => {
   it("o relato de conduta continua entre os tipos: os casos já abertos seguem tramitando na Ouvidoria", () => {
     registroManual();
 
-    const tipo = screen.getByLabelText("Tipo da manifestação") as HTMLSelectElement;
-    const opcoes = Array.from(tipo.options).map((o) => [o.value, o.textContent]);
-    expect(opcoes).toContainEqual(["relato_de_conduta", "Relato de conduta"]);
+    // O Select do design system não expõe o valor da opção no DOM: a opção
+    // "Relato de conduta" está na lista e, escolhida, é ela que o campo guarda.
+    const tipo = screen.getByRole("combobox", { name: "Tipo da manifestação" });
+    fireEvent.click(tipo);
+    fireEvent.click(screen.getByRole("option", { name: "Relato de conduta" }));
+    expect(tipo.textContent).toBe("Relato de conduta");
   });
 });

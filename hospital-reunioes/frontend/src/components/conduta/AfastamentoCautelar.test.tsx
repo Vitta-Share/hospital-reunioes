@@ -55,7 +55,8 @@ describe("Na tela do caso", () => {
     );
 
     expect(screen.getByText(AVISO)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Quem afastar"), { target: { value: "cit-1" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Quem afastar" }));
+    fireEvent.click(screen.getByRole("option", { name: "Carlos Pereira" }));
     fireEvent.change(screen.getByLabelText("Motivo"), { target: { value: "Ameaça às testemunhas." } });
     fireEvent.click(screen.getByRole("button", { name: "REGISTRAR AFASTAMENTO" }));
 

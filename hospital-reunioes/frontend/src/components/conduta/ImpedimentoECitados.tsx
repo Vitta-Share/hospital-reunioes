@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
+import { Select } from "@/components/ui/Select";
 import { MOTIVOS_DE_IMPEDIMENTO, chamarComite, type CasoAberto } from "@/lib/conduta/comite";
 
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
@@ -51,6 +52,7 @@ export function ImpedimentoECitados({
   const [achados, setAchados] = useState<Pessoa[] | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  const id = useId();
   const membros = caso.membros_do_caso ?? [];
   const contestacoes = caso.contestacoes_de_participacao ?? [];
   const citados = caso.citados ?? [];
@@ -152,28 +154,27 @@ export function ImpedimentoECitados({
           }}
         >
           <p className="text-sm text-slate-700">Os demais membros decidem, sem o contestado.</p>
-          <label className="text-sm font-semibold text-slate-700 space-y-1 block">
-            <span>Membro</span>
-            <select className={CAMPO} value={contestado} onChange={(e) => setContestado(e.target.value)}>
-              <option value="">Escolha</option>
-              {membros.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.nome ?? m.id}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm font-semibold text-slate-700 space-y-1 block">
-            <span>Motivo</span>
-            <select className={CAMPO} value={motivo} onChange={(e) => setMotivo(e.target.value)}>
-              <option value="">Escolha</option>
-              {MOTIVOS_DE_IMPEDIMENTO.map((m) => (
-                <option key={m.valor} value={m.valor}>
-                  {m.rotulo}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="text-sm font-semibold text-slate-700 space-y-1 block">
+            <label htmlFor={`${id}-membro`}>Membro</label>
+            <Select
+              id={`${id}-membro`}
+              value={contestado}
+              onChange={setContestado}
+              options={[{ value: "", label: "Escolha" }, ...membros.map((m) => ({ value: m.id, label: m.nome ?? m.id }))]}
+            />
+          </div>
+          <div className="text-sm font-semibold text-slate-700 space-y-1 block">
+            <label htmlFor={`${id}-motivo`}>Motivo</label>
+            <Select
+              id={`${id}-motivo`}
+              value={motivo}
+              onChange={setMotivo}
+              options={[
+                { value: "", label: "Escolha" },
+                ...MOTIVOS_DE_IMPEDIMENTO.map((m) => ({ value: m.valor, label: m.rotulo })),
+              ]}
+            />
+          </div>
           <button type="submit" className={BOTAO} disabled={!contestado || !motivo || ocupado}>
             CONTESTAR PARTICIPAÇÃO
           </button>

@@ -66,9 +66,22 @@ afterEach(() => {
 
 const RELATO = "Na ronda, a pulseira do leito 7 estava sem o nome da mãe.";
 
+/** Espera a lista de setores chegar: abre o Select, acha a opção e fecha de novo. */
+async function setoresCarregados() {
+  const setor = screen.getByRole("combobox", { name: "Setor" });
+  fireEvent.click(setor);
+  await screen.findByRole("option", { name: "UTI Adulto" });
+  fireEvent.click(setor);
+}
+
+function escolherSetor(nome: string) {
+  fireEvent.click(screen.getByRole("combobox", { name: "Setor" }));
+  fireEvent.click(screen.getByRole("option", { name: nome }));
+}
+
 async function abrir(aoRegistrar = vi.fn()) {
   render(<RegistroRapido aoRegistrar={aoRegistrar} />);
-  await screen.findByRole("option", { name: "UTI Adulto" });
+  await setoresCarregados();
   return aoRegistrar;
 }
 
@@ -78,7 +91,7 @@ function registrar() {
 
 function preencher({ origem = "Ronda", data = "2026-11-19" } = {}) {
   fireEvent.change(screen.getByLabelText("O que foi encontrado"), { target: { value: RELATO } });
-  fireEvent.change(screen.getByLabelText("Setor"), { target: { value: "setor-uti" } });
+  escolherSetor("UTI Adulto");
   fireEvent.change(screen.getByLabelText("Data"), { target: { value: data } });
   fireEvent.click(within(screen.getByRole("group", { name: "Origem" })).getByRole("button", { name: origem }));
 }
@@ -124,7 +137,7 @@ describe("os quatro campos", () => {
     expect(registrar().disabled).toBe(true);
 
     fireEvent.change(screen.getByLabelText("O que foi encontrado"), { target: { value: RELATO } });
-    fireEvent.change(screen.getByLabelText("Setor"), { target: { value: "setor-uti" } });
+    escolherSetor("UTI Adulto");
     expect(registrar().disabled).toBe(true);
 
     fireEvent.click(within(screen.getByRole("group", { name: "Origem" })).getByRole("button", { name: "Auditoria" }));
@@ -173,7 +186,7 @@ describe("cabe numa tela a 375 px", () => {
 
   it("as origens empilham em duas colunas e nada tem largura fixa maior que a tela", async () => {
     const { container } = render(<RegistroRapido aoRegistrar={vi.fn()} />);
-    await screen.findByRole("option", { name: "UTI Adulto" });
+    await setoresCarregados();
 
     const grupo = screen.getByRole("group", { name: "Origem" });
     expect(grupo.className.split(/\s+/)).toContain("grid-cols-2");

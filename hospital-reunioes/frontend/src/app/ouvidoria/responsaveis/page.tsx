@@ -19,6 +19,7 @@ import { createClient } from "@/lib/supabase/client";
 import { AlertCircle, ArrowLeft, Loader2, Plus, Trash2, UserRoundX } from "lucide-react";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { SetorDoNucleo } from "@/components/ouvidoria/SetorDoNucleo";
+import { Select } from "@/components/ui/Select";
 import {
   AJUDA_PAPEL,
   LABEL_PAPEL,
@@ -251,36 +252,26 @@ export default function ResponsaveisDaOuvidoriaPage() {
             <label className={ROTULO} htmlFor="resp-setor">
               Setor
             </label>
-            <select
+            <Select
               id="resp-setor"
-              className={CAMPO}
               value={novo.setor}
-              onChange={(e) => setNovo({ ...novo, setor: e.target.value })}
-            >
-              <option value="">Escolha o setor</option>
-              {setores.map((nome) => (
-                <option key={nome} value={nome}>
-                  {nome}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setNovo({ ...novo, setor: v })}
+              options={[
+                { value: "", label: "Escolha o setor" },
+                ...setores.map((nome) => ({ value: nome, label: nome })),
+              ]}
+            />
           </div>
           <div>
             <label className={ROTULO} htmlFor="resp-papel">
               Papel
             </label>
-            <select
+            <Select
               id="resp-papel"
-              className={CAMPO}
               value={novo.papel}
-              onChange={(e) => setNovo({ ...novo, papel: e.target.value as PapelResponsavel })}
-            >
-              {PAPEIS.map((papel) => (
-                <option key={papel} value={papel}>
-                  {LABEL_PAPEL[papel]}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setNovo({ ...novo, papel: v as PapelResponsavel })}
+              options={PAPEIS.map((papel) => ({ value: papel, label: LABEL_PAPEL[papel] }))}
+            />
             <p className="text-[11px] text-slate-400 mt-1">{AJUDA_PAPEL[novo.papel]}</p>
           </div>
           <div>

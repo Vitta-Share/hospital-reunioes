@@ -330,9 +330,15 @@ async function abrirOModal() {
   return modal;
 }
 
-function completarEsalvar(modal: HTMLElement) {
-  fireEvent.change(within(modal).getByLabelText("Tipo da manifestação"), { target: { value: "reclamacao" } });
-  fireEvent.change(within(modal).getByLabelText("Setor"), { target: { value: "Recepção" } });
+/** Abre o Select do design system pelo rótulo e escolhe a opção, que pode chegar por fetch. */
+async function escolher(modal: HTMLElement, rotulo: string, opcao: string) {
+  fireEvent.click(within(modal).getByRole("combobox", { name: rotulo }));
+  fireEvent.click(await within(modal).findByRole("option", { name: opcao }));
+}
+
+async function completarEsalvar(modal: HTMLElement) {
+  await escolher(modal, "Tipo da manifestação", "Reclamação");
+  await escolher(modal, "Setor", "Recepção");
   fireEvent.change(within(modal).getByLabelText("Resumo"), { target: { value: "Espera longa na recepção." } });
   fireEvent.click(within(modal).getByRole("button", { name: /registrar manifestação/i }));
 }
@@ -350,7 +356,8 @@ describe("virar manifestação (issue #650)", () => {
     const modal = await abrirOModal();
 
     expect(within(modal).getByText("Nova manifestação")).toBeTruthy();
-    expect((within(modal).getByLabelText("Canal de origem") as HTMLSelectElement).value).toBe("email");
+    // O combobox mostra o rótulo do valor guardado ("email").
+    expect(within(modal).getByRole("combobox", { name: "Canal de origem" }).textContent).toBe("Email");
     // A chegada do e-mail em hora de Brasília, e não a hora do clique.
     // O campo guarda os segundos (o jsdom ainda normaliza com milissegundos).
     expect((within(modal).getByLabelText("Data e hora do contato") as HTMLInputElement).value).toMatch(
@@ -371,8 +378,8 @@ describe("virar manifestação (issue #650)", () => {
     const modal = await abrirOModal();
 
     fireEvent.change(within(modal).getByLabelText("Contato"), { target: { value: "joana.pereira@exemplo.com" } });
-    fireEvent.change(within(modal).getByLabelText("Canal de origem"), { target: { value: "telefone" } });
-    completarEsalvar(modal);
+    await escolher(modal, "Canal de origem", "Telefone");
+    await completarEsalvar(modal);
 
     await screen.findByText("Protocolo gerado");
     const [registro] = registros;
@@ -386,7 +393,7 @@ describe("virar manifestação (issue #650)", () => {
     montarParaVirar({ e1: item(JOANA) });
     const modal = await abrirOModal();
 
-    completarEsalvar(modal);
+    await completarEsalvar(modal);
     expect(await within(modal).findByText("2026-0007")).toBeTruthy();
     // O botão do rodapé (o X do cabeçalho também se chama Fechar).
     fireEvent.click(within(modal).getByText("Fechar"));
@@ -418,7 +425,7 @@ describe("virar manifestação (issue #650)", () => {
     montarParaVirar({ e1: item(JOANA) }, 409);
     const modal = await abrirOModal();
 
-    completarEsalvar(modal);
+    await completarEsalvar(modal);
 
     expect(await within(modal).findByText(/já foi decidido na triagem/i)).toBeTruthy();
     expect(within(modal).queryByText("Protocolo gerado")).toBeNull();

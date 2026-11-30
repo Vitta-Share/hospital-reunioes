@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Select } from "@/components/ui/Select";
 import { chamarComite } from "@/lib/conduta/comite";
 import {
   COM_MEDIDA,
@@ -66,17 +67,15 @@ function FormularioDoVoto({ ocupado, agir }: { ocupado: boolean; agir: (caminho:
         </div>
       </fieldset>
       {comMedida && (
-        <label className="text-sm font-semibold text-slate-700 space-y-1 block">
+        <div className="text-sm font-semibold text-slate-700 space-y-1 block">
           <span>Medida da Matriz</span>
-          <select className={CAMPO} value={medida} aria-label="Medida da Matriz" onChange={(e) => setMedida(e.target.value)}>
-            <option value="">Escolha</option>
-            {MEDIDAS.map((m) => (
-              <option key={m.valor} value={m.valor}>
-                {m.rotulo}
-              </option>
-            ))}
-          </select>
-        </label>
+          <Select
+            value={medida}
+            aria-label="Medida da Matriz"
+            onChange={setMedida}
+            options={[{ value: "", label: "Escolha" }, ...MEDIDAS.map((m) => ({ value: m.valor, label: m.rotulo }))]}
+          />
+        </div>
       )}
       {comMedida && medida === "suspensao" && (
         <label className="text-sm font-semibold text-slate-700 space-y-1 block">

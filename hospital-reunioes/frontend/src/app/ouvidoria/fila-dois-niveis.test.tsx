@@ -18,6 +18,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import OuvidoriaPage from "./page";
 
+/** O combobox da área: o Select do design system mostra o rótulo escolhido no texto. */
+function area(): HTMLElement {
+  return screen.getByRole("combobox", { name: /Área responsável/ });
+}
+
+/**
+ * Escolhe a área no Select. A lista chega por fetch: abre o seletor (só se
+ * ainda estiver fechado) até a opção aparecer, e então clica nela.
+ */
+async function escolherArea(setor: string) {
+  await waitFor(() => {
+    if (area().getAttribute("aria-expanded") !== "true") fireEvent.click(area());
+    expect(screen.getByRole("option", { name: setor })).toBeTruthy();
+  });
+  fireEvent.click(screen.getByRole("option", { name: setor }));
+}
+
 const sessao = vi.hoisted(() => ({ perfilOuvidoria: "ouvidor" as string | null }));
 
 vi.mock("@/lib/supabase/client", () => ({
@@ -450,7 +467,8 @@ describe("redirecionar a partir da linha da fila (issue #710, PRD #706, ADR 0055
     );
     expect(screen.getByLabelText(/Motivo do redirecionamento/)).toBeTruthy();
     // E a área nasce em branco, e não na área que já tem o caso.
-    expect((screen.getByLabelText(/Área responsável/) as HTMLSelectElement).value).toBe("");
+    // O valor vazio aparece pelo rótulo da opção vazia.
+    expect(area().textContent).toBe("Escolha o setor");
   });
 });
 
@@ -460,10 +478,7 @@ describe("o aviso do redirecionamento na fila (issue #710)", () => {
     const linha = await linhaDe(protocolo);
     fireEvent.click(within(linha).getByRole("button", { name: /Mais ações/ }));
     fireEvent.click(within(menuDe(protocolo)).getByRole("button", { name: "Redirecionar" }));
-    await screen.findByRole("option", { name: "Centro Medico" });
-    fireEvent.change(screen.getByLabelText(/Área responsável/), {
-      target: { value: "Centro Medico" },
-    });
+    await escolherArea("Centro Medico");
     fireEvent.change(screen.getByLabelText(/Motivo do redirecionamento/), {
       target: { value: "O caso é de conduta médica." },
     });

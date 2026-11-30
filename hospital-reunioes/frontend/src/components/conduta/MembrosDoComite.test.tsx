@@ -185,9 +185,10 @@ describe("quem cadastra", () => {
     await abrir();
 
     fireEvent.click(screen.getByRole("button", { name: "Incluir membro" }));
-    await screen.findByRole("option", { name: "Pessoa Nova" });
-    fireEvent.change(screen.getByLabelText("Pessoa"), { target: { value: "PN" } });
-    fireEvent.change(screen.getByLabelText("Cadeira"), { target: { value: "suplente" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Pessoa" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Pessoa Nova" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Cadeira" }));
+    fireEvent.click(screen.getByRole("option", { name: "Suplente" }));
     fireEvent.click(screen.getByLabelText("É diretor"));
     fireEvent.change(screen.getByLabelText("Início do mandato"), { target: { value: "2026-12-01" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
@@ -273,8 +274,8 @@ describe("quem cadastra", () => {
     await abrir();
 
     fireEvent.click(screen.getByRole("button", { name: "Incluir membro" }));
-    await screen.findByRole("option", { name: "Pessoa Nova" });
-    fireEvent.change(screen.getByLabelText("Pessoa"), { target: { value: "PN" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Pessoa" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Pessoa Nova" }));
     fireEvent.change(screen.getByLabelText("Início do mandato"), { target: { value: "2026-12-01" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 

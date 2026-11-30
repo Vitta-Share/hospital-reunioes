@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { FileCheck2 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
+import { Select } from "@/components/ui/Select";
 import {
   ROTULO_DA_NATUREZA,
   ROTULO_DA_QUALIDADE,
@@ -313,18 +314,13 @@ function FormularioDePublicacao({ aoPublicar }: { aoPublicar: () => void }) {
         <label htmlFor="documento-tipo" className="text-sm font-medium text-slate-700">
           Tipo
         </label>
-        <select
+        <Select
           id="documento-tipo"
-          className={`${CAMPO} mt-1`}
+          className="mt-1"
           value={tipo}
-          onChange={(e) => setTipo(e.target.value as TipoDeDocumento)}
-        >
-          {TIPOS.map(({ tipo: valor, rotulo }) => (
-            <option key={valor} value={valor}>
-              {rotulo}
-            </option>
-          ))}
-        </select>
+          onChange={(valor) => setTipo(valor as TipoDeDocumento)}
+          options={TIPOS.map(({ tipo: valor, rotulo }) => ({ value: valor, label: rotulo }))}
+        />
       </div>
       <div>
         <label htmlFor="documento-titulo" className="text-sm font-medium text-slate-700">

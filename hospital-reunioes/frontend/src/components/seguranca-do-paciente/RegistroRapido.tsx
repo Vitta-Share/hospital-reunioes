@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Plus } from "lucide-react";
 
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
+import { Select } from "@/components/ui/Select";
 import {
   ORIGENS_DO_REGISTRO_RAPIDO,
   type OrigemDoRegistroRapido,
@@ -130,14 +131,17 @@ export function RegistroRapido({ aoRegistrar }: { aoRegistrar?: () => void }) {
             <label htmlFor="nsp-rr-setor" className={ROTULO}>
               Setor
             </label>
-            <select id="nsp-rr-setor" value={setorId} onChange={(e) => setSetorId(e.target.value)} className={CAMPO}>
-              <option value="">Escolha o setor</option>
-              {setores.map((setor) => (
-                <option key={setor.id} value={setor.id}>
-                  {setor.nome}
-                </option>
-              ))}
-            </select>
+            {/* O alvo de toque de 44 px do nativo vai para o botão do Select. */}
+            <Select
+              id="nsp-rr-setor"
+              size="lg"
+              value={setorId}
+              onChange={setSetorId}
+              options={[
+                { value: "", label: "Escolha o setor" },
+                ...setores.map((setor) => ({ value: setor.id, label: setor.nome })),
+              ]}
+            />
             {falhaDosSetores && <p className="text-sm text-red-700">{FALHA_DOS_SETORES}</p>}
           </div>
           <div className="space-y-1.5">
