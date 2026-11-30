@@ -12,13 +12,16 @@ from __future__ import annotations
 import os
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(__file__))
 
 from test_pendencia_nasce_no_envio import _sb  # noqa: E402
 from test_reparo_da_liberacao import CAROLINE, ZERAR, _ComRpc  # noqa: E402
 
+from app import dependencies  # noqa: E402
 from app.services import aceite_service  # noqa: E402
-from app.services.reparo_da_linha_repetida import reparar  # noqa: E402
+from app.services.reparo_da_linha_repetida import ReparoRecusadoError, main, reparar  # noqa: E402
 
 RHID_ROTINA = {
     "acao": "Entrar no aplicativo de ponto (RHID) segunda, quarta e sexta para tratar o ponto dos liderados",
@@ -148,3 +151,98 @@ def test_o_card_acoes_e_o_contador_ficam_com_as_acoes_que_sobram():
     # 2 Ações de todos, 2 participantes no roster: uma por pessoa (68 com os 34).
     assert sb.reunioes[0]["total_acoes"] == 4
     assert aceite_service.progresso_pendencias(sb, "R1") == {"pendencias_criadas": 4, "total_acoes": 4}
+
+
+def test_rodar_o_reparo_de_novo_nao_muda_nada():
+    sb = _ata_com_a_linha_repetida()
+    reparar(sb, "R1", acao=CONTINGENCIA["acao"], aplicar=True)
+    reuniao, pendencias, rotinas = dict(sb.reunioes[0]), [dict(p) for p in sb.pendencias], [dict(r) for r in sb.rotinas]
+
+    segundo = reparar(sb, "R1", acao=CONTINGENCIA["acao"], aplicar=True)
+
+    assert sb.reunioes[0] == reuniao
+    assert sb.pendencias == pendencias
+    assert sb.rotinas == rotinas
+    assert len(sb.pendencia_historico) == 2
+    assert (segundo.linha_tirada, segundo.canceladas, segundo.rotinas_encerradas) == (None, [], [])
+
+
+def test_sem_aplicar_o_reparo_so_mostra_o_que_faria():
+    sb = _ata_com_a_linha_repetida()
+    reuniao, pendencias, rotinas = dict(sb.reunioes[0]), [dict(p) for p in sb.pendencias], [dict(r) for r in sb.rotinas]
+
+    previa = reparar(sb, "R1", acao=CONTINGENCIA["acao"])
+
+    assert sb.reunioes[0] == reuniao
+    assert sb.pendencias == pendencias
+    assert sb.rotinas == rotinas
+    assert sb.pendencia_historico == []
+    assert (previa.linha_tirada, sorted(previa.canceladas), previa.rotinas_encerradas, previa.total_acoes) == (
+        3,
+        ["A1276", "A1277"],
+        ["ROT-TODOS"],
+        4,
+    )
+
+
+@pytest.mark.parametrize("status", ["AGUARDANDO_VALIDACAO", "AGUARDANDO_ASSINATURA", "PROCESSANDO"])
+def test_ata_que_nao_esta_aprovada_e_recusada_sem_gravar_nada(status):
+    sb = _ata_com_a_linha_repetida()
+    sb.reunioes[0]["status_ata"] = status
+
+    with pytest.raises(ReparoRecusadoError):
+        reparar(sb, "R1", acao=CONTINGENCIA["acao"], aplicar=True)
+
+    assert len(sb.reunioes[0]["json_ata"]["quadro_atribuicoes"]) == 4
+    assert {p["status"] for p in sb.pendencias} == {"PENDENTE"}
+    assert {r["status"] for r in sb.rotinas} == {"ATIVA"}
+
+
+def test_a_linha_que_nao_e_a_ultima_do_quadro_e_recusada():
+    sb = _ata_com_a_linha_repetida()
+
+    # Tirar uma linha do meio mudaria a posição das seguintes, que é a chave
+    # das Pendências e das Rotinas.
+    with pytest.raises(ReparoRecusadoError):
+        reparar(sb, "R1", acao=CAROLINE["acao"], aplicar=True)
+
+    assert len(sb.reunioes[0]["json_ata"]["quadro_atribuicoes"]) == 4
+    assert sb.pendencia_historico == []
+
+
+def test_a_linha_de_rotina_e_recusada():
+    sb = _ata_com_a_linha_repetida()
+    sb.reunioes[0]["json_ata"]["quadro_atribuicoes"].pop()
+
+    with pytest.raises(ReparoRecusadoError):
+        reparar(sb, "R1", acao=RHID_ROTINA["acao"], aplicar=True)
+
+    assert len(sb.reunioes[0]["json_ata"]["quadro_atribuicoes"]) == 3
+
+
+def test_o_comando_mostra_a_previa_e_so_grava_com_aplicar(monkeypatch, capsys):
+    sb = _ata_com_a_linha_repetida()
+    monkeypatch.setattr(dependencies, "get_supabase_client", lambda: sb)
+
+    assert main(["R1", "--acao", CONTINGENCIA["acao"]]) == 0
+    previa = capsys.readouterr().out
+    assert len(sb.reunioes[0]["json_ata"]["quadro_atribuicoes"]) == 4
+
+    assert main(["R1", "--acao", CONTINGENCIA["acao"], "--aplicar"]) == 0
+    aplicado = capsys.readouterr().out
+
+    assert "tiraria do quadro a linha 3" in previa
+    assert "cancelaria 2 Pendência(s): A1276, A1277" in previa
+    assert "encerraria 1 Rotina(s) sem dono: ROT-TODOS" in previa
+    assert "gravaria 4 no card Ações da Reunião" in previa
+    assert "cancelou 2 Pendência(s)" in aplicado
+    assert len(sb.reunioes[0]["json_ata"]["quadro_atribuicoes"]) == 3
+
+
+def test_o_comando_recusado_sai_com_erro(monkeypatch, capsys):
+    sb = _ata_com_a_linha_repetida()
+    sb.reunioes[0]["status_ata"] = "AGUARDANDO_ASSINATURA"
+    monkeypatch.setattr(dependencies, "get_supabase_client", lambda: sb)
+
+    assert main(["R1", "--acao", CONTINGENCIA["acao"], "--aplicar"]) == 1
+    assert "recusado" in capsys.readouterr().out

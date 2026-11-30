@@ -27,6 +27,7 @@ Rodar no container do backend (sem `--aplicar` só mostra o que faria):
 
 from __future__ import annotations
 
+import argparse
 from dataclasses import dataclass, field
 
 from app.services import pendencia_service
@@ -34,15 +35,32 @@ from app.services.pendencia_acao import agir
 from app.services.pendencia_ciclo import ABERTOS, Comando, Papel
 from app.services.pendencias_consulta import hoje_em_brasilia
 from app.services.quadro_classificacao import ACAO, tipo_da_linha
-from app.services.reparo_da_liberacao import ReparoRecusadoError, _posicoes_de_todos, _texto
+from app.services.resolucao_service import e_responsavel_coletivo
 from app.services.rotina_service import ATIVA, encerrar
 
 AUTOR = "Reparo da issue #2353"
 ANOTACAO = "Cancelada no reparo da issue #2353: a ação repetia a Rotina que já está no quadro da Ata."
 ANOTACAO_ROTINA = (
-    "Encerrada no reparo da issue #2353: a linha de Todos os participantes "
-    "já tem a Rotina de cada Participante."
+    "Encerrada no reparo da issue #2353: a linha de Todos os participantes já tem a Rotina de cada Participante."
 )
+
+
+class ReparoRecusadoError(Exception):
+    """A Reunião não é caso deste reparo; nada foi gravado."""
+
+
+def _texto(valor) -> str:
+    return " ".join(str(valor or "").split()).casefold()
+
+
+def _posicoes_de_todos(quadro: list) -> set[int]:
+    return {
+        posicao
+        for posicao, linha in enumerate(quadro)
+        if isinstance(linha, dict)
+        and not linha.get("responsavel_id")
+        and e_responsavel_coletivo(linha.get("responsavel"))
+    }
 
 
 @dataclass
@@ -55,12 +73,30 @@ class Relatorio:
 
 def reparar(supabase, id_reuniao: str, *, acao: str, aplicar: bool = False) -> Relatorio:
     linhas = supabase.table("reunioes").select("json_ata, status_ata").eq("id_reuniao", id_reuniao).execute().data
+    if not linhas:
+        raise ReparoRecusadoError(f"Reunião {id_reuniao} não encontrada.")
+    if linhas[0].get("status_ata") != "APROVADA":
+        raise ReparoRecusadoError(
+            f"A Ata de {id_reuniao} está {linhas[0].get('status_ata')}: o reparo é só da Ata APROVADA."
+        )
     json_ata = dict(linhas[0].get("json_ata") or {})
-    quadro = list(json_ata.get("quadro_atribuicoes") or [])
+    quadro = list(pendencia_service.extrair_quadro(json_ata))
     relatorio = Relatorio()
-    posicoes = [p for p, linha in enumerate(quadro) if isinstance(linha, dict) and _texto(linha.get("acao")) == _texto(acao)]
+    posicoes = [
+        p for p, linha in enumerate(quadro) if isinstance(linha, dict) and _texto(linha.get("acao")) == _texto(acao)
+    ]
+    if len(posicoes) > 1:
+        raise ReparoRecusadoError(f"O texto está em {len(posicoes)} linhas do quadro: não sei qual tirar.")
     if posicoes:
-        relatorio.linha_tirada = posicoes[0]
+        posicao = posicoes[0]
+        if posicao != len(quadro) - 1:
+            raise ReparoRecusadoError(
+                f"A linha {posicao} não é a última do quadro: tirá-la mudaria a posição das seguintes, "
+                "que é a chave das Pendências e das Rotinas."
+            )
+        if tipo_da_linha(quadro[posicao]) != ACAO:
+            raise ReparoRecusadoError(f"A linha {posicao} não é Ação: o reparo só tira Ação repetida.")
+        relatorio.linha_tirada = posicao
     quadro_novo = quadro if relatorio.linha_tirada is None else quadro[: relatorio.linha_tirada]
     relatorio.total_acoes = sum(
         1
@@ -129,4 +165,38 @@ def reparar(supabase, id_reuniao: str, *, acao: str, aplicar: bool = False) -> R
     return relatorio
 
 
-__all__ = ["ReparoRecusadoError", "reparar"]
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Reparo da Ação repetida no quadro da Ata APROVADA (#2353).")
+    parser.add_argument("id_reuniao")
+    parser.add_argument("--acao", required=True, help="o texto da linha repetida, a última do quadro")
+    parser.add_argument("--aplicar", action="store_true", help="grava; sem ele, só mostra o que faria")
+    args = parser.parse_args(argv)
+
+    from app.dependencies import get_supabase_client
+
+    try:
+        relatorio = reparar(get_supabase_client(), args.id_reuniao, acao=args.acao, aplicar=args.aplicar)
+    except ReparoRecusadoError as recusa:
+        print(f"recusado: {recusa}")
+        return 1
+    if args.aplicar:
+        verbo = ("tirou", "cancelou", "encerrou", "gravou")
+    else:
+        verbo = ("tiraria", "cancelaria", "encerraria", "gravaria")
+    if relatorio.linha_tirada is None:
+        print("a linha não está no quadro: nada a tirar")
+    else:
+        print(f"{verbo[0]} do quadro a linha {relatorio.linha_tirada}: {args.acao}")
+    print(f"{verbo[1]} {len(relatorio.canceladas)} Pendência(s): {', '.join(relatorio.canceladas) or 'nenhuma'}")
+    print(
+        f"{verbo[2]} {len(relatorio.rotinas_encerradas)} Rotina(s) sem dono: "
+        f"{', '.join(relatorio.rotinas_encerradas) or 'nenhuma'}"
+    )
+    print(f"{verbo[3]} {relatorio.total_acoes} no card Ações da Reunião")
+    if not args.aplicar:
+        print("(sem --aplicar: nada gravado)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
