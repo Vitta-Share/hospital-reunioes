@@ -531,6 +531,10 @@ _Evitar_: PRD do diretor escrito no app (o Planejamento da Demanda, aposentado e
 O card atribuído ao diretor quando um trabalho depende dele, inclusive no meio de um PRD (ADR 0113). É pergunta (`needs-info`) ou coisa a fazer (`ready-for-human`). Ele devolve com um comentário e, quando há, o link do [Arquivo de apoio]: na pergunta, reatribui a quem pediu e o card volta a `ready-for-agent`; na coisa a fazer, fecha o card, e o bloqueio nativo solta as fatias. Fica sabendo pela notificação do GitHub. As "Perguntas para o diretor" do Refino são Tarefas do diretor.
 _Evitar_: Pendência (é a Ação da Ata); Pedido da Vitta (aposentado em 25/11/2026); mensagem de WhatsApp para o que é Tarefa do diretor; label própria no lugar do dono.
 
+**Teste de correção**:
+A [Tarefa do diretor] que nasce quando um bug é corrigido e a correção chega à produção: o card "[Teste de Correção] <título do bug>", `ready-for-human`, no nome do diretor, com o passo a passo para ele repetir no app o caminho que dava o erro. Aponta para o card do bug, que já fechou. Se funcionou, ele comenta e fecha o card; se o erro continua, comenta o que apareceu e põe o card no nome de quem corrigiu, com o card aberto. Não leva a label `implantacao` e não segura nenhuma fatia.
+_Evitar_: Card de implantação (é o que o hospital faz para pôr uma entrega em uso); reabrir o card do bug para pedir o teste; card de teste sem o prefixo no título.
+
 **Arquivo de apoio**:
 A especificação, a planilha ou a memória de cálculo que o diretor quer que a Vitta consulte na hora do código (ADR 0113). Mora no repositório privado `hospital-arquivos`, numa pasta por card; o card, público, leva só o link. Quem grava é o Claude do diretor.
 _Evitar_: anexo no card ou no PR públicos; arquivo pelo WhatsApp; arquivo só no `local/` do Mac de quem recebeu.
