@@ -36,7 +36,6 @@ class _FakeTable:
         self._rows = rows
         self._inserts_sink = inserts_sink if inserts_sink is not None else rows
         self._filters_eq: dict = {}
-        self._filters_contains: tuple | None = None
         self._pending_insert: dict | None = None
 
     def select(self, *_a, **_kw):
@@ -44,19 +43,6 @@ class _FakeTable:
 
     def eq(self, col, val):
         self._filters_eq[col] = val
-        return self
-
-    def contains(self, col, val):
-        self._filters_contains = (col, list(val))
-        return self
-
-    def order(self, *_a, **_kw):
-        return self
-
-    def range(self, *_a):
-        return self
-
-    def limit(self, *_a):
         return self
 
     def insert(self, row):
@@ -68,9 +54,6 @@ class _FakeTable:
             self._inserts_sink.append(self._pending_insert)
             return _Result([self._pending_insert])
         rows = [r for r in self._rows if all(r.get(k) == v for k, v in self._filters_eq.items())]
-        if self._filters_contains:
-            col, val = self._filters_contains
-            rows = [r for r in rows if set(val) <= set(r.get(col) or [])]
         return _Result(rows)
 
 
@@ -94,7 +77,7 @@ class _Sb:
         if name == "reunioes":
             return _FakeTable(self.reunioes)
         if name == "comentarios_pendencias":
-            return _FakeTable(self.comentarios)
+            return _FakeTable([], inserts_sink=self.comentarios)
         if name == "notificacoes":
             return _FakeTable([], inserts_sink=self.notificacoes)
         if name == "colegiados":

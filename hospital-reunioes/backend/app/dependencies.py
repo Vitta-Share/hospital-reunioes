@@ -391,6 +391,26 @@ def recorte_das_pendencias_de(supabase, me: dict[str, Any] | None) -> RecorteDas
     )
 
 
+def ve_a_pendencia(supabase, recorte: RecorteDasPendencias, pendencia: dict) -> bool:
+    """Se a pessoa abre esta Pendência (o detalhe, o chat e o histórico): pelo
+    recorte, ou por ter sido marcada com @ num comentário dela (issue #2296,
+    ADR 0098, emenda da decisão 7). A menção abre só aquela Pendência: as
+    outras da Reunião e a Reunião seguem o recorte, e as listas não mudam.
+    O sigilo do Núcleo vem antes da menção (ADR 0095).
+
+    A menção só é lida quando o recorte diz não: quem já vê não paga a consulta.
+    """
+    if recorte.ve(pendencia):
+        return True
+    pid = recorte.participante_id
+    if pid is None or pendencia.get("id_reuniao") in recorte.ocultas:
+        return False
+    comentarios = (
+        supabase.table("comentarios_pendencias").select("mencoes").eq("id_acao", pendencia.get("id_acao")).execute()
+    )
+    return any(pid in (c.get("mencoes") or []) for c in (comentarios.data or []))
+
+
 async def get_recorte_das_pendencias(current_user: dict, supabase) -> RecorteDasPendencias:
     me = await get_participante_for_user(current_user, supabase)
     return recorte_das_pendencias_de(supabase, me)

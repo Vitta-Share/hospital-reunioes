@@ -18,6 +18,7 @@ from app.dependencies import (
     is_secretaria,
     require_acesso_reunioes,
     tem_acesso_reunioes,
+    ve_a_pendencia,
 )
 from app.models.schemas import ComentarioCreate, ComentarioResponse
 from app.services.mencoes import extrair_mencoes
@@ -78,7 +79,8 @@ async def _carregar_pendencia_visivel(
     fields: str = "id_acao, id_reuniao, responsavel_id, co_responsavel_id",
 ) -> dict:
     """Carrega a Pendência e aplica o recorte das Pendências (404 se fora dele):
-    os comentários seguem quem vê a Pendência (issue #1863)."""
+    os comentários seguem quem vê a Pendência (issue #1863), e quem foi marcado
+    com @ nela também a vê (issue #2296)."""
     pend = supabase.table("pendencias").select(fields).eq("id_acao", id_acao).execute()
     if not pend.data or e_lembrete_do_nucleo(pend.data[0]):
         raise HTTPException(status_code=404, detail="Pendência não encontrada")
@@ -90,7 +92,7 @@ async def _carregar_pendencia_visivel(
     recorte = await get_recorte_das_pendencias(current_user, supabase)
     if pendencia.get("id_reuniao") in recorte.ocultas:
         raise HTTPException(status_code=403, detail=RECUSA_DO_NSP)
-    if not recorte.ve(pendencia):
+    if not ve_a_pendencia(supabase, recorte, pendencia):
         raise HTTPException(status_code=404, detail="Pendência não encontrada")
     return pendencia
 
