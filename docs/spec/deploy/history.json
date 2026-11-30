@@ -2,6 +2,49 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-11-29T23:15:42-03:00",
+      "sha": "9ec768f7601612db077082e6c207cf2544812ac2",
+      "app_version": "0.397.1",
+      "subject": "Onda onda-a-onda2: Comando que tira a Pendência repetida do RHID da Reunião Mensal de 27/11",
+      "raw_subject": "chore(deploy): registro da onda onda-a-onda2 (#2354)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 73,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-a-onda2: PR #2354 (issue #2353), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 33
+        },
+        "health_s": 20
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-11-29T22:29:04-03:00",
       "sha": "6b17b0ca9bd53f2122deaeecfb0b52256a426026",
       "app_version": "0.397.0",
