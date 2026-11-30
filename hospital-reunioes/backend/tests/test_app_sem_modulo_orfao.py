@@ -26,6 +26,8 @@ SEM_CHAMADOR_NO_APP = {
     "app.services.pops_fluxograma_migracao": "script de uma vez",
     # Script de uma vez, por `python -m app.services.tecnologia_carga_historico` (issue #1555).
     "app.services.tecnologia_carga_historico": "script de uma vez",
+    # Script de uma vez, por `python -m app.services.reparo_da_liberacao` (issue #2343).
+    "app.services.reparo_da_liberacao": "script de uma vez",
 }
 
 
