@@ -78,7 +78,8 @@ Jobs:
      #1873). Alimenta a evolução de 8 semanas e a seta dos cards. Idempotente
      por semana: quem já tem a fotografia da semana não é fotografado de novo,
      e a chave da tabela garante uma por pessoa e semana. Sem IA.
- 20. enviar_email_de_segunda: segunda-feira, de hora em hora das 08h às 12h, manda
+ 20. enviar_email_de_segunda: DESLIGADO desde 30/11/2026 (cota da Resend; não está
+     no agendamento). Quando ligado: segunda-feira, de hora em hora das 08h às 12h, manda
      o e-mail de segunda de Reuniões, um por pessoa: ao Facilitador, o que foi
      concluído, atualizado e repactuado na semana nas Reuniões dele e o que segue
      atrasado; ao responsável, as Pendências dele em aberto (issue #1876). Quem
@@ -192,7 +193,7 @@ def enviar_lembretes_24h() -> None:
     try:
         res = (
             supabase.table("reunioes")
-            .select("id_reuniao, data, hora_inicio")
+            .select("id_reuniao, data, hora_inicio, created_at")
             .eq("status_ata", "PROGRAMADA")
             .is_("lembrete_24h_enviado_at", "null")
             .is_("deleted_at", "null")
@@ -216,6 +217,11 @@ def enviar_lembretes_24h() -> None:
 
         ponto_24h = inicio - timedelta(hours=24)
         if not (ponto_24h <= agora < inicio):
+            continue
+
+        # Criada a menos de 36h do início: o convite acabou de chegar, e o
+        # lembrete logo depois só gastava a cota diária da Resend (ADR 0117).
+        if row.get("created_at") and datetime.fromisoformat(row["created_at"]) > inicio - timedelta(hours=36):
             continue
 
         try:
@@ -996,17 +1002,10 @@ def start_scheduler() -> None:
         id="fotografia_painel_reunioes",
         replace_existing=True,
     )
-    # Segunda, 08h a 12h: o e-mail sai na primeira passada, e as outras só
-    # pegam quem faltou (issue #1876).
-    scheduler.add_job(
-        enviar_email_de_segunda,
-        "cron",
-        day_of_week="mon",
-        hour="8-12",
-        minute=0,
-        id="email_de_segunda_reunioes",
-        replace_existing=True,
-    )
+    # O e-mail de segunda (issue #1876) está desligado desde 30/11/2026: a
+    # rajada de segunda passava sozinha da cota diária do plano grátis da
+    # Resend. Religar é voltar o add_job de enviar_email_de_segunda (segunda,
+    # hour="8-12", minute=0, id="email_de_segunda_reunioes").
     scheduler.add_job(
         despachar_emails_nsp,
         "interval",
@@ -1095,7 +1094,7 @@ def start_scheduler() -> None:
         "agenda_regulatoria_nsp (05:45), recalibracao_agente_nsp (05:55), prazos_de_72_horas_nsp (de hora em hora), "
         "avisos_termo_e_vigencia_nsp (08:00), emails_nsp (a cada 10min), "
         "encerramento_atas_nsp (05:50), transcricoes_nsp (04:15), "
-        "fotografia_painel_reunioes (segunda, 07h a 12h), email_de_segunda_reunioes (segunda, 08h a 12h)"
+        "fotografia_painel_reunioes (segunda, 07h a 12h)"
     )
 
 

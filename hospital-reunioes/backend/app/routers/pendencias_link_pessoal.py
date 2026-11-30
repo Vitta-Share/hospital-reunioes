@@ -33,8 +33,8 @@ router = APIRouter(prefix="/minhas-pendencias", tags=["minhas-pendencias"])
 
 LINK_INVALIDO = "Este link não existe. Confira se ele foi copiado inteiro do e-mail."
 LINK_VENCIDO = (
-    "Este link venceu. O e-mail de segunda traz um link novo toda semana; "
-    "se precisar antes, entre no aplicativo com o seu e-mail."
+    "Este link venceu. Para ver e atualizar as suas pendências, entre no aplicativo com o seu e-mail; "
+    "se não tiver senha, use Esqueci minha senha."
 )
 LINK_REVOGADO = "Este link foi cancelado e não vale mais. Se precisar, fale com quem conduz a sua reunião."
 

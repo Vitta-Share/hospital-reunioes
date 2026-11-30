@@ -246,8 +246,8 @@ def test_link_vencido_responde_que_venceu_e_onde_achar_o_novo(portal):
 
     assert resposta.status_code == 410
     assert resposta.json()["detail"] == (
-        "Este link venceu. O e-mail de segunda traz um link novo toda semana; "
-        "se precisar antes, entre no aplicativo com o seu e-mail."
+        "Este link venceu. Para ver e atualizar as suas pendências, entre no aplicativo com o seu e-mail; "
+        "se não tiver senha, use Esqueci minha senha."
     )
     assert acao.status_code == 410
     assert banco.chamadas == []
@@ -351,10 +351,10 @@ def test_o_texto_de_reunioes_no_kit_diz_o_link_pessoal_de_quem_nunca_entrou():
     from app.services.conhecimento import CONHECIMENTO_DIR
 
     texto = (CONHECIMENTO_DIR / "reunioes.md").read_text(encoding="utf-8")
-    assert "Quem nunca entrou no aplicativo recebe, no e-mail de segunda, um link pessoal" in texto
+    assert "O e-mail de segunda, com o resumo da semana, está pausado" in texto
+    assert "Quem nunca entrou no aplicativo e recebeu um link pessoal antes da pausa" in texto
     assert "só as pendências em aberto dessa pessoa" in texto
     assert "iniciar, anotar, concluir ou repactuar, sempre com uma anotação" in texto
     assert "vale por 14 dias" in texto
     assert "é cancelado quando a pessoa é desligada" in texto
-    assert "Quem já entrou no aplicativo recebe o link comum" in texto
     assert "O link do e-mail abre o aplicativo." not in texto

@@ -43,9 +43,8 @@ from test_tecnologia_webhook_github import (  # noqa: E402
 )
 
 from app.config import settings  # noqa: E402
-from app.services import github_client, tecnologia_email, tecnologia_sincronizacao  # noqa: E402
+from app.services import email_service, github_client, tecnologia_sincronizacao  # noqa: E402
 from app.services.conhecimento import CONHECIMENTO_DIR  # noqa: E402
-from app.services.email_service import TEMPLATES_DIR  # noqa: E402
 
 DIRETOR = _pessoa("P1", "Diretor Geral", email="diretor@hsm.test")
 DIRETORA = _pessoa("P3", "Diretora Clínica", email="clinica@hsm.test")
@@ -57,15 +56,14 @@ VIDEO = "https://youtu.be/demo-do-selo"
 
 
 @pytest.fixture(autouse=True)
-def emails(monkeypatch) -> list[dict]:
-    """Cada e-mail que sairia, gravado na porta do transporte."""
-    enviados: list[dict] = []
-
-    def _gravar(destinatario, assunto, html_content, texto_fallback, *a, **kw):
-        enviados.append({"para": destinatario, "assunto": assunto, "html": html_content, "texto": texto_fallback})
-        return True
-
-    monkeypatch.setattr(tecnologia_email, "_enviar_email", _gravar)
+def emails(monkeypatch) -> list[str]:
+    """Todo e-mail que sairia pela Resend, de qualquer modulo. Desde a ADR 0117
+    o aviso da Tecnologia e so no sino: a lista fica vazia."""
+    enviados: list[str] = []
+    monkeypatch.setattr(email_service, "_resend_configurado", lambda: True)
+    monkeypatch.setattr(
+        email_service, "_enviar_via_resend", lambda _para, assunto, *a, **kw: enviados.append(assunto) or True
+    )
     monkeypatch.setattr(settings, "frontend_url", "https://app.hsm.test")
     return enviados
 
@@ -94,7 +92,7 @@ class TestEmProducaoAvisa:
 
         avisos = _avisos(sb)
         assert [(a["destinatario_id"], a["referencia_id"]) for a in avisos] == [(DIRETOR["id"], "D1")]
-        assert [e["para"] for e in emails] == [DIRETOR["email"]]
+        assert emails == []
 
     def test_webhook_repetido_e_reconciliacao_depois_nao_avisam_de_novo(self, monkeypatch, emails):
         cliente, sb = _subir(monkeypatch)
@@ -105,7 +103,7 @@ class TestEmProducaoAvisa:
         tecnologia_sincronizacao.reconciliar_em_producao(sb)
 
         assert len(_avisos(sb)) == 1
-        assert len(emails) == 1
+        assert emails == []
 
     def test_a_reconciliacao_avisa_quando_o_webhook_nao_chegou(self, monkeypatch, emails):
         _, sb = _subir(monkeypatch)
@@ -115,7 +113,7 @@ class TestEmProducaoAvisa:
         tecnologia_sincronizacao.reconciliar_em_producao(sb)
 
         assert [a["destinatario_id"] for a in _avisos(sb)] == [DIRETOR["id"]]
-        assert [e["para"] for e in emails] == [DIRETOR["email"]]
+        assert emails == []
 
 
 class TestQuemEAvisado:
@@ -125,7 +123,7 @@ class TestQuemEAvisado:
         _avisar(cliente, _corpo_do_deploy())
 
         assert sorted(a["destinatario_id"] for a in _avisos(sb)) == [DIRETOR["id"], DIRETORA["id"]]
-        assert sorted(e["para"] for e in emails) == sorted([DIRETOR["email"], DIRETORA["email"]])
+        assert emails == []
 
     def test_card_do_diretor_avisa_so_o_autor(self, monkeypatch, emails):
         cliente, sb = _subir(monkeypatch, {"autor_id": DIRETORA["id"]})
@@ -153,7 +151,7 @@ class TestDemonstracaoAvisa:
 
         avisos = _avisos(sb)
         assert [(a["destinatario_id"], a["titulo"]) for a in avisos] == [(DIRETOR["id"], "Demonstração pronta")]
-        assert [e["para"] for e in emails] == [DIRETOR["email"]]
+        assert emails == []
 
     def test_o_mesmo_link_de_novo_nao_avisa(self, monkeypatch, emails):
         sb = self._editar(
@@ -168,42 +166,9 @@ class TestDemonstracaoAvisa:
         assert emails == []
 
 
-BLOCO = (
-    "**O que muda:** o prazo aparece por setor.\n\n"
-    "**O que você precisa saber:**\n"
-    "- O filtro fica no alto da lista.\n"
-    "- Vale para **todos** os setores."
-)
-
-
-class TestOEmail:
-    def test_o_email_traz_a_frase_os_topicos_e_o_link_do_card(self, monkeypatch, emails):
-        cliente, _ = _subir(monkeypatch, {"titulo": "Prazo por setor", "o_que_muda": BLOCO})
-
-        _avisar(cliente, _corpo_do_deploy())
-
-        [email] = emails
-        assert email["assunto"] == "Entrou no ar: Prazo por setor"
-        link = "https://app.hsm.test/admin/tecnologia?demanda=D1"
-        for corpo in (email["html"], email["texto"]):
-            assert "o prazo aparece por setor." in corpo
-            assert "O filtro fica no alto da lista." in corpo
-            assert "Vale para todos os setores." in corpo
-            assert "O que muda:" not in corpo
-            assert link in corpo
-        assert f'href="{link}"' in email["html"]
-        assert "<li>O filtro fica no alto da lista.</li>" in email["html"]
-
-    def test_o_template_do_email_nao_tem_travessao(self):
-        texto = (TEMPLATES_DIR / "email_tecnologia_entrega.html").read_text(encoding="utf-8")
-
-        assert "—" not in texto
-        assert "–" not in texto
-
-
 class TestOKit:
     def test_o_kit_da_tecnologia_diz_os_avisos_da_entrega(self):
         texto = (CONHECIMENTO_DIR / "tecnologia.md").read_text(encoding="utf-8")
 
-        for trecho in ("entra em produção", "vídeo de demonstração fica pronto", "sino e por e-mail"):
+        for trecho in ("entra em produção", "vídeo de demonstração fica pronto", "pelo sino"):
             assert trecho in texto, trecho

@@ -1,7 +1,7 @@
 """Os avisos da entrega: Em producao e demonstracao pronta (issue #1560, PRD #1548).
 
-Saem no sino (notificacao TECNOLOGIA, que abre a Demanda na aba) e por e-mail,
-com o resumo do Documento do card. Quem chama sao os caminhos que ja garantem
+Saem no sino (notificacao TECNOLOGIA, que abre a Demanda na aba). O e-mail
+saiu em 30/11/2026 (ADR 0117), pela cota da Resend. Quem chama sao os caminhos que ja garantem
 "uma vez so": o carimbo de Em producao (`_carimbar_em_producao`, um
 compare-and-swap na Etapa que o webhook de deploy e a reconciliacao dividem) e
 a escrita do link novo de Demonstracao na sincronizacao. A carga do historico
@@ -20,7 +20,6 @@ import logging
 from typing import Any
 
 from app.dependencies import is_super_admin, selecionar_participantes
-from app.services import tecnologia_email
 from app.services.notificacao_service import criar_notificacao_tecnologia
 from app.services.tecnologia import ORIGEM_VITTA, e_desenvolvedor, origem_da_demanda
 
@@ -48,7 +47,8 @@ def destinatarios(supabase, demanda: dict[str, Any]) -> list[str]:
 
 
 def avisar(supabase, demanda: dict[str, Any], *, aviso: str) -> None:
-    """Um aviso no sino e um e-mail para cada destinatario da Demanda."""
+    """Um aviso no sino para cada destinatario da Demanda. Sem e-mail desde
+    30/11/2026 (ADR 0117): o sino ja avisa, e o e-mail gastava a cota da Resend."""
     try:
         for destinatario in destinatarios(supabase, demanda):
             criar_notificacao_tecnologia(
@@ -57,9 +57,6 @@ def avisar(supabase, demanda: dict[str, Any], *, aviso: str) -> None:
                 titulo=aviso,
                 mensagem=str(demanda.get("titulo") or "")[:80],
                 demanda_id=str(demanda["id"]),
-            )
-            tecnologia_email.enviar_aviso_da_entrega(
-                supabase, destinatario_id=destinatario, aviso=aviso, demanda=demanda
             )
     except Exception:  # noqa: BLE001 (aviso nunca desfaz a Etapa nem o link)
         logger.warning("[tecnologia] Falha ao avisar %r na Demanda %s.", aviso, demanda.get("id"), exc_info=True)

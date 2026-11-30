@@ -35,7 +35,7 @@ from app.config import settings  # noqa: E402
 from app.dependencies import get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.routers import webhooks as webhooks_router  # noqa: E402
-from app.services import tecnologia_email, tecnologia_perguntas  # noqa: E402
+from app.services import email_service, tecnologia_perguntas  # noqa: E402
 
 AGORA = datetime(2026, 11, 21, 15, 0, tzinfo=UTC)
 DEMANDA = "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
@@ -64,15 +64,14 @@ def _zera_o_limitador():
 
 
 @pytest.fixture(autouse=True)
-def emails(monkeypatch) -> list[dict]:
-    """Cada e-mail que sairia, gravado na porta do transporte."""
-    enviados: list[dict] = []
-
-    def _gravar(destinatario, assunto, html_content, texto_fallback, *a, **kw):
-        enviados.append({"para": destinatario, "assunto": assunto, "html": html_content, "texto": texto_fallback})
-        return True
-
-    monkeypatch.setattr(tecnologia_email, "_enviar_email", _gravar)
+def emails(monkeypatch) -> list[str]:
+    """Todo e-mail que sairia pela Resend, de qualquer modulo. Desde a ADR 0117
+    o aviso da Tecnologia e so no sino: a lista fica vazia."""
+    enviados: list[str] = []
+    monkeypatch.setattr(email_service, "_resend_configurado", lambda: True)
+    monkeypatch.setattr(
+        email_service, "_enviar_via_resend", lambda _para, assunto, *a, **kw: enviados.append(assunto) or True
+    )
     monkeypatch.setattr(settings, "frontend_url", "https://app.hsm.test")
     return enviados
 
@@ -185,8 +184,7 @@ class TestOLembrete:
             "Seu passo a passo espera há 3 dias",
             "publicar o Regimento do NSP",
         )
-        [email] = emails
-        assert email["assunto"] == "Seu passo a passo espera há 3 dias: publicar o Regimento do NSP"
+        assert emails == []
 
     def test_o_pedido_de_implantacao_aberto_ha_3_dias_e_lembrado_uma_vez(self, emails):
         sb = _banco(_pedido("implantacao", ha=timedelta(days=3)))
@@ -197,4 +195,4 @@ class TestOLembrete:
 
         [sino] = sb.tabelas["notificacoes"]
         assert (sino["destinatario_id"], sino["mensagem"]) == (DIRETORA["id"], "testar o anonimato do Canal de Conduta")
-        assert len(emails) == 1
+        assert emails == []

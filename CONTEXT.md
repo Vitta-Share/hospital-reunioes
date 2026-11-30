@@ -130,7 +130,7 @@ A lista das linhas do tipo Processo, por setor da Reunião, com o trecho da Ata 
 _Evitar_: POP, rascunho de POP, norma.
 
 **E-mail de segunda**:
-O resumo semanal, toda segunda às 8h, um por pessoa: para o Facilitador, o que aconteceu nas Reuniões dele; para o responsável, as Pendências dele em aberto. Não sai quando não há nada para mostrar.
+O resumo semanal, toda segunda às 8h, um por pessoa: para o Facilitador, o que aconteceu nas Reuniões dele; para o responsável, as Pendências dele em aberto. Não sai quando não há nada para mostrar. Pausado desde 30/11/2026 pela cota diária do plano grátis da Resend (ADR 0117): o código fica, sem agendamento.
 _Evitar_: relatório semanal, digest, newsletter.
 
 ## Assinatura digital
