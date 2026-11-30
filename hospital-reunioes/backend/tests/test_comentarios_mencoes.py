@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.models.schemas import ComentarioCreate  # noqa: E402
 from app.routers import comentarios as comentarios_router  # noqa: E402
 from app.services.pendencias_recorte import recorte_das_pendencias  # noqa: E402
+from app.services.seguranca_do_paciente.permissao import SLUG_DO_NUCLEO  # noqa: E402
 
 # ─── Mocks ────────────────────────────────────────────────────────────────────
 
@@ -35,6 +36,7 @@ class _FakeTable:
         self._rows = rows
         self._inserts_sink = inserts_sink if inserts_sink is not None else rows
         self._filters_eq: dict = {}
+        self._filters_contains: tuple | None = None
         self._pending_insert: dict | None = None
 
     def select(self, *_a, **_kw):
@@ -42,6 +44,19 @@ class _FakeTable:
 
     def eq(self, col, val):
         self._filters_eq[col] = val
+        return self
+
+    def contains(self, col, val):
+        self._filters_contains = (col, list(val))
+        return self
+
+    def order(self, *_a, **_kw):
+        return self
+
+    def range(self, *_a):
+        return self
+
+    def limit(self, *_a):
         return self
 
     def insert(self, row):
@@ -53,6 +68,9 @@ class _FakeTable:
             self._inserts_sink.append(self._pending_insert)
             return _Result([self._pending_insert])
         rows = [r for r in self._rows if all(r.get(k) == v for k, v in self._filters_eq.items())]
+        if self._filters_contains:
+            col, val = self._filters_contains
+            rows = [r for r in rows if set(val) <= set(r.get(col) or [])]
         return _Result(rows)
 
 
@@ -64,6 +82,7 @@ class _Sb:
     reunioes: list = field(default_factory=list)
     comentarios: list = field(default_factory=list)
     notificacoes: list = field(default_factory=list)
+    colegiados: list = field(default_factory=list)
 
     def table(self, name):
         if name == "pendencias":
@@ -75,9 +94,11 @@ class _Sb:
         if name == "reunioes":
             return _FakeTable(self.reunioes)
         if name == "comentarios_pendencias":
-            return _FakeTable([], inserts_sink=self.comentarios)
+            return _FakeTable(self.comentarios)
         if name == "notificacoes":
             return _FakeTable([], inserts_sink=self.notificacoes)
+        if name == "colegiados":
+            return _FakeTable(self.colegiados)
         raise AssertionError(f"Tabela inesperada: {name}")
 
 
@@ -140,25 +161,42 @@ class TestAutomencao:
 CAROLINE = {"id": "C01", "nome_completo": "Caroline Souza", "auth_user_id": "auth-c01"}
 
 
-class TestMencaoRestritaAQuemEnxerga:
+class TestTodosOsUsuariosSaoMencionaveis:
+    """Desde a issue #2296 (ADR 0098, emenda da decisão 7) a lista do @ tem
+    todos os usuários ativos com papel nas Reuniões, e não só quem já enxerga a
+    Pendência: a menção é que abre a Pendência para quem foi marcado."""
+
     def _sb_com_roster(self) -> _Sb:
         sb = _sb_com_pendencia()
         sb.participantes = [
-            {"id": "C01", "nome_completo": "Caroline Souza", "is_super_admin": False},
-            {"id": "Z01", "nome_completo": "Zé Fora", "is_super_admin": False},
-            {"id": "D01", "nome_completo": "Diretor Geral", "is_super_admin": True},
+            {"id": "C01", "nome_completo": "Caroline Souza", "is_super_admin": False, "access_profile": "regular"},
+            {"id": "Z01", "nome_completo": "Zé Fora", "is_super_admin": False, "access_profile": "regular"},
+            {"id": "D01", "nome_completo": "Diretor Geral", "is_super_admin": True, "access_profile": "regular"},
+            # Desligado, sem papel nas Reuniões (só POPs) e Secretária: nenhum
+            # deles abre a Pendência, e a menção seria um aviso morto.
+            {"id": "X01", "nome_completo": "Xavier Desligado", "access_profile": "regular", "ativo": False},
+            {"id": "S01", "nome_completo": "Sueli Pops", "access_profile": None},
+            {"id": "T01", "nome_completo": "Tânia Secretária", "access_profile": "secretaria"},
         ]
-        # Caroline facilita a reunião; o Zé só participou dela, e por isso não
-        # enxerga a Pendência do P99 (issue #1863).
-        sb.reuniao_participantes = [
-            {"id_reuniao": "RD_001", "participante_id": "C01"},
-            {"id_reuniao": "RD_001", "participante_id": "Z01"},
-        ]
+        # Caroline facilita a reunião; o Zé não tem vínculo nenhum com ela.
         sb.reunioes = [{"id_reuniao": "RD_001", "facilitador_id": "C01"}]
         return sb
 
     @pytest.mark.asyncio
-    async def test_mencao_a_quem_nao_enxerga_a_pendencia_nao_notifica(self, monkeypatch):
+    async def test_lista_do_arroba_tem_todos_os_usuarios_ativos_das_reunioes(self, monkeypatch):
+        sb = self._sb_com_roster()
+        _patch_deps(monkeypatch, autor=CAROLINE, facilitadas=["RD_001"])
+
+        resultado = await comentarios_router.listar_mencionaveis(
+            id_acao="A001",
+            current_user={"id": "auth-c01", "email": "caroline@ex.com"},
+            supabase=sb,
+        )
+
+        assert {p["id"] for p in resultado} == {"C01", "Z01", "D01"}
+
+    @pytest.mark.asyncio
+    async def test_mencao_a_quem_nao_tinha_vinculo_notifica_e_grava_a_mencao(self, monkeypatch):
         sb = self._sb_com_roster()
         _patch_deps(monkeypatch, autor=CAROLINE, facilitadas=["RD_001"])
 
@@ -169,28 +207,31 @@ class TestMencaoRestritaAQuemEnxerga:
             supabase=sb,
         )
 
-        assert [n for n in sb.notificacoes if n["tipo"] == "MENCAO"] == []
-        assert sb.comentarios[0]["mencoes"] == []
+        mencoes = [n for n in sb.notificacoes if n["tipo"] == "MENCAO"]
+        assert [n["destinatario_id"] for n in mencoes] == ["Z01"]
+        assert sb.comentarios[0]["mencoes"] == ["Z01"]
 
     @pytest.mark.asyncio
-    async def test_super_admin_sem_vinculo_e_mencionavel(self, monkeypatch):
+    async def test_desligado_nao_e_mencionavel(self, monkeypatch):
         sb = self._sb_com_roster()
         _patch_deps(monkeypatch, autor=CAROLINE, facilitadas=["RD_001"])
 
         await comentarios_router.create_comentario(
             id_acao="A001",
-            req=ComentarioCreate(conteudo="@Diretor Geral para ciência"),
+            req=ComentarioCreate(conteudo="@Xavier Desligado veja"),
             current_user={"id": "auth-c01", "email": "caroline@ex.com"},
             supabase=sb,
         )
 
-        mencoes = [n for n in sb.notificacoes if n["tipo"] == "MENCAO"]
-        assert len(mencoes) == 1
-        assert mencoes[0]["destinatario_id"] == "D01"
+        assert [n for n in sb.notificacoes if n["tipo"] == "MENCAO"] == []
 
     @pytest.mark.asyncio
-    async def test_endpoint_mencionaveis_lista_so_quem_enxerga(self, monkeypatch):
+    async def test_na_pendencia_do_nucleo_a_lista_segue_quem_ja_a_enxerga(self, monkeypatch):
+        """O sigilo do Núcleo vem antes da menção (ADR 0095): quem está fora
+        do vínculo não abriria a Pendência, então não entra na lista."""
         sb = self._sb_com_roster()
+        sb.colegiados = [{"id": "COL_NSP", "slug": SLUG_DO_NUCLEO}]
+        sb.reunioes = [{"id_reuniao": "RD_001", "facilitador_id": "C01", "colegiado_id": "COL_NSP"}]
         _patch_deps(monkeypatch, autor=CAROLINE, facilitadas=["RD_001"])
 
         resultado = await comentarios_router.listar_mencionaveis(
@@ -199,8 +240,7 @@ class TestMencaoRestritaAQuemEnxerga:
             supabase=sb,
         )
 
-        ids = {p["id"] for p in resultado}
-        assert ids == {"C01", "D01"}
+        assert {p["id"] for p in resultado} == {"C01", "D01"}
 
 
 class TestTokenOrfao:
