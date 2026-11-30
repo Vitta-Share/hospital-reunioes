@@ -2,6 +2,49 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-11-30T19:36:55-03:00",
+      "sha": "d9fdb43c1f664b460cba82cddbe55bc8e669c2ce",
+      "app_version": "0.397.3",
+      "subject": "PR #2360, issue #2355: Listas de escolha no Select do design system, e o select nativo barrado no lint",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2360)",
+      "scope": [
+        "frontend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 282,
+      "services_touched": [
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2360, issue #2355. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "frontend": 258
+        },
+        "health_s": 0
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
       "at": "2026-11-30T18:52:42-03:00",
       "sha": "fadd8ad893bf0f9656661647faceac1edc873254",
       "app_version": "0.397.2",
