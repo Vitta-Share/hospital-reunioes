@@ -22,8 +22,11 @@ class _Consulta:
         self.banco = banco
         self.mudanca: dict | None = None
         self.id_reuniao: str | None = None
+        self.colunas: list[str] = []
 
-    def select(self, *_a, **_kw):
+    def select(self, colunas: str, *_a, **_kw):
+        # Como o PostgREST: só volta a coluna que a consulta pediu.
+        self.colunas = [c.strip() for c in colunas.split(",")]
         return self
 
     def is_(self, *_a, **_kw):
@@ -50,7 +53,8 @@ class _Consulta:
                 if linha["id_reuniao"] == self.id_reuniao:
                     linha.update(self.mudanca)
             return type("R", (), {"data": []})()
-        return type("R", (), {"data": [dict(r) for r in self.banco.reunioes]})()
+        linhas = [{c: r[c] for c in self.colunas if c in r} for r in self.banco.reunioes]
+        return type("R", (), {"data": linhas})()
 
 
 class _Banco:
