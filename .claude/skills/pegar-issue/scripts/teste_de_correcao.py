@@ -6,7 +6,8 @@ roda este script depois que a correção chega à produção. Sai um card novo,
 "[Teste de Correção] <título do bug>", no nome do diretor do Projeto (o `papel: diretor`
 das pessoas do `.claude/fluxo.json`), em `ready-for-human` e ligado ao bug. O bug precisa
 estar fechado: a correção fecha o card dele no merge. Rodar de novo para o mesmo bug não
-cria outro card: devolve o que já existe. No Projeto sem diretor, avisa e não cria nada.
+cria outro card: devolve o que já existe, achado na linha do tempo do próprio bug (o card
+novo cita o bug, e o GitHub registra a citação ali). No Projeto sem diretor, avisa e não cria nada.
 
 Uso: python3 .claude/skills/pegar-issue/scripts/teste_de_correcao.py <N do bug> <arquivo com o passo a passo>
 """
@@ -65,6 +66,28 @@ def corpo(numero: int, titulo: str, passos: str, de: str, eu: str, hoje: date) -
     ]) + "\n"
 
 
+# Os cards que citam o bug, um JSON por linha: a linha do tempo do bug, página a página. A busca do GitHub não
+# serve aqui: demora a indexar o card novo e devolve só a primeira página.
+CITAM = '.[] | select(.event == "cross-referenced") | .source.issue | {number, html_url, title, body}'
+
+
+def ja_aberto(repo: str, numero: int, gh) -> dict | None:
+    """O Teste de correção que este bug já tem, ou None."""
+    saida = gh("api", "--paginate", f"repos/{repo}/issues/{numero}/timeline", "--jq", CITAM)
+    do_repo = f"https://github.com/{repo}/issues/".lower()
+    for linha in saida.splitlines():
+        if not linha.strip():
+            continue
+        i = json.loads(linha)
+        if (
+            str(i.get("html_url") or "").lower().startswith(do_repo)
+            and str(i.get("title") or "").startswith(PREFIXO)
+            and marcador(numero) in (i.get("body") or "")
+        ):
+            return i
+    return None
+
+
 def _gh(*args: str) -> str:
     r = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", check=False)
     if r.returncode != 0:
@@ -84,8 +107,7 @@ def abrir(numero: int, passos: str, pessoas: list[dict], gh=_gh, hoje: date | No
         raise ValueError(f"a #{numero} é um PR, não o card do bug")
     if bug.get("state") != "closed":
         raise ValueError(f"o bug #{numero} ainda está aberto: o Teste de correção só nasce com a correção em produção")
-    busca = json.loads(gh("api", "-X", "GET", "search/issues", "-f", f'q=repo:{repo} is:issue in:title "{PREFIXO}"', "-f", "per_page=100"))
-    ja = next((i for i in busca.get("items") or [] if marcador(numero) in (i.get("body") or "")), None)
+    ja = ja_aberto(repo, numero, gh)
     if ja:
         return {"ok": True, "criou": False, "numero": ja["number"], "url": ja["html_url"], "diretor": diretor}
     eu = gh("api", "user", "--jq", ".login").strip()
