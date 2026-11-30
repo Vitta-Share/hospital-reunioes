@@ -6,7 +6,7 @@ import { precisaDaApresentacao } from "@/lib/conduta/guia";
 /**
  * Layout da tela Membros do Comitê de Conduta (issue #1822): AppShell e o
  * gate no servidor, antes de a página existir. Quem a rota recusa (o super
- * admin sem o perfil de cadastro inclusive) volta ao início.
+ * admin sem a diretoria executiva inclusive) volta ao início.
  */
 export default async function MembrosDoComiteLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireMembrosDoComiteAccess();

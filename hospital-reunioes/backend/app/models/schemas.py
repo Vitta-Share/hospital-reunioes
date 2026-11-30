@@ -112,8 +112,9 @@ class ParticipanteResponse(BaseModel):
     ) = None
     # Segurança do Paciente (ADR 0095, decisão 4): o Acesso pleno ao NSP.
     perfil_nsp: Literal["acesso_pleno"] | None = None
-    # Canal de Conduta (ADR 0097, decisão 3): quem cadastra membros do Comitê.
-    perfil_conduta: Literal["cadastro_de_membros", "presidente", "diretoria_executiva"] | None = None
+    # Canal de Conduta (ADR 0097, decisão 3): os perfis da Direção. A diretoria
+    # executiva também nomeia os membros do Comitê (issue #2318).
+    perfil_conduta: Literal["presidente", "diretoria_executiva"] | None = None
     # O registro profissional da pessoa (issue #1765).
     conselho_profissional: str | None = None
     registro_profissional: str | None = None
@@ -126,7 +127,7 @@ class ParticipanteResponse(BaseModel):
     # responsáveis não pôde ser lido.
     papel_ouvidoria: Literal["perfil_ouvidoria", "indice_geral", "responsavel", "nenhum"] | None = None
     # A tela Membros do Comitê de Conduta (issue #1822). Só o `/me` preenche:
-    # o menu mostra o item para quem está no Comitê ou tem o perfil de cadastro.
+    # o menu mostra o item para quem está no Comitê ou é da diretoria executiva.
     ve_membros_do_comite: bool = False
     data_cadastro: date | None = None
 

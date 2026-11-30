@@ -463,8 +463,8 @@ export function itensDoMenu(participante: CurrentParticipante | null): NavItem[]
         },
       ];
 
-  // Comitê de Conduta (issue #1822): a tela Membros, para quem está no
-  // Comitê hoje ou tem o perfil de cadastro. Quem decide é o servidor.
+  // Comitê de Conduta (issues #1822 e #2318): a tela Membros, para quem está
+  // no Comitê hoje e para a diretoria executiva. Quem decide é o servidor.
   const comiteDeCondutaItens: NavItem[] = [
     ...(participante?.ve_membros_do_comite
       ? [{ href: "/comite-de-conduta/membros", label: "Comitê de Conduta", icon: Scale }]

@@ -51,7 +51,8 @@ PDF_ASSINADO = b"%PDF-1.4 assinado pelo membro"
 
 HOJE = hoje_em_sao_paulo()
 COMITE = {"id": "col-conduta", "slug": "conduta", "nome": "Comitê de Conduta"}
-CADASTRO = {"perfil_conduta": "cadastro_de_membros"}
+DIRETORIA = {"perfil_conduta": "diretoria_executiva"}
+PRESIDENTE = {"perfil_conduta": "presidente"}
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -256,7 +257,7 @@ def _texto_do_pdf(pdf: bytes) -> str:
 
 
 def _cenario_do_cadastro() -> _Cenario:
-    return _Cenario(_pessoa("C1", **CADASTRO), [_pessoa("N1", "Nina Nova", email="nina.nova@hsm.test")])
+    return _Cenario(_pessoa("C1", **DIRETORIA), [_pessoa("N1", "Nina Nova", email="nina.nova@hsm.test")])
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -304,7 +305,7 @@ class TestCadastroGeraOTermo:
         assert termo["situacao"] == "gerado"
 
     def test_pessoa_sem_email_fica_cadastrada_e_o_aviso_diz_o_motivo(self, clicksign):
-        cenario = _Cenario(_pessoa("C1", **CADASTRO), [_pessoa("N1", email=None)])
+        cenario = _Cenario(_pessoa("C1", **DIRETORIA), [_pessoa("N1", email=None)])
 
         resposta = cenario.incluir()
 
@@ -325,8 +326,11 @@ class TestCadastroGeraOTermo:
         assert [a["situacao"] for a in cenario.assinaturas()] == ["cancelado", "enviado"]
         assert resposta.json()["termo"] == "aguardando_assinatura"
 
-    def test_o_termo_vai_so_com_o_perfil_de_cadastro(self, clicksign):
-        cenario = _Cenario(_pessoa("M1"), [_pessoa("N1")], [_participacao("M1")])
+    @pytest.mark.parametrize("campos", [{}, PRESIDENTE])
+    def test_o_termo_vai_so_com_a_diretoria_executiva(self, clicksign, campos):
+        """O membro do Comitê e o Presidente não reenviam nem reconsultam o
+        Termo (issue #2318)."""
+        cenario = _Cenario(_pessoa("M1", **campos), [_pessoa("N1")], [_participacao("M1")])
         cenario.banco.tabelas["participacoes"].append(_participacao("N1", termo=False))
         cliente = cenario.cliente()
 
@@ -512,7 +516,7 @@ class TestReconsultar:
         assert resposta.status_code == 503
 
     def test_sem_termo_enviado_a_reconsulta_pede_o_reenvio(self, clicksign):
-        cenario = _Cenario(_pessoa("C1", **CADASTRO), [_pessoa("N1")], [_participacao("N1", termo=False)])
+        cenario = _Cenario(_pessoa("C1", **DIRETORIA), [_pessoa("N1")], [_participacao("N1", termo=False)])
         resposta = cenario.cliente().post(f"{ROTA}/part-N1/termo/reconsultar")
         assert resposta.status_code == 409
         assert "Reenviar o Termo" in resposta.json()["detail"]

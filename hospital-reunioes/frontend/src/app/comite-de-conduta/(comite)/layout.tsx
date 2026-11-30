@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
  * recusa volta ao início.
  *
  * Fica no grupo `(comite)` para não envolver a tela Membros (issue #1822), que
- * tem o gate e o AppShell dela: quem só tem o perfil de cadastro entra lá sem
+ * tem o gate e o AppShell dela: a diretoria executiva, que nomeia o Comitê, entra lá sem
  * passar pelo portão dos casos.
  */
 export default async function ComiteDeCondutaLayout({ children }: { children: React.ReactNode }) {

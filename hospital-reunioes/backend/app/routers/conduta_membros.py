@@ -1,8 +1,9 @@
 """Canal de Conduta, a tela Membros do Comitê (issue #1822, PRD #1786, ADR 0097).
 
-"Quem compõe o Comitê e até quando." Lê quem está no Comitê hoje e quem tem
-o perfil de cadastro (`portao_dos_membros`); inclui e encerra só quem tem o
-perfil (`portao_do_cadastro`). O super admin sem o perfil recebe 403.
+"Quem compõe o Comitê e até quando." Lê quem está no Comitê hoje e a
+diretoria executiva (`portao_dos_membros`); inclui e encerra só a diretoria
+executiva (`portao_do_cadastro`, issue #2318). O super admin sem o perfil
+recebe 403.
 
 Nada se apaga: encerrar termina a vigência no dia e a linha fica, para a
 composição de qualquer data passada. Não existe rota DELETE, e o banco recusa
@@ -84,7 +85,7 @@ async def registro_do_comite(
     _: dict = Depends(portao_dos_membros),
     supabase: Client = Depends(get_supabase_client),
 ) -> dict:
-    """Quem entrou, saiu, ganhou ou perdeu o perfil de cadastro, por quem e quando."""
+    """Quem entrou, saiu, ganhou ou perdeu um perfil do Canal, por quem e quando."""
     return {"registro": membros.registro(supabase)}
 
 

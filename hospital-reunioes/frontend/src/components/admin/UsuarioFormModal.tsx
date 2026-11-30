@@ -337,18 +337,19 @@ export function UsuarioFormModal({
                 className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm"
               >
                 <option value="">Nenhum</option>
-                <option value="cadastro_de_membros">Cadastro de membros do Comitê de Conduta</option>
                 <option value="presidente">Presidente (só lê a Recomendação do Comitê)</option>
-                <option value="diretoria_executiva">Diretoria executiva (registra a decisão da medida)</option>
+                <option value="diretoria_executiva">
+                  Diretoria executiva (nomeia os membros do Comitê e registra a decisão da medida)
+                </option>
               </select>
             </label>
             <p className="text-xs text-slate-500 leading-snug">
-              O cadastro de membros inclui e encerra membros e suplentes do
-              Comitê, a pedido dele. O Presidente e a diretoria executiva leem a
+              A diretoria executiva nomeia e retira os membros e suplentes do
+              Comitê na tela Membros. O Presidente e a diretoria executiva leem a
               conclusão e a ata dos casos procedentes que o Comitê envia; só a
               diretoria executiva registra a decisão. Nenhum perfil abre caso, e
-              nem o Super Admin faz isso sem ele. Dar ou tirar um perfil avisa os
-              membros do Comitê.
+              nem o Super Admin cadastra membros sem a diretoria executiva. Dar ou
+              tirar um perfil avisa os membros do Comitê.
             </p>
           </fieldset>
         )}

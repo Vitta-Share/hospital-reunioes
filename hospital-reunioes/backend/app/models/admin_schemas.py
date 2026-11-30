@@ -19,8 +19,9 @@ AccessProfile = Literal["regular", "secretaria", "super_admin"]
 # Segurança do Paciente (ADR 0095, decisão 4): o perfil do módulo no cadastro.
 PerfilNsp = Literal["acesso_pleno"]
 
-# Canal de Conduta (ADR 0097, decisão 3): quem cadastra membros do Comitê.
-PerfilConduta = Literal["cadastro_de_membros", "presidente", "diretoria_executiva"]
+# Canal de Conduta (ADR 0097, decisão 3): os perfis da Direção. A diretoria
+# executiva também nomeia os membros do Comitê (issue #2318).
+PerfilConduta = Literal["presidente", "diretoria_executiva"]
 
 
 class RegistroProfissional(BaseModel):
@@ -123,7 +124,7 @@ class AdminUsuarioResponse(BaseModel):
     conselho_profissional: str | None = None
     registro_profissional: str | None = None
     registro_uf: str | None = None
-    # Canal de Conduta (issue #1822): o perfil de cadastro de membros.
+    # Canal de Conduta (issues #1822 e #2318): o perfil da Direção.
     perfil_conduta: PerfilConduta | None = None
     # O Responsável técnico do hospital (issue #2248, ADR 0112): uma pessoa só.
     responsavel_tecnico: bool = False
@@ -177,7 +178,7 @@ class AdminUsuarioUpdate(RegistroProfissional):
     github_login: str | None = Field(None, max_length=39)
     # `null` explícito tira o Acesso pleno. O router recusa dar a si mesmo.
     perfil_nsp: PerfilNsp | None = None
-    # `null` explícito tira o perfil de cadastro. Dar ou tirar avisa o Comitê.
+    # `null` explícito tira o perfil do Canal. Dar ou tirar avisa o Comitê.
     perfil_conduta: PerfilConduta | None = None
     # Marcar desmarca quem estava (função `trocar_responsavel_tecnico`, issue
     # #2248). `null` vale como ausente: a marca só sai com `false`.

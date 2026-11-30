@@ -81,6 +81,6 @@ export const COR_TERMO: Record<SituacaoDoTermo, string> = {
 export const LABEL_ACAO_DO_REGISTRO: Record<LinhaDoRegistro["acao"], string> = {
   inclusao: "Entrou no Comitê",
   encerramento: "Saiu do Comitê",
-  perfil_dado: "Recebeu o perfil de cadastro",
-  perfil_tirado: "Perdeu o perfil de cadastro",
+  perfil_dado: "Recebeu um perfil do Canal de Conduta",
+  perfil_tirado: "Perdeu um perfil do Canal de Conduta",
 };

@@ -42,7 +42,8 @@ HOJE = hoje_em_sao_paulo()
 COMITE = {"id": "col-conduta", "slug": "conduta", "nome": "Comitê de Conduta"}
 NUCLEO = {"id": "col-nsp", "slug": "nsp", "nome": "Núcleo de Segurança do Paciente"}
 SUPER_ADMIN = {"access_profile": "super_admin", "is_super_admin": True}
-CADASTRO = {"perfil_conduta": "cadastro_de_membros"}
+DIRETORIA = {"perfil_conduta": "diretoria_executiva"}
+PRESIDENTE = {"perfil_conduta": "presidente"}
 
 
 @pytest.fixture(autouse=True)
@@ -204,13 +205,19 @@ class TestLista:
         ids = [m["participante_id"] for m in cenario.cliente().get(ROTA).json()["membros"]]
         assert ids == ["M1"]
 
-    def test_quem_tem_o_perfil_de_cadastro_ve_a_lista_e_pode_cadastrar(self):
-        cenario = _Cenario(_pessoa("C1", **CADASTRO), _membros_de_tres(), _comite_de_tres())
+    def test_a_diretoria_executiva_ve_a_lista_e_pode_cadastrar(self):
+        cenario = _Cenario(_pessoa("C1", **DIRETORIA), _membros_de_tres(), _comite_de_tres())
         resposta = cenario.cliente().get(ROTA)
         assert resposta.status_code == 200
         assert resposta.json()["pode_cadastrar"] is True
 
-    @pytest.mark.parametrize("campos", [{}, SUPER_ADMIN])
+    def test_o_presidente_membro_do_comite_ve_a_lista_sem_poder_cadastrar(self):
+        cenario = _Cenario(_pessoa("M1", **PRESIDENTE), _membros_de_tres()[1:], _comite_de_tres())
+        resposta = cenario.cliente().get(ROTA)
+        assert resposta.status_code == 200, resposta.text
+        assert resposta.json()["pode_cadastrar"] is False
+
+    @pytest.mark.parametrize("campos", [{}, SUPER_ADMIN, PRESIDENTE])
     def test_quem_nao_e_do_comite_nem_tem_o_perfil_nao_ve_a_lista(self, campos):
         cenario = _Cenario(_pessoa("X1", **campos), _membros_de_tres(), _comite_de_tres())
         resposta = cenario.cliente().get(ROTA)
@@ -224,8 +231,8 @@ class TestLista:
 
 
 class TestQuemCadastra:
-    def test_quem_tem_o_perfil_inclui_membro_com_mandato_de_dois_anos(self, emails):
-        cenario = _Cenario(_pessoa("C1", **CADASTRO), [_pessoa("N1", "Nina Nova")])
+    def test_a_diretoria_executiva_inclui_membro_com_mandato_de_dois_anos(self, emails):
+        cenario = _Cenario(_pessoa("C1", **DIRETORIA), [_pessoa("N1", "Nina Nova")])
         inicio = date(2026, 12, 1)
 
         resposta = _incluir(cenario.cliente(), vigencia_inicio=inicio.isoformat(), e_diretor=True)
@@ -237,8 +244,8 @@ class TestQuemCadastra:
         assert nova["colegiado_id"] == COMITE["id"]
         assert nova["e_diretor"] is True
 
-    def test_quem_tem_o_perfil_encerra_a_participacao(self, emails):
-        cenario = _Cenario(_pessoa("C1", **CADASTRO), _membros_de_tres(), _comite_de_tres())
+    def test_a_diretoria_executiva_encerra_a_participacao(self, emails):
+        cenario = _Cenario(_pessoa("C1", **DIRETORIA), _membros_de_tres(), _comite_de_tres())
 
         resposta = cenario.cliente().post(f"{ROTA}/part-M3-conduta/encerrar", json={})
 
@@ -246,9 +253,10 @@ class TestQuemCadastra:
         assert resposta.json()["situacao"] == "encerrada"
         assert resposta.json()["encerrada_em"] == HOJE.isoformat()
 
-    @pytest.mark.parametrize("campos", [SUPER_ADMIN, {}])
-    def test_sem_o_perfil_de_cadastro_incluir_e_encerrar_dao_403(self, campos, emails):
-        """Mutante: deixar o super admin passar no portão do cadastro."""
+    @pytest.mark.parametrize("campos", [SUPER_ADMIN, {}, PRESIDENTE])
+    def test_sem_a_diretoria_executiva_incluir_e_encerrar_dao_403(self, campos, emails):
+        """O membro do Comitê, o super admin e o Presidente não cadastram (issue
+        #2318). Mutante: deixar o super admin passar no portão do cadastro."""
         cenario = _Cenario(_pessoa("M1", **campos), [_pessoa("N1"), *_membros_de_tres()[1:]], _comite_de_tres())
         cliente = cenario.cliente()
 
@@ -268,7 +276,7 @@ class TestQuemCadastra:
         inicio = HOJE + timedelta(days=10)
         futura = _participacao("N1", inicio=10, fim=740)
         cenario = _Cenario(
-            _pessoa("C1", **CADASTRO), [*_membros_de_tres(), _pessoa("N1", "Nina Nova")], _comite_de_tres() + [futura]
+            _pessoa("C1", **DIRETORIA), [*_membros_de_tres(), _pessoa("N1", "Nina Nova")], _comite_de_tres() + [futura]
         )
         cliente = cenario.cliente()
 
@@ -283,7 +291,7 @@ class TestQuemCadastra:
         assert _incluir(cliente, "N1", vigencia_inicio=inicio.isoformat()).status_code == 201
 
     def test_participacao_ja_comecada_nao_se_encerra_antes_do_inicio(self, emails):
-        cenario = _Cenario(_pessoa("C1", **CADASTRO), _membros_de_tres(), _comite_de_tres())
+        cenario = _Cenario(_pessoa("C1", **DIRETORIA), _membros_de_tres(), _comite_de_tres())
         antes = (HOJE - timedelta(days=31)).isoformat()
 
         resposta = cenario.cliente().post(f"{ROTA}/part-M3-conduta/encerrar", json={"data": antes})
@@ -292,12 +300,12 @@ class TestQuemCadastra:
         assert cenario.tabela("participacoes")[2]["encerrada_em"] is None
 
     def test_pessoa_com_participacao_aberta_nao_e_incluida_de_novo(self, emails):
-        cenario = _Cenario(_pessoa("C1", **CADASTRO), _membros_de_tres(), _comite_de_tres())
+        cenario = _Cenario(_pessoa("C1", **DIRETORIA), _membros_de_tres(), _comite_de_tres())
         resposta = _incluir(cenario.cliente(), "M3")
         assert resposta.status_code == 409
 
     def test_cadeira_desconhecida_e_recusada(self, emails):
-        cenario = _Cenario(_pessoa("C1", **CADASTRO), [_pessoa("N1")])
+        cenario = _Cenario(_pessoa("C1", **DIRETORIA), [_pessoa("N1")])
         assert _incluir(cenario.cliente(), papel="presidencia").status_code == 422
 
 
@@ -310,7 +318,7 @@ class TestAvisoDaComposicao:
     def test_incluir_avisa_todos_os_membros_vigentes_no_sino_e_por_email(self, emails):
         vencido = _participacao("M4", inicio=-900, fim=-200)
         cenario = _Cenario(
-            _pessoa("C1", **CADASTRO),
+            _pessoa("C1", **DIRETORIA),
             [*_membros_de_tres(), _pessoa("M4"), _pessoa("N1", "Nina Nova")],
             _comite_de_tres() + [vencido],
         )
@@ -323,7 +331,7 @@ class TestAvisoDaComposicao:
         assert sorted(e["para"] for e in emails) == ["m1@hsm.test", "m2@hsm.test", "m3@hsm.test", "n1@hsm.test"]
 
     def test_retirar_avisa_os_membros_que_ficam(self, emails):
-        cenario = _Cenario(_pessoa("C1", **CADASTRO), _membros_de_tres(), _comite_de_tres())
+        cenario = _Cenario(_pessoa("C1", **DIRETORIA), _membros_de_tres(), _comite_de_tres())
 
         assert cenario.cliente().post(f"{ROTA}/part-M3-conduta/encerrar", json={}).status_code == 200
 
@@ -333,7 +341,7 @@ class TestAvisoDaComposicao:
 
     def test_o_email_nao_leva_nome_nem_conteudo(self, emails):
         cenario = _Cenario(
-            _pessoa("C1", **CADASTRO), [*_membros_de_tres(), _pessoa("N1", "Nina Nova")], _comite_de_tres()
+            _pessoa("C1", **DIRETORIA), [*_membros_de_tres(), _pessoa("N1", "Nina Nova")], _comite_de_tres()
         )
         _incluir(cenario.cliente())
         assert emails
@@ -343,7 +351,7 @@ class TestAvisoDaComposicao:
             assert "/comite-de-conduta/membros" in email["texto"]
 
     def test_inclusao_e_saida_ficam_no_registro_com_autor_e_data(self, emails):
-        cenario = _Cenario(_pessoa("C1", **CADASTRO), [*_membros_de_tres(), _pessoa("N1")], _comite_de_tres())
+        cenario = _Cenario(_pessoa("C1", **DIRETORIA), [*_membros_de_tres(), _pessoa("N1")], _comite_de_tres())
         cliente = cenario.cliente()
         _incluir(cliente)
         cliente.post(f"{ROTA}/part-M3-conduta/encerrar", json={})
@@ -359,7 +367,7 @@ class TestAvisoDaComposicao:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# 4. Dar ou tirar o perfil de cadastro também avisa e fica registrado
+# 4. Dar ou tirar o perfil que nomeia o Comitê também avisa e fica registrado
 # ═══════════════════════════════════════════════════════════════════════════
 
 
@@ -371,10 +379,10 @@ class TestPerfilDeCadastro:
             _comite_de_tres(),
         )
 
-    def test_dar_o_perfil_avisa_os_membros_e_fica_registrado(self, emails):
+    def test_dar_a_diretoria_executiva_avisa_os_membros_e_fica_registrado(self, emails):
         cenario = self._cenario()
 
-        resposta = cenario.cliente().patch("/api/admin/usuarios/P9", json={"perfil_conduta": "cadastro_de_membros"})
+        resposta = cenario.cliente().patch("/api/admin/usuarios/P9", json={"perfil_conduta": "diretoria_executiva"})
 
         assert resposta.status_code == 200, resposta.text
         [linha] = cenario.tabela("conduta_registro")
@@ -382,10 +390,11 @@ class TestPerfilDeCadastro:
         assert linha.get("registrado_em") or linha.get("id")
         assert sorted(n["destinatario_id"] for n in cenario.avisos()) == ["M1", "M2", "M3"]
         assert "Paulo Cadastro" in cenario.avisos()[0]["mensagem"]
+        assert "nomeia os membros do Comitê" in cenario.avisos()[0]["mensagem"]
         assert len(emails) == 3
 
-    def test_tirar_o_perfil_avisa_os_membros_e_fica_registrado(self, emails):
-        cenario = self._cenario("cadastro_de_membros")
+    def test_tirar_a_diretoria_executiva_avisa_os_membros_e_fica_registrado(self, emails):
+        cenario = self._cenario("diretoria_executiva")
 
         resposta = cenario.cliente().patch("/api/admin/usuarios/P9", json={"perfil_conduta": None})
 
@@ -414,8 +423,18 @@ class TestPerfilDeCadastro:
 
         assert "perdeu o perfil de Presidente" in cenario.avisos()[0]["mensagem"]
 
+    def test_o_perfil_de_cadastro_de_membros_nao_existe_mais(self, emails):
+        """Issue #2318: só a diretoria executiva nomeia; o perfil próprio saiu."""
+        cenario = self._cenario()
+
+        resposta = cenario.cliente().patch("/api/admin/usuarios/P9", json={"perfil_conduta": "cadastro_de_membros"})
+
+        assert resposta.status_code == 422
+        assert cenario.tabela("conduta_registro") == []
+        assert cenario.avisos() == []
+
     def test_editar_outro_campo_nao_avisa_o_comite(self, emails):
-        cenario = self._cenario("cadastro_de_membros")
+        cenario = self._cenario("diretoria_executiva")
         cenario.cliente().patch("/api/admin/usuarios/P9", json={"cargo": "Analista"})
         assert cenario.tabela("conduta_registro") == []
         assert cenario.avisos() == []
@@ -429,7 +448,7 @@ class TestPerfilDeCadastro:
 
 class TestNadaSeApaga:
     def test_a_participacao_encerrada_continua_na_lista(self, emails):
-        cenario = _Cenario(_pessoa("C1", **CADASTRO), _membros_de_tres(), _comite_de_tres())
+        cenario = _Cenario(_pessoa("C1", **DIRETORIA), _membros_de_tres(), _comite_de_tres())
         cliente = cenario.cliente()
         cliente.post(f"{ROTA}/part-M3-conduta/encerrar", json={})
 
@@ -438,7 +457,7 @@ class TestNadaSeApaga:
         assert por_id["M3"]["situacao"] == "encerrada"
 
     def test_nao_existe_rota_que_apague_membro(self):
-        cenario = _Cenario(_pessoa("C1", **CADASTRO), _membros_de_tres(), _comite_de_tres())
+        cenario = _Cenario(_pessoa("C1", **DIRETORIA), _membros_de_tres(), _comite_de_tres())
         resposta = cenario.cliente().delete(f"{ROTA}/part-M3-conduta")
         assert resposta.status_code in (404, 405)
         assert len(cenario.tabela("participacoes")) == 3
@@ -446,13 +465,14 @@ class TestNadaSeApaga:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# 6. Quem só tem o perfil de cadastro não lista nem abre caso
+# 6. A diretoria executiva, que nomeia o Comitê, não lista nem abre caso
 # ═══════════════════════════════════════════════════════════════════════════
 
 
 class TestPerfilNaoAbreCaso:
-    def test_quem_so_tem_o_perfil_de_cadastro_nao_lista_nem_abre_caso(self):
-        cenario = _Cenario(_pessoa("C1", **CADASTRO, **SUPER_ADMIN))
+    @pytest.mark.parametrize("campos", [DIRETORIA, {**DIRETORIA, **SUPER_ADMIN}])
+    def test_a_diretoria_executiva_nao_lista_nem_abre_caso(self, campos):
+        cenario = _Cenario(_pessoa("C1", **campos))
         caso = casos.registrar_caso(cenario.banco, relato="Relato de teste.", categoria="assedio_moral", rota="comum")
         cliente = cenario.cliente()
 
@@ -495,7 +515,10 @@ def test_o_kit_do_canal_diz_quem_cadastra_e_que_toda_mudanca_avisa_o_comite():
         encoding="utf-8"
     )
     assert "## A tela Membros" in kit
+    assert "Só a diretoria executiva inclui e encerra a participação de um membro ou suplente" in kit
     assert "O super admin sem esse perfil não cadastra" in kit
+    assert "Reconsultar e reenviar o Termo é da diretoria executiva" in kit
+    assert "perfil de cadastro de membros." not in kit
     assert "avisa os membros vigentes do Comitê no sino do aplicativo e por e-mail" in kit
     assert "Encerrar não apaga" in kit
     assert "o cadastro dos membros chegam nas próximas entregas" not in kit
@@ -527,7 +550,7 @@ class TestMenu:
         ("quem", "participacoes", "ve"),
         [
             (_pessoa("M1"), [_participacao("M1", papel="suplente")], True),
-            (_pessoa("C1", **CADASTRO), [], True),
+            (_pessoa("C1", **DIRETORIA), [], True),
             (_pessoa("A1", **SUPER_ADMIN), [], False),
             (_pessoa("M1"), [_participacao("M1", inicio=-900, fim=-200)], False),
         ],

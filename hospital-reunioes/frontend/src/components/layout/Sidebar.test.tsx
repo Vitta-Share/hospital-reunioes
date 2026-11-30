@@ -679,7 +679,10 @@ describe("Comitê de Conduta no menu (issue #1822)", () => {
 
   it.each([
     ["membro do Comitê sem papel nas Reuniões", { access_profile: null, ve_membros_do_comite: true }],
-    ["quem tem o perfil de cadastro", { access_profile: "regular", ve_membros_do_comite: true }],
+    [
+      "a diretoria executiva, que nomeia o Comitê (issue #2318)",
+      { access_profile: "regular", perfil_conduta: "diretoria_executiva", ve_membros_do_comite: true },
+    ],
   ] as const)("a tela Membros aparece para %s", (_nome, papeis) => {
     expect(links(papeis as Partial<CurrentParticipante>)).toContain("/comite-de-conduta/membros");
   });
@@ -697,8 +700,8 @@ describe("Comitê de Conduta no menu (issue #1822)", () => {
     }
   );
 
-  it("o perfil de cadastro e o super admin não veem as Recomendações do Comitê", () => {
-    expect(links({ access_profile: "regular", perfil_conduta: "cadastro_de_membros" })).not.toContain(
+  it("o membro do Comitê sem perfil e o super admin não veem as Recomendações do Comitê", () => {
+    expect(links({ access_profile: "regular", ve_membros_do_comite: true })).not.toContain(
       "/comite-de-conduta/recomendacoes"
     );
     expect(links({ access_profile: "super_admin", is_super_admin: true })).not.toContain(

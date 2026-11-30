@@ -6,8 +6,8 @@
  * A tela Membros do Comitê de Conduta (issue #1822, PRD #1786).
  *
  * A lista com cadeira, vigência e situação, a composição numa data passada, e
- * incluir e encerrar só para quem tem o perfil de cadastro (o servidor diz em
- * `pode_cadastrar`). O backend é um dublê que responde por rota; o que se
+ * incluir e encerrar só para a diretoria executiva (o servidor diz em
+ * `pode_cadastrar`, issue #2318). O backend é um dublê que responde por rota; o que se
  * confere é o que a tela mostra e o que ela manda. Pessoas de teste.
  */
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -71,6 +71,13 @@ const REGISTRO = {
       autor: "Pessoa do Cadastro",
       detalhe: "Membro e segundo leitor, de 01/07/2026 a 30/06/2028",
       registrado_em: "2026-07-01T13:00:00+00:00",
+    },
+    {
+      acao: "perfil_dado",
+      pessoa: "Diana Diretora",
+      autor: "Pessoa do Cadastro",
+      detalhe: null,
+      registrado_em: "2026-07-02T13:00:00+00:00",
     },
   ],
 };
@@ -157,16 +164,23 @@ describe("a lista", () => {
     expect(within(registro).getByText(/Entrou no Comitê/)).toBeTruthy();
     expect(within(registro).getByText(/por Pessoa do Cadastro em 01\/07\/2026/)).toBeTruthy();
   });
+
+  it("o perfil dado no cadastro aparece como perfil do Canal, sem o cadastro de membros que saiu (issue #2318)", async () => {
+    await abrir();
+    const registro = await screen.findByRole("list", { name: "Registro do Comitê" });
+    expect(within(registro).getByText(/Recebeu um perfil do Canal de Conduta/)).toBeTruthy();
+    expect(within(registro).queryByText(/perfil de cadastro/)).toBeNull();
+  });
 });
 
 describe("quem cadastra", () => {
-  it("sem o perfil de cadastro, a tela não mostra incluir nem encerrar", async () => {
+  it("sem a diretoria executiva, a tela não mostra incluir nem encerrar", async () => {
     await abrir();
     expect(screen.queryByRole("button", { name: "Incluir membro" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Encerrar/ })).toBeNull();
   });
 
-  it("com o perfil, inclui com cadeira, diretor e início", async () => {
+  it("a diretoria executiva inclui com cadeira, diretor e início", async () => {
     podeCadastrar = true;
     await abrir();
 

@@ -659,9 +659,10 @@ def _trocar_responsavel_tecnico(
 
 # O nome de cada perfil do Canal de Conduta no aviso ao Comitê (issue #1835).
 _PERFIS_DO_CANAL = {
-    "cadastro_de_membros": "de cadastro de membros do Comitê de Conduta",
     "presidente": "de Presidente no Canal de Conduta, que lê a Recomendação do Comitê",
-    "diretoria_executiva": "de diretoria executiva no Canal de Conduta, que registra a decisão da medida",
+    "diretoria_executiva": (
+        "de diretoria executiva no Canal de Conduta, que nomeia os membros do Comitê e registra a decisão da medida"
+    ),
 }
 
 

@@ -44,8 +44,9 @@ export async function requireComiteDeCondutaAccess() {
  * Gate server-side da tela Membros do Comitê de Conduta (issue #1822).
  *
  * A pergunta vai à própria rota da tela, que sabe quem entra: quem está no
- * Comitê hoje e quem tem o perfil de cadastro de membros. O super admin sem um
- * dos dois é recusado lá e volta ao início sem receber a página.
+ * Comitê hoje e a diretoria executiva, que nomeia o Comitê (issue #2318). O
+ * super admin sem um dos dois é recusado lá e volta ao início sem receber a
+ * página.
  */
 export async function requireMembrosDoComiteAccess() {
   return perguntarAoPortao("/comite-de-conduta/membros");

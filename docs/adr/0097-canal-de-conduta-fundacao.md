@@ -56,3 +56,9 @@ Decisão do Pedro no Refino de 16/11/2026 (grill no terminal, duas rodadas), sob
 - Não há busca por texto dentro do relato. Os casos parecidos são achados pelos metadados em claro.
 - A fatia de preparação mexe em código do Núcleo que está em produção. Ela sobe antes de qualquer tela do Canal e não muda o comportamento do Núcleo.
 - Job novo que chame IA continua precisando de ADR que emende a 0082.
+
+## Emenda a esta ADR (29/11/2026, issue #2318)
+
+Decisão do diretor no Refino de 27/11/2026: quem nomeia o Comitê é o diretor executivo, e a regra fica presa ao cargo, não ao nome.
+
+- **Decisão 3, quem cadastra membros:** quem inclui e encerra membros e suplentes do Comitê, e reconsulta e reenvia o Termo, é o perfil `diretoria_executiva` do módulo, e só ele. O perfil `cadastro_de_membros` saiu (migration 244): quem o tinha perdeu o cadastro e a tela Membros, a não ser que seja membro do Comitê. A diretoria executiva vê a tela Membros, com a lista e o registro das mudanças, e continua sem ver a lista de casos e o caso. O Presidente e o super admin sem o perfil não cadastram. Dar ou tirar o perfil continua avisando o Comitê e entrando no registro, como toda inclusão ou saída de membro.
