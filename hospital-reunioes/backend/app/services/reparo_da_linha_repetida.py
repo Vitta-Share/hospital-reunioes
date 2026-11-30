@@ -29,9 +29,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from app.services import pendencia_service
 from app.services.pendencia_acao import agir
 from app.services.pendencia_ciclo import ABERTOS, Comando, Papel
 from app.services.pendencias_consulta import hoje_em_brasilia
+from app.services.quadro_classificacao import ACAO, tipo_da_linha
 from app.services.reparo_da_liberacao import ReparoRecusadoError, _posicoes_de_todos, _texto
 from app.services.rotina_service import ATIVA, encerrar
 
@@ -59,6 +61,12 @@ def reparar(supabase, id_reuniao: str, *, acao: str, aplicar: bool = False) -> R
     posicoes = [p for p, linha in enumerate(quadro) if isinstance(linha, dict) and _texto(linha.get("acao")) == _texto(acao)]
     if posicoes:
         relatorio.linha_tirada = posicoes[0]
+    quadro_novo = quadro if relatorio.linha_tirada is None else quadro[: relatorio.linha_tirada]
+    relatorio.total_acoes = sum(
+        1
+        for _posicao, linha in pendencia_service.linhas_por_pessoa(supabase, id_reuniao, quadro_novo)
+        if tipo_da_linha(linha) == ACAO
+    )
     pendencias = (
         supabase.table("pendencias")
         .select("id_acao, quadro_pos, responsavel_id, status, prazo, deleted_at")
@@ -111,9 +119,11 @@ def reparar(supabase, id_reuniao: str, *, acao: str, aplicar: bool = False) -> R
         )
     # A linha sai depois das Pendências: se o comando cair no meio, rodar de
     # novo ainda acha a linha e cancela o que ficou aberto.
+    atualizacao: dict = {"total_acoes": relatorio.total_acoes}
     if relatorio.linha_tirada is not None:
-        json_ata["quadro_atribuicoes"] = quadro[: relatorio.linha_tirada]
-        supabase.table("reunioes").update({"json_ata": json_ata}).eq("id_reuniao", id_reuniao).execute()
+        json_ata["quadro_atribuicoes"] = quadro_novo
+        atualizacao["json_ata"] = json_ata
+    supabase.table("reunioes").update(atualizacao).eq("id_reuniao", id_reuniao).execute()
     for r in orfas:
         encerrar(supabase, r, ANOTACAO_ROTINA, autor_id=None, autor_nome=AUTOR)
     return relatorio

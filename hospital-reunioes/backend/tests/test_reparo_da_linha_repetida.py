@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from test_pendencia_nasce_no_envio import _sb  # noqa: E402
 from test_reparo_da_liberacao import CAROLINE, ZERAR, _ComRpc  # noqa: E402
 
+from app.services import aceite_service  # noqa: E402
 from app.services.reparo_da_linha_repetida import reparar  # noqa: E402
 
 RHID_ROTINA = {
@@ -137,3 +138,13 @@ def test_sem_a_rotina_de_cada_pessoa_a_rotina_sem_dono_continua_ativa():
     reparar(sb, "R1", acao=CONTINGENCIA["acao"], aplicar=True)
 
     assert [r["status"] for r in sb.rotinas] == ["ATIVA"]
+
+
+def test_o_card_acoes_e_o_contador_ficam_com_as_acoes_que_sobram():
+    sb = _ata_com_a_linha_repetida()
+
+    reparar(sb, "R1", acao=CONTINGENCIA["acao"], aplicar=True)
+
+    # 2 Ações de todos, 2 participantes no roster: uma por pessoa (68 com os 34).
+    assert sb.reunioes[0]["total_acoes"] == 4
+    assert aceite_service.progresso_pendencias(sb, "R1") == {"pendencias_criadas": 4, "total_acoes": 4}
