@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from test_pendencia_nasce_no_envio import _Result, _sb, _SupabaseMock  # noqa: E402
 
 from app.services import aceite_service  # noqa: E402
-from app.services.reparo_da_liberacao import ReparoRecusado, reparar  # noqa: E402
+from app.services.reparo_da_liberacao import ReparoRecusadoError, reparar  # noqa: E402
 
 ZERAR = {
     "acao": "Zerar as pendências na plataforma",
@@ -114,3 +114,74 @@ def test_reparo_cancela_as_orfas_da_linha_de_todos_com_a_anotacao_no_historico()
     assert orfas == {"A1271": "CANCELADO", "A1270": "CANCELADO"}
     assert sorted(h["p_id_acao"] for h in sb.pendencia_historico) == ["A1270", "A1271"]
     assert all("#2343" in h["p_anotacao"] for h in sb.pendencia_historico)
+    assert all(p["deleted_at"] for p in sb.pendencias if p["responsavel_id"] is None)
+
+
+def test_a_acao_que_faltou_entra_no_quadro_e_nasce_para_cada_participante():
+    sb = _ata_aprovada_com_orfas()
+
+    reparar(sb, "R1", acao_nova=dict(RHID), aplicar=True)
+
+    quadro = sb.reunioes[0]["json_ata"]["quadro_atribuicoes"]
+    assert len(quadro) == 3
+    assert quadro[2]["acao"] == RHID["acao"]
+    assert quadro[2]["responsavel"] == "Todos os participantes"
+    nascidas = [p for p in sb.pendencias if p["quadro_pos"] == 2]
+    assert sorted(p["responsavel_id"] for p in nascidas) == ["P1", "P2"]
+    assert {p["prazo"] for p in nascidas} == {"2026-11-30"}
+    assert {p["meta_entregavel"] for p in nascidas} == {RHID["meta_entregavel"]}
+
+
+def test_o_contador_de_pendencias_criadas_bate_depois_do_reparo():
+    sb = _ata_aprovada_com_orfas()
+
+    reparar(sb, "R1", acao_nova=dict(RHID), aplicar=True)
+
+    assert aceite_service.progresso_pendencias(sb, "R1") == {"pendencias_criadas": 6, "total_acoes": 6}
+
+
+def test_rodar_o_reparo_de_novo_nao_duplica_nada():
+    sb = _ata_aprovada_com_orfas()
+    reparar(sb, "R1", acao_nova=dict(RHID), aplicar=True)
+    pendencias = [dict(p) for p in sb.pendencias]
+
+    segundo = reparar(sb, "R1", acao_nova=dict(RHID), aplicar=True)
+
+    assert len(sb.reunioes[0]["json_ata"]["quadro_atribuicoes"]) == 3
+    assert sb.pendencias == pendencias
+    assert len(sb.pendencia_historico) == 2
+    assert (segundo.criadas, segundo.canceladas, segundo.acao_acrescentada) == (0, [], False)
+
+
+def test_sem_aplicar_o_reparo_so_conta_o_que_faria():
+    sb = _ata_aprovada_com_orfas()
+    quadro_antes = [dict(linha) for linha in sb.reunioes[0]["json_ata"]["quadro_atribuicoes"]]
+
+    previa = reparar(sb, "R1", acao_nova=dict(RHID))
+
+    assert sb.reunioes[0]["json_ata"]["quadro_atribuicoes"] == quadro_antes
+    assert [p["id_acao"] for p in sb.pendencias] == ["A1271", "A1270"]
+    assert {p["status"] for p in sb.pendencias} == {"PENDENTE"}
+    assert (previa.criadas, sorted(previa.canceladas), previa.acao_acrescentada) == (6, ["A1270", "A1271"], True)
+
+
+@pytest.mark.parametrize("status", ["AGUARDANDO_VALIDACAO", "AGUARDANDO_ASSINATURA", "PROCESSANDO"])
+def test_ata_que_nao_esta_aprovada_fica_com_o_fluxo_de_sempre(status):
+    sb = _ata_aprovada_com_orfas()
+    sb.reunioes[0]["status_ata"] = status
+
+    with pytest.raises(ReparoRecusadoError):
+        reparar(sb, "R1", acao_nova=dict(RHID), aplicar=True)
+
+    assert len(sb.pendencias) == 2
+    assert len(sb.reunioes[0]["json_ata"]["quadro_atribuicoes"]) == 2
+
+
+def test_sem_ninguem_no_roster_a_orfa_nao_e_cancelada():
+    sb = _ata_aprovada_com_orfas()
+    sb.reuniao_participantes.clear()
+
+    relatorio = reparar(sb, "R1", aplicar=True)
+
+    assert {p["status"] for p in sb.pendencias} == {"PENDENTE"}
+    assert relatorio.canceladas == []
