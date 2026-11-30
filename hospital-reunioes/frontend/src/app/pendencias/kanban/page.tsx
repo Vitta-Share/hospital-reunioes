@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { ComandoPendencia, Pendencia, SituacaoPendencia } from "@/types";
 import { PendenciaDetailModal } from "@/components/pendencias/PendenciaDetailModal";
+import { EtiquetaDaReuniao } from "@/components/pendencias/EtiquetaDaReuniao";
+import { comFiltros } from "@/lib/pendencias/filtrosNaUrl";
 import { useToast } from "@/components/ui/Toast";
 import { MultiSelect } from "@/components/ui/MultiSelect";
 import { PENDENCIA_STATUS_CONFIG } from "@/constants/pendencias";
@@ -258,6 +260,8 @@ function KanbanContent() {
   );
   const [filtroPrazoDe, setFiltroPrazoDe] = useState<string>(searchParams.get("prazo_de") || "");
   const [filtroPrazoAte, setFiltroPrazoAte] = useState<string>(searchParams.get("prazo_ate") || "");
+  // Issue #2331: o "Ver Pendências" da Reunião chega com `?reuniao=<id>`.
+  const [filtroReuniao, setFiltroReuniao] = useState<string>(searchParams.get("reuniao") || "");
   // Init
   useEffect(() => {
     async function init() {
@@ -304,6 +308,7 @@ function KanbanContent() {
         if (filtroFacilitadores.length > 0) params.set("facilitador_id", filtroFacilitadores.join(","));
         if (filtroPrazoDe) params.append("prazo_de", filtroPrazoDe);
         if (filtroPrazoAte) params.append("prazo_ate", filtroPrazoAte);
+        if (filtroReuniao) params.append("id_reuniao", filtroReuniao);
         const queryStr = params.toString() ? `?${params.toString()}` : "";
 
         const res = await fetch(`/api/pendencias${queryStr}`, {
@@ -320,13 +325,13 @@ function KanbanContent() {
         setLoading(false);
       }
     },
-    [filtroResponsavel, filtroFacilitadores, filtroPrazoDe, filtroPrazoAte, token, userRole]
+    [filtroResponsavel, filtroFacilitadores, filtroPrazoDe, filtroPrazoAte, filtroReuniao, token, userRole]
   );
 
   // Refetch when filters change
   useEffect(() => {
     if (token) fetchPendencias();
-  }, [filtroResponsavel, filtroFacilitadores, filtroPrazoDe, filtroPrazoAte, token, fetchPendencias]);
+  }, [filtroResponsavel, filtroFacilitadores, filtroPrazoDe, filtroPrazoAte, filtroReuniao, token, fetchPendencias]);
 
   // Mapear click da notificação (highlight). Se a pendência não veio no board
   // (truncado, filtrado ou vazio), busca direto no backend; 404 vira toast em
@@ -450,7 +455,14 @@ function KanbanContent() {
         {/* View Toggle */}
         <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
           <Link
-            href="/pendencias"
+            href={comFiltros("/pendencias", searchParams, {
+              reuniao: filtroReuniao,
+              responsavel: filtroResponsavel,
+              setor: filtroSetor,
+              facilitador: filtroFacilitadores,
+              prazo_de: filtroPrazoDe,
+              prazo_ate: filtroPrazoAte,
+            })}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-500 hover:bg-slate-50 transition-colors"
           >
             <List className="w-4 h-4" />
@@ -465,6 +477,18 @@ function KanbanContent() {
           </button>
         </div>
       </div>
+
+      {filtroReuniao && (
+        <div className="flex flex-wrap items-center gap-2">
+          <EtiquetaDaReuniao
+            idReuniao={filtroReuniao}
+            onTirar={() => {
+              setFiltroReuniao("");
+              router.replace(comFiltros("/pendencias/kanban", searchParams, { reuniao: "" }), { scroll: false });
+            }}
+          />
+        </div>
+      )}
 
       {/* Aviso de truncamento — total > limite carregado */}
       {total > FETCH_LIMIT && (
@@ -556,6 +580,7 @@ function KanbanContent() {
                   setFiltroFacilitadores([]);
                   setFiltroPrazoDe("");
                   setFiltroPrazoAte("");
+                  setFiltroReuniao("");
                   router.replace("/pendencias/kanban");
                 }}
                 className="text-sm font-medium text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 transition-colors py-2 px-3 rounded-lg w-full text-center"

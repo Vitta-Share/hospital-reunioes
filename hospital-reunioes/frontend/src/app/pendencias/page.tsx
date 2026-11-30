@@ -25,6 +25,8 @@ import { MultiSelect } from "@/components/ui/MultiSelect";
 import { PENDENCIA_STATUS_CONFIG, ALL_STATUSES } from "@/constants/pendencias";
 import { StatusBadge } from "@/components/pendencias/StatusBadge";
 import { PendenciaDetailModal } from "@/components/pendencias/PendenciaDetailModal";
+import { EtiquetaDaReuniao } from "@/components/pendencias/EtiquetaDaReuniao";
+import { comFiltros } from "@/lib/pendencias/filtrosNaUrl";
 import { isSuperAdmin } from "@/lib/auth";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { useFacilitadores } from "@/hooks/useFacilitadores";
@@ -368,6 +370,8 @@ function PendenciasContent() {
   const [filtroPrazoDe, setFiltroPrazoDe] = useState<string>(searchParams.get("prazo_de") || "");
   const [filtroPrazoAte, setFiltroPrazoAte] = useState<string>(searchParams.get("prazo_ate") || "");
   const [filtroCriticas, setFiltroCriticas] = useState<boolean>(searchParams.get("criticas") === "true");
+  // Issue #2331: o "Ver Pendências" da Reunião chega com `?reuniao=<id>`.
+  const [filtroReuniao, setFiltroReuniao] = useState<string>(searchParams.get("reuniao") || "");
 
   const [selectedPendencia, setSelectedPendencia] = useState<Pendencia | null>(null);
 
@@ -419,6 +423,7 @@ function PendenciasContent() {
         params.append("setor", filtroSetores.join(","));
       if (filtroFacilitadores.length > 0)
         params.append("facilitador_id", filtroFacilitadores.join(","));
+      if (filtroReuniao) params.append("id_reuniao", filtroReuniao);
 
       const queryStr = `?${params.toString()}`;
 
@@ -435,12 +440,12 @@ function PendenciasContent() {
     } finally {
       setLoading(false);
     }
-  }, [filtroResponsaveis, filtroPrazoDe, filtroPrazoAte, filtroSetores, filtroFacilitadores, token, userRole]);
+  }, [filtroResponsaveis, filtroPrazoDe, filtroPrazoAte, filtroSetores, filtroFacilitadores, filtroReuniao, token, userRole]);
 
   // Refetch when filters change (except on mount handled by init)
   useEffect(() => {
     if (token) fetchPendencias();
-  }, [filtroResponsaveis, filtroPrazoDe, filtroPrazoAte, filtroSetores, filtroFacilitadores, token, fetchPendencias]);
+  }, [filtroResponsaveis, filtroPrazoDe, filtroPrazoAte, filtroSetores, filtroFacilitadores, filtroReuniao, token, fetchPendencias]);
 
   function handlePendenciaUpdated(updated: Pendencia) {
     setPendencias((prev) =>
@@ -508,7 +513,16 @@ function PendenciasContent() {
             Lista
           </button>
           <Link
-            href="/pendencias/kanban"
+            href={comFiltros("/pendencias/kanban", searchParams, {
+              reuniao: filtroReuniao,
+              status: filtroStatus,
+              responsavel: filtroResponsaveis,
+              setor: filtroSetores,
+              facilitador: filtroFacilitadores,
+              prazo_de: filtroPrazoDe,
+              prazo_ate: filtroPrazoAte,
+              criticas: filtroCriticas,
+            })}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-500 hover:bg-slate-50 transition-colors"
           >
             <LayoutGrid className="w-4 h-4" />
@@ -516,6 +530,18 @@ function PendenciasContent() {
           </Link>
         </div>
       </div>
+
+      {filtroReuniao && (
+        <div className="flex flex-wrap items-center gap-2">
+          <EtiquetaDaReuniao
+            idReuniao={filtroReuniao}
+            onTirar={() => {
+              setFiltroReuniao("");
+              router.replace(comFiltros("/pendencias", searchParams, { reuniao: "" }), { scroll: false });
+            }}
+          />
+        </div>
+      )}
 
       {/* Aviso de truncamento — total > limite carregado */}
       {total > FETCH_LIMIT && (
@@ -532,7 +558,7 @@ function PendenciasContent() {
         <div className="flex items-center gap-2 text-slate-700 font-semibold text-sm mb-1">
           <Filter className="w-4 h-4" />
           <span>Filtros Dinâmicos</span>
-          {(filtroStatus.length > 0 || filtroCriticas || filtroSetores.length > 0 || filtroResponsaveis.length > 0 || filtroFacilitadores.length > 0 || filtroPrazoDe || filtroPrazoAte) && (
+          {(filtroReuniao || filtroStatus.length > 0 || filtroCriticas || filtroSetores.length > 0 || filtroResponsaveis.length > 0 || filtroFacilitadores.length > 0 || filtroPrazoDe || filtroPrazoAte) && (
             <span className="ml-1 px-2 py-0.5 bg-primary/10 text-primary text-xs rounded-full font-medium">Ativos</span>
           )}
         </div>
@@ -617,6 +643,7 @@ function PendenciasContent() {
                   setFiltroPrazoAte("");
                   setFiltroStatus([]);
                   setFiltroCriticas(false);
+                  setFiltroReuniao("");
                   router.replace('/pendencias');
                 }}
                 className="text-sm font-medium text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 transition-colors py-2 px-3 rounded-lg w-full text-center"

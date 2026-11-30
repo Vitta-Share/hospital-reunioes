@@ -361,6 +361,42 @@ describe("assinatura na reunião do Núcleo", () => {
   });
 });
 
+// Issue #2331: "Ver Pendências" abre a tela de Pendências já filtrada pela
+// Reunião, e aparece em toda Ata que já criou as Pendências (aprovada, em
+// assinatura e assinada).
+describe("Ver Pendências da Reunião", () => {
+  function servir(status_ata: string) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/reunioes/REU_TESTE") {
+          const corpo = { ...reuniao(status_ata, null), envelope_key_clicksign: "doc-key", do_nucleo: false };
+          return { ok: true, status: 200, json: async () => corpo } as unknown as Response;
+        }
+        return { ok: true, status: 200, json: async () => [] } as unknown as Response;
+      }),
+    );
+  }
+
+  it.each(["APROVADA", "AGUARDANDO_ASSINATURA", "ASSINADA"])(
+    "a Ata em %s leva às Pendências só daquela Reunião",
+    async (status) => {
+      servir(status);
+      montar();
+      await esperarCarregar();
+      const link = screen.getByRole("link", { name: "Ver Pendências" });
+      expect(link.getAttribute("href")).toBe("/pendencias?reuniao=REU_TESTE");
+    },
+  );
+
+  it.each(["PROGRAMADA", "AGUARDANDO_VALIDACAO"])("a Ata em %s não mostra o botão", async (status) => {
+    servir(status);
+    montar();
+    await esperarCarregar();
+    expect(screen.queryByRole("link", { name: "Ver Pendências" })).toBeNull();
+  });
+});
+
 // A Pendência nasce no envio (issue #1867): a Reunião já está aguardando
 // assinatura quando a ClickSign falha, e o Reenviar fica nesse estado.
 describe("falha da ClickSign depois do envio", () => {
