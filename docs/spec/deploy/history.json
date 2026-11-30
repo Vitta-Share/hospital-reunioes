@@ -2,6 +2,52 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-11-29T22:14:59-03:00",
+      "sha": "00b95675b73ec8dff3ffd5a3ce10522de9570f50",
+      "app_version": "0.396.0",
+      "subject": "Onda onda-a-onda1: Comando repara a linha de Todos os participantes na Ata aprovada; Quem é marcado com @ passa a ver aquela Pendência; Pendências da Reunião, o botão abre só as Pendências daquela Reu",
+      "raw_subject": "chore(deploy): registro da onda onda-a-onda1 (#2347 #2348 #2346)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 895,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-a-onda1: PR #2347 (issue #2343), PR #2348 (issue #2296), PR #2346 (issue #2331), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 11,
+        "build_s": {
+          "backend": 20,
+          "frontend": 229
+        },
+        "health_s": 20
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-11-29T22:04:57-03:00",
       "sha": "9fe5b13a0bcdc8d52bd0937e04e8520c79a538f4",
       "app_version": "0.395.2",
