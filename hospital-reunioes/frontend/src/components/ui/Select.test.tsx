@@ -7,7 +7,25 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { Select } from "./Select";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+// O jsdom não tem layout: simula o navegador. O campo fica em (50, 100), com
+// 200 x 30. A lista aberta ainda roda a entrada (`animate-fade-in-up`, que começa
+// 12 px abaixo) e um ancestral com `transform` desloca tudo o que é `fixed`.
+function simularLayout(ancestral = { top: 0, left: 0 }) {
+  const ret = (left: number, top: number, width: number, height: number) =>
+    ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top }) as DOMRect;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.getAttribute("role") === "combobox") return ret(50, 100, 200, 30);
+    const top = (parseFloat(this.style.top) || 0) + ancestral.top;
+    const left = (parseFloat(this.style.left) || 0) + ancestral.left;
+    if (this.getAttribute("role") === "listbox") return ret(left, top + 12, 200, 100);
+    return ret(left, top, 0, 0);
+  });
+}
 
 const OPCOES = [
   { value: "", label: "Escolha o setor" },
@@ -154,5 +172,22 @@ describe("Select", () => {
     fireEvent.click(screen.getByRole("option", { name: "UTI" }));
     expect(form.checkValidity()).toBe(true);
     expect(new FormData(form).get("pessoa")).toBe("uti");
+  });
+
+  it("a lista abre colada embaixo do campo, sem tomar a animação de entrada por deslocamento", () => {
+    simularLayout();
+    render(<Controlado />);
+    fireEvent.click(screen.getByRole("combobox", { name: "Setor" }));
+    // Campo termina em 130; a lista começa 4 px abaixo, quando a animação acabar.
+    expect(screen.getByRole("listbox").style.top).toBe("134px");
+    expect(screen.getByRole("listbox").style.left).toBe("50px");
+  });
+
+  it("dentro de um ancestral com transform (modal), desconta o deslocamento dele", () => {
+    simularLayout({ top: 30, left: 20 });
+    render(<Controlado />);
+    fireEvent.click(screen.getByRole("combobox", { name: "Setor" }));
+    expect(screen.getByRole("listbox").style.top).toBe("104px");
+    expect(screen.getByRole("listbox").style.left).toBe("30px");
   });
 });

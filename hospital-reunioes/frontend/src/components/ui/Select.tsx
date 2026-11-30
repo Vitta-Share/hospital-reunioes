@@ -61,6 +61,7 @@ export function Select({
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const marcoRef = useRef<HTMLSpanElement>(null);
   const typeAhead = useRef({ buffer: "", timer: 0 });
 
   const generatedId = useId();
@@ -82,7 +83,7 @@ export function Select({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, activeIndex]);
 
-  // A lista aberta é fixa na tela, como a do <select> nativo: uma tabela com
+  // A lista aberta é fixa na tela, como a do seletor nativo: uma tabela com
   // rolagem (overflow) não a corta. Fica logo abaixo do campo, ou acima quando
   // não cabe embaixo, e acompanha a rolagem e o tamanho da janela.
   useLayoutEffect(() => {
@@ -90,22 +91,20 @@ export function Select({
     function posicionar() {
       const gatilho = triggerRef.current;
       const lista = listRef.current;
-      if (!gatilho || !lista) return;
+      const marco = marcoRef.current;
+      if (!gatilho || !lista || !marco) return;
       const campo = gatilho.getBoundingClientRect();
       const altura = lista.offsetHeight;
       const espacoAbaixo = window.innerHeight - campo.bottom;
       const acima = espacoAbaixo < altura + 8 && campo.top > espacoAbaixo;
       const alvo = { top: acima ? campo.top - 4 - altura : campo.bottom + 4, left: campo.left };
+      // Um ancestral com `transform` (a animação de um modal) desloca o `fixed`.
+      // O deslocamento vem do marco, fixo em (0, 0) e sem animação: a lista não
+      // serve de régua, porque a entrada dela começa 12 px abaixo.
+      const origem = marco.getBoundingClientRect();
       lista.style.width = `${campo.width}px`;
-      lista.style.top = `${alvo.top}px`;
-      lista.style.left = `${alvo.left}px`;
-      // Um ancestral com `transform` (a animação de um modal) desloca o `fixed`:
-      // mede onde a lista caiu e corrige pela diferença.
-      const caiu = lista.getBoundingClientRect();
-      if (caiu.top !== alvo.top || caiu.left !== alvo.left) {
-        lista.style.top = `${2 * alvo.top - caiu.top}px`;
-        lista.style.left = `${2 * alvo.left - caiu.left}px`;
-      }
+      lista.style.top = `${alvo.top - origem.top}px`;
+      lista.style.left = `${alvo.left - origem.left}px`;
     }
     posicionar();
     window.addEventListener("scroll", posicionar, true);
@@ -303,6 +302,13 @@ export function Select({
       )}
 
       {/* Dropdown */}
+      {open && (
+        <span
+          ref={marcoRef}
+          aria-hidden="true"
+          className="fixed top-0 left-0 w-0 h-0 pointer-events-none"
+        />
+      )}
       {open && (
         <div
           ref={listRef}
