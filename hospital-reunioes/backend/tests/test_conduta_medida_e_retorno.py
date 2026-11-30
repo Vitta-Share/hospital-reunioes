@@ -61,14 +61,14 @@ def _pessoa(pid: str, nome: str, perfil: str | None) -> dict[str, Any]:
 
 class ComiteEDirecao(Comite):
     """O Comitê dos testes do voto, o Presidente, a diretoria executiva e um
-    super admin com o perfil de cadastro."""
+    super admin sem perfil do Canal."""
 
     def __init__(self):
         super().__init__()
         self.banco.tabelas["participantes"] += [
             _pessoa(PRESIDENTE, "Paulo Presidente", "presidente"),
             _pessoa(DIRETORIA, "Diana Diretora", "diretoria_executiva"),
-            _pessoa(CADASTRO, "Sara Super", "cadastro_de_membros"),
+            _pessoa(CADASTRO, "Sara Super", None),
         ]
 
     def cliente(self, pid: str) -> TestClient:

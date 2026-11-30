@@ -367,7 +367,7 @@ class TestAvisoDaComposicao:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# 4. Dar ou tirar o perfil de cadastro também avisa e fica registrado
+# 4. Dar ou tirar o perfil que nomeia o Comitê também avisa e fica registrado
 # ═══════════════════════════════════════════════════════════════════════════
 
 
@@ -379,10 +379,10 @@ class TestPerfilDeCadastro:
             _comite_de_tres(),
         )
 
-    def test_dar_o_perfil_avisa_os_membros_e_fica_registrado(self, emails):
+    def test_dar_a_diretoria_executiva_avisa_os_membros_e_fica_registrado(self, emails):
         cenario = self._cenario()
 
-        resposta = cenario.cliente().patch("/api/admin/usuarios/P9", json={"perfil_conduta": "cadastro_de_membros"})
+        resposta = cenario.cliente().patch("/api/admin/usuarios/P9", json={"perfil_conduta": "diretoria_executiva"})
 
         assert resposta.status_code == 200, resposta.text
         [linha] = cenario.tabela("conduta_registro")
@@ -390,10 +390,11 @@ class TestPerfilDeCadastro:
         assert linha.get("registrado_em") or linha.get("id")
         assert sorted(n["destinatario_id"] for n in cenario.avisos()) == ["M1", "M2", "M3"]
         assert "Paulo Cadastro" in cenario.avisos()[0]["mensagem"]
+        assert "nomeia os membros do Comitê" in cenario.avisos()[0]["mensagem"]
         assert len(emails) == 3
 
-    def test_tirar_o_perfil_avisa_os_membros_e_fica_registrado(self, emails):
-        cenario = self._cenario("cadastro_de_membros")
+    def test_tirar_a_diretoria_executiva_avisa_os_membros_e_fica_registrado(self, emails):
+        cenario = self._cenario("diretoria_executiva")
 
         resposta = cenario.cliente().patch("/api/admin/usuarios/P9", json={"perfil_conduta": None})
 
@@ -422,8 +423,18 @@ class TestPerfilDeCadastro:
 
         assert "perdeu o perfil de Presidente" in cenario.avisos()[0]["mensagem"]
 
+    def test_o_perfil_de_cadastro_de_membros_nao_existe_mais(self, emails):
+        """Issue #2318: só a diretoria executiva nomeia; o perfil próprio saiu."""
+        cenario = self._cenario()
+
+        resposta = cenario.cliente().patch("/api/admin/usuarios/P9", json={"perfil_conduta": "cadastro_de_membros"})
+
+        assert resposta.status_code == 422
+        assert cenario.tabela("conduta_registro") == []
+        assert cenario.avisos() == []
+
     def test_editar_outro_campo_nao_avisa_o_comite(self, emails):
-        cenario = self._cenario("cadastro_de_membros")
+        cenario = self._cenario("diretoria_executiva")
         cenario.cliente().patch("/api/admin/usuarios/P9", json={"cargo": "Analista"})
         assert cenario.tabela("conduta_registro") == []
         assert cenario.avisos() == []
