@@ -304,7 +304,9 @@ def ler_projeto(cfg: dict) -> dict:
             prds.append({"chave": chave(cfg["nome"], i["number"]), "numero": i["number"], "titulo": i["title"],
                          "url": i["html_url"], "feitas": s.get("completed", 0), "total": s.get("total", 0),
                          "atualizado": i["updated_at"], "versao": versao(i, "PRD"),
-                         "corpo": corpo_do_card(i), "confiavel": confiavel(i)})
+                         "corpo": corpo_do_card(i), "confiavel": confiavel(i),
+                         # a Fatia herda do PRD a Demanda (`origem:diretor`) e o Selo de módulo na Ala Pareamento
+                         "labels": [lab["name"] for lab in i.get("labels") or []]})
             for filha in gh_paginado(f"repos/{repo}/issues/{i['number']}/sub_issues?per_page=100"):
                 pais[filha["number"]] = i["number"]
     deps = {}
