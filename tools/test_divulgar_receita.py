@@ -23,6 +23,7 @@ def _texto() -> str:
     [
         "motion-studio", "Motion studio", "PedroDev/Videos", "regras-de-video", "skill `som`", "remotion", "render.mjs",
         "pedir_video", "profitize-estreia", "Nova Feature", "video_do_estudio", "video-start", "<video",
+        "estúdio", "estudio", "/api/estudio",
     ],
 )
 def test_receita_nao_cita_estudio_nem_pedido_de_video(citacao):
@@ -37,6 +38,11 @@ def test_descricao_nao_fala_de_video():
     frente = _texto().split("---")[1].lower()
     for termo in ("vídeo", "video", "mp4", "estúdio"):
         assert termo not in frente
+
+
+def test_descricao_diz_que_a_demonstracao_e_so_a_pagina_por_enquanto():
+    frente = _texto().split("---")[1]
+    assert "por enquanto só numa página na Vercel" in frente
 
 
 def test_sintaxe_e_so_o_numero_da_entrega():
