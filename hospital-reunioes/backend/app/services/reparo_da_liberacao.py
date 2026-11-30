@@ -15,7 +15,10 @@ uma Reunião só:
 3. cancela a Pendência órfã da linha de todos (a que nasceu sem vínculo), pelo
    comando Cancelar da Pendência, com a anotação no Histórico, e a arquiva
    (`deleted_at`, migration 030), para ela sair das listas e do contador. A
-   órfã só sai quando a linha dela já tem a Pendência de alguém.
+   órfã só sai quando a linha dela já tem a Pendência de alguém;
+4. grava `reunioes.total_acoes`, que o card Ações da Reunião lê e que a
+   conclusão da Ata Guiada não grava: uma por pessoa na Ação de todos, a mesma
+   conta do "de Y" do contador.
 
 Idempotente: rodar de novo não acrescenta a ação outra vez, não cria
 Pendência repetida (a liberação pula o que já nasceu) e não mexe na órfã já
@@ -60,6 +63,7 @@ class Relatorio:
     criadas: int = 0
     canceladas: list[str] = field(default_factory=list)
     acao_acrescentada: bool = False
+    total_acoes: int = 0
 
 
 def _texto(valor) -> str:
@@ -109,10 +113,16 @@ def reparar(supabase, id_reuniao: str, *, acao_nova: dict | None = None, aplicar
         quadro.append({"responsavel": TODOS, "tipo": ACAO, **acao_nova})
         relatorio.acao_acrescentada = True
 
-    a_nascer = [
+    acoes_por_pessoa = [
         (posicao, linha)
         for posicao, linha in pendencia_service.linhas_por_pessoa(supabase, id_reuniao, quadro)
-        if tipo_da_linha(linha) == ACAO and not pendencia_service.ja_nasceu(linha, posicao, existentes)
+        if tipo_da_linha(linha) == ACAO
+    ]
+    relatorio.total_acoes = len(acoes_por_pessoa)
+    a_nascer = [
+        (posicao, linha)
+        for posicao, linha in acoes_por_pessoa
+        if not pendencia_service.ja_nasceu(linha, posicao, existentes)
     ]
     com_dono = {p.get("quadro_pos") for p in existentes if p.get("responsavel_id")}
     com_dono |= {posicao for posicao, linha in a_nascer if linha.get("responsavel_id")}
@@ -131,9 +141,11 @@ def reparar(supabase, id_reuniao: str, *, acao_nova: dict | None = None, aplicar
         relatorio.criadas = len(a_nascer)
         return relatorio
 
+    atualizacao: dict = {"total_acoes": relatorio.total_acoes}
     if relatorio.acao_acrescentada:
         json_ata["quadro_atribuicoes"] = quadro
-        supabase.table("reunioes").update({"json_ata": json_ata}).eq("id_reuniao", id_reuniao).execute()
+        atualizacao["json_ata"] = json_ata
+    supabase.table("reunioes").update(atualizacao).eq("id_reuniao", id_reuniao).execute()
     relatorio.criadas = pendencia_service.liberar_pendencias(supabase, id_reuniao, origem=ORIGEM)
 
     for p in orfas:
@@ -165,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
 
     acao_nova = None
     if args.acao:
-        acao_nova = {"acao": args.acao, "prazo": args.prazo, "meta_entregavel": args.entregavel}
+        acao_nova = {"acao": args.acao, "prazo": args.prazo, "entregavel": args.entregavel}
 
     from app.dependencies import get_supabase_client
 
@@ -175,13 +187,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"recusado: {recusa}")
         return 1
     if args.aplicar:
-        verbo = ("acrescentou", "criou", "cancelou e arquivou")
+        verbo = ("acrescentou", "criou", "cancelou e arquivou", "gravou")
     else:
-        verbo = ("acrescentaria", "criaria", "cancelaria e arquivaria")
+        verbo = ("acrescentaria", "criaria", "cancelaria e arquivaria", "gravaria")
     if relatorio.acao_acrescentada:
         print(f"{verbo[0]} ao quadro a ação: {args.acao}")
     print(f"{verbo[1]} {relatorio.criadas} Pendência(s)")
     print(f"{verbo[2]} {len(relatorio.canceladas)} órfã(s): {', '.join(relatorio.canceladas) or 'nenhuma'}")
+    print(f"{verbo[3]} {relatorio.total_acoes} no card Ações da Reunião")
     if not args.aplicar:
         print("(sem --aplicar: nada gravado)")
     return 0

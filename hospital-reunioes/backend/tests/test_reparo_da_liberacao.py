@@ -19,8 +19,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from test_pendencia_nasce_no_envio import _Result, _sb, _SupabaseMock  # noqa: E402
 
+from app import dependencies  # noqa: E402
 from app.services import aceite_service  # noqa: E402
-from app.services.reparo_da_liberacao import ReparoRecusadoError, reparar  # noqa: E402
+from app.services.reparo_da_liberacao import ReparoRecusadoError, main, reparar  # noqa: E402
 
 ZERAR = {
     "acao": "Zerar as pendências na plataforma",
@@ -37,7 +38,7 @@ CAROLINE = {
 RHID = {
     "acao": "Tratar o ponto dos liderados no RHID às segundas e sextas-feiras",
     "prazo": "30/11/2026",
-    "meta_entregavel": "Ponto dos liderados tratado no RHID toda segunda e sexta-feira",
+    "entregavel": "Ponto dos liderados tratado no RHID toda segunda e sexta-feira",
 }
 
 
@@ -129,7 +130,7 @@ def test_a_acao_que_faltou_entra_no_quadro_e_nasce_para_cada_participante():
     nascidas = [p for p in sb.pendencias if p["quadro_pos"] == 2]
     assert sorted(p["responsavel_id"] for p in nascidas) == ["P1", "P2"]
     assert {p["prazo"] for p in nascidas} == {"2026-11-30"}
-    assert {p["meta_entregavel"] for p in nascidas} == {RHID["meta_entregavel"]}
+    assert {p["meta_entregavel"] for p in nascidas} == {RHID["entregavel"]}
 
 
 def test_o_contador_de_pendencias_criadas_bate_depois_do_reparo():
@@ -138,6 +139,44 @@ def test_o_contador_de_pendencias_criadas_bate_depois_do_reparo():
     reparar(sb, "R1", acao_nova=dict(RHID), aplicar=True)
 
     assert aceite_service.progresso_pendencias(sb, "R1") == {"pendencias_criadas": 6, "total_acoes": 6}
+
+
+def test_o_comando_poe_o_entregavel_na_linha_da_ata_e_na_pendencia(monkeypatch):
+    sb = _ata_aprovada_com_orfas()
+    monkeypatch.setattr(dependencies, "get_supabase_client", lambda: sb)
+
+    saida = main(
+        ["R1", "--acao", RHID["acao"], "--prazo", RHID["prazo"], "--entregavel", RHID["entregavel"], "--aplicar"]
+    )
+
+    assert saida == 0
+    linha = sb.reunioes[0]["json_ata"]["quadro_atribuicoes"][2]
+    # A linha da Ata (tela e PDF) lê `objetivo_meta or entregavel`.
+    assert linha["entregavel"] == "Ponto dos liderados tratado no RHID toda segunda e sexta-feira"
+    nascidas = [p for p in sb.pendencias if p["quadro_pos"] == 2]
+    assert {p["meta_entregavel"] for p in nascidas} == {
+        "Ponto dos liderados tratado no RHID toda segunda e sexta-feira"
+    }
+
+
+def test_o_card_acoes_da_reuniao_deixa_de_mostrar_zero():
+    sb = _ata_aprovada_com_orfas()
+    sb.reunioes[0]["total_acoes"] = 0
+
+    reparar(sb, "R1", acao_nova=dict(RHID), aplicar=True)
+
+    # 3 ações de todos, 2 participantes no roster: uma por pessoa.
+    assert sb.reunioes[0]["total_acoes"] == 6
+
+
+def test_sem_aplicar_o_card_acoes_fica_como_estava():
+    sb = _ata_aprovada_com_orfas()
+    sb.reunioes[0]["total_acoes"] = 0
+
+    previa = reparar(sb, "R1", acao_nova=dict(RHID))
+
+    assert sb.reunioes[0]["total_acoes"] == 0
+    assert previa.total_acoes == 6
 
 
 def test_rodar_o_reparo_de_novo_nao_duplica_nada():
