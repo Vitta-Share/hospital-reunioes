@@ -100,8 +100,22 @@ def baixar(numero: str, repo: str, destino: Path) -> list[Path]:
         rodar("git", "checkout", "-q", cwd=clone)
         if destino.exists():
             shutil.rmtree(destino)
-        shutil.copytree(clone / pasta, destino)
-    return sorted(p for p in destino.rglob("*") if p.is_file())
+        # Link simbólico copiado como link e apagado: um link na pasta não traz
+        # arquivo de fora dela (do Mac de quem roda) para o local/anexos.
+        shutil.copytree(clone / pasta, destino, symlinks=True)
+    return _so_arquivos(destino)
+
+
+def _so_arquivos(destino: Path) -> list[Path]:
+    arquivos = []
+    for pasta, dirs, nomes in os.walk(destino, followlinks=False):
+        for nome in dirs + nomes:
+            caminho = Path(pasta) / nome
+            if caminho.is_symlink():
+                caminho.unlink()
+            elif nome in nomes:
+                arquivos.append(caminho)
+    return sorted(arquivos)
 
 
 def main(argv: list[str], env=os.environ) -> int:

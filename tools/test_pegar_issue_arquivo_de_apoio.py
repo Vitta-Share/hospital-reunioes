@@ -178,3 +178,23 @@ def test_baixar_de_novo_troca_a_pasta_inteira(mundo):
 
     assert feito.returncode == 0, feito.stderr
     assert not velho.exists()
+
+
+def test_link_simbolico_na_pasta_nao_traz_arquivo_de_fora(mundo):
+    """Um link na pasta do card apontando para fora (um segredo do Mac de quem
+    roda) não vira arquivo em local/anexos."""
+    segredo = mundo["tmp"] / "segredo.txt"
+    segredo.write_text("chave", encoding="utf-8")
+    (mundo["arquivos"] / "2342-design-system" / "atalho.txt").symlink_to(segredo)
+    (mundo["arquivos"] / "2342-design-system" / "pasta-atalho").symlink_to(mundo["tmp"])
+    _git(mundo["arquivos"], "add", ".")
+    _git(mundo["arquivos"], "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "links")
+
+    feito = rodar(mundo, ["arquivo-de-apoio"])
+
+    assert feito.returncode == 0, feito.stderr
+    destino = mundo["clone"] / "local" / "anexos" / ISSUE / "apoio"
+    assert "atalho" not in feito.stdout
+    assert not (destino / "atalho.txt").exists()
+    assert not (destino / "pasta-atalho").exists()
+    assert (destino / "LEIA-ME.md").exists()
