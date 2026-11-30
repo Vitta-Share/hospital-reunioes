@@ -515,7 +515,10 @@ def test_o_kit_do_canal_diz_quem_cadastra_e_que_toda_mudanca_avisa_o_comite():
         encoding="utf-8"
     )
     assert "## A tela Membros" in kit
+    assert "Só a diretoria executiva inclui e encerra a participação de um membro ou suplente" in kit
     assert "O super admin sem esse perfil não cadastra" in kit
+    assert "Reconsultar e reenviar o Termo é da diretoria executiva" in kit
+    assert "perfil de cadastro de membros." not in kit
     assert "avisa os membros vigentes do Comitê no sino do aplicativo e por e-mail" in kit
     assert "Encerrar não apaga" in kit
     assert "o cadastro dos membros chegam nas próximas entregas" not in kit

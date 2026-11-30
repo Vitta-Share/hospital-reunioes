@@ -29,7 +29,7 @@ As telas do Comitê, em Comitê de Conduta:
 O Guia do rito e o primeiro acesso:
 
 - o Guia do rito é uma página com os quatro ritos (Encaminhamento, Rápido, Completo e Rota Especial): quando cada um vale, o prazo e o que cada pessoa faz nele. O botão "Guia do rito" aparece em toda tela do Comitê: MINHA VEZ, Casos, a tela do caso, Membros e Configurações;
-- o membro que ainda não assinou o Termo também abre o guia, assim como o apurador designado e quem tem o perfil de cadastro de membros. Quem não é do Comitê não abre;
+- o membro que ainda não assinou o Termo também abre o guia, assim como o apurador designado e a diretoria executiva, que nomeia o Comitê. Quem não é do Comitê não abre;
 - na primeira vez que a pessoa entra em qualquer tela do Comitê, aparecem cinco cartões apresentando o módulo, um de cada vez. Eles não voltam depois, nem em outro aparelho, porque a marca fica no cadastro de login da pessoa. Quem quiser rever o funcionamento usa o Guia do rito.
 
 A triagem e os ritos:
@@ -281,11 +281,11 @@ A tela Membros diz quem compõe o Comitê e até quando. Cada linha mostra a pes
 - As cadeiras são quatro: coordenação, membro, membro e segundo leitor, e suplente. O segundo leitor vê a mesma fila da coordenação.
 - Cada membro tem a marcação de que é ou não diretor, que a Rota Especial usa depois.
 - O mandato é de dois anos: sem data de fim, a vigência vai até a véspera do mesmo dia, dois anos depois.
-- Veem a tela os membros do Comitê e quem tem o perfil de cadastro de membros.
-- Só quem tem o perfil de cadastro de membros inclui e encerra a participação de um membro ou suplente. O super admin sem esse perfil não cadastra. O perfil fica no cadastro da pessoa, na área de administração.
-- Quem tem só o perfil de cadastro não vê a lista de casos nem abre caso nenhum.
+- Veem a tela os membros do Comitê e a diretoria executiva.
+- Só a diretoria executiva inclui e encerra a participação de um membro ou suplente: é ela quem nomeia e retira os membros do Comitê. O super admin sem esse perfil não cadastra, nem o Presidente. O perfil fica no cadastro da pessoa, na área de administração, e a regra vale para o cargo, não para o nome: se outra pessoa assumir a diretoria executiva, basta trocar o perfil no cadastro.
+- A diretoria executiva não vê a lista de casos nem abre caso nenhum; lê só a Recomendação do Comitê que chega a ela.
 - Encerrar não apaga: a participação fica na lista como encerrada, para a composição das datas em que valia.
-- Toda inclusão ou saída de membro, e todo perfil de cadastro dado ou tirado, avisa os membros vigentes do Comitê no sino do aplicativo e por e-mail. O e-mail diz só que houve mudança, sem nomes e sem nada de caso, e leva à tela Membros.
+- Toda inclusão ou saída de membro, e todo perfil do Canal dado ou tirado (o de Presidente ou o de diretoria executiva), avisa os membros vigentes do Comitê no sino do aplicativo e por e-mail. O e-mail diz só que houve mudança, sem nomes e sem nada de caso, e leva à tela Membros.
 - Cada uma dessas mudanças fica no registro do Comitê, com quem fez e quando, e o registro não se altera nem se apaga.
 
 ## O Termo de Confidencialidade e Posse
@@ -296,7 +296,7 @@ A tela Membros diz quem compõe o Comitê e até quando. Cada linha mostra a pes
 - Se a ClickSign estiver fora do ar no cadastro, ou se a pessoa não tiver e-mail no cadastro, o membro fica incluído e a tela avisa. O botão "Reenviar o Termo" manda outro documento e cancela o anterior, cujo link para de valer.
 - O aplicativo guarda uma cópia do PDF assinado, com o histórico das assinaturas na última página, cifrada, na área própria do Canal. A prova não depende da conta da ClickSign.
 - Quem está no Comitê e ainda não assinou o Termo vê a tela inicial, mas não abre caso: a tela inicial diz que falta assinar o Termo que chegou no e-mail.
-- Reconsultar e reenviar o Termo é de quem tem o perfil de cadastro de membros.
+- Reconsultar e reenviar o Termo é da diretoria executiva.
 - Os outros documentos do Canal que vão à ClickSign, como a ata e o relatório de apuração, vão usar o mesmo registro de assinaturas.
 
 ## O convite do apurador e do membro da CIPA
@@ -414,7 +414,8 @@ O roteiro de perguntas e o termo de declaração redigidos pelo agente chegam na
 ## O que já foi decidido
 
 - O canal só abre quando a primeira fase inteira estiver pronta, com o aditivo de sigilo assinado, o layout aprovado e o teste de anonimato feito por quem não desenvolveu.
-- O super admin não lê caso, e o único super admin com papel no Canal só cadastra membros, a pedido do Comitê, e só com o perfil de cadastro de membros.
+- O super admin não lê caso e não cadastra membros.
+- Quem nomeia e retira os membros do Comitê é a diretoria executiva, pelo cargo e não pelo nome, e o perfil próprio de cadastro de membros saiu em 29/11/2026.
 - Toda mudança na composição do Comitê é vista por todos os membros, para aparecer uma mudança que o Comitê não pediu.
 - Os casos de conduta que já estão na Ouvidoria terminam lá; só os novos vão ao Canal.
 - O protocolo é sorteado, para não contar os casos nem deixar buraco na fila quando um caso vai para a Rota Especial.
@@ -427,7 +428,7 @@ O roteiro de perguntas e o termo de declaração redigidos pelo agente chegam na
 - Convidado que não sabe a senha: ele cria a senha pelo "Esqueci a senha" da tela de entrada, com o e-mail do convite.
 - Pedido para o super admin liberar o acesso de um apurador ou da CIPA: não é atendido. Quem convida é a coordenação ou o Grupo Especial, dentro do caso.
 - Membro que assinou o Termo e a tela ainda diz que falta: use "Reconsultar status" na linha dele, na tela Membros.
-- O super admin que não consegue incluir membro: falta o perfil de cadastro de membros no cadastro dele.
+- O super admin que não consegue incluir membro: só a diretoria executiva inclui. Quem cadastrava membros antes de 29/11/2026 perdeu esse poder e a tela Membros, a não ser que seja membro do Comitê.
 - Pedido para o super admin ler um caso: não é atendido, por decisão da Diretoria.
 - A página pública que não abre: o canal ainda está fechado.
 - Pedido para apagar um registro de acesso: não existe; o registro não se apaga.

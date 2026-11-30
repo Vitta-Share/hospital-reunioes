@@ -127,7 +127,7 @@ class ParticipanteResponse(BaseModel):
     # responsáveis não pôde ser lido.
     papel_ouvidoria: Literal["perfil_ouvidoria", "indice_geral", "responsavel", "nenhum"] | None = None
     # A tela Membros do Comitê de Conduta (issue #1822). Só o `/me` preenche:
-    # o menu mostra o item para quem está no Comitê ou tem o perfil de cadastro.
+    # o menu mostra o item para quem está no Comitê ou é da diretoria executiva.
     ve_membros_do_comite: bool = False
     data_cadastro: date | None = None
 

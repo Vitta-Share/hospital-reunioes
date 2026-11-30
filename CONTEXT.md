@@ -432,8 +432,12 @@ O canal próprio, sem login, em que quem trabalha no hospital, com qualquer vín
 _Evitar_: "o Canal" solto em texto que também fala da Ouvidoria (o [Canal aberto] é dela); "denúncia"; tratar aqui salário, escala ou atendimento a paciente.
 
 **Comitê de Conduta**:
-O [Colegiado] que trata os casos do [Canal de Conduta]: três membros votantes e um ou dois suplentes, cada um com [Participação] vigente e termo assinado.
+O [Colegiado] que trata os casos do [Canal de Conduta]: três membros votantes e um ou dois suplentes, cada um com [Participação] vigente e termo assinado. Quem nomeia e retira os membros é a [Diretoria executiva (do Canal)].
 _Evitar_: "comissão de ética"; "secretário" (não existe); suplente lendo caso sem convocação.
+
+**Diretoria executiva (do Canal)**:
+O perfil nominal do [Canal de Conduta], dado no cadastro da pessoa, de quem nomeia e retira os membros do [Comitê de Conduta] na tela Membros e registra a decisão sobre a medida da [Recomendação do Comitê]. Vê a tela Membros e não vê caso nenhum. A regra é do cargo: se outra pessoa assume, troca-se o perfil no cadastro (ADR 0097, emenda de 29/11/2026).
+_Evitar_: "perfil de cadastro de membros" (saiu em 29/11/2026); prender a regra ao nome de uma pessoa; o super admin herdar o perfil.
 
 **Coordenação (do Comitê)**:
 O membro que confirma a triagem, conduz o rito rápido, convoca e aprova os retornos. Também decide o [Afastamento cautelar].

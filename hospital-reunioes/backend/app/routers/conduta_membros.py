@@ -85,7 +85,7 @@ async def registro_do_comite(
     _: dict = Depends(portao_dos_membros),
     supabase: Client = Depends(get_supabase_client),
 ) -> dict:
-    """Quem entrou, saiu, ganhou ou perdeu o perfil de cadastro, por quem e quando."""
+    """Quem entrou, saiu, ganhou ou perdeu um perfil do Canal, por quem e quando."""
     return {"registro": membros.registro(supabase)}
 
 

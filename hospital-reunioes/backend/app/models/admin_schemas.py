@@ -178,7 +178,7 @@ class AdminUsuarioUpdate(RegistroProfissional):
     github_login: str | None = Field(None, max_length=39)
     # `null` explícito tira o Acesso pleno. O router recusa dar a si mesmo.
     perfil_nsp: PerfilNsp | None = None
-    # `null` explícito tira o perfil de cadastro. Dar ou tirar avisa o Comitê.
+    # `null` explícito tira o perfil do Canal. Dar ou tirar avisa o Comitê.
     perfil_conduta: PerfilConduta | None = None
     # Marcar desmarca quem estava (função `trocar_responsavel_tecnico`, issue
     # #2248). `null` vale como ausente: a marca só sai com `false`.
