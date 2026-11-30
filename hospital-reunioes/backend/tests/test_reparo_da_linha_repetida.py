@@ -1,0 +1,104 @@
+"""Issue #2353: a Pendência repetida do RHID na Reunião Mensal de 27/11.
+
+O reparo da #2343 acrescentou ao quadro, como Ação de todos, o que a Ata já
+tinha como Rotina semanal de todos. O comando tira a linha repetida (a última
+do quadro), cancela as Pendências dela pelo Cancelar de sempre, encerra a
+Rotina sem dono da linha de todos que já tem a Rotina de cada pessoa e grava o
+card Ações com a conta que sobra.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+
+from test_pendencia_nasce_no_envio import _sb  # noqa: E402
+from test_reparo_da_liberacao import CAROLINE, ZERAR, _ComRpc  # noqa: E402
+
+from app.services.reparo_da_linha_repetida import reparar  # noqa: E402
+
+RHID_ROTINA = {
+    "acao": "Entrar no aplicativo de ponto (RHID) segunda, quarta e sexta para tratar o ponto dos liderados",
+    "responsavel": "Todos os participantes",
+    "tipo": "ROTINA",
+    "frequencia": "SEMANAL",
+}
+CONTINGENCIA = {
+    "acao": "Como plano de contingência, todo colaborador que faz a gestão de uma equipe passa a entrar no RHID "
+    "pelo menos às segundas e sextas-feiras para tratar o ponto dos seus liderados",
+    "responsavel": "Todos os participantes",
+    "tipo": "ACAO",
+    "prazo": "30/11/2026",
+}
+PESSOAS = (("P1", "Pedro Rezende"), ("P2", "Ana Lima"))
+
+
+def _pendencia(id_acao: str, posicao: int, linha: dict, dono: tuple[str, str]) -> dict:
+    return {
+        "id_acao": id_acao,
+        "id_reuniao": "R1",
+        "quadro_pos": posicao,
+        "descricao_acao": linha["acao"],
+        "responsavel_id": dono[0],
+        "responsavel_nome": dono[1],
+        "status": "PENDENTE",
+        "prazo": "2026-11-30",
+        "deleted_at": None,
+    }
+
+
+def _rotina(id_rotina: str, dono: tuple[str | None, str]) -> dict:
+    return {
+        "id": id_rotina,
+        "id_reuniao": "R1",
+        "quadro_pos": 2,
+        "descricao": RHID_ROTINA["acao"],
+        "responsavel_id": dono[0],
+        "responsavel_nome": dono[1],
+        "frequencia": "SEMANAL",
+        "status": "ATIVA",
+    }
+
+
+def _ata_com_a_linha_repetida() -> _ComRpc:
+    """A Reunião como ficou depois do reparo da #2343: 4 linhas, a 3 repete a
+    Rotina da 2, e a Rotina sem dono da linha 2 ainda ativa."""
+    sb = _ComRpc(_sb(status="APROVADA"))
+    sb.reunioes[0]["json_ata"] = {
+        "quadro_atribuicoes": [dict(ZERAR), dict(CAROLINE), dict(RHID_ROTINA), dict(CONTINGENCIA)]
+    }
+    sb.reunioes[0]["total_acoes"] = 6
+    numero = 1272
+    for posicao, linha in ((0, ZERAR), (1, CAROLINE), (3, CONTINGENCIA)):
+        for dono in PESSOAS:
+            sb.pendencias.append(_pendencia(f"A{numero}", posicao, linha, dono))
+            numero += 1
+    sb.rotinas.extend(
+        [
+            _rotina("ROT-P1", PESSOAS[0]),
+            _rotina("ROT-P2", PESSOAS[1]),
+            _rotina("ROT-TODOS", (None, "Todos os participantes")),
+        ]
+    )
+    return sb
+
+
+def _status_por_posicao(sb, posicao: int) -> dict[str, str]:
+    return {p["id_acao"]: p["status"] for p in sb.pendencias if p["quadro_pos"] == posicao}
+
+
+def test_as_pendencias_da_linha_repetida_ficam_canceladas_com_a_anotacao_no_historico():
+    sb = _ata_com_a_linha_repetida()
+
+    reparar(sb, "R1", acao=CONTINGENCIA["acao"], aplicar=True)
+
+    assert _status_por_posicao(sb, 3) == {"A1276": "CANCELADO", "A1277": "CANCELADO"}
+    assert sorted(h["p_id_acao"] for h in sb.pendencia_historico) == ["A1276", "A1277"]
+    assert all("#2353" in h["p_autor_nome"] for h in sb.pendencia_historico)
+    assert all("repet" in h["p_anotacao"] for h in sb.pendencia_historico)
+    # As das outras linhas não mudam, e nada apaga Pendência (ADR 0098, decisão 6).
+    assert set(_status_por_posicao(sb, 0).values()) == {"PENDENTE"}
+    assert set(_status_por_posicao(sb, 1).values()) == {"PENDENTE"}
+    assert {p["deleted_at"] for p in sb.pendencias} == {None}
