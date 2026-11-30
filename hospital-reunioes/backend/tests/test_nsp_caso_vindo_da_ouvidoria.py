@@ -20,6 +20,7 @@ import re
 import sys
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI
@@ -45,6 +46,7 @@ from test_ouvidoria_validacao_acionamento import (  # noqa: E402
     _SupabaseFake,
     _TabelaFake,
 )
+from test_seguranca_do_paciente_agente_de_triagem import _ModeloDublado, _sugestao  # noqa: E402
 
 from app import dependencies  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
@@ -53,7 +55,9 @@ from app.middleware.request_context import RequestContextMiddleware  # noqa: E40
 from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
 from app.routers import ouvidoria_setor as ouvidoria_setor_router  # noqa: E402
 from app.routers import seguranca_do_paciente_notificacoes as nsp_router  # noqa: E402
+from app.config import settings  # noqa: E402
 from app.services import ouvidoria_acionamentos, ouvidoria_notificacoes, ouvidoria_nucleo  # noqa: E402
+from app.services.seguranca_do_paciente import agente_de_triagem  # noqa: E402
 
 SETOR_ID = "11111111-1111-1111-1111-111111111111"
 MEMBRO_DO_NUCLEO = {"id": "P20", "nome_completo": "Dra. Marta Membro", "email": "marta@hsm.br", "ativo": True}
@@ -643,3 +647,82 @@ class TestOKitDeConhecimento:
         ):
             assert termo in trecho, termo
         assert "O link abre sem senha e mostra o relato integral" not in trecho
+
+
+# =====================================================================
+# 9. A notificação que nasce pela ponte vai ao agente de triagem (#2341)
+# =====================================================================
+
+SUGESTAO_DA_QUEDA = _sugestao(
+    assunto="Queda do leito na madrugada, sem ajuda por meia hora",
+    natureza="evento_adverso",
+    grau_de_dano="leve",
+    categoria="QUE",
+    incidente="queda do leito",
+    protocolo_basico="quedas",
+    faixa="D",
+    justificativa="A paciente caiu do leito e teve escoriação no braço.",
+)
+
+
+class _BancoComCota(_Banco):
+    """O banco da ponte com a cota do agente do Núcleo (migration 188)."""
+
+    def __init__(self, *args, vagas: int = 100, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.vagas = vagas
+
+    def rpc(self, nome: str, params: dict):
+        if nome != agente_de_triagem.FUNCAO_DA_COTA:
+            return super().rpc(nome, params)
+        reservada = self.vagas > 0
+        if reservada:
+            self.vagas -= 1
+        return SimpleNamespace(execute=lambda: SimpleNamespace(data=[{"reservada": reservada}]))
+
+    @property
+    def triagens(self) -> list[dict]:
+        return self.tabelas.get("nsp_triagens", [])
+
+
+def _banco_com_cota(caso: dict | None = None, **kwargs) -> _BancoComCota:
+    supabase = _BancoComCota(
+        [caso if caso is not None else _caso(setor_id=SETOR_ID)],
+        responsaveis=_banco().tabelas["ouvidoria_setor_responsaveis"],
+        **kwargs,
+    )
+    supabase.tabelas["setores"].append({"id": SETOR_ID, "nome": "Recepcao", "ativo": True})
+    supabase.tabelas["ouvidoria_config"] = [{"id": True, "nsp_setor": NUCLEO}]
+    return supabase
+
+
+@pytest.fixture
+def agente_ligado(monkeypatch):
+    monkeypatch.setattr(settings, "anthropic_api_key", "chave-de-teste")
+    monkeypatch.setattr(settings, "nsp_agente_ligado", True)
+
+
+def _com_modelo(monkeypatch, *respostas) -> _ModeloDublado:
+    modelo = _ModeloDublado(*respostas)
+    monkeypatch.setattr(agente_de_triagem, "_cliente_do_nucleo", lambda: modelo)
+    return modelo
+
+
+class TestOAgenteTriaOQueNascePelaPonte:
+    def test_enviar_ao_nsp_deixa_a_sugestao_do_agente_na_notificacao_de_origem_ouvidoria(
+        self, monkeypatch, agente_ligado
+    ):
+        modelo = _com_modelo(monkeypatch, SUGESTAO_DA_QUEDA)
+        client, supabase = _client(monkeypatch, _banco_com_cota())
+
+        r = _enviar_ao_nucleo(client)
+
+        assert r.status_code == 200, r.text
+        [notificacao] = supabase.notificacoes_do_nucleo
+        [triagem] = supabase.triagens
+        assert triagem["notificacao_id"] == notificacao["id"]
+        assert triagem["autor_tipo"] == "agente"
+        assert triagem["faixa"] == "D"
+        assert triagem["assunto"] == "Queda do leito na madrugada, sem ajuda por meia hora"
+        assert len(modelo.chamadas) == 1
+        assert "caiu da cama" in modelo.chamadas[0]["messages"][0]["content"]

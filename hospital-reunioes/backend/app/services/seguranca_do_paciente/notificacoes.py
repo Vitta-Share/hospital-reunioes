@@ -114,11 +114,12 @@ def criar_caso_da_ouvidoria(
     hora_aproximada: str | None,
 ) -> dict[str, Any]:
     """A notificação de origem Ouvidoria (issue #1997, ADR 0107 decisão 7).
-    Devolve o id e o protocolo.
+    Devolve o id, o protocolo e se ela nasceu agora (`nasceu`).
 
     Quem manifestou não entra: nem nome, nem contato, nem código. Uma
     manifestação vira uma notificação só: o índice único recusa a segunda
-    (23505), e a nova tentativa do envio segue com a que ficou."""
+    (23505), e a nova tentativa do envio segue com a que ficou, com `nasceu`
+    falso: só a que nasce vai ao agente de triagem (issue #2341)."""
     from postgrest.exceptions import APIError
 
     linha: dict[str, Any] = {
@@ -132,6 +133,7 @@ def criar_caso_da_ouvidoria(
         "hora_aproximada": hora_aproximada,
         "anonimo": False,
     }
+    nasceu = True
     try:
         gravada = supabase.table("nsp_notificacoes").insert(linha).execute().data[0]
     except APIError as erro:
@@ -140,7 +142,8 @@ def criar_caso_da_ouvidoria(
         gravada = caso_da_manifestacao(supabase, manifestacao_id)
         if gravada is None:
             raise
-    return {"id": gravada["id"], "protocolo": gravada.get("protocolo")}
+        nasceu = False
+    return {"id": gravada["id"], "protocolo": gravada.get("protocolo"), "nasceu": nasceu}
 
 
 def caso_da_manifestacao(supabase, manifestacao_id: str) -> dict[str, Any] | None:

@@ -234,10 +234,15 @@ def enviar(
     autor: dict,
     agora: dt.datetime,
     feriados: frozenset[dt.date],
+    tarefas=None,
 ) -> dict | None:
     """Manda o caso ao Núcleo: grava a ciência, a decisão e o selo, deixa o
     fato na trilha e põe o email na fila. Devolve a ciência, ou None quando ela
     não gravou.
+
+    A notificação do Núcleo que nasce aqui vai ao agente de triagem em
+    segundo plano (`tarefas`, issue #2341), como a do formulário; a reusada
+    pela nova tentativa não vai de novo nem gasta outra vaga da cota.
 
     O envio que ficou pela metade (a ciência gravou e a decisão não) termina
     na nova tentativa: o índice único recusa a segunda ciência (23505) e o
@@ -252,7 +257,11 @@ def enviar(
     # A notificação do Núcleo nasce antes da ciência (issue #1997): a nova
     # tentativa de um envio que parou depois dela reusa a que ficou, e o email
     # da ciência já encontra o caso no módulo.
-    criar_a_notificacao_do_nucleo(supabase, caso["id"], agora)
+    notificacao_do_nucleo = criar_a_notificacao_do_nucleo(supabase, caso["id"], agora)
+    if tarefas is not None and notificacao_do_nucleo.get("nasceu"):
+        from app.services.seguranca_do_paciente import agente_de_triagem
+
+        agente_de_triagem.agendar_triagem_do_nucleo(tarefas, supabase, notificacao_do_nucleo["id"])
     try:
         result = (
             supabase.table(ouvidoria_acionamentos.TABELA)
@@ -326,7 +335,7 @@ _TURNOS_DO_NUCLEO = ("manha", "tarde", "noite")
 
 def criar_a_notificacao_do_nucleo(supabase, manifestacao_id: str, agora: dt.datetime) -> dict:
     """O caso vira a notificação de origem Ouvidoria no módulo do Núcleo.
-    Devolve o id e o protocolo dela. Sem a data da ocorrência, vale a data em
+    Devolve o id, o protocolo e se ela nasceu agora. Sem a data da ocorrência, vale a data em
     que a manifestação foi aberta, que é quando o hospital soube."""
     from app.services.ouvidoria_prazos import FUSO
     from app.services.seguranca_do_paciente import notificacoes as notificacoes_do_nucleo

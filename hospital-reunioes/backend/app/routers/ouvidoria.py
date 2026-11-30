@@ -3948,6 +3948,7 @@ async def validar_e_acionar(
     request: Request,
     manifestacao_id: str,
     pedido: PedidoValidacao,
+    tarefas: BackgroundTasks,
     me: dict = Depends(require_perfil_ouvidoria),
     supabase=Depends(get_supabase_client),
 ):
@@ -4029,7 +4030,7 @@ async def validar_e_acionar(
     # falhar depois, a nova tentativa já não pede a decisão de novo, e o Núcleo
     # não recebe o caso duas vezes.
     if nucleo is not None:
-        mandar_ao_nucleo(supabase, me, caso, nucleo, pedido.gravidade, agora)
+        mandar_ao_nucleo(supabase, me, caso, nucleo, pedido.gravidade, agora, tarefas)
     elif decisao == ouvidoria_nucleo.DESCARTADO:
         try:
             ouvidoria_nucleo.descartar(supabase, caso=caso, motivo=pedido.nsp_motivo or "", autor=me, agora=agora)
@@ -4771,9 +4772,12 @@ def conferir_a_decisao_do_nucleo(caso: dict, pedido: PedidoValidacao) -> str | N
     return pedido.nsp_decisao
 
 
-def mandar_ao_nucleo(supabase, me: dict, caso: dict, nucleo: NucleoAcionavel, gravidade, agora) -> dict:
+def mandar_ao_nucleo(
+    supabase, me: dict, caso: dict, nucleo: NucleoAcionavel, gravidade, agora, tarefas: BackgroundTasks
+) -> dict:
     """O envio em si, com a recusa que o banco dá quando o caso já tem a
-    ciência do Núcleo (índice único da migration 139)."""
+    ciência do Núcleo (índice único da migration 139). A notificação que nasce
+    no envio vai ao agente de triagem do Núcleo depois da resposta (#2341)."""
     falha = "Não foi possível enviar o caso ao Núcleo agora. Tente de novo em instantes."
     try:
         ciencia = ouvidoria_nucleo.enviar(
@@ -4785,6 +4789,7 @@ def mandar_ao_nucleo(supabase, me: dict, caso: dict, nucleo: NucleoAcionavel, gr
             autor=me,
             agora=agora,
             feriados=nucleo.feriados,
+            tarefas=tarefas,
         )
     except APIError as exc:
         if exc.code == "23505":
@@ -4869,6 +4874,7 @@ async def escolher_o_setor_do_nucleo(
 async def enviar_ao_nucleo(
     request: Request,
     manifestacao_id: str,
+    tarefas: BackgroundTasks,
     me: dict = Depends(require_perfil_ouvidoria),
     supabase=Depends(get_supabase_client),
 ):
@@ -4895,7 +4901,7 @@ async def enviar_ao_nucleo(
 
     agora = agora_utc()
     nucleo = conferir_o_nucleo(supabase, agora.astimezone(FUSO_HOSPITAL).date())
-    ciencia = mandar_ao_nucleo(supabase, me, caso, nucleo, caso.get("gravidade"), agora)
+    ciencia = mandar_ao_nucleo(supabase, me, caso, nucleo, caso.get("gravidade"), agora, tarefas)
     registrar_acesso(supabase, me, manifestacao_id, "enviar_ao_nucleo")
     return {
         "nsp_decisao": ouvidoria_nucleo.CONFIRMADO,
