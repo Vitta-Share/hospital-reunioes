@@ -1,11 +1,11 @@
 ---
 name: divulgar
-description: Demonstração de uma entrega (PRD ou issue sem PRD) para o diretor e o usuário funcional, numa página na Vercel que explica o que mudou, no design do app, com o link gravado na issue. Sintaxe `/divulgar <N>`. Fonte em docs/comunicacao/<contexto>/<N>-<slug>/.
+description: Demonstração de uma entrega (PRD ou issue sem PRD) para o diretor e o usuário funcional, por enquanto só numa página na Vercel que explica o que mudou, no design do app, com o link gravado na issue. Sintaxe `/divulgar <N>`. Fonte em docs/comunicacao/<contexto>/<N>-<slug>/.
 ---
 
 # Divulgar
 
-Fecha uma entrega para o diretor e para o usuário funcional numa **página de divulgação** (HTML na Vercel): uma explicada leve no que mudou, num link compartilhável. Sem vídeo: o Estúdio de Vídeos antigo saiu. A página não tem passo a passo, stepper, réplica de tela nem simulação.
+Fecha uma entrega para o diretor e para o usuário funcional numa **página de divulgação** (HTML na Vercel): uma explicada leve no que mudou, num link compartilhável. Por enquanto sem vídeo. A página não tem passo a passo, stepper, réplica de tela nem simulação.
 
 **O que isto NÃO é:** changelog, PRD, doc de arquitetura. Não existe "como foi implementado". Se sobrar migration, endpoint, PR, deploy ou RLS em texto visível, a skill falhou (gate anti-técnica).
 
@@ -24,7 +24,7 @@ Flag antiga no pedido (`--rapido`, `--voz`, `--completo`, `--so-video`, `--so-pa
 
 Regras da pasta mãe: uma subpasta por contexto de domínio (`reunioes/`, `pops/`, `ouvidoria/`), nome `<N>-<slug>` (número na frente ordena e garante unicidade; slug curto em kebab-case). **Sem data no nome e sem índice paralelo**: pasta e nome são o índice.
 
-**Entregas antigas** (com `video/`, do roteiro e do `meta.json` do Estúdio ou da composição de antes, como `hyperframes.json` ou `cena/`) e a página de módulo (`ouvidoria/modulo/`, com `fase-1.mp4` e `fase-2.mp4`) ficam como estão. Republicar uma delas leva junto cada MP4 que ela embute, do `~/Videos/Hospital/`, com o nome que a página espera. **Nenhum MP4 entra no repositório.**
+**Entregas antigas** (com `video/`, do roteiro e do `meta.json` do vídeo ou da composição de antes, como `hyperframes.json` ou `cena/`) e a página de módulo (`ouvidoria/modulo/`, com `fase-1.mp4` e `fase-2.mp4`) ficam como estão. Republicar uma delas leva junto cada MP4 que ela embute, do `~/Videos/Hospital/`, com o nome que a página espera. **Nenhum MP4 entra no repositório.**
 
 ## Fontes da verdade (nesta ordem, todas obrigatórias)
 
