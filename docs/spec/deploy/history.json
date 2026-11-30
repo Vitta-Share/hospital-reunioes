@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-11-29T22:29:04-03:00",
+      "sha": "6b17b0ca9bd53f2122deaeecfb0b52256a426026",
+      "app_version": "0.397.0",
+      "subject": "Onda onda-b-onda1: A diretoria executiva nomeia os membros do Comitê; Backup cifrado, restauração num banco de teste e procedimento de vazamento",
+      "raw_subject": "chore(deploy): registro da onda onda-b-onda1 (#2351 #2350)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 1997,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "244_conduta_diretoria_nomeia_o_comite.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-b-onda1: PR #2351 (issue #2318), PR #2350 (issue #2330), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 7,
+        "build_s": {
+          "backend": 22,
+          "frontend": 222
+        },
+        "health_s": 1
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-11-29T22:14:59-03:00",
       "sha": "00b95675b73ec8dff3ffd5a3ce10522de9570f50",
       "app_version": "0.396.0",
