@@ -117,7 +117,9 @@ describe.each(TELAS)("$nome com o filtro da Reunião", ({ Pagina, caminho, outra
 
     await waitFor(() => expect(consultas.length).toBeGreaterThan(0));
     expect(consultas.some((q) => q.has("id_reuniao"))).toBe(false);
-    expect(screen.queryByText(/^Reunião /)).toBeNull();
+    // A etiqueta sem código ainda tem o botão de tirar: o nome acessível dele
+    // existe com o código vazio, o texto "Reunião " não (o testing-library corta o espaço).
+    expect(screen.queryByRole("button", { name: /^Tirar o filtro da Reunião/ })).toBeNull();
   });
 
   it("tirar a etiqueta volta a pedir todas e tira a Reunião da URL, mantendo o resto", async () => {
