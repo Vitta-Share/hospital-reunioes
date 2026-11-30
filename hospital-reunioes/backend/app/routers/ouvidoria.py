@@ -29,6 +29,7 @@ from fastapi import (
     UploadFile,
     status,
 )
+from fastapi.exception_handlers import http_exception_handler
 from httpx import HTTPError
 from postgrest.exceptions import APIError
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
@@ -4029,30 +4030,33 @@ async def validar_e_acionar(
     # A decisão é aplicada antes do acionamento da área: se o acionamento
     # falhar depois, a nova tentativa já não pede a decisão de novo, e o Núcleo
     # não recebe o caso duas vezes.
-    if nucleo is not None:
-        mandar_ao_nucleo(supabase, me, caso, nucleo, pedido.gravidade, agora, tarefas)
-    elif decisao == ouvidoria_nucleo.DESCARTADO:
-        try:
-            ouvidoria_nucleo.descartar(supabase, caso=caso, motivo=pedido.nsp_motivo or "", autor=me, agora=agora)
-        except (APIError, HTTPError) as exc:
-            logger.error("Falha ao gravar o descarte do Núcleo no caso %s", manifestacao_id)
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Não foi possível gravar a decisão sobre o Núcleo agora. Tente de novo em instantes.",
-            ) from exc
-    return acionador_do_tipo(pedido)(
-        supabase,
-        me,
-        caso,
-        pedido,
-        area,
-        agora,
-        acao_no_log="validar_e_acionar",
-        # Esta rota não lê o andamento: ela parte de `em_classificacao` e as
-        # frases de falha do acionamento já dizem exatamente onde o caso ficou.
-        # Quem precisa dele é o redirecionamento.
-        andamento=AndamentoDoAcionamento(),
-    )
+    try:
+        if nucleo is not None:
+            mandar_ao_nucleo(supabase, me, caso, nucleo, pedido.gravidade, agora, tarefas)
+        elif decisao == ouvidoria_nucleo.DESCARTADO:
+            try:
+                ouvidoria_nucleo.descartar(supabase, caso=caso, motivo=pedido.nsp_motivo or "", autor=me, agora=agora)
+            except (APIError, HTTPError) as exc:
+                logger.error("Falha ao gravar o descarte do Núcleo no caso %s", manifestacao_id)
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Não foi possível gravar a decisão sobre o Núcleo agora. Tente de novo em instantes.",
+                ) from exc
+        return acionador_do_tipo(pedido)(
+            supabase,
+            me,
+            caso,
+            pedido,
+            area,
+            agora,
+            acao_no_log="validar_e_acionar",
+            # Esta rota não lê o andamento: ela parte de `em_classificacao` e as
+            # frases de falha do acionamento já dizem exatamente onde o caso ficou.
+            # Quem precisa dele é o redirecionamento.
+            andamento=AndamentoDoAcionamento(),
+        )
+    except HTTPException as exc:
+        return await falha_com_a_triagem_do_nucleo(request, exc, tarefas)
 
 
 # A recusa da chegada pela porta da validação. Ela nomeia as DUAS saídas, e a
@@ -4772,6 +4776,20 @@ def conferir_a_decisao_do_nucleo(caso: dict, pedido: PedidoValidacao) -> str | N
     return pedido.nsp_decisao
 
 
+async def falha_com_a_triagem_do_nucleo(request: Request, exc: HTTPException, tarefas: BackgroundTasks):
+    """A recusa de uma rota que já mandou o caso ao Núcleo, com a leitura do
+    agente junto (#2341). O FastAPI descarta o `BackgroundTasks` quando a rota
+    levanta, e a nova tentativa não passa mais pelo nascimento da notificação
+    (lê `nsp_decisao = confirmado`, ou recebe 409): sem isto, a notificação
+    ficaria sem sugestão e sem "classificar manualmente". Devolvida, e não
+    levantada, a recusa leva as tarefas: o FastAPI prende o `BackgroundTasks`
+    da rota à `Response` que ela devolve. Sem tarefa agendada, a exceção sobe
+    como sempre."""
+    if not tarefas.tasks:
+        raise exc
+    return await http_exception_handler(request, exc)
+
+
 def mandar_ao_nucleo(
     supabase, me: dict, caso: dict, nucleo: NucleoAcionavel, gravidade, agora, tarefas: BackgroundTasks
 ) -> dict:
@@ -4901,7 +4919,10 @@ async def enviar_ao_nucleo(
 
     agora = agora_utc()
     nucleo = conferir_o_nucleo(supabase, agora.astimezone(FUSO_HOSPITAL).date())
-    ciencia = mandar_ao_nucleo(supabase, me, caso, nucleo, caso.get("gravidade"), agora, tarefas)
+    try:
+        ciencia = mandar_ao_nucleo(supabase, me, caso, nucleo, caso.get("gravidade"), agora, tarefas)
+    except HTTPException as exc:
+        return await falha_com_a_triagem_do_nucleo(request, exc, tarefas)
     registrar_acesso(supabase, me, manifestacao_id, "enviar_ao_nucleo")
     return {
         "nsp_decisao": ouvidoria_nucleo.CONFIRMADO,
