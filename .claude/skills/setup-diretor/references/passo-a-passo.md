@@ -170,13 +170,14 @@ O protótipo é o ponto de partida. Quando alguém da Vitta pega, o pedido ganha
 
 ## Parte 10. Arquivo de apoio
 
-Às vezes a ideia depende de um documento seu: uma especificação, uma planilha, uma memória de cálculo, um PDF. A Vitta precisa ler esse documento na hora de fazer o código. O card é público, então o arquivo não vai nele. Vai para o `hospital-arquivos`, numa pasta com o número do card, e o card leva só o link.
+Às vezes a ideia depende de um documento seu: uma especificação, uma planilha, uma memória de cálculo, um PDF, um zip com o design. A Vitta precisa ler esse documento na hora de fazer o código. O card é público, então o arquivo não vai nele, nem pelo WhatsApp ou pelo e-mail. Vai para o `hospital-arquivos`, uma pasta privada que só você e os sócios da Vitta abrem. Lá cada card tem a sua pasta, e cada envio fica numa subpasta com a data, sem apagar o anterior.
 
-1. Arraste o arquivo para a conversa do Claude, ou diga onde ele está no seu Mac.
-2. Diga para qual card ele é. Se o card ainda não existe, o Claude abre primeiro (Parte 9).
-3. O Claude guarda o arquivo na pasta do card e comenta no card com o link.
+1. Abra o Claude na pasta `hospital-reunioes` e diga "guarda este arquivo no card <número>".
+2. Arraste o arquivo para a conversa do Claude, ou diga onde ele está no seu Mac. Pode ser zip: o Claude guarda o zip e também abre o conteúdo, para a Vitta ler direto.
+3. Se o card ainda não existe, o Claude abre primeiro (Parte 9).
+4. O Claude guarda o arquivo na pasta do card, põe no card a etiqueta "arquivo-de-apoio" e comenta com o link.
 
-**Como saber que acabou:** o card tem um comentário com o link, e o link abre o seu arquivo no GitHub. Quem não é do time vê uma página de "não encontrado", e é assim mesmo.
+**Como saber que acabou:** o card mostra a etiqueta "arquivo-de-apoio" e tem um comentário com o link, e o link abre o seu arquivo no GitHub. Quem não é do time vê uma página de "não encontrado", e é assim mesmo.
 
 ## Parte 11. A Tarefa do diretor
 

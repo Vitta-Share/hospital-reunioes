@@ -540,7 +540,7 @@ A [Tarefa do diretor] que nasce quando um bug é corrigido e a correção chega 
 _Evitar_: Card de implantação (é o que o hospital faz para pôr uma entrega em uso); reabrir o card do bug para pedir o teste; card de teste sem o prefixo no título.
 
 **Arquivo de apoio**:
-A especificação, a planilha ou a memória de cálculo que o diretor quer que a Vitta consulte na hora do código (ADR 0113). Mora no repositório privado `hospital-arquivos`, numa pasta por card; o card, público, leva só o link. Quem grava é o Claude do diretor.
+A especificação, a planilha, a memória de cálculo ou o zip de design que o diretor quer que a Vitta consulte na hora do código (ADR 0113). Mora no repositório privado `hospital-arquivos`, numa pasta por card (`<N>-<nome curto>`), com uma subpasta por entrega (`<AAAA-MM-DD>`) e um `LEIA-ME.md` que aponta para o card; o zip fica como chegou e aberto ao lado. O card, público, leva só o link e a label `arquivo-de-apoio`, e é a label que faz o `/pegar-issue` baixar a pasta para `local/anexos/<N>/apoio/`. Quem grava é o Claude do diretor.
 _Evitar_: anexo no card ou no PR públicos; arquivo pelo WhatsApp; arquivo só no `local/` do Mac de quem recebeu.
 
 **Vínculo com o desenvolvimento**:
