@@ -115,7 +115,8 @@ def test_reparo_cancela_as_orfas_da_linha_de_todos_com_a_anotacao_no_historico()
     assert orfas == {"A1271": "CANCELADO", "A1270": "CANCELADO"}
     assert sorted(h["p_id_acao"] for h in sb.pendencia_historico) == ["A1270", "A1271"]
     assert all("#2343" in h["p_anotacao"] for h in sb.pendencia_historico)
-    assert all(p["deleted_at"] for p in sb.pendencias if p["responsavel_id"] is None)
+    # Nada apaga Pendência (ADR 0098, decisão 6): a órfã fica, cancelada.
+    assert [p["deleted_at"] for p in sb.pendencias if p["responsavel_id"] is None] == [None, None]
 
 
 def test_a_acao_que_faltou_entra_no_quadro_e_nasce_para_cada_participante():

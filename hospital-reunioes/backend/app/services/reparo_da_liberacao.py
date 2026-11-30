@@ -13,16 +13,17 @@ uma Reunião só:
    (`liberar_pendencias`), que cria a de cada Participante ativo na linha de
    todos, como numa Ata normal;
 3. cancela a Pendência órfã da linha de todos (a que nasceu sem vínculo), pelo
-   comando Cancelar da Pendência, com a anotação no Histórico, e a arquiva
-   (`deleted_at`, migration 030), para ela sair das listas e do contador. A
-   órfã só sai quando a linha dela já tem a Pendência de alguém;
+   comando Cancelar da Pendência, com a anotação no Histórico. Não arquiva
+   (`deleted_at`): nada apaga Pendência (ADR 0098, decisão 6), e o contador já
+   não conta a órfã de uma linha que tem a Pendência de cada pessoa. A órfã só
+   é cancelada quando a linha dela já tem a Pendência de alguém;
 4. grava `reunioes.total_acoes`, que o card Ações da Reunião lê e que a
    conclusão da Ata Guiada não grava: uma por pessoa na Ação de todos, a mesma
    conta do "de Y" do contador.
 
 Idempotente: rodar de novo não acrescenta a ação outra vez, não cria
 Pendência repetida (a liberação pula o que já nasceu) e não mexe na órfã já
-arquivada.
+cancelada.
 
 Rodar no container do backend (sem `--aplicar` só mostra o que faria):
 
@@ -36,7 +37,6 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 
 from app.services import pendencia_service
 from app.services.pendencia_acao import agir
@@ -132,6 +132,7 @@ def reparar(supabase, id_reuniao: str, *, acao_nova: dict | None = None, aplicar
         for p in existentes
         if not p.get("responsavel_id")
         and not p.get("deleted_at")
+        and p.get("status") in ABERTOS
         and p.get("quadro_pos") in de_todos
         and p.get("quadro_pos") in com_dono
     ]
@@ -149,20 +150,16 @@ def reparar(supabase, id_reuniao: str, *, acao_nova: dict | None = None, aplicar
     relatorio.criadas = pendencia_service.liberar_pendencias(supabase, id_reuniao, origem=ORIGEM)
 
     for p in orfas:
-        if p.get("status") in ABERTOS:
-            agir(
-                supabase,
-                p,
-                Comando.CANCELAR,
-                {Papel.SUPER_ADMIN},
-                anotacao=ANOTACAO,
-                autor_id=None,
-                autor_nome=AUTOR,
-                hoje=hoje_em_brasilia(),
-            )
-        supabase.table("pendencias").update({"deleted_at": datetime.now(UTC).isoformat()}).eq(
-            "id_acao", p["id_acao"]
-        ).execute()
+        agir(
+            supabase,
+            p,
+            Comando.CANCELAR,
+            {Papel.SUPER_ADMIN},
+            anotacao=ANOTACAO,
+            autor_id=None,
+            autor_nome=AUTOR,
+            hoje=hoje_em_brasilia(),
+        )
     return relatorio
 
 
@@ -187,9 +184,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"recusado: {recusa}")
         return 1
     if args.aplicar:
-        verbo = ("acrescentou", "criou", "cancelou e arquivou", "gravou")
+        verbo = ("acrescentou", "criou", "cancelou", "gravou")
     else:
-        verbo = ("acrescentaria", "criaria", "cancelaria e arquivaria", "gravaria")
+        verbo = ("acrescentaria", "criaria", "cancelaria", "gravaria")
     if relatorio.acao_acrescentada:
         print(f"{verbo[0]} ao quadro a ação: {args.acao}")
     print(f"{verbo[1]} {relatorio.criadas} Pendência(s)")

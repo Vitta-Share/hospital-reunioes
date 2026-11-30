@@ -762,9 +762,9 @@ def progresso_pendencias(supabase, id_reuniao: str) -> dict:
     reuniao_q = supabase.table("reunioes").select("json_ata").eq("id_reuniao", id_reuniao).execute()
     json_ata = (reuniao_q.data or [{}])[0].get("json_ata")
     quadro = pendencia_service.extrair_quadro(json_ata)
-    criadas = (
+    existentes = (
         supabase.table("pendencias")
-        .select("id_acao")
+        .select("id_acao, quadro_pos, responsavel_id")
         .eq("id_reuniao", id_reuniao)
         .is_("deleted_at", "null")
         .execute()
@@ -774,5 +774,10 @@ def progresso_pendencias(supabase, id_reuniao: str) -> dict:
     # Só Ação vira Pendência (#1872): Rotina e Processo não entram no "de Y".
     # A Ação de "Todos os participantes" conta uma por pessoa (#2327).
     linhas = pendencia_service.linhas_por_pessoa(supabase, id_reuniao, [a for a in quadro if isinstance(a, dict)])
-    acoes = [a for _, a in linhas if tipo_da_linha(a) == ACAO]
-    return {"pendencias_criadas": len(criadas), "total_acoes": len(acoes)}
+    acoes = [(posicao, a) for posicao, a in linhas if tipo_da_linha(a) == ACAO]
+    # O "X" conta a linha que já nasceu, pela mesma regra da liberação: a órfã
+    # sem dono de uma linha de todos já desdobrada não conta (#2343). A
+    # Pendência legada, sem posição no quadro, segue contando.
+    nascidas = sum(1 for posicao, a in acoes if pendencia_service.ja_nasceu(a, posicao, existentes))
+    legadas = sum(1 for p in existentes if p.get("quadro_pos") is None)
+    return {"pendencias_criadas": nascidas + legadas, "total_acoes": len(acoes)}
