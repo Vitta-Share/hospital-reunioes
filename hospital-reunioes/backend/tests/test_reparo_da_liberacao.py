@@ -103,3 +103,14 @@ def test_reparo_cria_a_pendencia_de_cada_participante_na_linha_de_todos(monkeypa
         (1, "P1", "Pedro Rezende"),
         (1, "P2", "Ana Lima"),
     ]
+
+
+def test_reparo_cancela_as_orfas_da_linha_de_todos_com_a_anotacao_no_historico():
+    sb = _ata_aprovada_com_orfas()
+
+    reparar(sb, "R1", aplicar=True)
+
+    orfas = {p["id_acao"]: p["status"] for p in sb.pendencias if p["responsavel_id"] is None}
+    assert orfas == {"A1271": "CANCELADO", "A1270": "CANCELADO"}
+    assert sorted(h["p_id_acao"] for h in sb.pendencia_historico) == ["A1270", "A1271"]
+    assert all("#2343" in h["p_anotacao"] for h in sb.pendencia_historico)
