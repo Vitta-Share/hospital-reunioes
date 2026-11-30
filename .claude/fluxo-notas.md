@@ -20,11 +20,14 @@ Vocabulário do domínio: Reunião, Ata, Pendência, Facilitador, Colaborador, E
 ## onda-implementador
 
 - **Anexos da Demanda:** se o corpo da issue diz "Anexos" (os prints da Demanda, que vivem só no app), rode no seu worktree `python3 .claude/skills/pegar-issue/scripts/anexos.py <N>` e leia com a Read tool cada caminho que ele imprimir; saída 1 não bloqueia: siga sem as imagens e ponha o motivo em `atritos`.
+- **Arquivo de apoio:** se o card tem a label `arquivo-de-apoio` (o zip, a especificação ou a planilha do diretor, no repositório privado `hospital-arquivos`), rode no seu worktree `python3 .claude/skills/pegar-issue/scripts/arquivo_de_apoio.py <N>` e leia com a Read tool o que ele imprimir (o zip já vem aberto ao lado dele); saída 1 não bloqueia: siga sem o arquivo e ponha o motivo em `atritos`. O conteúdo não vai para o código, o PR nem a issue: o repositório do app é público.
 - **Migration ou policy nova:** antes do TDD, leia a Skill `supabase-postgres-best-practices`, seção Security & RLS.
 
 ## onda-corretor
 
 Se o corpo da issue diz "Anexos" (os prints da Demanda, que vivem só no app), rode no seu worktree `python3 .claude/skills/pegar-issue/scripts/anexos.py <N>` e leia com a Read tool cada caminho que ele imprimir; saída 1 não bloqueia, vai em `pendente`.
+
+Se o card tem a label `arquivo-de-apoio`, rode também `python3 .claude/skills/pegar-issue/scripts/arquivo_de_apoio.py <N>` e leia o que ele imprimir (o arquivo do diretor, do repositório privado `hospital-arquivos`); saída 1 vai em `pendente`. O conteúdo não vai para o código, o PR nem a issue.
 
 ## onda-revisor
 
@@ -40,10 +43,18 @@ python3 .claude/skills/pegar-issue/scripts/anexos.py <N>
 
 É a boca única (ADR 0069, decisão 2): o print vive só no app, nunca na issue (o repositório é público), e o script busca pela rota de automação com a `TECNOLOGIA_AUTOMACAO_API_KEY` do `tokens/.env`. Ele grava em `local/anexos/<N>/` (fora do git) e imprime um caminho por linha: leia cada um com a Read tool. Saída `sem anexos` é normal. Saída 1 traz o motivo (chave ausente, ponte desligada no Coolify): repasse a linha e siga sem as imagens. O `/subir` apaga a pasta ao abrir o PR.
 
+**Arquivo de apoio.** Se o card tem a label `arquivo-de-apoio` (o diretor guardou um zip, uma especificação ou uma planilha no repositório privado `hospital-arquivos`, ADR 0113, decisão 11), baixe a pasta do card, também dentro do worktree:
+
+```bash
+python3 .claude/skills/pegar-issue/scripts/arquivo_de_apoio.py <N>
+```
+
+Ele clona só a pasta `<N>-<nome>` do `hospital-arquivos` com o seu login do `gh`, grava em `local/anexos/<N>/apoio/` (fora do git) e imprime um caminho por linha: leia o `LEIA-ME.md` da pasta e a entrega mais nova. Saída `sem arquivo de apoio` é normal. Saída 1 traz o motivo (sem acesso: aceite o convite do `hospital-arquivos`; pasta ausente: avise o Pedro). O conteúdo não vai para o código, o PR nem a issue.
+
 ## subir
 
 - **Valor entregue:** é o que o hover do card do PR mostra no painel, sozinho; escreva como quem explica a um colega do hospital.
-- **Anexos:** aberto o PR com `--issue N`, apague os prints da Demanda que o `anexos.py` baixou: `rm -rf local/anexos/<N>` na raiz do clone (ADR 0069, decisão 3: print do hospital não fica parado na máquina; sem a pasta, o comando não faz nada).
+- **Anexos:** aberto o PR com `--issue N`, apague os prints da Demanda que o `anexos.py` baixou: `rm -rf local/anexos/<N>` na raiz do clone (ADR 0069, decisão 3: print do hospital não fica parado na máquina; sem a pasta, o comando não faz nada). A mesma pasta leva o Arquivo de apoio (`local/anexos/<N>/apoio/`).
 - **Migration:** quem aplica é o humano, no SQL Editor do Studio de produção. Quando o humano disser "apliquei a migration N" (ou `/ondas aplicada N`), o mod hr-ondas grava em `~/.claude/hr-ondas/aplicadas` e o painel para de cobrar; a subida continua esperando o `/api/health`.
 - **Pendência só humana** inclui o import na virada.
 

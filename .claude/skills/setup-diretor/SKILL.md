@@ -178,16 +178,42 @@ O card nasce `needs-triage` porque o Pedro faz o grill técnico (`/grill-with-do
 
 ### Parte 10: o Arquivo de apoio
 
-O arquivo que a Vitta precisa ler na hora do código (ADR 0113, decisão 11) vai para o repositório privado, numa pasta com o número do card. O card, público, leva só o link; nunca anexe o arquivo ao card nem cite o conteúdo dele no comentário.
+O arquivo que a Vitta precisa ler na hora do código (ADR 0113, decisão 11) vai para o repositório privado `hospital-arquivos`. O card, público, leva só o link e a label `arquivo-de-apoio`; nunca anexe o arquivo ao card nem cite o conteúdo dele no comentário. É a label que faz o `/pegar-issue` de quem desenvolve baixar a pasta sozinho (`pegar-issue/scripts/arquivo_de_apoio.py`).
+
+A organização do repositório:
+
+- Uma pasta por card: `<N>-<nome curto>`, com o nome curto tirado do título do card, em minúsculas, sem acento, palavras ligadas por hífen (`2342-design-system`). Se o card já tem pasta, use a mesma.
+- Dentro dela, uma subpasta por entrega, com a data em que o arquivo chegou: `<AAAA-MM-DD>`. Entrega nova não apaga a anterior.
+- Um `.zip` fica como chegou e é aberto na mesma subpasta, para o GitHub e o Claude lerem sem abrir o zip. Sai o lixo do Mac (`__MACOSX`, `.DS_Store`).
+- O `LEIA-ME.md` da pasta do card leva o link do card público e uma linha por entrega (a data e o que é, em poucas palavras, sem dado de paciente).
 
 ```bash
 [ -d ~/hospital-arquivos ] || gh repo clone pedrorezendefig/hospital-arquivos ~/hospital-arquivos
-cd ~/hospital-arquivos && git pull && mkdir -p <N> && cp "<caminho do arquivo>" <N>/
-git add <N> && git commit -m "Arquivo de apoio do card <N>" && git push
-gh issue comment <N> --repo Vitta-Share/hospital-reunioes --body "Arquivo de apoio: https://github.com/pedrorezendefig/hospital-arquivos/tree/main/<N>"
+cd ~/hospital-arquivos && git pull
+mkdir -p "<pasta do card>/<AAAA-MM-DD>" && cp "<caminho do arquivo>" "<pasta do card>/<AAAA-MM-DD>/"
+# só quando é .zip:
+unzip -q "<pasta do card>/<AAAA-MM-DD>/<arquivo>.zip" -d "<pasta do card>/<AAAA-MM-DD>" && rm -rf "<pasta do card>/<AAAA-MM-DD>/__MACOSX" && find "<pasta do card>" -name .DS_Store -delete
 ```
 
-Arquivo acima de 100 MB o GitHub recusa: peça a ele uma versão menor. Pronto quando o link do comentário abre a pasta com o arquivo.
+Escreva o `LEIA-ME.md` da pasta (crie na primeira entrega, acrescente a linha nas seguintes):
+
+```markdown
+# <título do card>
+
+Card: https://github.com/Vitta-Share/hospital-reunioes/issues/<N>
+
+## Entregas
+
+- <AAAA-MM-DD>: <o que é, em poucas palavras>
+```
+
+```bash
+git add "<pasta do card>" && git commit -m "Arquivo de apoio do card <N>" && git push
+gh issue edit <N> --repo Vitta-Share/hospital-reunioes --add-label arquivo-de-apoio
+gh issue comment <N> --repo Vitta-Share/hospital-reunioes --body "Arquivo de apoio: https://github.com/pedrorezendefig/hospital-arquivos/tree/main/<pasta do card>"
+```
+
+Arquivo acima de 100 MB o GitHub recusa: peça a ele uma versão menor. Pronto quando o card mostra a label `arquivo-de-apoio` e o link do comentário abre a pasta com a entrega e o `LEIA-ME.md`.
 
 ### Parte 11: a Tarefa do diretor
 
