@@ -13,8 +13,8 @@ Decisão do Pedro (30/11/2026, grill no terminal). Uma leitura do servidor (VPS 
 2. **Firewall da Hostinger com só as portas 22, 80 e 443.** O Painel continua pelo domínio. Fecham a 5432, a 8000, a 6001, a 6002 e a 8080.
 3. **Saem o n8n da mala-ia e o Postgres dele** (o dono, o Pedro, não usa mais), com os volumes.
 4. **O Supabase desliga o analytics e o vector**, e os 12 GB do banco `_analytics` são limpos. Some só a tela de logs do Studio. O Studio fica, porque é por ele que a migration é colada.
-5. **O Langfuse fica.** Saem só os logs internos do ClickHouse (cerca de 27 GB); os traces ficam.
-6. **Saem o site velho (`velho.hospitalsaomatheus.cloud`), as imagens de builds antigos e o cache de build.** A versão anterior volta pela imagem no ghcr, não por essas cópias.
+5. **O Langfuse fica.** Saem só os logs internos do ClickHouse (cerca de 27 GB); os traces ficam. O `trace_log` e o `text_log` do ClickHouse ficam desligados por um arquivo `system-logs.xml` no compose do Langfuse (eram 22 dos 27 GB). A regra de 7 dias nos outros logs foi tentada e derrubou o ClickHouse (o padrão dele já define o engine dessas tabelas); eles crescem uns 1,5 GB por mês.
+6. **Saem o site velho (`velho.hospitalsaomatheus.cloud`), as imagens de builds antigos e o cache de build.** Fica a última imagem anterior de cada app, porque o backend e o frontend são construídos no próprio servidor e o Rollback do Coolify usa essas imagens locais.
 7. **A mudança que reinicia o Supabase roda à noite, depois das 22h e depois do snapshot.** O firewall e a saída do n8n não derrubam nada e podem rodar antes.
 8. **O KVM 8 fica para fevereiro de 2027**, depois de medir a máquina limpa. Na mesma janela o servidor passa para o Painel do Coolify da Vitta (ADR 0003 do repositório VittaOS). Até lá o Painel do Hospital continua aqui.
 
@@ -26,7 +26,7 @@ Decisão do Pedro (30/11/2026, grill no terminal). Uma leitura do servidor (VPS 
 
 ## Consequências
 
+- Resultado da limpeza de 30/11/2026: disco de 88 GB para 35 GB em uso, RAM de 11,2 GB para cerca de 9 GB. O NocoDB da Ana saiu com uma cópia guardada no Mac do Pedro.
 - Sem backup diário, um disco perdido ou um erro descoberto depois de um dia não tem volta. O dado real do Hospital tem 110 MB, então montar o backup depois é barato.
-- O NocoDB da Ana, parado, só sai depois que a Ana responder.
 - O slot de replicação do realtime segura 3,3 GB de WAL. Fica para investigar; ninguém mexe à mão.
 - Nenhum app tem limite de memória no Coolify. Fica como está até a fase 2.
