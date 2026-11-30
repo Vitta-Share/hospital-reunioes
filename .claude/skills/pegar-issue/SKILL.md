@@ -106,7 +106,7 @@ Abra o Claude Code dentro de `../<projeto>-issue-<N>`. Veja `docs/agents/issue-t
 
 Terminado o TDD (testes verdes), chame a Skill tool com `subir`: abre o PR com `Closes #N`, roda os gates até o PR verde (gate reprovado chama o `onda-corretor`) e roda a subida (`python3 .claude/skills/onda-enxuta/scripts/fechar_onda.py --prs <PR>`), que mergeia e faz o deploy (decisão do fluxo). Conflito na subida chama o `onda-corretor` com a `/resolver-conflitos` e conta tentativa; a terceira falha manda a issue para `ready-for-human` (`/subir` Passo 10). O humano só é chamado por notificação em migration, nessa terceira falha e em rollback. Ao mergear, a issue fecha e a Action de higiene (`.github/workflows/higiene-issues.yml`) remove o `in-progress` sozinha.
 
-**Bug com diretor no Projeto: o Teste de correção.** Quando a issue é um bug (label `bug` ou `type:fix`) e a correção chegou à produção, abra o card de teste para o diretor. Escreva num arquivo o passo a passo para ele conferir no app que o bug sumiu (uma ação por passo, para leigo), passe o texto pela Skill tool com `humanizer` e rode:
+**Bug com diretor no Projeto: o Teste de correção.** Quando a issue é um bug (label `bug` ou `type:fix`) e a correção chegou à produção, abra o card de teste para o diretor. Escreva num arquivo o passo a passo para ele conferir no app que o bug sumiu (uma ação por passo, para leigo), passe o texto pela Skill tool com `humanizer`, em modo embutido (ADR 0071 da origem do fluxo; a amostra de voz é um card que o diretor já recebeu), e rode:
 ```bash
 python3 .claude/skills/pegar-issue/scripts/teste_de_correcao.py <N> <arquivo>
 ```

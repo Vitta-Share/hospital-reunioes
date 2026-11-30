@@ -40,6 +40,8 @@ TEXTO_PARA_FORA = {
     "setup-diretor",
     # A descrição funcional de cada card na página do pareamento, que o diretor lê.
     "pareamento",
+    # O Teste de correção, o card que o diretor recebe para conferir um bug corrigido.
+    "pegar-issue",
 }
 
 
@@ -76,6 +78,7 @@ def passos_do_humanizer(trecho: str) -> list[str]:
         ("to-issues", "5. Publish the issues"),
         ("setup-diretor", "Parte 9: o card"),
         ("pareamento", "Fluxo"),
+        ("pegar-issue", "Fechar o loop"),
     ],
 )
 def test_skill_de_texto_para_fora_passa_o_texto_pelo_humanizer_onde_ele_e_gravado(
