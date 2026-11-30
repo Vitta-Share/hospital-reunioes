@@ -9,7 +9,7 @@ Quem conduz uma Reunião e responde pela Ata: marca, revisa, aprova e envia para
 _Evitar_: admin, gestor, usuário.
 
 **Colaborador**:
-Pessoa citada numa Reunião e/ou responsável por uma Pendência. Tem conta no app: entra, vê só as Pendências dele e as atualiza com Anotação. Quem nunca entrou recebe no e-mail um link pessoal para fazer o mesmo (ADR 0098).
+Pessoa citada numa Reunião e/ou responsável por uma Pendência. Tem conta no app: entra, vê só as Pendências dele e as atualiza com Anotação. A exceção é a menção: marcado com @ num comentário, passa a ver aquela Pendência (o detalhe, o chat e o histórico) só para ler e conversar, sem nenhuma ação, e não as outras da Reunião (emenda da decisão 7 da ADR 0098). Quem nunca entrou recebe no e-mail um link pessoal para fazer o mesmo (ADR 0098).
 _Evitar_: funcionário, membro, usuário comum.
 
 **Secretária**:
