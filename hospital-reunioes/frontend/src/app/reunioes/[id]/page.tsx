@@ -1208,6 +1208,7 @@ export default function ReuniaoDetailPage() {
 
   const ata = reuniao.json_ata;
   const isProgramada = reuniao.status_ata === "PROGRAMADA";
+  const hrefPendenciasDaReuniao = `/pendencias?reuniao=${encodeURIComponent(reuniao.id_reuniao)}`;
   // Ata Guiada (ADR 0005): nasce sem Transcrição/PDF. Esconde as ações do fluxo por
   // Transcrição (Solicitar Correção baixa a Transcrição; Enviar para assinatura cria
   // Envelope a partir do PDF — ambos inexistentes aqui) e mostra um badge do método.
@@ -1747,6 +1748,21 @@ export default function ReuniaoDetailPage() {
         />
       )}
 
+      {/* Issue #2331: as Pendências já nascem no envio para assinatura (#1867),
+          então a Ata em assinatura também leva a elas, filtradas pela Reunião. */}
+      {reuniao.status_ata === "AGUARDANDO_ASSINATURA" && !hideAtaSections && !reuniao.do_nucleo && (
+        <div className="flex items-center justify-between gap-4 bg-white border border-border rounded-2xl px-6 py-4 shadow-premium">
+          <p className="text-sm text-slate-600">As Pendências desta Reunião já foram criadas.</p>
+          <Link
+            href={hrefPendenciasDaReuniao}
+            className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm font-medium rounded-xl hover:bg-primary/90 transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <ListChecks className="w-4 h-4" />
+            Ver Pendências
+          </Link>
+        </div>
+      )}
+
       {/* Banner: Ata Assinada */}
       {reuniao.status_ata === "ASSINADA" && !hideAtaSections && (
         <div className="flex items-center justify-between gap-4 bg-emerald-50 border border-emerald-200 rounded-2xl px-6 py-4">
@@ -1776,17 +1792,26 @@ export default function ReuniaoDetailPage() {
               )}
             </div>
           </div>
-          {reuniao.url_pdf_assinado && (
-            <a
-              href={reuniao.url_pdf_assinado}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white text-sm font-medium rounded-xl hover:bg-emerald-700 transition-colors whitespace-nowrap cursor-pointer"
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            <Link
+              href={hrefPendenciasDaReuniao}
+              className="flex items-center gap-2 px-4 py-2 bg-white text-emerald-700 border border-emerald-200 text-sm font-medium rounded-xl hover:bg-emerald-100 transition-colors whitespace-nowrap cursor-pointer"
             >
-              <Download className="w-4 h-4" />
-              PDF Assinado
-            </a>
-          )}
+              <ListChecks className="w-4 h-4" />
+              Ver Pendências
+            </Link>
+            {reuniao.url_pdf_assinado && (
+              <a
+                href={reuniao.url_pdf_assinado}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white text-sm font-medium rounded-xl hover:bg-emerald-700 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                PDF Assinado
+              </a>
+            )}
+          </div>
         </div>
       )}
 
@@ -1806,7 +1831,7 @@ export default function ReuniaoDetailPage() {
             </div>
           </div>
           <Link
-            href="/pendencias"
+            href={hrefPendenciasDaReuniao}
             className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-xl hover:bg-green-700 transition-colors whitespace-nowrap cursor-pointer"
           >
             <ListChecks className="w-4 h-4" />
