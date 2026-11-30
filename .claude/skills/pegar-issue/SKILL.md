@@ -106,6 +106,12 @@ Abra o Claude Code dentro de `../<projeto>-issue-<N>`. Veja `docs/agents/issue-t
 
 Terminado o TDD (testes verdes), chame a Skill tool com `subir`: abre o PR com `Closes #N`, roda os gates até o PR verde (gate reprovado chama o `onda-corretor`) e roda a subida (`python3 .claude/skills/onda-enxuta/scripts/fechar_onda.py --prs <PR>`), que mergeia e faz o deploy (decisão do fluxo). Conflito na subida chama o `onda-corretor` com a `/resolver-conflitos` e conta tentativa; a terceira falha manda a issue para `ready-for-human` (`/subir` Passo 10). O humano só é chamado por notificação em migration, nessa terceira falha e em rollback. Ao mergear, a issue fecha e a Action de higiene (`.github/workflows/higiene-issues.yml`) remove o `in-progress` sozinha.
 
+**Bug com diretor no Projeto: o Teste de correção.** Quando a issue é um bug (label `bug` ou `type:fix`) e a correção chegou à produção, abra o card de teste para o diretor. Escreva num arquivo o passo a passo para ele conferir no app que o bug sumiu (uma ação por passo, para leigo), passe o texto pela Skill tool com `humanizer` e rode:
+```bash
+python3 .claude/skills/pegar-issue/scripts/teste_de_correcao.py <N> <arquivo>
+```
+O script cria o card "[Teste de Correção] <título do bug>" no nome do diretor (o `papel: diretor` das pessoas do `.claude/fluxo.json`), em `ready-for-human` e ligado ao bug. Ele recusa o bug ainda aberto, não cria dois cards para o mesmo bug e, no Projeto sem diretor, avisa e não cria nada.
+
 Abandonou? Devolva ao pool:
 ```bash
 gh issue edit <N> --remove-assignee @me --remove-label in-progress --add-label ready-for-agent
