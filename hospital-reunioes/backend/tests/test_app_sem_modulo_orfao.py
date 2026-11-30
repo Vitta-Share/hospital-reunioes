@@ -28,6 +28,8 @@ SEM_CHAMADOR_NO_APP = {
     "app.services.tecnologia_carga_historico": "script de uma vez",
     # Script de uma vez, por `python -m app.services.reparo_da_liberacao` (issue #2343).
     "app.services.reparo_da_liberacao": "script de uma vez",
+    # Script de uma vez, por `python -m app.services.reparo_da_linha_repetida` (issue #2353).
+    "app.services.reparo_da_linha_repetida": "script de uma vez",
 }
 
 
