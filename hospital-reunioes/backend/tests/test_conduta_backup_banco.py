@@ -112,6 +112,22 @@ def test_o_dump_leva_so_as_tabelas_do_canal_e_conta_as_linhas(bancos):
     assert "Pessoa da origem" not in dados
 
 
+def test_o_manifesto_conta_um_registro_com_separador_de_linha_unicode_como_um_so(bancos):
+    # O COPY em texto não escapa U+2028, U+2029, U+0085 nem 0x1C a 0x1E;
+    # só o "\n" fecha um registro do dump.
+    _sql(
+        bancos,
+        "origem",
+        "INSERT INTO conduta_trilha (caso_id, acao) SELECT id,"
+        " 'a' || chr(8232) || 'b' || chr(8233) || 'c' || chr(133) || 'd' || chr(28) || chr(29) || chr(30) || 'e'"
+        " FROM conduta_casos WHERE protocolo = 'CC-2'",
+    )
+
+    _, _, contagens = conduta_backup.BancoPostgres(_url(bancos, "origem"), bancos.bindir).exportar()
+
+    assert contagens == {"conduta_casos": 2, "conduta_trilha": 2}
+
+
 def test_a_carga_entra_no_banco_de_teste_sem_os_participantes_e_apaga_o_que_havia(bancos):
     _, dados, contagens = conduta_backup.BancoPostgres(_url(bancos, "origem"), bancos.bindir).exportar()
     teste = conduta_backup.BancoPostgres(_url(bancos, "teste"), bancos.bindir)

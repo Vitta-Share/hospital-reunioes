@@ -213,7 +213,7 @@ def mesmo_banco(url_a: str, url_b: str) -> bool:
 def contar_linhas_do_dump(dados: str) -> dict[str, int]:
     contagens: dict[str, int] = {}
     tabela = None
-    for linha in dados.splitlines():
+    for linha in dados.split("\n"):
         if tabela is None:
             achado = _COPY.match(linha)
             if achado:
