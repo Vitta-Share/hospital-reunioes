@@ -95,13 +95,15 @@ describe("o texto de ajuda do extrato diz o que vai à área (issue #769)", () =
 
   it("o tipo sigiloso por natureza trava a marca e troca a frase, e voltar o tipo devolve", () => {
     montar(caso({ anonimo: true }));
-    const tipo = screen.getByLabelText(/Tipo da manifestação/);
+    const tipo = screen.getByRole("combobox", { name: /Tipo da manifestação/ });
 
-    fireEvent.change(tipo, { target: { value: "denuncia" } });
+    fireEvent.click(tipo);
+    fireEvent.click(screen.getByRole("option", { name: "Denúncia" }));
     expect((screen.getByRole("checkbox") as HTMLInputElement).disabled).toBe(true);
     expect(ajuda()).toMatch(SIGILO);
 
-    fireEvent.change(tipo, { target: { value: "reclamacao" } });
+    fireEvent.click(tipo);
+    fireEvent.click(screen.getByRole("option", { name: "Reclamação" }));
     expect(ajuda()).toMatch(ANONIMO);
   });
 });

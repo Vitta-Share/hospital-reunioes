@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
+
+import { Select } from "@/components/ui/Select";
 
 import {
   DESTINOS_DO_PEDIDO,
@@ -210,6 +212,7 @@ interface Props {
  */
 export function AfastamentoCautelar({ casoId, rota, citados, afastamentos, podeRegistrar, aoMudar }: Props) {
   const [citadoId, setCitadoId] = useState("");
+  const idDoCitado = useId();
   const [motivo, setMotivo] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -262,17 +265,18 @@ export function AfastamentoCautelar({ casoId, rota, citados, afastamentos, podeR
             <p className="text-sm text-slate-500">Marque como Citado quem deve ser afastado.</p>
           ) : (
             <>
-              <label className="text-sm font-semibold text-slate-700 space-y-1 block">
-                <span>Quem afastar</span>
-                <select className={CAMPO} value={citadoId} onChange={(e) => setCitadoId(e.target.value)}>
-                  <option value="">Escolha um Citado</option>
-                  {livres.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nome}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="text-sm font-semibold text-slate-700 space-y-1 block">
+                <label htmlFor={idDoCitado}>Quem afastar</label>
+                <Select
+                  id={idDoCitado}
+                  value={citadoId}
+                  onChange={setCitadoId}
+                  options={[
+                    { value: "", label: "Escolha um Citado" },
+                    ...livres.map((c) => ({ value: c.id, label: c.nome ?? "" })),
+                  ]}
+                />
+              </div>
               <label className="text-sm font-semibold text-slate-700 space-y-1 block">
                 <span>Motivo</span>
                 <textarea className={CAMPO} rows={3} maxLength={1000} value={motivo} onChange={(e) => setMotivo(e.target.value)} />

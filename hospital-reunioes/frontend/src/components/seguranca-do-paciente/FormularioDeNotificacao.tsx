@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
+import { Select } from "@/components/ui/Select";
 import {
   PerguntasDeEsclarecimento,
   usePerguntasDeEsclarecimento,
@@ -497,19 +498,17 @@ export function FormularioDeNotificacao({ porta, identificacao = null }: Props) 
             <label htmlFor="nsp-setor" className={`etiqueta ${ROTULO}`}>
               Setor
             </label>
-            <select
+            {/* O alvo de toque de 44 px do nativo vai para o botão do Select. */}
+            <Select
               id="nsp-setor"
+              size="lg"
               value={form.setorId}
-              onChange={(e) => mudar("setorId", e.target.value)}
-              className={CAMPO}
-            >
-              <option value="">Escolha o setor</option>
-              {setores.map((setor) => (
-                <option key={setor.id} value={setor.id}>
-                  {setor.nome}
-                </option>
-              ))}
-            </select>
+              onChange={(valor) => mudar("setorId", valor)}
+              options={[
+                { value: "", label: "Escolha o setor" },
+                ...setores.map((setor) => ({ value: setor.id, label: setor.nome })),
+              ]}
+            />
           </div>
           <div className="space-y-1.5">
             <label htmlFor="nsp-data" className={`etiqueta ${ROTULO}`}>

@@ -13,8 +13,10 @@
  * desta issue.
  */
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { CANAIS } from "@/lib/ouvidoria/registro";
 
 import { NovaManifestacaoModal } from "./NovaManifestacaoModal";
 
@@ -39,9 +41,13 @@ describe("canal de origem do registro manual (issue #721)", () => {
   it("oferece os sete canais do ouvidor, na ordem em que o select mostra", async () => {
     render(<NovaManifestacaoModal aberto token="token-de-teste" onClose={() => {}} onRegistrada={() => {}} />);
 
-    const select = (await screen.findByLabelText("Canal de origem")) as HTMLSelectElement;
+    const select = await screen.findByRole("combobox", { name: "Canal de origem" });
+    fireEvent.click(select);
+    const opcoes = within(screen.getByRole("listbox")).getAllByRole("option");
 
-    expect([...select.options].map((o) => o.value)).toEqual([
+    // O Select do design system não põe o valor no DOM: o valor de cada opção
+    // é o da lista fechada cujo rótulo ela mostra.
+    expect(opcoes.map((o) => CANAIS.find((c) => c.rotulo === o.textContent)?.valor)).toEqual([
       "whatsapp",
       "telefone",
       "presencial",
@@ -50,7 +56,7 @@ describe("canal de origem do registro manual (issue #721)", () => {
       "reclame_aqui",
       "google",
     ]);
-    expect([...select.options].map((o) => o.textContent)).toEqual([
+    expect(opcoes.map((o) => o.textContent)).toEqual([
       "WhatsApp",
       "Telefone",
       "Presencial (balcão)",
@@ -66,8 +72,9 @@ describe("canal de origem do registro manual (issue #721)", () => {
     // gravado. Sem opção vazia: o campo é obrigatório e sempre tem valor.
     render(<NovaManifestacaoModal aberto token="token-de-teste" onClose={() => {}} onRegistrada={() => {}} />);
 
-    const select = (await screen.findByLabelText("Canal de origem")) as HTMLSelectElement;
+    const select = await screen.findByRole("combobox", { name: "Canal de origem" });
 
-    expect(select.value).toBe("whatsapp");
+    // O valor guardado é "whatsapp": o combobox mostra o rótulo dele.
+    expect(select.textContent).toBe(CANAIS.find((c) => c.valor === "whatsapp")!.rotulo);
   });
 });

@@ -76,7 +76,7 @@ describe("o apontamento do agente na validação", () => {
 
   it("não deixa validar sem decidir sobre o Núcleo", async () => {
     montar(caso());
-    await waitFor(() => expect((screen.getByLabelText(/Área responsável/) as HTMLSelectElement).value).toBe("Recepcao"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /Área responsável/ }).textContent).toBe("Recepcao"));
 
     expect(botaoDeValidar().disabled).toBe(true);
     fireEvent.click(screen.getByLabelText("Confirmar envio ao NSP"));
@@ -85,7 +85,7 @@ describe("o apontamento do agente na validação", () => {
 
   it("descartar pede o motivo, e o motivo vai junto", async () => {
     montar(caso());
-    await waitFor(() => expect((screen.getByLabelText(/Área responsável/) as HTMLSelectElement).value).toBe("Recepcao"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /Área responsável/ }).textContent).toBe("Recepcao"));
 
     fireEvent.click(screen.getByLabelText("Descartar"));
     expect(botaoDeValidar().disabled).toBe(true);
@@ -100,7 +100,7 @@ describe("o apontamento do agente na validação", () => {
 
   it("confirmar manda a decisão confirmada", async () => {
     montar(caso());
-    await waitFor(() => expect((screen.getByLabelText(/Área responsável/) as HTMLSelectElement).value).toBe("Recepcao"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /Área responsável/ }).textContent).toBe("Recepcao"));
 
     fireEvent.click(screen.getByLabelText("Confirmar envio ao NSP"));
     fireEvent.click(botaoDeValidar());
@@ -114,7 +114,7 @@ describe("o apontamento do agente na validação", () => {
     const linhaDaFila: Record<string, unknown> = caso();
     delete linhaDaFila.nsp_justificativa_simples;
     montar(linhaDaFila);
-    await waitFor(() => expect((screen.getByLabelText(/Área responsável/) as HTMLSelectElement).value).toBe("Recepcao"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /Área responsável/ }).textContent).toBe("Recepcao"));
 
     expect(screen.getByText("Possível evento de segurança do paciente")).toBeTruthy();
     expect(botaoDeValidar().disabled).toBe(true);
@@ -124,7 +124,7 @@ describe("o apontamento do agente na validação", () => {
 
   it("sem apontamento, a validação segue como sempre, sem perguntar do Núcleo", async () => {
     montar(caso({ nsp_sugerido: false, nsp_justificativa_simples: null }));
-    await waitFor(() => expect((screen.getByLabelText(/Área responsável/) as HTMLSelectElement).value).toBe("Recepcao"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /Área responsável/ }).textContent).toBe("Recepcao"));
 
     expect(screen.queryByText("Possível evento de segurança do paciente")).toBeNull();
     expect(botaoDeValidar().disabled).toBe(false);
@@ -132,7 +132,7 @@ describe("o apontamento do agente na validação", () => {
 
   it("o caso já decidido não pergunta de novo", async () => {
     montar(caso({ nsp_decisao: "descartado" }));
-    await waitFor(() => expect((screen.getByLabelText(/Área responsável/) as HTMLSelectElement).value).toBe("Recepcao"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /Área responsável/ }).textContent).toBe("Recepcao"));
 
     expect(screen.queryByLabelText("Confirmar envio ao NSP")).toBeNull();
     expect(botaoDeValidar().disabled).toBe(false);

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { createClient } from "@/lib/supabase/client";
+import { Select } from "@/components/ui/Select";
 
 export type SituacaoDePresenca = "presente" | "ausente" | "ausente_justificado" | "convidado";
 
@@ -175,19 +176,16 @@ export function PresencaDaReuniao({ idReuniao, onMudou }: { idReuniao: string; o
                 </span>
               </span>
               {podeRegistrar ? (
-                <select
+                <Select
                   aria-label={`Presença de ${nome}`}
+                  className="w-40"
                   value={p.situacao ?? ""}
-                  onChange={(e) => marcar(p.participante_id, e.target.value)}
-                  className="rounded-lg border border-border px-2 py-1.5 text-sm bg-white"
-                >
-                  <option value="">Sem registro</option>
-                  {SITUACOES.map(([valor, rotulo]) => (
-                    <option key={valor} value={valor}>
-                      {rotulo}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(valor) => marcar(p.participante_id, valor)}
+                  options={[
+                    { value: "", label: "Sem registro" },
+                    ...SITUACOES.map(([valor, rotulo]) => ({ value: valor, label: rotulo })),
+                  ]}
+                />
               ) : (
                 <span className="text-sm text-slate-700">{p.situacao ? ROTULO[p.situacao] : "Sem registro"}</span>
               )}
@@ -198,21 +196,16 @@ export function PresencaDaReuniao({ idReuniao, onMudou }: { idReuniao: string; o
 
       {podeRegistrar && (
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <Select
             aria-label="Acrescentar convidado"
+            className="w-56 max-w-full"
             value={convidado}
-            onChange={(e) => setConvidado(e.target.value)}
-            className="rounded-lg border border-border px-2 py-1.5 text-sm bg-white"
-          >
-            <option value="">Escolha a pessoa</option>
-            {cadastro
-              .filter((c) => !listados.has(c.id))
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nome}
-                </option>
-              ))}
-          </select>
+            onChange={setConvidado}
+            options={[
+              { value: "", label: "Escolha a pessoa" },
+              ...cadastro.filter((c) => !listados.has(c.id)).map((c) => ({ value: c.id, label: c.nome })),
+            ]}
+          />
           <button
             type="button"
             onClick={acrescentar}

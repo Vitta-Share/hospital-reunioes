@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CalendarDays, CalendarPlus, ClipboardList, Lock, Plus, Users, X } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
+import { Select } from "@/components/ui/Select";
 
 import { PautaDaReuniao } from "./PautaDaReuniao";
 import { PresencaDaReuniao } from "./PresencaDaReuniao";
@@ -345,20 +346,16 @@ export function ReunioesDoNucleo() {
               </label>
             )}
           </div>
-          <label className="block text-sm text-slate-700">
-            Tipo
-            <select
+          <div className="text-sm text-slate-700">
+            <label htmlFor="nsp-reuniao-tipo">Tipo</label>
+            <Select
+              id="nsp-reuniao-tipo"
+              className="mt-1"
               value={tipo}
-              onChange={(e) => setTipo(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm bg-white"
-            >
-              {calendario.tipos.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={setTipo}
+              options={calendario.tipos.map((t) => ({ value: t, label: t }))}
+            />
+          </div>
           {rapida && (
             <>
               <p className="text-xs text-slate-500">Sem ata nem assinatura: fica só o registro.</p>
@@ -380,24 +377,20 @@ export function ReunioesDoNucleo() {
               </label>
               <div className="text-sm text-slate-700">
                 <label htmlFor="nsp-rapida-participante">Participantes</label>
-                <select
+                <Select
                   id="nsp-rapida-participante"
+                  className="mt-1"
                   value=""
-                  onChange={(e) => {
-                    const id = e.target.value;
+                  onChange={(id) => {
                     if (id) setParticipantes((atual) => (atual.includes(id) ? atual : [...atual, id]));
                   }}
-                  className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm bg-white"
-                >
-                  <option value="">Adicionar quem participou</option>
-                  {pessoas
-                    .filter((p) => !participantes.includes(p.id))
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.nome}
-                      </option>
-                    ))}
-                </select>
+                  options={[
+                    { value: "", label: "Adicionar quem participou" },
+                    ...pessoas
+                      .filter((p) => !participantes.includes(p.id))
+                      .map((p) => ({ value: p.id, label: p.nome })),
+                  ]}
+                />
                 {participantes.length > 0 && (
                   <ul className="mt-2 flex flex-wrap gap-2">
                     {participantes.map((id) => {

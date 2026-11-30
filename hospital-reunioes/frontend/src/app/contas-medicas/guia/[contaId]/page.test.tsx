@@ -674,8 +674,9 @@ describe("o cabeçalho de cada dia da lista", () => {
 
     const conversa = screen.getByRole("dialog", { name: "Falar com o auditor" });
     await waitFor(() =>
-      expect((within(conversa).getByLabelText("Dia") as HTMLSelectElement).value).toBe("2026-10-04"),
+      expect(within(conversa).getByRole("combobox", { name: "Dia" }).textContent).toBe("04/10"),
     );
+    fireEvent.click(within(conversa).getByRole("combobox", { name: "Dia" }));
     const dias = within(conversa)
       .getAllByRole("option")
       .map((opcao) => opcao.textContent);

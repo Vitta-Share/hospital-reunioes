@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 
 import { Ditar, juntarDitado } from "@/components/contas-medicas/Ditar";
+import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { type FaltouIsto, ROTULO_DA_ORIGEM, falaDeQuemApontou } from "@/lib/contas-medicas/faltouIsto";
 import { dataCurta } from "@/lib/contas-medicas/guia";
@@ -194,21 +195,15 @@ export function ConversaDaConta({ contaId, token, dias, iniciais, escolha, abert
           Diga o que o Guia não apontou e a página do prontuário. O Auditor explica por que não achou.
         </p>
         <div className="grid grid-cols-[8rem_1fr] gap-2">
-          <label className="text-xs text-slate-600 space-y-1">
+          <div className="text-xs text-slate-600 space-y-1">
             <span className="block">Dia</span>
-            <select
+            <Select
               aria-label="Dia"
               value={dia}
-              onChange={(evento) => setDia(evento.target.value)}
-              className="w-full rounded-lg border border-border px-2 py-1.5 text-sm"
-            >
-              {dias.map((opcao) => (
-                <option key={opcao} value={opcao}>
-                  {dataCurta(opcao)}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={setDia}
+              options={dias.map((opcao) => ({ value: opcao, label: dataCurta(opcao) }))}
+            />
+          </div>
           <label className="text-xs text-slate-600 space-y-1">
             <span className="block">Item que faltou</span>
             <input

@@ -27,6 +27,7 @@ import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { ReasonModal } from "@/components/admin/ReasonModal";
 import { EncerrarModal } from "@/components/ouvidoria/EncerrarModal";
 import { ValidarModal } from "@/components/ouvidoria/ValidarModal";
+import { Select } from "@/components/ui/Select";
 import {
   BlocoDoCanalDeConduta,
   type CamposDoCanalDeConduta,
@@ -1408,18 +1409,15 @@ export function Dossie({ protocolo, token }: DossieProps) {
             <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
               Classificação e sigilo
             </h3>
-            <select
+            <Select
+              aria-label="Tipo da manifestação"
               value={tipoEscolhido}
-              onChange={(e) => setTipoEscolhido(e.target.value as TipoManifestacao)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
-            >
-              <option value="">Escolha o tipo</option>
-              {TIPOS_MANIFESTACAO.map((valor) => (
-                <option key={valor} value={valor}>
-                  {LABEL_TIPO[valor]}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setTipoEscolhido(v as TipoManifestacao)}
+              options={[
+                { value: "", label: "Escolha o tipo" },
+                ...TIPOS_MANIFESTACAO.map((valor) => ({ value: valor, label: LABEL_TIPO[valor] })),
+              ]}
+            />
             <input
               value={rotuloDoCaso}
               onChange={(e) => setRotuloDoCaso(e.target.value)}

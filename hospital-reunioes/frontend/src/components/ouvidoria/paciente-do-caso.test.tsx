@@ -26,6 +26,12 @@ function respostaJson(body: unknown) {
   return { ok: true, json: async () => body } as Response;
 }
 
+/** Abre o Select do design system pelo rótulo e escolhe a opção, que pode chegar por fetch. */
+async function escolher(rotulo: string, opcao: string) {
+  fireEvent.click(screen.getByRole("combobox", { name: rotulo }));
+  fireEvent.click(await screen.findByRole("option", { name: opcao }));
+}
+
 const NOME = "Nome do paciente (opcional)";
 // O rótulo do campo sai em caixa alta, e a régua da casa (RN-76, D-19) só
 // deixa rótulo curto passar: quem carrega a pergunta inteira é o placeholder.
@@ -50,12 +56,12 @@ describe("paciente do caso no registro manual (issue #663)", () => {
   }
 
   /** O mínimo que destrava o botão de registrar, sem nada do paciente. */
-  function preencherObrigatorios() {
+  async function preencherObrigatorios() {
     fireEvent.change(screen.getByLabelText("Data e hora do contato"), {
       target: { value: "2026-08-14T16:50" },
     });
-    fireEvent.change(screen.getByLabelText("Tipo da manifestação"), { target: { value: "reclamacao" } });
-    fireEvent.change(screen.getByLabelText("Setor"), { target: { value: "Recepção" } });
+    await escolher("Tipo da manifestação", "Reclamação");
+    await escolher("Setor", "Recepção");
     fireEvent.change(screen.getByLabelText("Resumo"), { target: { value: "Espera de duas horas." } });
     fireEvent.change(screen.getByLabelText("Relato integral"), {
       target: { value: "Cheguei às 8h e só fui atendido às 10h30." },
@@ -147,7 +153,7 @@ describe("paciente do caso no registro manual (issue #663)", () => {
 
     fireEvent.change(await screen.findByLabelText(NOME), { target: { value: "Maria Souza" } });
     fireEvent.change(screen.getByLabelText(REFERENCIA), { target: { value: "Leito 12, dia 09/09" } });
-    preencherObrigatorios();
+    await preencherObrigatorios();
     fireEvent.click(screen.getByText("Registrar manifestação"));
 
     await waitFor(() => {
@@ -176,7 +182,7 @@ describe("paciente do caso no registro manual (issue #663)", () => {
     abrir();
 
     expect(await screen.findByLabelText(NOME)).toBeTruthy();
-    preencherObrigatorios();
+    await preencherObrigatorios();
     fireEvent.click(screen.getByText("Registrar manifestação"));
 
     const erro = await screen.findByText(/no máximo 200 caracteres/);

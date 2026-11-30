@@ -75,14 +75,14 @@ describe("o registro da presença", () => {
     render(<PresencaDaReuniao idReuniao={ID} />);
 
     const presidencia = await screen.findByRole("combobox", { name: "Presença de Pessoa Presidência" });
-    const opcoes = within(presidencia)
+    fireEvent.click(presidencia);
+    const opcoes = within(screen.getByRole("listbox", { name: "Presença de Pessoa Presidência" }))
       .getAllByRole("option")
       .map((o) => o.textContent);
     expect(opcoes).toEqual(["Sem registro", "Presente", "Ausente", "Ausente justificado", "Convidado"]);
-    fireEvent.change(presidencia, { target: { value: "presente" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "Presença de Pessoa Membro" }), {
-      target: { value: "ausente_justificado" },
-    });
+    fireEvent.click(screen.getByRole("option", { name: "Presente" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Presença de Pessoa Membro" }));
+    fireEvent.click(screen.getByRole("option", { name: "Ausente justificado" }));
     fireEvent.click(screen.getByRole("button", { name: "Salvar presença" }));
 
     await waitFor(() => expect(chamadas("PUT", ROTA)).toHaveLength(1));
@@ -106,11 +106,11 @@ describe("o registro da presença", () => {
     render(<PresencaDaReuniao idReuniao={ID} />);
 
     const escolha = await screen.findByRole("combobox", { name: "Acrescentar convidado" });
-    await screen.findByRole("option", { name: "Pessoa Convidada" });
-    fireEvent.change(escolha, { target: { value: "CONV1" } });
+    fireEvent.click(escolha);
+    fireEvent.click(await screen.findByRole("option", { name: "Pessoa Convidada" }));
     fireEvent.click(screen.getByRole("button", { name: "Acrescentar" }));
-    const linha = screen.getByRole("combobox", { name: "Presença de Pessoa Convidada" }) as HTMLSelectElement;
-    expect(linha.value).toBe("convidado");
+    const linha = screen.getByRole("combobox", { name: "Presença de Pessoa Convidada" });
+    expect(linha.textContent).toBe("Convidado");
     fireEvent.click(screen.getByRole("button", { name: "Salvar presença" }));
 
     await waitFor(() => expect(chamadas("PUT", ROTA)).toHaveLength(1));

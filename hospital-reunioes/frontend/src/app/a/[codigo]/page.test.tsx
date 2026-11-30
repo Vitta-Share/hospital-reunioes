@@ -113,7 +113,7 @@ function ateOQuandoEOnde(identificacao: RegExp = /Anônimo/) {
 
 /** Do "Quando e onde" até o envio, com o lugar que já veio preenchido. */
 async function terminarEEnviar(identificado = false) {
-  await waitFor(() => expect(onde().value).toBe("Emergência adulta"));
+  await waitFor(() => expect(onde().textContent).toBe("Emergência adulta"));
   fireEvent.click(botao("Tarde"));
   fireEvent.click(botao("Continuar"));
   fireEvent.change(screen.getByLabelText("Seu relato"), {
@@ -129,8 +129,14 @@ async function terminarEEnviar(identificado = false) {
   await waitFor(() => expect(enviados).toHaveLength(1));
 }
 
+/** O combobox do Select do design system: o valor mostrado é o texto dele. */
 function onde() {
-  return screen.getByLabelText("Onde foi?") as HTMLSelectElement;
+  return screen.getByRole("combobox", { name: "Onde foi?" });
+}
+
+/** Abre a lista de lugares, uma vez só: a lista chega por fetch e o Select a redesenha aberta. */
+function abrirOnde() {
+  if (onde().getAttribute("aria-expanded") !== "true") fireEvent.click(onde());
 }
 
 /** Dá a nota e manda a avaliação pela tela N2. */
@@ -332,7 +338,8 @@ describe("o atalho e o cartaz aposentado", () => {
     expect(await screen.findByRole("heading", { name: "Identificação" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Nota 1" })).toBeNull();
     ateOQuandoEOnde();
-    expect(onde().value).toBe("");
+    // Valor vazio: o combobox mostra a opção vazia.
+    expect(onde().textContent).toBe("Escolha o lugar");
   });
 
   it("de cartaz sem nome público, não oferece nem escolhe o rótulo do ponto", async () => {
@@ -344,9 +351,12 @@ describe("o atalho e o cartaz aposentado", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Prefiro registrar uma manifestação" }));
 
     ateOQuandoEOnde();
-    await screen.findByRole("option", { name: "Centro Médico" });
+    await waitFor(() => {
+      abrirOnde();
+      expect(screen.getByRole("option", { name: "Centro Médico" })).toBeTruthy();
+    });
 
-    expect(onde().value).toBe("");
+    expect(onde().textContent).toBe("Escolha o lugar");
     expect(screen.queryByRole("option", { name: "Poltrona 12" })).toBeNull();
   });
 

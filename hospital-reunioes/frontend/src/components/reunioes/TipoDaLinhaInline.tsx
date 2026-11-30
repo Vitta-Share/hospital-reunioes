@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { createClient } from "@/lib/supabase/client";
 import { getErrorMessage } from "@/lib/errors";
@@ -73,39 +74,37 @@ export function TipoDaLinhaInline({ reuniaoId, atribuicaoIndex, valorAtual, onAt
     }
   }
 
-  const classe =
-    "block w-full text-xs rounded-lg border border-slate-200 bg-white px-2 py-1 text-slate-700 disabled:opacity-60";
+  const frequencia = (valorAtual.frequencia || "").toUpperCase();
 
+  // O Select avisa mesmo quando a pessoa escolhe a opção que já estava; o
+  // nativo não, e cada escolha vira um PATCH: só grava quando o valor muda.
   return (
     <div className="space-y-1 min-w-[120px]" onClick={(e) => e.stopPropagation()}>
-      <select
+      <Select
         aria-label={`Tipo da linha ${linha}`}
-        className={classe}
+        size="sm"
         value={tipo}
         disabled={loading}
-        onChange={(e) => void persistir({ tipo: e.target.value })}
-      >
-        {TIPOS_DA_LINHA.map((t) => (
-          <option key={t.valor} value={t.valor}>
-            {t.rotulo}
-          </option>
-        ))}
-      </select>
+        onChange={(v) => {
+          if (v !== tipo) void persistir({ tipo: v });
+        }}
+        options={TIPOS_DA_LINHA.map((t) => ({ value: t.valor, label: t.rotulo }))}
+      />
       {tipo === "ROTINA" && (
-        <select
+        <Select
           aria-label={`Frequência da linha ${linha}`}
-          className={`${classe} ${valorAtual.frequencia ? "" : "border-amber-300 text-amber-800"}`}
-          value={(valorAtual.frequencia || "").toUpperCase()}
+          size="sm"
+          warning={!valorAtual.frequencia}
+          value={frequencia}
           disabled={loading}
-          onChange={(e) => void persistir({ frequencia: e.target.value || null })}
-        >
-          <option value="">Escolha a frequência</option>
-          {FREQUENCIAS_DA_ROTINA.map((f) => (
-            <option key={f.valor} value={f.valor}>
-              {f.rotulo}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => {
+            if (v !== frequencia) void persistir({ frequencia: v || null });
+          }}
+          options={[
+            { value: "", label: "Escolha a frequência" },
+            ...FREQUENCIAS_DA_ROTINA.map((f) => ({ value: f.valor, label: f.rotulo })),
+          ]}
+        />
       )}
     </div>
   );

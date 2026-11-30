@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
+import { Select } from "@/components/ui/Select";
 import { chamarComite, type MembroDoCaso } from "@/lib/conduta/comite";
 import { abrirTermoImpresso, dataEHora, type Depoimento, type TermoDeDeclaracao as Termo } from "@/lib/conduta/depoimentos";
 
@@ -264,6 +265,7 @@ const SITUACAO_DA_RECUSA: Record<string, string> = {
 function Recusa({ base, depoimento, membros, podeAgir, aoMudar }: { base: string; depoimento: Depoimento; membros: MembroDoCaso[]; podeAgir: boolean; aoMudar: () => void }) {
   const [aberto, setAberto] = useState(false);
   const [membro, setMembro] = useState("");
+  const idDoMembro = useId();
   const { ocupado, aviso, pedir } = usePedido(aoMudar);
   const recusa = depoimento.recusa;
   const assinada = recusa?.situacao === "assinado";
@@ -292,17 +294,15 @@ function Recusa({ base, depoimento, membros, podeAgir, aoMudar }: { base: string
           }}
         >
           <p className="text-sm text-slate-700">Você e mais um membro do Comitê assinam a certidão na assinatura eletrônica.</p>
-          <label className="text-sm font-semibold text-slate-700 space-y-1 block">
-            <span>Quem assina com você</span>
-            <select className={CAMPO} value={membro} onChange={(e) => setMembro(e.target.value)}>
-              <option value="">Escolha</option>
-              {membros.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.nome ?? m.id}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="text-sm font-semibold text-slate-700 space-y-1 block">
+            <label htmlFor={idDoMembro}>Quem assina com você</label>
+            <Select
+              id={idDoMembro}
+              value={membro}
+              onChange={setMembro}
+              options={[{ value: "", label: "Escolha" }, ...membros.map((m) => ({ value: m.id, label: m.nome ?? m.id }))]}
+            />
+          </div>
           <Aviso texto={aviso} />
           <button type="submit" className={BOTAO} disabled={!membro || ocupado}>
             ENVIAR CERTIDÃO PARA ASSINATURA

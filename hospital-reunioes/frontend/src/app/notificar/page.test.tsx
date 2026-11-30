@@ -59,8 +59,9 @@ function escolher(grupo: string, opcao: string) {
 async function notificarSemSeIdentificar() {
   fireEvent.change(screen.getByLabelText("O que aconteceu"), { target: { value: "Queda no banheiro." } });
   fireEvent.click(botao("Continuar"));
-  await waitFor(() => expect(screen.getByRole("option", { name: "UTI Adulto" })).toBeTruthy());
-  fireEvent.change(screen.getByLabelText("Setor"), { target: { value: "setor-uti" } });
+  // O Setor é o Select do design system: abre a lista e escolhe quando a opção chega.
+  fireEvent.click(await screen.findByRole("combobox", { name: "Setor" }));
+  fireEvent.click(await screen.findByRole("option", { name: "UTI Adulto" }));
   escolher("Turno", "Tarde");
   fireEvent.click(botao("Continuar"));
   escolher("O incidente chegou ao paciente?", "Não chegou");

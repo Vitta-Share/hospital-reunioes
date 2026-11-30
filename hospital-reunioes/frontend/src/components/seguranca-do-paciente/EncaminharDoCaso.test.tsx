@@ -9,7 +9,7 @@
  * pede a orientação para quem notificou. Ao Canal de Conduta nada é enviado:
  * a tela só mostra a orientação que o servidor devolve.
  */
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EncaminharDoCaso } from "./EncaminharDoCaso";
@@ -139,8 +139,10 @@ describe("encaminhar da triagem", () => {
     marcar("Segurança do Trabalho");
     fireEvent.change(screen.getByLabelText("Motivo, em uma frase"), { target: { value: "Acidente com agulha." } });
     expect(registrar().hasAttribute("disabled")).toBe(true);
-    await screen.findByRole("option", { name: "Segurança do Trabalho" });
-    fireEvent.change(screen.getByLabelText("Setor que recebe (Segurança do Trabalho)"), { target: { value: "s-sst" } });
+    const setor = screen.getByRole("combobox", { name: "Setor que recebe (Segurança do Trabalho)" });
+    await waitFor(() => expect(setor.textContent).toContain("Escolha o setor"));
+    fireEvent.click(setor);
+    fireEvent.click(screen.getByRole("option", { name: "Segurança do Trabalho" }));
     expect(registrar().hasAttribute("disabled")).toBe(false);
     fireEvent.click(registrar());
 

@@ -86,11 +86,27 @@ function montar(resposta: { ok: boolean; status: number; corpo?: unknown } | nul
  * achando que escolheu.
  */
 async function preencher({ setor = "Centro Medico", motivo = MOTIVO } = {}) {
-  await screen.findByRole("option", { name: setor });
-  fireEvent.change(screen.getByLabelText(/Área responsável/), { target: { value: setor } });
+  await escolherArea(setor);
   fireEvent.change(screen.getByLabelText(/Motivo do redirecionamento/), {
     target: { value: motivo },
   });
+}
+
+/** O combobox da área: o Select do design system mostra o rótulo escolhido no texto. */
+function area(): HTMLElement {
+  return screen.getByRole("combobox", { name: /Área responsável/ });
+}
+
+/**
+ * Escolhe a área no Select. A lista chega por fetch: abre o seletor (só se
+ * ainda estiver fechado) até a opção aparecer, e então clica nela.
+ */
+async function escolherArea(setor: string) {
+  await waitFor(() => {
+    if (area().getAttribute("aria-expanded") !== "true") fireEvent.click(area());
+    expect(screen.getByRole("option", { name: setor })).toBeTruthy();
+  });
+  fireEvent.click(screen.getByRole("option", { name: setor }));
 }
 
 function botaoDeConfirmar(): HTMLButtonElement {
@@ -117,8 +133,9 @@ describe("a modal se apresenta como o ato do redirecionamento (issue #710)", () 
 
     expect((screen.getByLabelText(/Extrato para o setor/) as HTMLTextAreaElement).value).toBe(EXTRATO);
     expect(screen.getByRole("button", { name: /Médio/ }).getAttribute("aria-pressed")).toBe("true");
-    expect((screen.getByLabelText(/Tipo da manifestação/) as HTMLSelectElement).value).toBe(
-      "reclamacao"
+    // O valor "reclamacao" aparece no Select pelo rótulo dele.
+    expect(screen.getByRole("combobox", { name: /Tipo da manifestação/ }).textContent).toBe(
+      "Reclamação"
     );
   });
 
@@ -129,9 +146,10 @@ describe("a modal se apresenta como o ato do redirecionamento (issue #710)", () 
     montar();
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/Área responsável/)).toBeTruthy();
+      expect(area()).toBeTruthy();
     });
-    expect((screen.getByLabelText(/Área responsável/) as HTMLSelectElement).value).toBe("");
+    // O valor vazio aparece pelo rótulo da opção vazia.
+    expect(area().textContent).toBe("Escolha o setor");
   });
 });
 
@@ -147,14 +165,9 @@ describe("o motivo é obrigatório, e quem tem o que dizer passa", () => {
     // desabilitado pelo outro campo, com o teste passando por engano (o
     // mutante que tira a obrigatoriedade do motivo sobreviveu assim).
     montar();
-    await screen.findByRole("option", { name: "Centro Medico" });
-    fireEvent.change(screen.getByLabelText(/Área responsável/), {
-      target: { value: "Centro Medico" },
-    });
+    await escolherArea("Centro Medico");
 
-    expect((screen.getByLabelText(/Área responsável/) as HTMLSelectElement).value).toBe(
-      "Centro Medico"
-    );
+    expect(area().textContent).toBe("Centro Medico");
     expect(botaoDeConfirmar().disabled).toBe(true);
   });
 
@@ -556,7 +569,7 @@ describe("o modo acionamento não mudou (issue #325, #601)", () => {
     );
 
     await waitFor(() => {
-      expect((screen.getByLabelText(/Área responsável/) as HTMLSelectElement).value).toBe("Recepcao");
+      expect(area().textContent).toBe("Recepcao");
     });
     expect(screen.queryByLabelText(/Motivo do redirecionamento/)).toBeNull();
 

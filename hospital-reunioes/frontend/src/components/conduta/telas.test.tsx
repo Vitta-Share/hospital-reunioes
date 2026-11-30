@@ -111,8 +111,10 @@ describe("Casos", () => {
     render(<CasosDoComite />);
     await screen.findByText("Nenhum caso com esse filtro.");
 
-    fireEvent.change(screen.getByLabelText("Situação"), { target: { value: "encerrado" } });
-    fireEvent.change(screen.getByLabelText("Rito"), { target: { value: "completo" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Situação" }));
+    fireEvent.click(screen.getByRole("option", { name: "Encerrado" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Rito" }));
+    fireEvent.click(screen.getByRole("option", { name: "Completo" }));
 
     await waitFor(() =>
       expect(chamadas.at(-1)?.url).toBe("/api/comite-de-conduta/casos?situacao=encerrado&rito=completo")
@@ -288,8 +290,10 @@ describe("a tela do caso", () => {
     fireEvent.click(await screen.findByRole("button", { name: "CONFIRMAR TRIAGEM" }));
     const formulario = screen.getByRole("form", { name: "Confirmar a triagem" });
     fireEvent.click(within(formulario).getByLabelText("Dentro do canal"));
-    fireEvent.change(within(formulario).getByLabelText("Categoria"), { target: { value: "A" } });
-    fireEvent.change(within(formulario).getByLabelText("Rito"), { target: { value: "completo" } });
+    fireEvent.click(within(formulario).getByRole("combobox", { name: "Categoria" }));
+    fireEvent.click(within(formulario).getByRole("option", { name: "A. Conduta e relações" }));
+    fireEvent.click(within(formulario).getByRole("combobox", { name: "Rito" }));
+    fireEvent.click(within(formulario).getByRole("option", { name: "Completo (30 dias corridos, prorrogável uma vez)" }));
     fireEvent.click(within(formulario).getByRole("button", { name: "CONFIRMAR TRIAGEM" }));
 
     await waitFor(() =>

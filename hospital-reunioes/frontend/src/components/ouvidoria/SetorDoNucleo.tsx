@@ -11,6 +11,7 @@
 
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, ShieldAlert } from "lucide-react";
+import { Select } from "@/components/ui/Select";
 
 const FALHA = "Não foi possível salvar o setor do Núcleo agora. Tente novamente.";
 
@@ -91,20 +92,16 @@ export function SetorDoNucleo({ token, setores }: SetorDoNucleoProps) {
           >
             Setor do Núcleo
           </label>
-          <select
+          <Select
             id="setor-do-nucleo"
-            className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-700"
             value={escolhido}
-            onChange={(e) => setEscolhido(e.target.value)}
-          >
-            <option value="">Escolha o setor</option>
-            {setores.map((nome) => (
-              <option key={nome} value={nome}>
-                {nome}
-              </option>
-            ))}
-            {escolhido && !setores.includes(escolhido) && <option value={escolhido}>{escolhido}</option>}
-          </select>
+            onChange={(v) => setEscolhido(v)}
+            options={[
+              { value: "", label: "Escolha o setor" },
+              ...setores.map((nome) => ({ value: nome, label: nome })),
+              ...(escolhido && !setores.includes(escolhido) ? [{ value: escolhido, label: escolhido }] : []),
+            ]}
+          />
         </div>
         <button
           type="button"

@@ -329,20 +329,22 @@ export function UsuarioFormModal({
         {mode === "edit" && (
           <fieldset className="space-y-2">
             <legend className="text-xs font-medium text-slate-500 uppercase">Canal de Conduta</legend>
-            <label className="block text-sm text-slate-700 space-y-1">
-              <span>Perfil no Canal de Conduta</span>
-              <select
+            <div className="block text-sm text-slate-700 space-y-1">
+              <label htmlFor={`${formId}-perfil-conduta`}>Perfil no Canal de Conduta</label>
+              <Select
+                id={`${formId}-perfil-conduta`}
                 value={perfilConduta}
-                onChange={(e) => setPerfilConduta(e.target.value as PerfilConduta | "")}
-                className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm"
-              >
-                <option value="">Nenhum</option>
-                <option value="presidente">Presidente (só lê a Recomendação do Comitê)</option>
-                <option value="diretoria_executiva">
-                  Diretoria executiva (nomeia os membros do Comitê e registra a decisão da medida)
-                </option>
-              </select>
-            </label>
+                onChange={(v) => setPerfilConduta(v as PerfilConduta | "")}
+                options={[
+                  { value: "", label: "Nenhum" },
+                  { value: "presidente", label: "Presidente (só lê a Recomendação do Comitê)" },
+                  {
+                    value: "diretoria_executiva",
+                    label: "Diretoria executiva (nomeia os membros do Comitê e registra a decisão da medida)",
+                  },
+                ]}
+              />
+            </div>
             <p className="text-xs text-slate-500 leading-snug">
               A diretoria executiva nomeia e retira os membros e suplentes do
               Comitê na tela Membros. O Presidente e a diretoria executiva leem a

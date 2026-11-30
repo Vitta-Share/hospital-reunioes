@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Loader2, Lock } from "lucide-react";
 
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
+import { Select } from "@/components/ui/Select";
 import {
   descreverPrazo,
   formatarDataHora,
@@ -55,19 +56,14 @@ function CelulaEditavel({
         onChange={(e) => setValor(e.target.value)}
         className={`${CAMPO} w-20 tabular-nums`}
       />
-      <select
+      <Select
         aria-label={`Unidade, ${nome}`}
+        size="sm"
+        className="w-40"
         value={unidade}
-        onChange={(e) => setUnidade(e.target.value)}
-        className={CAMPO}
-      >
-        <option value="">sem prazo próprio</option>
-        {unidades.map((u) => (
-          <option key={u.valor} value={u.valor}>
-            {u.rotulo}
-          </option>
-        ))}
-      </select>
+        onChange={setUnidade}
+        options={[{ value: "", label: "sem prazo próprio" }, ...unidades.map((u) => ({ value: u.valor, label: u.rotulo }))]}
+      />
       <button
         type="button"
         aria-label={`Salvar ${nome}`}

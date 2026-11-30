@@ -188,9 +188,10 @@ describe("quem gere o Núcleo", () => {
     await abrir();
 
     fireEvent.click(screen.getByRole("button", { name: "Cadastrar membro" }));
-    await screen.findByRole("option", { name: "Pessoa Nova" });
-    fireEvent.change(screen.getByLabelText("Pessoa"), { target: { value: "PN" } });
-    fireEvent.change(screen.getByLabelText("Papel"), { target: { value: "suplente" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Pessoa" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Pessoa Nova" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Papel" }));
+    fireEvent.click(screen.getByRole("option", { name: "Suplente da Presidência" }));
     fireEvent.change(screen.getByLabelText("Área"), { target: { value: "Farmácia" } });
     fireEvent.change(screen.getByLabelText("Conselho"), { target: { value: "CRF" } });
     fireEvent.change(screen.getByLabelText("Número do registro"), { target: { value: "000009" } });
@@ -443,8 +444,8 @@ describe("o Termo de Adesão na seção do membro", () => {
     await abrir();
 
     fireEvent.click(screen.getByRole("button", { name: "Cadastrar membro" }));
-    await screen.findByRole("option", { name: "Pessoa Nova" });
-    fireEvent.change(screen.getByLabelText("Pessoa"), { target: { value: "PN" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Pessoa" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Pessoa Nova" }));
     fireEvent.change(screen.getByLabelText("Fim da vigência"), { target: { value: "2027-11-14" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar cadastro" }));
 

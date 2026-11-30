@@ -101,6 +101,12 @@ function preencher(rotulo: string, valor: string, onde: typeof screen | ReturnTy
   fireEvent.change(onde.getByLabelText(rotulo), { target: { value: valor } });
 }
 
+/** Abre o Select do design system pelo rótulo e escolhe a opção pelo texto. */
+function escolher(rotulo: string, opcao: string, onde: typeof screen | ReturnType<typeof within> = screen) {
+  fireEvent.click(onde.getByRole("combobox", { name: rotulo }));
+  fireEvent.click(onde.getByRole("option", { name: opcao }));
+}
+
 /** O painel de edição aberto: os rótulos repetem os do cartaz novo. */
 function painelDeEdicao() {
   return within(screen.getByRole("group", { name: "Editar ponto" }));
@@ -111,11 +117,11 @@ describe("o cartaz novo com os campos do A4", () => {
     render(<PontosDeEscutaPage />);
     await screen.findByText("Recepção do PSA");
 
-    fireEvent.change(screen.getByLabelText("Setor"), { target: { value: "Pronto Socorro Adulto" } });
+    escolher("Setor", "Pronto Socorro Adulto");
     preencher("Rótulo do ponto", "  Posto 3 ");
     preencher("Nome público", " Internação 3º andar ");
     preencher("Descrição do local", " Corredor, ao lado do posto de enfermagem ");
-    fireEvent.change(screen.getByLabelText("Título do cartaz"), { target: { value: "um_minuto" } });
+    escolher("Título do cartaz", "Um minuto para nos contar");
     preencher("Código de controle", "INT-03");
     fireEvent.click(screen.getByLabelText(/ala de internação/i));
 
@@ -141,7 +147,7 @@ describe("o cartaz novo com os campos do A4", () => {
     render(<PontosDeEscutaPage />);
     await screen.findByText("Recepção do PSA");
 
-    fireEvent.change(screen.getByLabelText("Setor"), { target: { value: "Pronto Socorro Adulto" } });
+    escolher("Setor", "Pronto Socorro Adulto");
     preencher("Rótulo do ponto", "Posto 3");
     preencher("Descrição do local", "   ");
 
@@ -159,7 +165,7 @@ describe("a edição do ponto", () => {
     const painel = painelDeEdicao();
     preencher("Descrição do local", "Parede em frente aos elevadores", painel);
     preencher("Nome público", "  ", painel);
-    fireEvent.change(painel.getByLabelText("Título do cartaz"), { target: { value: "um_minuto" } });
+    escolher("Título do cartaz", "Um minuto para nos contar", painel);
     fireEvent.click(painel.getByLabelText(/ala de internação/i));
     fireEvent.click(painel.getByRole("button", { name: /^salvar$/i }));
 

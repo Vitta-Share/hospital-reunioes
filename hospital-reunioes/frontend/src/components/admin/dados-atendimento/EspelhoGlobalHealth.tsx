@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import {
   AlertTriangle,
   CalendarClock,
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { DataTable, type Column } from "@/components/admin/DataTable";
+import { Select } from "@/components/ui/Select";
 
 /**
  * Espelho da Global Health (ADR 0038), os quatro elos: as especialidades
@@ -451,6 +452,7 @@ function BlocoDeHorarios(props: {
 }) {
   const { estado, convenio, plano } = props;
   const cadeiaCompleta = Boolean(convenio && plano);
+  const idDoMedico = useId();
 
   const deQuando = dataPorExtenso(estado.janela?.dataInicial ?? null);
   const ateQuando = dataPorExtenso(estado.janela?.dataFinal ?? null);
@@ -482,25 +484,23 @@ function BlocoDeHorarios(props: {
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <label className="text-xs text-text-secondary space-y-1">
-              <span className="block font-medium">Médico</span>
-              <select
-                value={props.profissionalFiltro ?? ""}
-                onChange={(e) =>
-                  props.onProfissional(
-                    e.target.value === "" ? null : Number(e.target.value),
-                  )
-                }
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white text-text"
-              >
-                <option value="">Todos os profissionais</option>
-                {props.profissionais.map((profissional) => (
-                  <option key={profissional.id} value={profissional.id}>
-                    {profissional.nome ?? `Profissional ${profissional.id}`}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="text-xs text-text-secondary space-y-1">
+              <label htmlFor={idDoMedico} className="block font-medium">
+                Médico
+              </label>
+              <Select
+                id={idDoMedico}
+                value={props.profissionalFiltro === null ? "" : String(props.profissionalFiltro)}
+                onChange={(v) => props.onProfissional(v === "" ? null : Number(v))}
+                options={[
+                  { value: "", label: "Todos os profissionais" },
+                  ...props.profissionais.map((profissional) => ({
+                    value: String(profissional.id),
+                    label: profissional.nome ?? `Profissional ${profissional.id}`,
+                  })),
+                ]}
+              />
+            </div>
 
             <label className="text-xs text-text-secondary space-y-1">
               <span className="block font-medium">A partir de</span>

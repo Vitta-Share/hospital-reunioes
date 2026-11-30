@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AlertCircle, AlertTriangle, CheckCircle2, Loader2, Sparkles } from "lucide-react";
 
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
+import { Select } from "@/components/ui/Select";
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
 import { CHEGOU_AO_PACIENTE, PERCEBIDO, TURNOS } from "@/lib/seguranca-do-paciente/notificacao";
 import { formatarDataHora } from "@/lib/seguranca-do-paciente/prazos";
@@ -281,14 +282,12 @@ function Selecao({
       <label htmlFor={id} className="text-xs font-semibold text-slate-600">
         {nome}
       </label>
-      <select id={id} value={valor} onChange={(e) => mudar(e.target.value)} className={CAMPO_DE_FORMULARIO}>
-        <option value="">Escolha</option>
-        {opcoes.map((o) => (
-          <option key={o.valor} value={o.valor}>
-            {o.rotulo}
-          </option>
-        ))}
-      </select>
+      <Select
+        id={id}
+        value={valor}
+        onChange={mudar}
+        options={[{ value: "", label: "Escolha" }, ...opcoes.map((o) => ({ value: o.valor, label: o.rotulo }))]}
+      />
     </div>
   );
 }

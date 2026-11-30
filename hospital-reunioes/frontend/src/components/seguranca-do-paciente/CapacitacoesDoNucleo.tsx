@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { AlertCircle, Check, Loader2, Plus } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
+import { Select } from "@/components/ui/Select";
 
 export type Publico = "membros" | "profissionais";
 
@@ -229,13 +230,12 @@ function FormularioDaCapacitacao({
           <label htmlFor={`${id}-publico`} className="text-xs font-medium text-slate-600">
             Público
           </label>
-          <select id={`${id}-publico`} className={CAMPO} value={rascunho.publico} onChange={mudar("publico")}>
-            {(Object.keys(LABEL_PUBLICO) as Publico[]).map((p) => (
-              <option key={p} value={p}>
-                {LABEL_PUBLICO[p]}
-              </option>
-            ))}
-          </select>
+          <Select
+            id={`${id}-publico`}
+            value={rascunho.publico}
+            onChange={(valor) => mudar("publico")({ target: { value: valor } })}
+            options={(Object.keys(LABEL_PUBLICO) as Publico[]).map((p) => ({ value: p, label: LABEL_PUBLICO[p] }))}
+          />
         </div>
       </div>
 

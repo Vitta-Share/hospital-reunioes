@@ -98,12 +98,15 @@ describe("a Presidência cria a reunião", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Nova reunião" }));
     const form = screen.getByRole("form", { name: "Nova reunião do Núcleo" });
-    const tipo = within(form).getByLabelText("Tipo") as HTMLSelectElement;
-    expect([...tipo.options].map((o) => o.value)).toEqual(TIPOS);
+    const tipo = within(form).getByRole("combobox", { name: "Tipo" });
+    fireEvent.click(tipo);
+    expect(within(form).getAllByRole("option").map((o) => o.textContent)).toEqual(TIPOS);
+    fireEvent.click(tipo);
 
     fireEvent.change(within(form).getByLabelText("Título"), { target: { value: "Análise da queda" } });
     fireEvent.change(within(form).getByLabelText("Data"), { target: { value: "2026-11-25" } });
-    fireEvent.change(tipo, { target: { value: "Análise de evento" } });
+    fireEvent.click(tipo);
+    fireEvent.click(within(form).getByRole("option", { name: "Análise de evento" }));
     fetchMock.mockResolvedValueOnce(responder({ id_reuniao: "RD_NOVA", tipo: "Análise de evento" }, 201));
     fireEvent.submit(form);
 
@@ -255,7 +258,8 @@ async function abrirRapida() {
   render(<ReunioesDoNucleo />);
   fireEvent.click(await screen.findByRole("button", { name: "Nova reunião" }));
   const form = screen.getByRole("form", { name: "Nova reunião do Núcleo" });
-  fireEvent.change(within(form).getByLabelText("Tipo"), { target: { value: RAPIDA } });
+  fireEvent.click(within(form).getByRole("combobox", { name: "Tipo" }));
+  fireEvent.click(within(form).getByRole("option", { name: RAPIDA }));
   return form;
 }
 
@@ -267,8 +271,8 @@ describe("a reunião rápida de segurança", () => {
     expect(within(form).queryByLabelText("Hora")).toBeNull();
     fireEvent.change(within(form).getByLabelText("Data"), { target: { value: "2026-11-14" } });
     fireEvent.change(within(form).getByLabelText("Setor"), { target: { value: "Setor de Teste" } });
-    const escolher = (await within(form).findByRole("option", { name: "Pessoa de Teste Dois" })).closest("select")!;
-    fireEvent.change(escolher, { target: { value: "P2" } });
+    fireEvent.click(within(form).getByRole("combobox", { name: "Participantes" }));
+    fireEvent.click(await within(form).findByRole("option", { name: "Pessoa de Teste Dois" }));
     expect(within(form).getByText("Pessoa de Teste Dois")).toBeTruthy();
     fireEvent.change(within(form).getByLabelText("O que foi conversado"), {
       target: { value: "Piso molhado.\nSinalização reposta." },

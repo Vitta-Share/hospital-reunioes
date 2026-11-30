@@ -227,7 +227,8 @@ describe("a Presidência", () => {
     fireEvent.change(form.getByLabelText("Carga horária (horas)"), { target: { value: "1.5" } });
     fireEvent.change(form.getByLabelText("Instrutor"), { target: { value: "Instrutor de Teste" } });
     fireEvent.change(form.getByLabelText("Formação do instrutor"), { target: { value: " Enfermeira de Teste " } });
-    fireEvent.change(form.getByLabelText("Público"), { target: { value: "profissionais" } });
+    fireEvent.click(form.getByRole("combobox", { name: "Público" }));
+    fireEvent.click(form.getByRole("option", { name: "Profissionais" }));
     fireEvent.click(form.getByRole("checkbox", { name: "Identificação do paciente" }));
     fireEvent.click(await form.findByRole("checkbox", { name: "Pessoa de Teste Quatro" }));
     fireEvent.click(form.getByRole("button", { name: "Salvar" }));

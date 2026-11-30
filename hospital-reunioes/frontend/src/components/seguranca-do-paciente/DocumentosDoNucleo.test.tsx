@@ -13,9 +13,16 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { AssinaturaDoDocumento, DocumentoDoNucleo } from "@/lib/seguranca-do-paciente/documentos";
+import { TIPOS, type AssinaturaDoDocumento, type DocumentoDoNucleo } from "@/lib/seguranca-do-paciente/documentos";
 
 import { DocumentosDoNucleo } from "./DocumentosDoNucleo";
+
+/** Escolhe o tipo no Select do design system, pelo rótulo do valor. */
+function escolherTipo(tipo: string) {
+  const rotulo = TIPOS.find((t) => t.tipo === tipo)!.rotulo;
+  fireEvent.click(screen.getByRole("combobox", { name: "Tipo" }));
+  fireEvent.click(screen.getByRole("option", { name: rotulo }));
+}
 
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
@@ -120,7 +127,7 @@ describe("a leitura", () => {
 describe("a publicação", () => {
   async function abrirFormulario(tipo: string) {
     fireEvent.click(await screen.findByRole("button", { name: "Publicar versão nova" }));
-    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: tipo } });
+    escolherTipo(tipo);
     fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Regimento Interno do Núcleo" } });
     fireEvent.change(screen.getByLabelText("Texto"), { target: { value: "Art. 1º Texto de teste." } });
   }
@@ -251,11 +258,11 @@ describe("a assinatura", () => {
     render(<DocumentosDoNucleo podePublicar />);
     fireEvent.click(await screen.findByRole("button", { name: "Publicar versão nova" }));
 
-    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "ato_designacao" } });
+    escolherTipo("ato_designacao");
     expect(screen.getByText(/vai por e-mail, assinado pelo Responsável técnico, e só vira/)).toBeTruthy();
 
     for (const tipo of ["regimento", "plano_seguranca_paciente"]) {
-      fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: tipo } });
+      escolherTipo(tipo);
       expect(
         screen.getByText(/vai por e-mail, assinado pelo Responsável técnico e pela Presidência do Núcleo, e só vira/)
       ).toBeTruthy();
@@ -283,7 +290,7 @@ describe("a assinatura", () => {
     const fetch = servidorComAssinaturas([], []);
     render(<DocumentosDoNucleo podePublicar />);
     fireEvent.click(await screen.findByRole("button", { name: "Publicar versão nova" }));
-    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "regimento" } });
+    escolherTipo("regimento");
     fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Regimento Interno do Núcleo" } });
     fireEvent.change(screen.getByLabelText("Texto"), { target: { value: "Art. 1º Texto de teste." } });
     fireEvent.click(screen.getByLabelText("Material (pede nova assinatura do Termo)"));
@@ -306,7 +313,7 @@ describe("a assinatura", () => {
     render(<DocumentosDoNucleo podePublicar />);
     fireEvent.click(await screen.findByRole("button", { name: "Publicar versão nova" }));
 
-    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "ata" } });
+    escolherTipo("ata");
 
     expect(screen.queryByRole("button", { name: "Enviar para assinatura" })).toBeNull();
     expect(screen.getByRole("button", { name: "Publicar" })).toBeTruthy();

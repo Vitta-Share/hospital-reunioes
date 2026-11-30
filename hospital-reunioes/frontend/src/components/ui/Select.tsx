@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 
 interface SelectOption {
@@ -17,7 +17,28 @@ interface SelectProps {
   disabled?: boolean;
   id?: string;
   className?: string;
+  /** Nome acessível quando não há `label` (nem `<label htmlFor>` apontando para o `id`). */
+  "aria-label"?: string;
+  /**
+   * `sm` é o tamanho das tabelas e linhas compactas (letra `text-xs`); `lg`, o das
+   * telas feitas para o celular (alvo de toque de 44 px, letra `text-base`).
+   */
+  size?: "sm" | "md" | "lg";
+  /** Borda e texto em âmbar: o campo pede atenção (ex.: valor obrigatório ainda vazio). */
+  warning?: boolean;
+  /** Como o `required` do nativo: o formulário não envia com o valor vazio. */
+  required?: boolean;
+  /** Como o `name` do nativo: o valor entra no `FormData` do formulário. */
+  name?: string;
 }
+
+const TAMANHO_DA_LETRA = { sm: "text-xs", md: "text-sm", lg: "text-base" } as const;
+
+const TAMANHO_DO_CAMPO = {
+  sm: "min-h-[30px] px-2 py-1 text-xs rounded-lg",
+  md: "min-h-[38px] px-3 py-1.5 text-sm rounded-lg",
+  lg: "min-h-[44px] px-3 py-2.5 text-base rounded-xl",
+} as const;
 
 export function Select({
   options,
@@ -28,6 +49,11 @@ export function Select({
   disabled = false,
   id,
   className = "",
+  "aria-label": ariaLabel,
+  size = "md",
+  warning = false,
+  required = false,
+  name,
 }: SelectProps) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -51,9 +77,44 @@ export function Select({
     const node = listRef.current.querySelector<HTMLElement>(
       `#${CSS.escape(optionId(activeIndex))}`
     );
-    node?.scrollIntoView({ block: "nearest" });
+    // O jsdom dos testes não tem `scrollIntoView`; no navegador ele sempre existe.
+    if (typeof node?.scrollIntoView === "function") node.scrollIntoView({ block: "nearest" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, activeIndex]);
+
+  // A lista aberta é fixa na tela, como a do <select> nativo: uma tabela com
+  // rolagem (overflow) não a corta. Fica logo abaixo do campo, ou acima quando
+  // não cabe embaixo, e acompanha a rolagem e o tamanho da janela.
+  useLayoutEffect(() => {
+    if (!open) return;
+    function posicionar() {
+      const gatilho = triggerRef.current;
+      const lista = listRef.current;
+      if (!gatilho || !lista) return;
+      const campo = gatilho.getBoundingClientRect();
+      const altura = lista.offsetHeight;
+      const espacoAbaixo = window.innerHeight - campo.bottom;
+      const acima = espacoAbaixo < altura + 8 && campo.top > espacoAbaixo;
+      const alvo = { top: acima ? campo.top - 4 - altura : campo.bottom + 4, left: campo.left };
+      lista.style.width = `${campo.width}px`;
+      lista.style.top = `${alvo.top}px`;
+      lista.style.left = `${alvo.left}px`;
+      // Um ancestral com `transform` (a animação de um modal) desloca o `fixed`:
+      // mede onde a lista caiu e corrige pela diferença.
+      const caiu = lista.getBoundingClientRect();
+      if (caiu.top !== alvo.top || caiu.left !== alvo.left) {
+        lista.style.top = `${2 * alvo.top - caiu.top}px`;
+        lista.style.left = `${2 * alvo.left - caiu.left}px`;
+      }
+    }
+    posicionar();
+    window.addEventListener("scroll", posicionar, true);
+    window.addEventListener("resize", posicionar);
+    return () => {
+      window.removeEventListener("scroll", posicionar, true);
+      window.removeEventListener("resize", posicionar);
+    };
+  }, [open, options.length]);
 
   // Fecha ao clicar fora.
   useEffect(() => {
@@ -84,10 +145,11 @@ export function Select({
     (index: number) => {
       const opt = options[index];
       if (!opt) return;
-      onChange(opt.value);
+      // Como o nativo: repetir a escolha não é mudança (evita gravar à toa).
+      if (opt.value !== value) onChange(opt.value);
       closeList();
     },
-    [options, onChange, closeList]
+    [options, value, onChange, closeList]
   );
 
   // Type-ahead: acumula caracteres digitados e salta para a opção correspondente.
@@ -192,6 +254,8 @@ export function Select({
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={handleKeyDown}
         role="combobox"
+        aria-label={ariaLabel}
+        aria-required={required || undefined}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
@@ -199,16 +263,17 @@ export function Select({
           open && activeIndex >= 0 ? optionId(activeIndex) : undefined
         }
         className={`
-          relative min-h-[38px] flex items-center gap-1.5 px-3 py-1.5 w-full text-left normal-case
-          border border-slate-200 rounded-lg cursor-pointer select-none
+          relative flex items-center gap-1.5 w-full text-left normal-case
+          ${TAMANHO_DO_CAMPO[size]}
+          border cursor-pointer select-none
           transition-all duration-150
-          ${open ? "border-primary ring-1 ring-primary" : "hover:border-slate-300"}
+          ${open ? "border-primary ring-1 ring-primary" : warning ? "border-amber-300" : "border-slate-200 hover:border-slate-300"}
           ${disabled ? "opacity-50 cursor-not-allowed bg-slate-50" : "bg-white"}
         `}
       >
         <span
-          className={`text-sm truncate ${
-            selectedOption ? "text-slate-700" : "text-slate-400"
+          className={`truncate ${
+            warning ? "text-amber-800" : selectedOption ? "text-slate-700" : "text-slate-400"
           }`}
         >
           {selectedOption?.label ?? placeholder}
@@ -220,6 +285,23 @@ export function Select({
         />
       </button>
 
+      {/* O `required` e o `name` do nativo: um campo escondido carrega o valor
+          para a validação e o FormData do formulário. O navegador foca o
+          primeiro campo inválido; o foco aqui volta para o combobox. */}
+      {(required || name) && (
+        <input
+          tabIndex={-1}
+          aria-hidden="true"
+          name={name}
+          required={required}
+          disabled={disabled}
+          value={value}
+          onChange={() => {}}
+          onFocus={() => triggerRef.current?.focus()}
+          className="absolute bottom-0 left-1/2 w-px h-px p-0 opacity-0 pointer-events-none"
+        />
+      )}
+
       {/* Dropdown */}
       {open && (
         <div
@@ -227,7 +309,8 @@ export function Select({
           id={listboxId}
           role="listbox"
           aria-labelledby={label ? triggerId : undefined}
-          className="absolute z-50 top-full mt-1 left-0 w-full min-w-[200px] max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg animate-fade-in-up"
+          aria-label={label ? undefined : ariaLabel}
+          className={`fixed z-50 min-w-[200px] max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg animate-fade-in-up ${TAMANHO_DA_LETRA[size]}`}
         >
           {options.length === 0 ? (
             <p className="text-sm text-slate-400 text-center py-4">
@@ -244,8 +327,13 @@ export function Select({
                   role="option"
                   aria-selected={isSelected}
                   onMouseEnter={() => setActiveIndex(index)}
-                  onClick={() => commit(index)}
-                  className={`flex items-center gap-2.5 px-3 py-2.5 text-sm cursor-pointer transition-colors ${
+                  onClick={(e) => {
+                    // Dentro de um <label>, o navegador repassaria o clique ao
+                    // botão, que reabriria a lista: o cancelamento corta isso.
+                    e.preventDefault();
+                    commit(index);
+                  }}
+                  className={`flex items-center gap-2.5 px-3 py-2.5 cursor-pointer transition-colors ${
                     isActive ? "bg-slate-50" : ""
                   } ${
                     isSelected

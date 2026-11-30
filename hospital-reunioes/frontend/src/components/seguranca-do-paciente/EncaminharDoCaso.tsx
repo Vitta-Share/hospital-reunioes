@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
+import { Select } from "@/components/ui/Select";
 import { DESTINOS_DO_ENCAMINHAMENTO } from "@/lib/seguranca-do-paciente/triagem";
 import { ESTADOS } from "./NotificacoesDoNucleo";
 
@@ -146,19 +147,15 @@ export function EncaminharDoCaso({ id, aoEncaminhar }: { id: string; aoEncaminha
             <label htmlFor={campo} className="text-xs text-slate-500">
               {`Setor que recebe (${rotulo})`}
             </label>
-            <select
+            <Select
               id={campo}
               value={setores[destino] ?? ""}
-              onChange={(e) => setSetores((atual) => ({ ...atual, [destino]: e.target.value }))}
-              className={CAMPO}
-            >
-              <option value="">{opcoesDeSetor === null ? "Carregando os setores" : "Escolha o setor"}</option>
-              {(opcoesDeSetor ?? []).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nome}
-                </option>
-              ))}
-            </select>
+              onChange={(valor) => setSetores((atual) => ({ ...atual, [destino]: valor }))}
+              options={[
+                { value: "", label: opcoesDeSetor === null ? "Carregando os setores" : "Escolha o setor" },
+                ...(opcoesDeSetor ?? []).map((s) => ({ value: s.id, label: s.nome })),
+              ]}
+            />
           </div>
         );
       })}

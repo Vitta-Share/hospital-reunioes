@@ -28,6 +28,7 @@ import {
   Send,
 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { Select } from "@/components/ui/Select";
 import { useCanalDeCondutaAberto } from "@/hooks/useCanalDeCondutaAberto";
 import { ENDERECO_DO_CANAL } from "@/lib/conduta/publico";
 import { tomarTextoVindoDoCanal } from "@/lib/ouvidoria/texto-do-canal";
@@ -572,19 +573,16 @@ function FormularioPublico({ codigoDoCartaz, avaliacaoId = null, naturezaInicial
             <label htmlFor="local" className={ROTULO}>
               Onde foi?
             </label>
-            <select
+            <Select
               id="local"
+              size="lg"
               value={local}
-              onChange={(e) => setLocal(e.target.value)}
-              className={`${CAMPO} bg-white`}
-            >
-              <option value="">Escolha o lugar</option>
-              {opcoesDeLocal.map((nomeDoLocal) => (
-                <option key={nomeDoLocal} value={nomeDoLocal}>
-                  {nomeDoLocal}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setLocal(v)}
+              options={[
+                { value: "", label: "Escolha o lugar" },
+                ...opcoesDeLocal.map((nomeDoLocal) => ({ value: nomeDoLocal, label: nomeDoLocal })),
+              ]}
+            />
             <p className={AJUDA}>A Ouvidoria define o setor responsável depois de ler seu relato.</p>
           </div>
           {localEhAla && (

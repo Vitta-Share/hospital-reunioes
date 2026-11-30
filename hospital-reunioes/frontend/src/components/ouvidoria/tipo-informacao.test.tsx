@@ -17,8 +17,10 @@
  * provar.
  */
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { LABEL_TIPO } from "@/lib/ouvidoria/taxonomia";
 
 import { Dossie } from "./Dossie";
 import { NovaManifestacaoModal } from "./NovaManifestacaoModal";
@@ -64,6 +66,23 @@ const CASO_DO_CANAL_ABERTO = {
   natureza_informada: "informacao",
 };
 
+const TIPO = "Tipo da manifestação";
+
+/** Abre o Select do tipo, que o design system só preenche de opções aberto. */
+async function abrirOTipo() {
+  fireEvent.click(await screen.findByRole("combobox", { name: TIPO }));
+}
+
+/**
+ * Escolhe Informação e confere o valor guardado. O Select do design system não
+ * põe o valor no DOM: o combobox mostra o rótulo que a lista fechada dá a
+ * `informacao`, e só a opção com esse valor leva a ele.
+ */
+function escolherInformacao() {
+  fireEvent.click(screen.getByRole("option", { name: "Informação" }));
+  expect(screen.getByRole("combobox", { name: TIPO }).textContent).toBe(LABEL_TIPO.informacao);
+}
+
 function dublarFetch(caso: Record<string, unknown> = CASO_DO_CANAL_ABERTO) {
   vi.stubGlobal(
     "fetch",
@@ -108,22 +127,22 @@ describe("informação como opção nas duas portas de classificação (issue #4
       />
     );
 
-    const opcao = (await screen.findAllByRole("option", { name: "Informação" }))[0];
-    expect((opcao as HTMLOptionElement).value).toBe("informacao");
+    await abrirOTipo();
     // Os cinco antigos continuam lá: o tipo novo entra na lista, não no lugar
     // de ninguém.
     expect(screen.getAllByRole("option", { name: "Relato de conduta" }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("option", { name: "Denúncia" }).length).toBeGreaterThan(0);
+    escolherInformacao();
   });
 
   it("a Classificação do Dossiê oferece informação, junto dos outros cinco tipos", async () => {
     dublarFetch();
     render(<Dossie protocolo="2026-0012" token="token-de-teste" />);
 
-    const opcao = (await screen.findAllByRole("option", { name: "Informação" }))[0];
-    expect((opcao as HTMLOptionElement).value).toBe("informacao");
+    await abrirOTipo();
     expect(screen.getAllByRole("option", { name: "Relato de conduta" }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("option", { name: "Denúncia" }).length).toBeGreaterThan(0);
+    escolherInformacao();
   });
 
   it("o Registro manual também oferece informação", async () => {
@@ -135,8 +154,8 @@ describe("informação como opção nas duas portas de classificação (issue #4
       <NovaManifestacaoModal aberto token="token-de-teste" onClose={() => {}} onRegistrada={() => {}} />
     );
 
-    const opcao = (await screen.findAllByRole("option", { name: "Informação" }))[0];
-    expect((opcao as HTMLOptionElement).value).toBe("informacao");
+    await abrirOTipo();
     expect(screen.getAllByRole("option", { name: "Relato de conduta" }).length).toBeGreaterThan(0);
+    escolherInformacao();
   });
 });

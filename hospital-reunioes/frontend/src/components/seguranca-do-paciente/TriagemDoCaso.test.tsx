@@ -210,7 +210,8 @@ describe("a tela de triagem", () => {
     render(<TriagemDoCaso id="c1" />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Ajustar" }));
-    fireEvent.change(screen.getByLabelText("Categoria"), { target: { value: "MED" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Categoria" }));
+    fireEvent.click(screen.getByRole("option", { name: "Medicamentos e soluções" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar o ajuste" }));
 
     await screen.findByText(/Triagem confirmada/);
@@ -231,8 +232,9 @@ describe("a tela de triagem", () => {
     expect(await screen.findByText(/sem sugestão do agente/i)).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Sugestão" })).toBeNull();
     expect((screen.getByLabelText("Assunto") as HTMLInputElement).value).toBe("");
-    expect((screen.getByLabelText("Natureza") as HTMLSelectElement).value).toBe("");
-    expect((screen.getByLabelText("Categoria") as HTMLSelectElement).value).toBe("");
+    // O valor vazio mostra o rótulo da opção vazia do Select.
+    expect(screen.getByRole("combobox", { name: "Natureza" }).textContent).toBe("Escolha");
+    expect(screen.getByRole("combobox", { name: "Categoria" }).textContent).toBe("Escolha");
     expect(screen.getByRole("button", { name: "Confirmar a classificação" }).hasAttribute("disabled")).toBe(true);
   });
 
