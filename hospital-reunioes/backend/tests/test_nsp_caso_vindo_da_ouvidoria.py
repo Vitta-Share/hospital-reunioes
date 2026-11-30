@@ -628,6 +628,7 @@ class TestOKitDeConhecimento:
             "relato integral",
             "não traz o nome nem o contato de quem manifestou",
             "Confirmar de novo não cria outra",
+            "O agente de triagem lê essa notificação como as outras",
             "com login",
             "abrir o caso já marca o recebido",
             "segue o curso dela",
