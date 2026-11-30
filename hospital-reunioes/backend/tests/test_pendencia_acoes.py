@@ -71,11 +71,12 @@ class _Banco:
     participantes: list = field(default_factory=list)
     pendencia_historico: list = field(default_factory=list)
     pendencia_anexos: list = field(default_factory=list)
+    comentarios_pendencias: list = field(default_factory=list)
     chamadas: list = field(default_factory=list)
 
     def table(self, nome):
         if nome == "comentarios_pendencias":
-            return _Consulta([])
+            return _Consulta(self.comentarios_pendencias)
         if nome == "colegiados":
             return _Consulta([])
         return _Consulta(getattr(self, nome))
@@ -276,6 +277,22 @@ def test_quem_age_sai_do_vinculo_com_a_pendencia(cliente, quem, comando, esperad
     estado["quem"] = quem
     r = client.post("/api/pendencias/A001/acoes", json={"comando": comando, "anotacao": "motivo"})
     assert r.status_code == esperado, r.text
+
+
+def test_quem_foi_mencionado_ve_o_historico_mas_nao_age(cliente):
+    """A menção abre a Pendência só para olhar (issue #2296; ADR 0098, emenda
+    da decisão 7): o histórico abre sem nenhuma ação, e agir segue o vínculo."""
+    client, estado = cliente
+    estado["quem"] = "outro"
+    estado["banco"].comentarios_pendencias = [{"id_acao": "A001", "mencoes": ["P_OUT"]}]
+
+    historico = client.get("/api/pendencias/A001/historico")
+    assert historico.status_code == 200, historico.text
+    assert historico.json()["acoes_permitidas"] == []
+
+    r = client.post("/api/pendencias/A001/acoes", json={"comando": "anotar", "anotacao": "vi"})
+    assert r.status_code == 403, r.text
+    assert estado["banco"].chamadas == []
 
 
 def test_reabrir_pendencia_aberta_e_conflito(cliente):

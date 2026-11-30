@@ -13,6 +13,7 @@ from app.dependencies import (
     is_secretaria,
     is_super_admin,
     require_acesso_reunioes,
+    ve_a_pendencia,
 )
 from app.models.schemas import (
     AcaoPendenciaRequest,
@@ -372,8 +373,9 @@ async def get_pendencia(
         raise HTTPException(status_code=403, detail=RECUSA_DO_NSP)
 
     # O recorte pelo vínculo (issue #1863): responsável, co-responsável,
-    # Facilitador da reunião ou Super admin. Fora dele, 404.
-    if not recorte.ve(pendencia):
+    # Facilitador da reunião ou Super admin, e quem foi marcado com @ nela
+    # (issue #2296). Fora disso, 404.
+    if not ve_a_pendencia(supabase, recorte, pendencia):
         raise HTTPException(status_code=404, detail="Pendência não encontrada")
 
     return _enrich_ciclo(supabase, _enrich_externo_flag(supabase, [pendencia]))[0]
@@ -410,8 +412,9 @@ async def _pendencia_e_papeis(
     pendencia, me, recorte = await _pendencia_sem_recorte(id_acao, current_user, supabase)
 
     # O recorte pelo vínculo (issue #1863), como no GET: responsável,
-    # co-responsável, Facilitador da reunião ou Super admin. Fora dele, 404.
-    if not recorte.ve(pendencia):
+    # co-responsável, Facilitador da reunião, Super admin ou quem foi marcado
+    # com @ nela (issue #2296), que só olha: sem papel, nenhuma ação. Fora, 404.
+    if not ve_a_pendencia(supabase, recorte, pendencia):
         raise HTTPException(status_code=404, detail="Pendência não encontrada")
     reuniao = _reuniao_da(pendencia, supabase)
     momento = {
