@@ -278,3 +278,22 @@ def test_o_arquivo_de_backup_nao_tem_texto_em_claro_dos_casos(tmp_path):
     assert RELATO.encode() not in conteudo
     assert "plantão de sábado".encode() not in conteudo
     assert b"conduta_casos" not in conteudo
+
+
+def test_o_procedimento_cobre_backup_restauracao_vazamento_rota_especial_e_troca_de_chave():
+    procedimento = Path(__file__).resolve().parents[3] / "docs" / "conduta" / "backup-e-vazamento.md"
+    texto = procedimento.read_text(encoding="utf-8")
+
+    for secao in ("## Backup", "## Restauração", "## Vazamento", "### Rota Especial", "### Chave ou senha exposta"):
+        assert f"\n{secao}" in texto
+    for regra in (
+        "24 horas",
+        "três dias úteis",
+        "Resolução CD/ANPD nº 15/2024",
+        "cinco anos",
+        "manual interno da Vitta",
+    ):
+        assert regra in texto
+    # Travessão e meia-risca (ADR 0013), pelo código para não entrarem aqui.
+    for traco in (chr(0x2014), chr(0x2013)):
+        assert traco not in texto
