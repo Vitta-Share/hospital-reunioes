@@ -1,0 +1,88 @@
+{
+  "issue": 2357,
+  "contexto": "Plataforma",
+  "titulo_aba": "Passo a passo: guardar o zip do design no hospital-arquivos",
+  "descricao": "Como guardar o zip do design novo do app na pasta privada do hospital com a Vitta, pelo Claude do seu Mac.",
+  "estado": "Depende de você",
+  "selo": "Passo a passo · Arquivo de apoio",
+  "titulo": "Guardar o zip do design",
+  "destaque": "na pasta privada da Vitta",
+  "resumo": "O zip que você mandou pelo WhatsApp precisa ficar no hospital-arquivos, a pasta privada do hospital com a Vitta no GitHub. É de lá que o Lucas e os agentes leem o pacote quando forem fazer o design novo do app. Daqui pra frente, todo arquivo para a Vitta vai por esse caminho, no lugar do WhatsApp e do e-mail.",
+  "numeros": [
+    { "valor": "7", "rotulo": "passos" },
+    { "valor": "1", "rotulo": "zip para guardar" },
+    { "valor": "0", "rotulo": "comandos no Terminal" }
+  ],
+  "quem": [
+    { "nome": "Você", "faz": "Pede ao Claude do seu Mac para guardar o zip e confere o link." },
+    { "nome": "O Claude", "faz": "Guarda o zip na pasta do card, abre o conteúdo, põe a etiqueta no card e comenta com o link." },
+    { "nome": "Lucas", "faz": "Lê o pacote na pasta quando for fazer o design novo do app." }
+  ],
+  "passos": [
+    {
+      "titulo": "Abra o Claude na pasta do app",
+      "texto": [
+        "Abra o Claude Code no seu Mac, na pasta [[hospital-reunioes]], a mesma que você usa para abrir card."
+      ]
+    },
+    {
+      "titulo": "Atualize a sua cópia",
+      "texto": [
+        "Cole o pedido abaixo na conversa e aperte Enter.",
+        "O Claude baixa as instruções novas do time. Espere ele dizer que terminou."
+      ],
+      "copias": [
+        { "rotulo": "Pedido ao Claude", "copiar": "atualiza a minha cópia" }
+      ],
+      "ver": "O Claude diz que a sua cópia está atualizada."
+    },
+    {
+      "titulo": "Peça para guardar o arquivo",
+      "texto": [
+        "Cole o pedido abaixo e aperte Enter. O Claude pergunta qual é o arquivo."
+      ],
+      "copias": [
+        { "rotulo": "Pedido ao Claude", "copiar": "guarda este arquivo no card 2342" }
+      ]
+    },
+    {
+      "titulo": "Mande o zip",
+      "texto": [
+        "Arraste o arquivo entrega-vitta-hsm_2026-11-29.zip para a conversa do Claude.",
+        "Se o zip ainda está só no WhatsApp, clique nele no WhatsApp do computador para baixar. Depois diga ao Claude onde ele está, por exemplo na pasta Downloads."
+      ]
+    },
+    {
+      "titulo": "Espere o Claude terminar",
+      "espera": "Aqui quem trabalha é o Claude. Não feche a conversa.",
+      "texto": [
+        "Ele guarda o zip numa pasta com o número do card e a data, abre o conteúdo ao lado, põe a etiqueta [[arquivo-de-apoio]] no card do design e comenta com o link."
+      ],
+      "ver": "O Claude mostra o link da pasta."
+    },
+    {
+      "titulo": "Confira a pasta",
+      "texto": [
+        "Clique no link que o Claude mostrou, ou no botão abaixo."
+      ],
+      "abrir": { "rotulo": "Abrir o hospital-arquivos", "url": "https://github.com/pedrorezendefig/hospital-arquivos" },
+      "ver": "A pasta abre com o zip, os arquivos de dentro e um LEIA-ME com o link do card."
+    },
+    {
+      "titulo": "Feche este card",
+      "texto": [
+        "Cole o pedido abaixo. O Claude comenta no card o que foi feito e fecha o card."
+      ],
+      "copias": [
+        { "rotulo": "Pedido ao Claude", "copiar": "terminei o card 2357" }
+      ],
+      "ver": "Este card sai da lista do que está no seu nome."
+    }
+  ],
+  "acabou": [
+    "O card do design novo do app mostra a etiqueta [[arquivo-de-apoio]] e tem um comentário com o link.",
+    "O link abre a pasta com o zip e o conteúdo aberto.",
+    "Este card está fechado."
+  ],
+  "ajuda": "Travou em algum passo ou o Claude respondeu algo diferente daqui? Conte ao Claude o que apareceu. Se não resolver, ele prepara a mensagem para você mandar ao Pedro."
+}
