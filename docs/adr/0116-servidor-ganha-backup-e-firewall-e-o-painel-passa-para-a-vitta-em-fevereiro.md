@@ -1,0 +1,32 @@
+---
+status: accepted
+amends: 0001
+---
+
+# O servidor do Hospital ganha backup e firewall, perde o que não usa, e o Painel passa para a Vitta em fevereiro
+
+Decisão do Pedro (30/11/2026, grill no terminal). Uma leitura do servidor (VPS Hostinger, 4 vCPU, 16 GB, Coolify 4.7.10) mostrou que não existia backup nenhum (nem do Supabase nem do banco do Coolify), que um Postgres do n8n estava aberto para a internet na porta 5432 com o firewall desligado, e que a máquina vivia cheia: CPU com load 5,4 em 4 núcleos e 11,2 GB de RAM em uso. O dado real do Hospital no banco é de 110 MB; o resto do disco era log.
+
+## Decisões
+
+1. **Backup antes de qualquer limpeza.** Primeiro um snapshot da VPS na Hostinger. Depois, backup diário do Supabase e do banco do Coolify na Cloudflare R2, na conta Cloudflare do Hospital (a mesma do DNS). O backup do Hospital fica com o Hospital.
+2. **Firewall da Hostinger com só as portas 22, 80 e 443.** O Painel continua pelo domínio. Fecham a 5432, a 8000, a 6001, a 6002 e a 8080.
+3. **Saem o n8n da mala-ia e o Postgres dele** (o dono, o Pedro, não usa mais), com os volumes.
+4. **O Supabase desliga o analytics e o vector**, e os 12 GB do banco `_analytics` são limpos. Some só a tela de logs do Studio. O Studio fica, porque é por ele que a migration é colada.
+5. **O Langfuse fica.** Saem só os logs internos do ClickHouse (cerca de 27 GB); os traces ficam.
+6. **Saem o site velho (`velho.hospitalsaomatheus.cloud`), as imagens de builds antigos e o cache de build.** A versão anterior volta pela imagem no ghcr, não por essas cópias.
+7. **A mudança que reinicia o Supabase roda à noite, depois das 22h e depois do snapshot.** O firewall e a saída do n8n não derrubam nada e podem rodar antes.
+8. **O KVM 8 fica para fevereiro de 2027**, depois de medir a máquina limpa. Na mesma janela o servidor passa para o Painel do Coolify da Vitta (ADR 0003 do repositório VittaOS). Até lá o Painel do Hospital continua aqui.
+
+## Considered Options
+
+- Só o snapshot da Hostinger como backup. Rejeitada: a Hostinger guarda um snapshot por VPS, e o próximo apaga o anterior.
+- Backup na conta Cloudflare da Vitta. Rejeitada: dado de paciente fica com o dono (LGPD).
+- Desligar o Langfuse. Rejeitada pelo Pedro: ele segue em uso pelos agentes.
+- Comprar o KVM 8 agora, no preço de Black Friday. Rejeitada: a limpeza deve devolver uns 3,7 GB de RAM, e a medição decide.
+
+## Consequências
+
+- O NocoDB da Ana, parado, só sai depois que a Ana responder.
+- O slot de replicação do realtime segura 3,3 GB de WAL. Fica para investigar; ninguém mexe à mão.
+- Nenhum app tem limite de memória no Coolify. Fica como está até a fase 2.
