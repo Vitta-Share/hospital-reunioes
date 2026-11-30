@@ -32,10 +32,15 @@ from dataclasses import dataclass, field
 from app.services.pendencia_acao import agir
 from app.services.pendencia_ciclo import ABERTOS, Comando, Papel
 from app.services.pendencias_consulta import hoje_em_brasilia
-from app.services.reparo_da_liberacao import ReparoRecusadoError, _texto
+from app.services.reparo_da_liberacao import ReparoRecusadoError, _posicoes_de_todos, _texto
+from app.services.rotina_service import ATIVA, encerrar
 
 AUTOR = "Reparo da issue #2353"
 ANOTACAO = "Cancelada no reparo da issue #2353: a ação repetia a Rotina que já está no quadro da Ata."
+ANOTACAO_ROTINA = (
+    "Encerrada no reparo da issue #2353: a linha de Todos os participantes "
+    "já tem a Rotina de cada Participante."
+)
 
 
 @dataclass
@@ -71,6 +76,26 @@ def reparar(supabase, id_reuniao: str, *, acao: str, aplicar: bool = False) -> R
         and p.get("status") in ABERTOS
     ]
     relatorio.canceladas = [p["id_acao"] for p in a_cancelar]
+
+    rotinas = (
+        supabase.table("rotinas")
+        .select("id, quadro_pos, responsavel_id, status")
+        .eq("id_reuniao", id_reuniao)
+        .execute()
+        .data
+        or []
+    )
+    com_dono = {r.get("quadro_pos") for r in rotinas if r.get("responsavel_id")}
+    de_todos = _posicoes_de_todos(quadro)
+    orfas = [
+        r
+        for r in rotinas
+        if not r.get("responsavel_id")
+        and r.get("status") == ATIVA
+        and r.get("quadro_pos") in de_todos
+        and r.get("quadro_pos") in com_dono
+    ]
+    relatorio.rotinas_encerradas = [r["id"] for r in orfas]
     if not aplicar:
         return relatorio
     for p in a_cancelar:
@@ -89,6 +114,8 @@ def reparar(supabase, id_reuniao: str, *, acao: str, aplicar: bool = False) -> R
     if relatorio.linha_tirada is not None:
         json_ata["quadro_atribuicoes"] = quadro[: relatorio.linha_tirada]
         supabase.table("reunioes").update({"json_ata": json_ata}).eq("id_reuniao", id_reuniao).execute()
+    for r in orfas:
+        encerrar(supabase, r, ANOTACAO_ROTINA, autor_id=None, autor_nome=AUTOR)
     return relatorio
 
 

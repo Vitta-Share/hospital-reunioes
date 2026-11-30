@@ -112,3 +112,28 @@ def test_a_linha_repetida_sai_do_quadro_da_ata_e_as_outras_ficam_na_mesma_posica
     # A tela e o PDF da Ata leem o quadro do `json_ata`.
     quadro = sb.reunioes[0]["json_ata"]["quadro_atribuicoes"]
     assert [linha["acao"] for linha in quadro] == [ZERAR["acao"], CAROLINE["acao"], RHID_ROTINA["acao"]]
+
+
+def test_a_rotina_sem_dono_da_linha_de_todos_fica_encerrada_e_as_de_cada_pessoa_continuam_ativas():
+    sb = _ata_com_a_linha_repetida()
+
+    reparar(sb, "R1", acao=CONTINGENCIA["acao"], aplicar=True)
+
+    assert {r["id"]: r["status"] for r in sb.rotinas} == {
+        "ROT-P1": "ATIVA",
+        "ROT-P2": "ATIVA",
+        "ROT-TODOS": "ENCERRADA",
+    }
+    sem_dono = next(r for r in sb.rotinas if r["id"] == "ROT-TODOS")
+    assert sem_dono["encerrada_por_nome"] == "Reparo da issue #2353"
+    assert sem_dono["anotacao_encerramento"]
+    assert sem_dono["encerrada_em"]
+
+
+def test_sem_a_rotina_de_cada_pessoa_a_rotina_sem_dono_continua_ativa():
+    sb = _ata_com_a_linha_repetida()
+    sb.rotinas[:] = [r for r in sb.rotinas if r["id"] == "ROT-TODOS"]
+
+    reparar(sb, "R1", acao=CONTINGENCIA["acao"], aplicar=True)
+
+    assert [r["status"] for r in sb.rotinas] == ["ATIVA"]
