@@ -74,7 +74,7 @@ _SEGREDOS_DO_AMBIENTE = (
 )
 
 
-class ErroDoBackup(Exception):
+class BackupError(Exception):
     """Falha com mensagem para quem roda; nunca carrega segredo."""
 
 
@@ -95,18 +95,18 @@ def cifrar_pacote(conteudo: bytes, senha: str) -> bytes:
 
 def abrir_pacote(dados: bytes, senha: str) -> bytes:
     if not dados.startswith(_CABECALHO):
-        raise ErroDoBackup("o arquivo não é um backup do Canal de Conduta")
+        raise BackupError("o arquivo não é um backup do Canal de Conduta")
     inicio = len(_CABECALHO)
     log_n = dados[inicio]
     sal = dados[inicio + 1 : inicio + 1 + _BYTES_DO_SAL]
     fim = inicio + 1 + _BYTES_DO_SAL + _BYTES_DO_NONCE
     nonce = dados[inicio + 1 + _BYTES_DO_SAL : fim]
     if log_n > _MAIOR_LOG_N or len(dados) <= fim:
-        raise ErroDoBackup("o arquivo de backup está corrompido")
+        raise BackupError("o arquivo de backup está corrompido")
     try:
         return AESGCM(_chave_da_senha(senha, sal, log_n)).decrypt(nonce, dados[fim:], dados[:fim])
     except InvalidTag:
-        raise ErroDoBackup("senha errada ou arquivo alterado; nada foi aberto") from None
+        raise BackupError("senha errada ou arquivo alterado; nada foi aberto") from None
 
 
 # O conteúdo do arquivo -------------------------------------------------------
@@ -118,7 +118,7 @@ def _sha256(dados: bytes) -> str:
 
 def _empacotar(partes: dict[str, bytes]) -> bytes:
     saida = io.BytesIO()
-    with tarfile.open(fileobj=saida, mode="w:gz") as tar:
+    with tarfile.open(fileobj=saida, mode="w") as tar:
         for nome, dados in partes.items():
             info = tarfile.TarInfo(nome)
             info.size = len(dados)
@@ -127,7 +127,7 @@ def _empacotar(partes: dict[str, bytes]) -> bytes:
 
 
 def _desempacotar(pacote: bytes) -> dict[str, bytes]:
-    with tarfile.open(fileobj=io.BytesIO(pacote), mode="r:gz") as tar:
+    with tarfile.open(fileobj=io.BytesIO(pacote), mode="r") as tar:
         return {m.name: tar.extractfile(m).read() for m in tar.getmembers() if m.isfile()}
 
 
@@ -188,7 +188,7 @@ def _alvo(url: str) -> dict[str, str]:
     processo filho, nunca pela linha de comando."""
     partes = urlparse(url)
     if partes.scheme not in ("postgresql", "postgres"):
-        raise ErroDoBackup("a URL do banco precisa começar com postgresql://")
+        raise BackupError("a URL do banco precisa começar com postgresql://")
     consulta = {chave: valores[-1] for chave, valores in parse_qs(partes.query).items()}
     alvo = {
         "PGHOST": consulta.get("host") or partes.hostname or "",
@@ -228,7 +228,7 @@ def contar_linhas_do_dump(dados: str) -> dict[str, int]:
 
 def _nome_de_tabela(tabela: str) -> str:
     if not _TABELA.fullmatch(tabela):
-        raise ErroDoBackup("o manifesto traz uma tabela fora do Canal de Conduta")
+        raise BackupError("o manifesto traz uma tabela fora do Canal de Conduta")
     return tabela
 
 
@@ -244,9 +244,9 @@ class BancoPostgres:
                 [programa, *comando[1:]], input=entrada, capture_output=True, text=True, env=self._ambiente
             )
         except FileNotFoundError:
-            raise ErroDoBackup(f"{comando[0]} não está instalado") from None
+            raise BackupError(f"{comando[0]} não está instalado") from None
         if feito.returncode != 0:
-            raise ErroDoBackup(f"{comando[0]} falhou: {feito.stderr.strip()[-800:]}")
+            raise BackupError(f"{comando[0]} falhou: {feito.stderr.strip()[-800:]}")
         return feito.stdout
 
     def _psql(self, sql: str) -> str:
@@ -263,9 +263,7 @@ class BancoPostgres:
         # módulo (participantes, protocolos): o modo réplica desliga as
         # chaves estrangeiras e os gatilhos de imutabilidade só nesta carga.
         apagar = "".join(f"DELETE FROM public.{_nome_de_tabela(t)};\n" for t in tabelas)
-        script = (
-            "BEGIN;\nSET LOCAL session_replication_role = replica;\n" + apagar + dados + "\nCOMMIT;\n"
-        )
+        script = "BEGIN;\nSET LOCAL session_replication_role = replica;\n" + apagar + dados + "\nCOMMIT;\n"
         self._rodar(["psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-f", "-"], entrada=script)
 
     def contar(self, tabela: str) -> int:
@@ -333,7 +331,7 @@ def _argumentos() -> argparse.ArgumentParser:
 def _exigir(ambiente: Mapping[str, str], nome: str) -> str:
     valor = ambiente.get(nome, "")
     if not valor:
-        raise ErroDoBackup(f"falta a variável de ambiente {nome}")
+        raise BackupError(f"falta a variável de ambiente {nome}")
     return valor
 
 
@@ -354,15 +352,13 @@ def _segredos(ambiente: Mapping[str, str], senha: str) -> list[str]:
 
 def _backup(args, ler_senha, ambiente, abrir_banco, abrir_bucket, guarda: list[str]) -> int:
     banco = abrir_banco(_exigir(ambiente, "CONDUTA_BACKUP_BANCO_URL"))
-    bucket = abrir_bucket(
-        _exigir(ambiente, "SUPABASE_URL"), _exigir(ambiente, "SUPABASE_SERVICE_ROLE_KEY"), BUCKET
-    )
+    bucket = abrir_bucket(_exigir(ambiente, "SUPABASE_URL"), _exigir(ambiente, "SUPABASE_SERVICE_ROLE_KEY"), BUCKET)
     senha = ler_senha("Senha do backup: ")
     guarda.append(senha)
     if len(senha) < _MENOR_SENHA:
-        raise ErroDoBackup(f"a senha precisa de pelo menos {_MENOR_SENHA} caracteres")
+        raise BackupError(f"a senha precisa de pelo menos {_MENOR_SENHA} caracteres")
     if ler_senha("Repita a senha: ") != senha:
-        raise ErroDoBackup("as duas senhas não são iguais")
+        raise BackupError("as duas senhas não são iguais")
     pacote, manifesto = fazer_backup(banco, bucket)
     args.saida.mkdir(parents=True, exist_ok=True)
     destino = args.saida / f"conduta-{datetime.now():%Y-%m-%d-%H%M%S}.backup"
@@ -378,11 +374,11 @@ def _restaurar(args, ler_senha, ambiente, abrir_banco, abrir_bucket, guarda: lis
     destino = _exigir(ambiente, "CONDUTA_RESTAURAR_BANCO_URL")
     producao = ambiente.get("CONDUTA_PRODUCAO_BANCO_URL", "")
     if not producao:
-        raise ErroDoBackup("falta a CONDUTA_PRODUCAO_BANCO_URL; sem ela não dá para provar que o destino é de teste")
+        raise BackupError("falta a CONDUTA_PRODUCAO_BANCO_URL; sem ela não dá para provar que o destino é de teste")
     if mesmo_banco(destino, producao):
-        raise ErroDoBackup("o banco de destino é o de produção; o restaurar só roda num banco de teste")
+        raise BackupError("o banco de destino é o de produção; o restaurar só roda num banco de teste")
     if not chave_configurada():
-        raise ErroDoBackup("a CONDUTA_CHAVE_CIFRA está ausente ou malformada")
+        raise BackupError("a CONDUTA_CHAVE_CIFRA está ausente ou malformada")
     senha = ler_senha("Senha do backup: ")
     guarda.append(senha)
     pacote = abrir_pacote(args.arquivo.read_bytes(), senha)
@@ -418,7 +414,7 @@ def main(
         return comando(args, ler_senha, ambiente, abrir_banco, abrir_bucket, guarda)
     except Exception as erro:
         mensagem = _sem_segredos(f"{erro}", _segredos(ambiente, guarda[0] if guarda else ""))
-        tipo = "" if isinstance(erro, ErroDoBackup) else f"{type(erro).__name__}: "
+        tipo = "" if isinstance(erro, BackupError) else f"{type(erro).__name__}: "
         print(f"erro: {tipo}{mensagem}", file=sys.stderr)
         return 1
 
