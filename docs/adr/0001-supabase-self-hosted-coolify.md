@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended_by: 0116
 ---
 
 # Supabase self-hosted no Coolify (não managed)
