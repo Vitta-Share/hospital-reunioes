@@ -2,8 +2,9 @@
 
 Cobre:
 - Automenção gera notificação MENCAO para o próprio autor.
-- Menção restrita a quem enxerga a Pendência: desde a issue #1863, o recorte
-  das Pendências (responsável, co-responsável, Facilitador e super admin).
+- Quem é mencionável: desde a issue #2296, todo usuário ativo com papel nas
+  Reuniões (a menção abre a Pendência para quem foi marcado); na Pendência do
+  Núcleo, só quem já a enxerga pelo vínculo.
 """
 
 from __future__ import annotations
