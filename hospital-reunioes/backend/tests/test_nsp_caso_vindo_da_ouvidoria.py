@@ -49,13 +49,13 @@ from test_ouvidoria_validacao_acionamento import (  # noqa: E402
 from test_seguranca_do_paciente_agente_de_triagem import _ModeloDublado, _sugestao  # noqa: E402
 
 from app import dependencies  # noqa: E402
+from app.config import settings  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
 from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
 from app.routers import ouvidoria_setor as ouvidoria_setor_router  # noqa: E402
 from app.routers import seguranca_do_paciente_notificacoes as nsp_router  # noqa: E402
-from app.config import settings  # noqa: E402
 from app.services import ouvidoria_acionamentos, ouvidoria_notificacoes, ouvidoria_nucleo  # noqa: E402
 from app.services.seguranca_do_paciente import agente_de_triagem  # noqa: E402
 
@@ -726,3 +726,75 @@ class TestOAgenteTriaOQueNascePelaPonte:
         assert triagem["assunto"] == "Queda do leito na madrugada, sem ajuda por meia hora"
         assert len(modelo.chamadas) == 1
         assert "caiu da cama" in modelo.chamadas[0]["messages"][0]["content"]
+
+    def test_a_nova_tentativa_de_um_envio_pela_metade_nao_chama_o_agente_de_novo(self, monkeypatch, agente_ligado):
+        """A notificação nasceu na primeira tentativa, que parou na decisão. A
+        segunda reusa a notificação e não gasta outra vaga da cota."""
+        modelo = _com_modelo(monkeypatch, SUGESTAO_DA_QUEDA)
+        supabase = _BancoComCotaQueFalhaNaDecisao(
+            [_caso(setor_id=SETOR_ID)], responsaveis=_banco().tabelas["ouvidoria_setor_responsaveis"]
+        )
+        supabase.tabelas["ouvidoria_config"] = [{"id": True, "nsp_setor": NUCLEO}]
+        client, supabase = _client(monkeypatch, supabase)
+        assert _enviar_ao_nucleo(client).status_code == 500
+
+        segunda = _enviar_ao_nucleo(client)
+
+        assert segunda.status_code == 200, segunda.text
+        assert len(supabase.notificacoes_do_nucleo) == 1
+        assert modelo.chamadas == []
+        assert supabase.triagens == []
+        assert supabase.vagas == 100
+
+    @pytest.mark.parametrize(
+        ("vagas", "respostas", "motivo"),
+        [
+            (100, (TimeoutError("o modelo não respondeu"),), "agente_fora"),
+            (0, (SUGESTAO_DA_QUEDA,), "teto"),
+            (100, ({**SUGESTAO_DA_QUEDA, "faixa": "A"}, {**SUGESTAO_DA_QUEDA, "faixa": "A"}), "validacao"),
+        ],
+        ids=["agente-falhou", "sem-cota", "duas-saidas-invalidas"],
+    )
+    def test_sem_a_sugestao_a_notificacao_da_ouvidoria_fica_para_classificar_manualmente(
+        self, monkeypatch, agente_ligado, vagas, respostas, motivo
+    ):
+        _com_modelo(monkeypatch, *respostas)
+        client, supabase = _client(monkeypatch, _banco_com_cota(vagas=vagas))
+
+        assert _enviar_ao_nucleo(client).status_code == 200
+
+        [notificacao] = supabase.notificacoes_do_nucleo
+        assert notificacao["classificar_manualmente"] is True
+        assert notificacao["motivo_classificar_manualmente"] == motivo
+        assert supabase.triagens == []
+
+    def test_com_o_agente_desligado_a_notificacao_da_ouvidoria_fica_para_classificar_manualmente(self, monkeypatch):
+        monkeypatch.setattr(settings, "anthropic_api_key", "chave-de-teste")
+        monkeypatch.setattr(settings, "nsp_agente_ligado", False)
+        modelo = _com_modelo(monkeypatch, SUGESTAO_DA_QUEDA)
+        client, supabase = _client(monkeypatch, _banco_com_cota())
+
+        assert _enviar_ao_nucleo(client).status_code == 200
+
+        [notificacao] = supabase.notificacoes_do_nucleo
+        assert notificacao["classificar_manualmente"] is True
+        assert notificacao["motivo_classificar_manualmente"] == "agente_fora"
+        assert modelo.chamadas == []
+
+    def test_a_entrada_do_agente_aguenta_o_que_o_caso_da_ouvidoria_nao_tem(self, monkeypatch, agente_ligado):
+        """A notificação da Ouvidoria não responde se chegou ao paciente, se
+        foi grave nem se a família percebeu, e não tem quem notificou."""
+        modelo = _com_modelo(monkeypatch, SUGESTAO_DA_QUEDA)
+        client, _supabase = _client(monkeypatch, _banco_com_cota())
+
+        assert _enviar_ao_nucleo(client).status_code == 200
+
+        texto = modelo.chamadas[0]["messages"][0]["content"]
+        assert "<atingiu_paciente>nao_sei</atingiu_paciente>" in texto
+        assert "<grave_ou_morte>nao_respondido</grave_ou_morte>" in texto
+        assert "<percepcao_familia></percepcao_familia>" in texto
+        assert "<local>Recepcao</local>" in texto
+
+
+class _BancoComCotaQueFalhaNaDecisao(_BancoQueFalhaNaDecisao, _BancoComCota):
+    """A decisão estoura uma vez, e a cota do agente conta as vagas."""
