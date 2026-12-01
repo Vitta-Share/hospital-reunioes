@@ -30,6 +30,10 @@ SEM_CHAMADOR_NO_APP = {
     "app.services.reparo_da_liberacao": "script de uma vez",
     # Script de uma vez, por `python -m app.services.reparo_da_linha_repetida` (issue #2353).
     "app.services.reparo_da_linha_repetida": "script de uma vez",
+    # Fatia do PRD #2342 (issue #2385): o chamador chega com o Nivel do prazo
+    # nas filas (issues #2388, #2389 e #2390). Quando a primeira delas importar,
+    # o teste da lista de excecoes reprova e esta linha sai.
+    "app.services.nivel_do_prazo": "chamador chega na issue #2388",
 }
 
 
