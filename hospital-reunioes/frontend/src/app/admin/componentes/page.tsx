@@ -7,6 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { visualNovoLigado } from "@/lib/visual-novo";
 import { ALTURAS, ESCALA_DE_TEXTO, PALETA_POR_PAPEL } from "@/lib/design-system/vitrine";
+import { ExemploDaTabela } from "./ExemploDaTabela";
 import { ValorDoToken } from "./ValorDoToken";
 
 const NOME_DO_TOKEN: CSSProperties = {
@@ -132,6 +133,18 @@ function Alturas() {
   );
 }
 
+function SecaoDaTabela() {
+  return (
+    <Secao id="vitrine-tabela" titulo="Tabela">
+      <p style={{ font: "var(--texto-legenda)", color: "var(--cor-texto-secundario)" }}>
+        Texto à esquerda, número à direita e a coluna de elementos no centro, com o cabeçalho junto.
+        Abaixo de 768 px cada linha vira um cartão, com o nome da coluna ao lado de cada valor.
+      </p>
+      <ExemploDaTabela />
+    </Secao>
+  );
+}
+
 export default function VitrineDosComponentes() {
   // Com a chave do visual novo desligada (produção até a virada), a vitrine
   // não existe: a rota responde 404 como qualquer endereço desconhecido.
@@ -153,6 +166,7 @@ export default function VitrineDosComponentes() {
       <Paleta />
       <EscalaDeTexto />
       <Alturas />
+      <SecaoDaTabela />
     </div>
   );
 }

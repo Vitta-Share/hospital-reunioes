@@ -139,4 +139,14 @@ describe("a vitrine dos componentes", () => {
       expect(within(alturas).getByText(altura, { exact: true })).not.toBeNull();
     }
   });
+
+  it("tem a seção da tabela, com a coluna de elementos centralizada junto do cabeçalho", () => {
+    render(<VitrineDosComponentes />);
+    const secaoDaTabela = secao(/^tabela$/i);
+
+    const tabela = within(secaoDaTabela).getByRole("table");
+    const cabecalhos = within(tabela).getAllByRole("columnheader");
+    expect(cabecalhos.length).toBeGreaterThanOrEqual(3);
+    expect(cabecalhos.some((th) => th.style.textAlign === "center")).toBe(true);
+  });
 });
