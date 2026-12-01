@@ -6,6 +6,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { visualNovoLigado } from "@/lib/visual-novo";
+import { Etiqueta } from "@/components/ui/Etiqueta";
+import { Gravidade } from "@/components/ui/Gravidade";
+import { SeloDeSituacao } from "@/components/ui/SeloDeSituacao";
 import { ALTURAS, ESCALA_DE_TEXTO, PALETA_POR_PAPEL } from "@/lib/design-system/vitrine";
 import { ExemploDaTabela } from "./ExemploDaTabela";
 import { ValorDoToken } from "./ValorDoToken";
@@ -145,6 +148,56 @@ function SecaoDaTabela() {
   );
 }
 
+const LEGENDA: CSSProperties = { font: "var(--texto-legenda)", color: "var(--cor-texto-secundario)" };
+const TITULO_DO_BLOCO: CSSProperties = { font: "var(--texto-titulo-bloco)", color: "var(--cor-texto-titulo)" };
+
+function SeloEtiquetaEGravidade() {
+  return (
+    <Secao id="vitrine-selos" titulo="Selo, etiqueta e gravidade">
+      <div className="space-y-3">
+        <h3 style={TITULO_DO_BLOCO}>Selo de situação</h3>
+        <p style={LEGENDA}>
+          A cor vem do nível do prazo, de 5 (vencido) a 0 (sem prazo). Rótulo de até 20 letras; o
+          mais longo corta e mostra o texto inteiro ao passar o mouse.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <SeloDeSituacao nivel={5} rotulo="Vencido há 4 dias" />
+          <SeloDeSituacao nivel={4} rotulo="Vence hoje" />
+          <SeloDeSituacao nivel={3} rotulo="Vence em 2 dias" />
+          <SeloDeSituacao nivel={2} rotulo="No prazo" />
+          <SeloDeSituacao nivel={1} rotulo="Concluído" />
+          <SeloDeSituacao nivel={0} rotulo="Sem prazo" />
+          <SeloDeSituacao nivel={3} rotulo="Aguardando assinatura do gestor" />
+        </div>
+      </div>
+      <div className="space-y-3">
+        <h3 style={TITULO_DO_BLOCO}>Etiqueta</h3>
+        <p style={LEGENDA}>Tipo, frequência e classificação, no tom claro da família.</p>
+        <div className="flex flex-wrap gap-3">
+          <Etiqueta>Reclamação</Etiqueta>
+          <Etiqueta>Semanal</Etiqueta>
+          <Etiqueta tom="critico">Alta</Etiqueta>
+          <Etiqueta tom="alerta">Moderada</Etiqueta>
+          <Etiqueta>Baixa</Etiqueta>
+          <Etiqueta tom="sucesso">Elogio</Etiqueta>
+          <Etiqueta tom="turquesa">Reunião</Etiqueta>
+        </div>
+      </div>
+      <div className="space-y-3">
+        <h3 style={TITULO_DO_BLOCO}>Gravidade</h3>
+        <p style={LEGENDA}>A faixa do NSP, da mais grave (A) à mais leve (E).</p>
+        <div className="flex flex-wrap gap-3">
+          <Gravidade letra="A" />
+          <Gravidade letra="B" />
+          <Gravidade letra="C" />
+          <Gravidade letra="D" />
+          <Gravidade letra="E" />
+        </div>
+      </div>
+    </Secao>
+  );
+}
+
 export default function VitrineDosComponentes() {
   // Com a chave do visual novo desligada (produção até a virada), a vitrine
   // não existe: a rota responde 404 como qualquer endereço desconhecido.
@@ -167,6 +220,7 @@ export default function VitrineDosComponentes() {
       <EscalaDeTexto />
       <Alturas />
       <SecaoDaTabela />
+      <SeloEtiquetaEGravidade />
     </div>
   );
 }
