@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
+import { abaixoDe } from "@/lib/pontosDeQuebra";
+
 import {
   caminhoPor,
   desenharFluxo,
@@ -33,7 +35,8 @@ import {
  */
 
 const CONSULTA_DO_MOVIMENTO_REDUZIDO = "(prefers-reduced-motion: reduce)";
-const CONSULTA_DO_CELULAR = "(max-width: 767px)";
+/** Abaixo do tablet (`md`, 768 px) a grade desce para uma coluna. */
+const CONSULTA_DO_CELULAR = abaixoDe("md");
 
 function useConsulta(consulta: string): boolean {
   return useSyncExternalStore(

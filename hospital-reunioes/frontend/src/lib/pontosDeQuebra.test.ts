@@ -49,4 +49,66 @@ describe("pontos de quebra do design system", () => {
   it("o espelho do código tem os mesmos pontos do @theme, nem um a mais nem a menos", () => {
     expect({ ...PONTOS_DE_QUEBRA }).toEqual(pontosDoTheme());
   });
+
+  it("a consulta de mídia do código sai do mesmo ponto que a classe do Tailwind", () => {
+    expect(aPartirDe("lg")).toBe("(min-width: 1040px)");
+    expect(aPartirDe("xl")).toBe("(min-width: 1280px)");
+    expect(abaixoDe("md")).toBe("(max-width: 767px)");
+  });
+});
+
+/**
+ * O que conta como largura de quebra escrita à mão: a variante arbitrária do
+ * Tailwind (`min-[1000px]:`), a consulta de mídia com a largura no texto e a
+ * tabela de pontos com o número ao lado do nome.
+ */
+const LARGURA_A_MAO = [
+  /\b(?:min|max)-\[\d+(?:\.\d+)?(?:px|rem|em)\]:/,
+  /\((?:min|max)-width:\s*\d+(?:\.\d+)?(?:px|rem|em)\)/,
+  /\(width\s*[<>]=?\s*\d+(?:\.\d+)?(?:px|rem|em)\)/,
+  /\b(?:sm|md|lg|xl|"2xl")\s*:\s*\d{3,4}\b/,
+];
+
+/** O lugar único e o espelho dele, os dois únicos que podem escrever o número. */
+const LUGAR_UNICO = new Set(["app/globals.css", "lib/pontosDeQuebra.ts"]);
+
+/** Todo arquivo de código do `src/`, fora os testes, que dublam a consulta. */
+function arquivosDoCodigo(pasta: string): string[] {
+  return readdirSync(pasta).flatMap((nome) => {
+    const caminho = join(pasta, nome);
+    if (statSync(caminho).isDirectory()) return arquivosDoCodigo(caminho);
+    if (!/\.(tsx?|css)$/.test(nome) || /\.test\.tsx?$/.test(nome)) return [];
+    return [caminho];
+  });
+}
+
+/** As linhas com largura de quebra escrita à mão, como `arquivo:linha: texto`. */
+function largurasEscritasAMao(arquivos: { caminho: string; texto: string }[]): string[] {
+  return arquivos.flatMap(({ caminho, texto }) =>
+    texto
+      .split("\n")
+      .map((linha, i) => ({ linha, i }))
+      .filter(({ linha }) => LARGURA_A_MAO.some((padrao) => padrao.test(linha)))
+      .map(({ linha, i }) => `${caminho}:${i + 1}: ${linha.trim()}`),
+  );
+}
+
+describe("nenhuma largura de quebra escrita à mão", () => {
+  it("a varredura acha a variante arbitrária, a consulta escrita e a tabela de pontos", () => {
+    const achados = largurasEscritasAMao([
+      { caminho: "a.tsx", texto: 'className="grid min-[1000px]:grid-cols-2"' },
+      { caminho: "b.ts", texto: 'const C = "(max-width: 767px)";' },
+      { caminho: "c.ts", texto: "const T = { md: 768, lg: 1024 };" },
+      { caminho: "d.tsx", texto: 'className="grid lg:grid-cols-2 max-h-[60vh]"' },
+    ]);
+    expect(achados.map((a) => a.split(":")[0])).toEqual(["a.tsx", "b.ts", "c.ts"]);
+  });
+
+  it("fora do @theme e do espelho dele, nenhum arquivo do src escreve a largura de quebra", () => {
+    const arquivos = arquivosDoCodigo(RAIZ)
+      .map((caminho) => relative(RAIZ, caminho).replaceAll("\\", "/"))
+      .filter((caminho) => !LUGAR_UNICO.has(caminho))
+      .map((caminho) => ({ caminho, texto: readFileSync(join(RAIZ, caminho), "utf8") }));
+    expect(largurasEscritasAMao(arquivos)).toEqual([]);
+  });
 });

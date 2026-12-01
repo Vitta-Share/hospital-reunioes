@@ -13,6 +13,8 @@
  * ninguém encurta um sem responder pelo outro.
  */
 
+import { PONTOS_DE_QUEBRA, type PontoDeQuebra } from "@/lib/pontosDeQuebra";
+
 import { podeVerAvaliacoes } from "./avaliacoes";
 import { podeRegistrarNotaExterna } from "./nota-externa";
 import { podeVerPainel } from "./painel";
@@ -232,12 +234,10 @@ const PADDING_ATE_A_BARRA =
  * subiu para o `xl`, onde sobram 896px. A sétima, Como funciona (issue
  * #1629), leva a barra a cerca de 864px, ainda dentro dos 896px.
  */
-export const BREAKPOINT_DA_BARRA = "xl";
+export const BREAKPOINT_DA_BARRA: PontoDeQuebra = "xl";
 
-/** Os pontos do Tailwind que o módulo usa, em pixels. */
-const LARGURA_DO_BREAKPOINT: Record<string, number> = { md: 768, lg: 1024, xl: 1280 };
-
-export const LARGURA_MINIMA_COM_BARRA = LARGURA_DO_BREAKPOINT[BREAKPOINT_DA_BARRA];
+/** Em pixels, do lugar único dos pontos de quebra (issue #2386). */
+export const LARGURA_MINIMA_COM_BARRA = PONTOS_DE_QUEBRA[BREAKPOINT_DA_BARRA];
 
 /** A largura que sobra para a barra na tela mais estreita em que ela aparece. */
 export const LARGURA_DA_LINHA_DA_BARRA =
