@@ -24,9 +24,10 @@ from test_conduta_triagem import (  # noqa: E402
     Comite,
     _chave,  # noqa: F401  (a chave da cifra do relato, autouse)
 )
+from test_contas_medicas_contratos import CREDENCIAMENTO, _banco_com_contratos, _tela  # noqa: E402
 from test_contas_medicas_contratos import HOJE as HOJE_DOS_CONTRATOS  # noqa: E402
-from test_contas_medicas_contratos import _banco_com_contratos  # noqa: E402
 
+from app.routers import contas_medicas_contratos as contratos_router  # noqa: E402
 from app.services.contas_medicas.contratos import listar_contratos  # noqa: E402
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -198,3 +199,53 @@ class TestNivelDoPrazoNaMinhaVez:
         (item,) = comite.minha_vez(COORDENACAO)
 
         assert _selo(item) == (0, "Sem prazo")
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Contrato das respostas: o selo viaja em todo item das três listas
+# ═══════════════════════════════════════════════════════════════════════════
+
+CAMPOS_DO_SELO = {"nivel_do_prazo", "rotulo_do_selo"}
+
+
+def _conferir_o_selo(itens: list[dict]) -> None:
+    """Todo item leva o nível de 0 a 5 e um rótulo de 1 a 20 letras (o selo cabe
+    numa linha, PLATAFORMA.md), sem travessão nem meia-risca (ADR 0013)."""
+    assert itens, "a lista veio vazia: o contrato não conferiu nada"
+    for item in itens:
+        assert CAMPOS_DO_SELO <= item.keys(), item
+        assert type(item["nivel_do_prazo"]) is int and 0 <= item["nivel_do_prazo"] <= 5, item
+        rotulo = item["rotulo_do_selo"]
+        assert isinstance(rotulo, str) and 1 <= len(rotulo) <= 20, item
+        assert "—" not in rotulo and "–" not in rotulo, item
+
+
+class TestContratoDasRespostas:
+    def test_get_contratos(self, monkeypatch):
+        monkeypatch.setattr(contratos_router, "hoje_em_sao_paulo", lambda: HOJE_DOS_CONTRATOS)
+        cliente, _ = _tela(CREDENCIAMENTO)
+
+        resposta = cliente.get("/api/contas-medicas/contratos")
+
+        assert resposta.status_code == 200, resposta.text
+        contratos = resposta.json()["contratos"]
+        _conferir_o_selo(contratos)
+        assert [(c["sigla"], c["nivel_do_prazo"], c["rotulo_do_selo"]) for c in contratos] == [
+            ("ALFA", 2, "Vence 01/05"),
+            ("BETA", 0, "Sem contrato"),
+        ]
+
+    def test_get_casos_do_comite(self):
+        comite = Comite()
+        comite.caso()
+        _rapido(comite, HOJE - timedelta(days=400))
+        _encaminhado(comite)
+
+        _conferir_o_selo(list(_casos(comite).values()))
+
+    def test_get_minha_vez(self):
+        comite = Comite()
+        _rapido(comite, HOJE)
+        _rapido(comite, HOJE + timedelta(days=90))
+
+        _conferir_o_selo(comite.minha_vez(SEGUNDO_LEITOR))
