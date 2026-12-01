@@ -50,6 +50,7 @@ import { DistintivoDeNovidades } from "@/components/layout/DistintivoDeNovidades
 import { BotaoRecolherMenu } from "@/components/layout/BotaoRecolherMenu";
 import { ItemManual } from "@/components/layout/ItemManual";
 import { useMenuRecolhido } from "@/hooks/useMenuRecolhido";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import type { ContagemDeNovidades } from "@/lib/ouvidoria/novidades";
 import { rotaSobOLink } from "@/lib/rota-sob-o-link";
 
@@ -79,6 +80,9 @@ export type NavItem = {
   // Nome por extenso de um rótulo em sigla: vai no `title` (o hover) e no
   // nome acessível do item (o NSP, issue #1918).
   nomeCompleto?: string;
+  // O trecho de endereço que também marca este link no menu do design system
+  // (issue #2401): o módulo cujas telas não têm item próprio no menu.
+  ativoTambemEm?: string;
 };
 
 const HREF_DA_SEGURANCA_DO_PACIENTE = "/seguranca-do-paciente";
@@ -130,6 +134,9 @@ export function Sidebar({
   const [preferenciaRecolhido, alternarRecolhido] = useMenuRecolhido();
   const recolhido = variant === "desktop" && preferenciaRecolhido;
   const isSec = isSecretaria(participante);
+  // O menu do design system (issue #2401) só com a chave do visual novo; sem
+  // ela, o menu é o de hoje, com o critério de ativo de sempre.
+  const visualNovo = useVisualNovo();
   const dentroDaSegurancaDoPaciente =
     pathname.startsWith(HREF_DA_SEGURANCA_DO_PACIENTE) || pathname.startsWith(HREF_DE_NOTIFICAR);
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({
@@ -147,6 +154,9 @@ export function Sidebar({
   };
 
   const navItems = itensDoMenu(participante);
+  const ativoDoMenu = visualNovo ? folhaAtivaDoMenu(navItems, pathname) : null;
+  const ehAtiva = (item: NavItem, depth: number) =>
+    visualNovo ? item.href === ativoDoMenu : folhaAtiva(item, depth, pathname);
 
   // Renderiza um nó de navegação. `depth` controla o estilo do submenu:
   // 0 = topo, >= 1 = submenu aninhado (reaproveita a indentação e o border-left
@@ -234,7 +244,8 @@ export function Sidebar({
 
     // Item folha (link navegável). No topo (depth 0) usa o estilo cheio; em
     // submenu usa o estilo compacto do antigo Lista/Kanban.
-    const isLeafActive = folhaAtiva(item, depth, pathname);
+    const isLeafActive = ehAtiva(item, depth);
+    const branco = visualNovo && isLeafActive ? "" : undefined;
 
     if (depth === 0) {
       return (
@@ -243,6 +254,7 @@ export function Sidebar({
             href={item.href}
             onClick={onNavigate}
             aria-current={isLeafActive ? "page" : undefined}
+            data-menu-ativo={branco}
             className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
               isLeafActive
                 ? "bg-primary/10 text-primary border-l-[3px] border-primary pl-2.5"
@@ -271,6 +283,7 @@ export function Sidebar({
         href={item.href}
         onClick={onNavigate}
         aria-current={isLeafActive ? "page" : undefined}
+        data-menu-ativo={branco}
         className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${
           isLeafActive
             ? "bg-primary/10 text-primary"
@@ -541,6 +554,28 @@ export function itensDoMenu(participante: CurrentParticipante | null): NavItem[]
           ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
           : []),
       ];
+}
+
+/**
+ * A regra única do item ativo do menu do design system (issue #2401,
+ * PLATAFORMA.md 3.2): entre os links do menu, o de endereço mais longo que
+ * casa com a tela aberta, no endereço inteiro ou num trecho dele que termina
+ * em "/". Por isso a Nova reunião da Secretária vence o Início dela, e nunca
+ * ficam dois marcados. Devolve o endereço do link, ou nulo se nenhum casa.
+ */
+export function folhaAtivaDoMenu(itens: NavItem[], pathname: string): string | null {
+  let ativo: string | null = null;
+  let comprimento = -1;
+  for (const { item } of itens.flatMap((i) => folhas(i, 0))) {
+    for (const prefixo of [item.href, item.ativoTambemEm]) {
+      if (!prefixo || prefixo.length <= comprimento) continue;
+      if (pathname === prefixo || pathname.startsWith(`${prefixo}/`)) {
+        ativo = item.href;
+        comprimento = prefixo.length;
+      }
+    }
+  }
+  return ativo;
 }
 
 // O critério de "ativo" de um link folha: match exato para Dashboard e para
