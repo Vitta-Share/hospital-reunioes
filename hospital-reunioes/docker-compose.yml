@@ -34,6 +34,8 @@ services:
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
         NEXT_PUBLIC_API_URL: http://hr-backend:8000/api
         NEXT_PUBLIC_ENVIRONMENT: ${NEXT_PUBLIC_ENVIRONMENT:-development}
+        # Visual novo ligado no localhost (issue #2382, ADR 0118); em produção vale 0.
+        NEXT_PUBLIC_VISUAL_NOVO: ${NEXT_PUBLIC_VISUAL_NOVO:-1}
     container_name: hr-frontend
     restart: unless-stopped
     ports:
@@ -47,6 +49,7 @@ services:
       - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
       - NEXT_PUBLIC_API_URL=http://hr-backend:8000/api
       - NEXT_PUBLIC_ENVIRONMENT=${NEXT_PUBLIC_ENVIRONMENT:-development}
+      - NEXT_PUBLIC_VISUAL_NOVO=${NEXT_PUBLIC_VISUAL_NOVO:-1}
     volumes:
       - ./frontend/src:/app/src
     depends_on:
