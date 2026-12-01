@@ -95,6 +95,24 @@ export function FaixaDeMarca({
   );
 }
 
+/**
+ * O cartão branco do formulário de uma tela pública, no fundo claro abaixo da
+ * faixa: largura de modal no computador, a largura toda no celular.
+ */
+export function CartaoPublico({ children }: { children: ReactNode }) {
+  return (
+    <div className="mx-auto w-full min-w-0 max-w-[var(--largura-modal)] px-[var(--grade-margem-celular)] py-[var(--espaco-7)]">
+      <div className="flex min-w-0 flex-col gap-[var(--espaco-5)] rounded-[var(--raio)] border-[length:var(--espessura-borda)] border-solid border-[color:var(--cor-borda-sutil)] bg-[var(--cor-superficie)] p-[var(--espaco-6)] shadow-[var(--sombra-elevada)] max-md:p-[var(--espaco-5)]">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** O link de uma tela pública: sempre sublinhado, na cor de link do núcleo. */
+export const CLASSE_DO_LINK =
+  "[font:var(--texto-corpo)] text-[color:var(--cor-texto-link)] underline underline-offset-2";
+
 /** O que só existe no visual de hoje, como o logo e o título antigos da tela. */
 export function SoNoVisualDeHoje({ children }: { children: ReactNode }) {
   return useVisualNovo() ? null : <>{children}</>;

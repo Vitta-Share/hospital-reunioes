@@ -5,6 +5,11 @@ import { useSearchParams } from "next/navigation";
 import { login } from "@/app/actions/auth";
 import { Mail, Lock, AlertTriangle, Eye, EyeOff } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { Aviso } from "@/components/ui/Aviso";
+import { Botao } from "@/components/ui/Botao";
+import { Campo } from "@/components/ui/Campo";
+import { CLASSE_DO_LINK, CartaoPublico, CascaPublica } from "@/components/publico/CascaPublica";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { PARAM_DESTINO, caminhoInternoOuNulo } from "@/lib/login/destino";
 
 /**
@@ -34,6 +39,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const visualNovo = useVisualNovo();
 
   async function handleSubmit(formData: FormData) {
     setLoading(true);
@@ -43,6 +49,65 @@ export default function LoginPage() {
       setError(result.error);
       setLoading(false);
     }
+  }
+
+  // A entrada da plataforma no visual novo (issue #2404, PLATAFORMA.md 5.6):
+  // a faixa de marca e o formulário com o Campo e o Botão do design system.
+  if (visualNovo) {
+    return (
+      <CascaPublica
+        classeDeHoje=""
+        titulo="Entrar"
+        proposito="Crescer juntos."
+        apoio="A plataforma de gestão do hospital: reuniões, POPs e Ouvidoria."
+      >
+        <CartaoPublico>
+          <form action={handleSubmit} className="flex min-w-0 flex-col gap-[var(--espaco-5)]">
+            <Suspense fallback={null}>
+              <CampoDeDestino />
+            </Suspense>
+            <Campo
+              rotulo="Email"
+              id="email"
+              name="email"
+              type="email"
+              placeholder="seu@email.com"
+              required
+              autoComplete="email"
+            />
+            <Campo
+              rotulo="Senha"
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              required
+              autoComplete="current-password"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-[var(--espaco-3)]">
+              <Botao
+                variante="texto"
+                tamanho="linha"
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? "Ocultar senha" : "Mostrar senha"}
+              </Botao>
+              <a href="/reset-password" className={CLASSE_DO_LINK}>
+                Esqueci minha senha
+              </a>
+            </div>
+            {error && (
+              <Aviso estado="critico" titulo="Não deu para entrar">
+                {error}
+              </Aviso>
+            )}
+            <Botao type="submit" tamanho="celular" carregando={loading} className="w-full">
+              {loading ? "Entrando" : "Entrar"}
+            </Botao>
+          </form>
+        </CartaoPublico>
+      </CascaPublica>
+    );
   }
 
   return (

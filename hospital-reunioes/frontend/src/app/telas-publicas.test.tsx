@@ -134,6 +134,21 @@ async function desenhar(tela: Tela): Promise<HTMLElement> {
   return container;
 }
 
+describe("as telas públicas com a chave ligada", () => {
+  it.each(TELAS)("$rota abre com a faixa de marca e o logotipo branco", async (tela) => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    const container = await desenhar(tela);
+
+    expect(container.querySelector("main[data-tela-publica] [data-faixa-de-marca]")).not.toBeNull();
+    const logos = container.querySelectorAll('img[alt="Hospital São Matheus"]');
+    expect(logos).toHaveLength(1);
+    expect(logos[0].getAttribute("data-logo")).toBe("branco");
+    expect(container.querySelectorAll("main")).toHaveLength(1);
+    expect(container.querySelector("nav")).toBeNull();
+    expect([...container.querySelectorAll("h1")].map((h) => h.textContent)).toEqual([tela.titulo]);
+  });
+});
+
 describe("as telas públicas com a chave desligada", () => {
   it.each(TELAS)("$rota fica como hoje", async (tela) => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");

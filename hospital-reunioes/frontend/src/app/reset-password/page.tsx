@@ -3,12 +3,18 @@
 import { useState } from "react";
 import { Mail, AlertTriangle, CheckCircle } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { Aviso } from "@/components/ui/Aviso";
+import { Botao } from "@/components/ui/Botao";
+import { Campo } from "@/components/ui/Campo";
+import { CLASSE_DO_LINK, CartaoPublico, CascaPublica } from "@/components/publico/CascaPublica";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const visualNovo = useVisualNovo();
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -39,6 +45,54 @@ export default function ResetPasswordPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  // A recuperação de senha no visual novo (issue #2404, PLATAFORMA.md 5.6).
+  if (visualNovo) {
+    return (
+      <CascaPublica
+        classeDeHoje=""
+        titulo="Esqueci minha senha"
+        proposito="Crescer juntos."
+        apoio="Informe seu email para receber o link de redefinição de senha."
+      >
+        <CartaoPublico>
+          {submitted ? (
+            <>
+              <Aviso estado="sucesso" titulo="Verifique seu email">
+                Se o email existir no sistema, você receberá um link para redefinir sua senha.
+              </Aviso>
+              <a href="/login" className={CLASSE_DO_LINK}>
+                Voltar ao login
+              </a>
+            </>
+          ) : (
+            <form onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-[var(--espaco-5)]">
+              <Campo
+                rotulo="Email"
+                id="email"
+                name="email"
+                type="email"
+                placeholder="seu@email.com"
+                required
+                autoComplete="email"
+              />
+              {error && (
+                <Aviso estado="critico" titulo="Não deu para enviar">
+                  {error}
+                </Aviso>
+              )}
+              <Botao type="submit" tamanho="celular" carregando={loading} className="w-full">
+                {loading ? "Enviando" : "Enviar link"}
+              </Botao>
+              <a href="/login" className={CLASSE_DO_LINK}>
+                Lembrou a senha? Voltar ao login
+              </a>
+            </form>
+          )}
+        </CartaoPublico>
+      </CascaPublica>
+    );
   }
 
   return (
