@@ -25,9 +25,9 @@ import {
 import { LEGENDA_DO_SO_O_QUE_FALTA } from "@/lib/contas-medicas/textos";
 
 const COR_DO_ESTADO: Record<string, string> = {
-  ABERTA: "bg-[#EEEEF6] text-primary",
-  EM_VALIDACAO: "bg-[#FEF3C7] text-[#92400E]",
-  DECIDIDA: "bg-[#FEF3C7] text-[#92400E]",
+  ABERTA: "bg-realce-suave text-primary",
+  EM_VALIDACAO: "bg-aviso-fundo text-aviso-texto",
+  DECIDIDA: "bg-aviso-fundo text-aviso-texto",
 };
 
 interface Props {
@@ -128,7 +128,7 @@ export function ListaDoGuia({
                       aria-current={daVez ? "true" : undefined}
                       onClick={() => onEscolher(linha.id)}
                       className={`w-full rounded-lg border px-3 py-2 text-left flex flex-wrap items-center gap-x-2 gap-y-1 ${
-                        daVez ? "border-primary bg-[#EEEEF6]" : "border-border bg-white hover:border-slate-300"
+                        daVez ? "border-primary bg-realce-suave" : "border-border bg-white hover:border-slate-300"
                       } ${marcado ? "opacity-60" : ""}`}
                     >
                       <span className={`${ETIQUETA} ${marcado?.cor ?? COR_DO_ESTADO[linha.estado] ?? ""}`}>

@@ -37,7 +37,7 @@ export default function SegurancaDoPacientePage() {
           >
             <span
               aria-hidden
-              className="flex items-center justify-center shrink-0 w-7 h-7 rounded-full bg-[#EAEAF0] text-[#282760] text-sm font-bold"
+              className="flex items-center justify-center shrink-0 w-7 h-7 rounded-full bg-marca-suave text-marca text-sm font-bold"
             >
               {i + 1}
             </span>

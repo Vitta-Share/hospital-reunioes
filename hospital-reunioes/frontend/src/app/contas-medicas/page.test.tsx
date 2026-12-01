@@ -364,19 +364,22 @@ describe("a lista de contas (issue #1951)", () => {
         const etiqueta = item.querySelector("[data-tom]");
         tons[numero] = etiqueta?.getAttribute("data-tom") ?? null;
         // A cor que a tela pinta, não só o nome do tom.
-        cores[numero] = (etiqueta?.className ?? "").split(" ").filter((c) => /^(bg|text)-(\[#|slate-)/.test(c));
-        expect(item.innerHTML).not.toMatch(/\bred-|FEE2E2/);
+        // As cores do lote 2 (#2396) vêm dos tokens do `globals.css`, com o mesmo hex de antes.
+        cores[numero] = (etiqueta?.className ?? "")
+          .split(" ")
+          .filter((c) => /^(bg|text)-(slate-|[a-z]+-(fundo|texto)$)/.test(c));
+        expect(item.innerHTML).not.toMatch(/\bred-|erro-fundo/);
       }
     }
 
     expect(tons).toEqual({ "1": "neutro", "2": "azul", "3": "azul", "4": "verde", "5": "ambar" });
-    const azul = ["bg-[#DBEAFE]", "text-[#1E40AF]"];
+    const azul = ["bg-andamento-fundo", "text-andamento-texto"];
     expect(cores).toEqual({
       "1": ["bg-slate-100", "text-slate-600"],
       "2": azul,
       "3": azul,
-      "4": ["bg-[#DCFCE7]", "text-[#166534]"],
-      "5": ["bg-[#FEF3C7]", "text-[#92400E]"],
+      "4": ["bg-sucesso-fundo", "text-sucesso-texto"],
+      "5": ["bg-aviso-fundo", "text-aviso-texto"],
     });
   });
 

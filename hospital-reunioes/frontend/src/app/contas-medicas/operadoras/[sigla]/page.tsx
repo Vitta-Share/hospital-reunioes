@@ -628,7 +628,7 @@ function ContasComRegraNova({
             <span className="font-medium text-slate-900">Atendimento {conta.numero_atendimento}</span>
             {conta.numero_conta && <span className="text-slate-500">conta {conta.numero_conta}</span>}
             <span className="text-slate-600">{ROTULO_SITUACAO[conta.situacao] ?? conta.situacao}</span>
-            <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EDE9FE] text-[#5B21B6]">
+            <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-novidade-fundo text-novidade-texto">
               Regra nova desde a análise
             </span>
             {podeReanalisar && (

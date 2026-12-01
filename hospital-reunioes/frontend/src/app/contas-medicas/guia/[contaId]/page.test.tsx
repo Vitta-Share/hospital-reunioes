@@ -458,7 +458,7 @@ describe("o Item da vez", () => {
     await abrir();
 
     const etiqueta = within(oItem()).getByText("SE NECESSÁRIO · SEM REGISTRO NO MV");
-    expect(etiqueta.className).toContain("bg-[#FEF3C7]");
+    expect(etiqueta.className).toContain("bg-aviso-fundo");
     fireEvent.click(within(oItem()).getByRole("button", { name: "Não procede" }));
     expect((within(oItem()).getByLabelText("Sem evidência no prontuário") as HTMLInputElement).checked).toBe(true);
     fireEvent.click(within(oItem()).getByRole("button", { name: "Confirmar Não procede" }));
