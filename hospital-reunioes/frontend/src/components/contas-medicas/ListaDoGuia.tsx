@@ -60,7 +60,7 @@ export function ListaDoGuia({
   return (
     <section
       aria-label="Itens da conta"
-      className="min-w-0 space-y-4 overflow-y-auto max-h-[60vh] min-[1000px]:max-h-[calc(100vh-16rem)] pr-1"
+      className="min-w-0 space-y-4 overflow-y-auto max-h-[60vh] lg:max-h-[calc(100vh-16rem)] pr-1"
     >
       <div>
         <button
