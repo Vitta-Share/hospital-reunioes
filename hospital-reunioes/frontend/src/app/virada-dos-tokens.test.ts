@@ -32,7 +32,8 @@ const HSM = ':root[data-visual="hsm"]';
 /** As regras de folha do arquivo (sem `{` dentro), com o seletor e as declarações. */
 function regras(css: string): { seletor: string; declaracoes: Map<string, string> }[] {
   return Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g), ([, seletor, corpo]) => ({
-    seletor: seletor.trim().replace(/\s+/g, " "),
+    // O `@import` solto antes do primeiro bloco não faz parte do seletor.
+    seletor: seletor.split(";").pop()!.trim().replace(/\s+/g, " "),
     declaracoes: new Map(
       corpo
         .split(";")
@@ -177,6 +178,32 @@ describe("com a chave ligada, o raio segue a altura", () => {
   it("com a chave desligada, o raio de hoje continua", () => {
     expect(TEMA.get("--radius-lg")).toBe("4px");
     expect(TEMA.get("--radius-3xl")).toBe("12px");
+  });
+});
+
+describe("com a chave desligada, as telas ficam idênticas às de hoje", () => {
+  // Detector: todo trecho do CSS que lê o pacote ou redefine peso, raio,
+  // escala de texto ou entreletra mora sob o atributo. Fora dele, o pacote
+  // pintaria a tela de produção, com a chave desligada.
+  const doVisualNovo = (decl: [string, string]) =>
+    /var\(--(cor|raio|entreletra|marinho|azul|cinza)-/.test(decl[1]) ||
+    /^--(font-weight|radius|text)-/.test(decl[0]) ||
+    decl[0] === "font-weight";
+
+  it("nada do visual novo vale fora do data-visual=\"hsm\"", () => {
+    // O `@theme` guarda o raio de hoje e o `@font-face` declara o peso do
+    // arquivo da fonte: nenhum dos dois pinta elemento.
+    const vazados = regras(GLOBAIS)
+      .filter((r) => !["@theme", "@font-face"].includes(r.seletor) && !r.seletor.startsWith(HSM))
+      .flatMap((r) =>
+        [...r.declaracoes].filter(doVisualNovo).map(([n, v]) => `${r.seletor} { ${n}: ${v} }`),
+      );
+    expect(vazados).toEqual([]);
+  });
+
+  it("o detector enxerga o bloco do atributo (piso de sanidade)", () => {
+    const sob = regras(GLOBAIS).filter((r) => r.seletor.startsWith(HSM));
+    expect(sob.flatMap((r) => [...r.declaracoes]).filter(doVisualNovo).length).toBeGreaterThan(20);
   });
 });
 
