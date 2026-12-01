@@ -139,7 +139,10 @@ export function Sidebar({
   const visualNovo = useVisualNovo();
   const dentroDaSegurancaDoPaciente =
     pathname.startsWith(HREF_DA_SEGURANCA_DO_PACIENTE) || pathname.startsWith(HREF_DE_NOTIFICAR);
-  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({
+  // No menu do design system o grupo com a tela aberta dentro dele começa
+  // aberto pela regra única (issue #2401); só o Reuniões e metas fica aberto
+  // de saída, como hoje.
+  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>(() => visualNovo ? { "/reunioes-metas": true } : {
     "/reunioes-metas": true,
     "/pendencias": pathname.startsWith("/pendencias"),
     [GRUPO_DA_SEGURANCA_DO_PACIENTE]: dentroDaSegurancaDoPaciente,
@@ -194,6 +197,10 @@ export function Sidebar({
           </p>
         </div>
       );
+    }
+
+    if (hasSubItems && visualNovo) {
+      return renderGrupoDoVisualNovo(item, depth);
     }
 
     if (hasSubItems) {
@@ -293,6 +300,56 @@ export function Sidebar({
         <Icon className="w-4 h-4" strokeWidth={isLeafActive ? 2 : 1.5} />
         {item.label}
       </Link>
+    );
+  };
+
+  // O grupo do menu do design system (issue #2401, PLATAFORMA.md 3.2): o
+  // clique abre a lista e leva ao primeiro subitem, então o grupo é um link
+  // para ele. Aberto, o clique fecha a lista sem trocar de tela. Fechado com
+  // a tela aberta dentro dele, o grupo inteiro é o elemento branco.
+  const renderGrupoDoVisualNovo = (item: NavItem, depth: number) => {
+    const Icon = item.icon;
+    const comAtivo = ativoDoMenu !== null && folhas(item, depth).some(({ item: f }) => f.href === ativoDoMenu);
+    const aberto = expandedItems[item.href] ?? comAtivo;
+    const primeiro = folhas(item, depth)[0]?.item.href ?? item.href;
+    return (
+      <div key={item.href} className="flex flex-col">
+        <Link
+          href={primeiro}
+          title={item.nomeCompleto}
+          aria-label={item.nomeCompleto}
+          aria-expanded={aberto}
+          data-item-menu={depth === 0 ? "item" : "subitem"}
+          data-menu-ativo={comAtivo && !aberto ? "" : undefined}
+          data-grupo-com-ativo={comAtivo && aberto ? "" : undefined}
+          onClick={(evento) => {
+            if (aberto) {
+              evento.preventDefault();
+              setExpandedItems((prev) => ({ ...prev, [item.href]: false }));
+              return;
+            }
+            setExpandedItems((prev) => ({ ...prev, [item.href]: true }));
+            onNavigate?.();
+          }}
+          className="flex items-center justify-between w-full px-3 py-2 rounded-lg text-sm cursor-pointer"
+        >
+          <span className="flex items-center gap-3">
+            <Icon className={depth === 0 ? "w-[18px] h-[18px] shrink-0" : "w-4 h-4 shrink-0"} strokeWidth={1.5} />
+            {item.label}
+          </span>
+          {aberto ? (
+            <ChevronDown className="w-4 h-4 opacity-50 shrink-0" />
+          ) : (
+            <ChevronRight className="w-4 h-4 opacity-50 shrink-0" />
+          )}
+        </Link>
+
+        {aberto && (
+          <div className="mt-1 ml-4 pl-3 border-l-2 border-border/50 space-y-1">
+            {item.subItems!.map((sub) => renderItem(sub, depth + 1))}
+          </div>
+        )}
+      </div>
     );
   };
 
@@ -481,7 +538,16 @@ export function itensDoMenu(participante: CurrentParticipante | null): NavItem[]
   // no Comitê hoje e para a diretoria executiva. Quem decide é o servidor.
   const comiteDeCondutaItens: NavItem[] = [
     ...(participante?.ve_membros_do_comite
-      ? [{ href: "/comite-de-conduta/membros", label: "Comitê de Conduta", icon: Scale }]
+      ? [
+          {
+            href: "/comite-de-conduta/membros",
+            label: "Comitê de Conduta",
+            icon: Scale,
+            // As telas do Comitê sem item próprio (Minha vez, Casos) marcam
+            // este, no menu do design system (issue #2401).
+            ativoTambemEm: "/comite-de-conduta",
+          },
+        ]
       : []),
     // A Recomendação do Comitê (issue #1835): o Presidente e a diretoria
     // executiva, pelo perfil nominal do módulo. Quem decide é o servidor.

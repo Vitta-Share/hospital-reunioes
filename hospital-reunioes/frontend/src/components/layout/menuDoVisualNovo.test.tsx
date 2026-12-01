@@ -100,4 +100,57 @@ describe("Com a chave ligada, um só elemento branco no menu", () => {
     expect(screen.getByRole("link", { name: "Nova reunião" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Início" }).getAttribute("aria-current")).toBeNull();
   });
+
+  it.each([
+    ["/inicio", "Início"],
+    ["/pendencias", "Lista"],
+    ["/pendencias/kanban", "Kanban"],
+    ["/reunioes/calendario", "Calendário"],
+    ["/seguranca-do-paciente", "Visão geral"],
+    ["/seguranca-do-paciente/membros", "Membros"],
+    ["/notificar/modulo", "Notificar incidente"],
+    ["/ouvidoria/caso/123", "Ouvidoria"],
+    ["/admin/usuarios", "Admin"],
+  ])("o super admin em %s vê só %s marcado", (caminho, esperado) => {
+    sessao.participante = SUPER_ADMIN;
+    rota.atual = caminho;
+
+    render(<Sidebar />);
+
+    expect(brancos().map((el) => el.textContent?.trim())).toEqual([esperado]);
+    expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  });
+
+  it("Contas médicas, Validação marca o item de Contas médicas, a aba marca a Validação", () => {
+    sessao.participante = SUPER_ADMIN;
+    rota.atual = "/contas-medicas/validacao";
+
+    render(<Sidebar />);
+
+    expect(brancos().map((el) => el.textContent?.trim())).toEqual(["Contas médicas"]);
+  });
+
+  it("Comitê, Casos marca o item do Comitê de Conduta, e Recomendações marca a dela", () => {
+    sessao.participante = SUPER_ADMIN;
+    rota.atual = "/comite-de-conduta/casos";
+    render(<Sidebar />);
+    expect(brancos().map((el) => el.textContent?.trim())).toEqual(["Comitê de Conduta"]);
+    cleanup();
+
+    rota.atual = "/comite-de-conduta/recomendacoes/7";
+    render(<Sidebar />);
+    expect(brancos().map((el) => el.textContent?.trim())).toEqual(["Recomendações do Comitê"]);
+  });
+
+  it("grupo fechado com a tela aberta dentro dele fica inteiro branco, e o subitem some", () => {
+    sessao.participante = SUPER_ADMIN;
+    rota.atual = "/seguranca-do-paciente/membros";
+    render(<Sidebar />);
+
+    fireEvent.click(screen.getByRole("link", { name: "Núcleo de Segurança do Paciente" }));
+
+    expect(brancos()).toHaveLength(1);
+    expect(brancos()[0].getAttribute("aria-label")).toBe("Núcleo de Segurança do Paciente");
+    expect(screen.queryByRole("link", { name: "Membros" })).toBeNull();
+  });
 });
