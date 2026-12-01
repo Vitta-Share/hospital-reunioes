@@ -34,6 +34,7 @@ from typing import Any
 from postgrest.exceptions import APIError
 
 from app.services import feriados as feriados_service
+from app.services.nivel_do_prazo import ATENCAO, CONCLUIDO_NIVEL, Situacao, nivel_do_prazo
 from app.services.ouvidoria_prazos import (
     DIA_UTIL_DO_MES_SEGUINTE,
     DIAS_CORRIDOS,
@@ -508,3 +509,76 @@ def notificacao_externa_do_caso(supabase, caso_id: str) -> dict[str, Any] | None
         "prazo_legal": linha["prazo_legal"],
         "estado": linha.get("estado") or "pendente",
     }
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# O Nível do prazo na lista de notificações (issue #2389, ADR 0118)
+# ═══════════════════════════════════════════════════════════════════════════
+
+# A tabela situação para nível da lista do Núcleo (ADR 0118, decisão 2;
+# conferida pelo diretor na homologação). Fora dela, o nível segue o prazo.
+SITUACAO_PARA_NIVEL = {
+    "encaminhada": Situacao(CONCLUIDO_NIVEL, "Encaminhada"),
+    "fora_de_escopo": Situacao(CONCLUIDO_NIVEL, "Fora de escopo"),
+    # O caso espera a análise agregada do mês: parado, aguardando alguém.
+    "em_analise_agregada": Situacao(ATENCAO, "Análise agregada"),
+}
+
+# A triagem não entra na conta: os prazos do caso nascem da triagem
+# confirmada, então o marco dela já foi cumprido quando eles existem.
+_MARCO_JA_CUMPRIDO = "triagem"
+
+
+def _mais_proximo(linhas: list[dict[str, Any]], agora: datetime) -> dict[str, Any] | None:
+    """O próximo vencimento ainda por vir; se todos ficaram para trás, o último.
+
+    O caso ainda não registra o cumprimento de cada marco (Fase 3): o marco
+    vencido não se distingue do feito, e o que ainda pede ação é o próximo. O
+    caso que segue aberto depois do último vencimento está atrasado, e é esse
+    o atraso que o selo mostra."""
+    if not linhas:
+        return None
+    por_vir = [linha for linha in linhas if _instante(linha["vence_em"]) >= agora]
+    if por_vir:
+        return min(por_vir, key=lambda linha: _instante(linha["vence_em"]))
+    return max(linhas, key=lambda linha: _instante(linha["vence_em"]))
+
+
+def com_o_nivel_do_prazo(supabase, casos: list[dict[str, Any]], agora: datetime) -> None:
+    """Acrescenta a cada caso da lista o prazo mais próximo (`marco`, `rotulo`
+    e `vence_em`, ou nulo antes da triagem), o `nivel_do_prazo` e o
+    `rotulo_do_selo`. Lê os prazos em lotes, sem tirar campo nenhum do caso."""
+    ids = [str(caso["id"]) for caso in casos]
+    por_caso: dict[str, list[dict[str, Any]]] = {}
+    for inicio in range(0, len(ids), LOTE_DE_IDS):
+        lote = ids[inicio : inicio + LOTE_DE_IDS]
+        for linha in (
+            supabase.table(PRAZOS_DO_CASO)
+            .select("notificacao_id, marco, vence_em")
+            .in_("notificacao_id", lote)
+            .execute()
+            .data
+        ) or []:
+            if linha["marco"] != _MARCO_JA_CUMPRIDO:
+                por_caso.setdefault(str(linha["notificacao_id"]), []).append(linha)
+    feriados = _feriados_da_conta(supabase, agora) if por_caso else frozenset()
+    for caso in casos:
+        proximo = _mais_proximo(por_caso.get(str(caso["id"]), []), agora)
+        nivel = nivel_do_prazo(
+            _instante(proximo["vence_em"]) if proximo else None,
+            caso.get("estado"),
+            agora,
+            tabela=SITUACAO_PARA_NIVEL,
+            feriados=feriados,
+        )
+        caso["prazo_mais_proximo"] = (
+            {
+                "marco": proximo["marco"],
+                "rotulo": ROTULOS.get(proximo["marco"], proximo["marco"]),
+                "vence_em": proximo["vence_em"],
+            }
+            if proximo
+            else None
+        )
+        caso["nivel_do_prazo"] = nivel.nivel
+        caso["rotulo_do_selo"] = nivel.rotulo

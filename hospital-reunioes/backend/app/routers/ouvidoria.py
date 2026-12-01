@@ -76,6 +76,7 @@ from app.services import (
 )
 from app.services.conduta import cifra as cifra_do_canal
 from app.services.feriados import carregar_feriados, carregar_feriados_ou_degradado
+from app.services.nivel_do_prazo import ATENCAO, CONCLUIDO_NIVEL, Situacao, nivel_do_prazo
 from app.services.ouvidoria_anexos import (
     AnexoGrandeDemaisError,
     AnexoRecusadoError,
@@ -329,6 +330,44 @@ def _projetar_prazo(row: dict, agora: dt.datetime, feriados: frozenset[dt.date])
     }
 
 
+# A tabela situação para nível da fila da Ouvidoria (ADR 0118, decisão 2;
+# conferida pelo diretor na homologação). Fora dela, o nível segue o prazo.
+SITUACAO_PARA_NIVEL = {
+    "encerrado": Situacao(CONCLUIDO_NIVEL, "Encerrado"),
+    # A área respondeu e o prazo dela parou: o caso espera a Ouvidoria.
+    "respondido": Situacao(ATENCAO, "Aguarda Ouvidoria"),
+    # A pausa (issue #335): o relógio da área está parado.
+    "aguardando_manifestante": Situacao(ATENCAO, "Aguarda manifestante"),
+}
+# Os estados em que o relógio da área corre, os mesmos do semáforo da tela
+# (`EM_ANDAMENTO` em `lib/ouvidoria/prazo.ts`).
+_RELOGIO_CORRE = frozenset({"novo", "em_classificacao", "aguardando_area"})
+
+
+def _nivel_na_fila(row: dict, prazo: dict, agora: dt.datetime, feriados: frozenset[dt.date]) -> dict:
+    """O Nível do prazo do caso (issue #2389), convertido do relógio útil que a
+    projeção já mediu, sem mudar o relógio: o mesmo vencimento.
+
+    O caso parado só leva o prazo ao selo se o relógio já o marcou estourado
+    na pausa: com folga, o vencimento ainda vai ser empurrado na retomada, e o
+    selo diz quem o caso espera. Estourado, o atraso do selo conta de hoje, não
+    do dia da pausa: medido na pausa, o caso que venceu e parou no mesmo dia
+    diria "Venceu hoje" para sempre. O caso sem prazo da área cai no prazo de referência
+    da fundação, como a tela faz; o elogio não vence (issue #1618)."""
+    status = row.get("status")
+    referencia: dt.date | dt.datetime | None = None
+    if row.get("tipo_manifestacao") == "elogio":
+        referencia = None
+    elif status in _RELOGIO_CORRE:
+        referencia = ler_instante(row.get("prazo_area_em"))
+        if referencia is None and row.get("prazo_resposta"):
+            referencia = dt.date.fromisoformat(str(row["prazo_resposta"])[:10])
+    elif status == "aguardando_manifestante" and prazo["prazo_estourado"]:
+        referencia = ler_instante(row.get("prazo_area_em"))
+    nivel = nivel_do_prazo(referencia, status, agora, tabela=SITUACAO_PARA_NIVEL, feriados=feriados)
+    return {"nivel_do_prazo": nivel.nivel, "rotulo_do_selo": nivel.rotulo}
+
+
 @router.get("/protocolos")
 @limiter.limit("60/minute")
 async def listar_protocolos(
@@ -517,7 +556,10 @@ def ler_fila(
         feriados, degradado = carregar_feriados_ou_degradado(supabase)
     else:
         feriados, degradado = frozenset(), []
-    return [(row, _projetar_prazo(row, agora, feriados)) for row in linhas], degradado_dos_casos + degradado
+    projetados = [(row, _projetar_prazo(row, agora, feriados)) for row in linhas]
+    return [
+        (row, prazo | _nivel_na_fila(row, prazo, agora, feriados)) for row, prazo in projetados
+    ], degradado_dos_casos + degradado
 
 
 # Dossiê completo (ADR 0034, decisão 1): o índice mais o que só ouvidor e
