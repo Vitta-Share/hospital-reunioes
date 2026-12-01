@@ -95,7 +95,7 @@ export function MinhaVez() {
         <li key={item.id}>
           <Link
             href={`/comite-de-conduta/casos/${item.id}`}
-            className={`${CARTAO} flex flex-col gap-1 px-4 py-3 hover:border-[#282760]`}
+            className={`${CARTAO} flex flex-col gap-1 px-4 py-3 hover:border-marca`}
           >
             <span className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-base font-bold text-slate-900 tabular-nums">{item.protocolo}</span>
@@ -104,7 +104,7 @@ export function MinhaVez() {
               </span>
             </span>
             <span className="text-sm text-slate-600">{rotuloDaEtapa(item.etapa)}</span>
-            <span className="text-sm font-semibold text-[#282760]">{item.acao}</span>
+            <span className="text-sm font-semibold text-marca">{item.acao}</span>
           </Link>
         </li>
       ))}

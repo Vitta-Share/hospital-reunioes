@@ -7,7 +7,7 @@ import { chamarComite, type Convidado } from "@/lib/conduta/comite";
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
 const CAMPO = "w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-slate-900";
 const BOTAO =
-  "inline-flex items-center justify-center rounded-xl bg-[#282760] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1f1e4d] disabled:bg-slate-300 w-full sm:w-auto";
+  "inline-flex items-center justify-center rounded-xl bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-escura disabled:bg-slate-300 w-full sm:w-auto";
 
 const PAPEIS: { valor: Convidado["motivo"]; rotulo: string }[] = [
   { valor: "apurador", rotulo: "Apurador designado" },

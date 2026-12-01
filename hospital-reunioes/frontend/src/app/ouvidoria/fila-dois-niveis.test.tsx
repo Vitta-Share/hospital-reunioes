@@ -322,7 +322,7 @@ describe("a linha de dois níveis substitui a tabela (RN-72, RN-73)", () => {
 
     expect(linha.getAttribute("data-card")).toBe("padrao");
     const ponto = within(linha).getByText("Crítico").querySelector("[aria-hidden='true']");
-    expect(ponto?.className).toContain("bg-[#B3352B]");
+    expect(ponto?.className).toContain("bg-critico");
     expect(within(linha).getByText(ASSUNTO_LONGO)).toBeTruthy();
     // O nome do estado é da faixa do grupo (RN-71), nunca da linha.
     expect(within(linha).queryByText("Aguardando área")).toBeNull();

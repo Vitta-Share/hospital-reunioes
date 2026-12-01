@@ -22,9 +22,9 @@ import {
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
 const CAMPO = "w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-slate-900";
 const BOTAO =
-  "inline-flex items-center justify-center rounded-xl bg-[#282760] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1f1e4d] disabled:bg-slate-300 disabled:text-slate-600 w-full sm:w-auto";
+  "inline-flex items-center justify-center rounded-xl bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-escura disabled:bg-slate-300 disabled:text-slate-600 w-full sm:w-auto";
 const BOTAO_CLARO =
-  "inline-flex items-center justify-center rounded-xl border border-[#282760] bg-white px-4 py-2.5 text-sm font-semibold text-[#282760] disabled:opacity-50 w-full sm:w-auto";
+  "inline-flex items-center justify-center rounded-xl border border-marca bg-white px-4 py-2.5 text-sm font-semibold text-marca disabled:opacity-50 w-full sm:w-auto";
 
 function textoDoVoto(voto: VotoRegistrado): string {
   const medida = rotuloDaMedida(voto);
@@ -278,7 +278,7 @@ export function VotoETrava({
           <h3 className="text-sm font-semibold text-slate-900">Ciência do Código pelo acusado</h3>
           <p className="text-xs text-slate-500">O DP registra a ciência fora do aplicativo; um membro anexa o documento aqui.</p>
           {trava.ciencia.length > 0 && (
-            <button type="button" className="text-sm font-semibold text-[#282760] underline" onClick={() => void verCiencia()}>
+            <button type="button" className="text-sm font-semibold text-marca underline" onClick={() => void verCiencia()}>
               {`Abrir a ciência anexada (versão ${trava.ciencia[0].versao}, por ${trava.ciencia[0].enviado_por})`}
             </button>
           )}

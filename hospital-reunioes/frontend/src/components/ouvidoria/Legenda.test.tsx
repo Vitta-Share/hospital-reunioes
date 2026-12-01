@@ -41,10 +41,10 @@ describe("a legenda das cores e dos estados", () => {
       "Baixo",
     ]);
     expect(gravidades.map((item) => item.querySelector("[data-cor]")?.className)).toEqual([
-      expect.stringContaining("bg-[#B3352B]"),
-      expect.stringContaining("bg-[#C78A1A]"),
-      expect.stringContaining("bg-[#1E4394]"),
-      expect.stringContaining("bg-[#9BA1AB]"),
+      expect.stringContaining("bg-critico"),
+      expect.stringContaining("bg-gravidade-alta"),
+      expect.stringContaining("bg-gravidade-media"),
+      expect.stringContaining("bg-gravidade-baixa"),
     ]);
     expect(gravidades[0].textContent).toContain("Risco à vida, à segurança ou à imagem.");
   });

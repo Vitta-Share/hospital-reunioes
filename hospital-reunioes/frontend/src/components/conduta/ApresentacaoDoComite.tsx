@@ -54,8 +54,8 @@ export function ApresentacaoDoComite({ pessoa }: { pessoa: string }) {
           <p className="text-xs font-semibold text-slate-500 mt-1">
             {indice + 1} de {total}
           </p>
-          <div className="mt-3 rounded-2xl border border-border bg-[#EAEAF0]/40 px-4 py-3">
-            <h3 className="text-base font-semibold text-[#282760] normal-case tracking-normal">{cartao.titulo}</h3>
+          <div className="mt-3 rounded-2xl border border-border bg-marca-suave/40 px-4 py-3">
+            <h3 className="text-base font-semibold text-marca normal-case tracking-normal">{cartao.titulo}</h3>
             <p className="text-sm text-slate-700 mt-1">{cartao.texto}</p>
           </div>
           <div className="mt-4 flex flex-col-reverse sm:flex-row sm:justify-between gap-2">
@@ -79,7 +79,7 @@ export function ApresentacaoDoComite({ pessoa }: { pessoa: string }) {
             <button
               type="button"
               onClick={() => (ultimo ? setAberta(false) : setIndice(indice + 1))}
-              className="w-full sm:w-auto min-h-[44px] px-4 rounded-xl bg-[#282760] text-white text-sm font-semibold"
+              className="w-full sm:w-auto min-h-[44px] px-4 rounded-xl bg-marca text-white text-sm font-semibold"
             >
               {ultimo ? "Começar" : "Próximo"}
             </button>

@@ -10,9 +10,9 @@ import type { MarcoDaVerificacao, VerificacaoDeRetaliacao as Dados } from "@/lib
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
 const CAMPO = "w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-slate-900";
 const BOTAO =
-  "inline-flex items-center justify-center rounded-xl bg-[#282760] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1f1e4d] disabled:bg-slate-300 w-full sm:w-auto";
+  "inline-flex items-center justify-center rounded-xl bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-escura disabled:bg-slate-300 w-full sm:w-auto";
 const BOTAO_CLARO =
-  "inline-flex items-center justify-center rounded-xl border border-[#282760] bg-white px-4 py-2.5 text-sm font-semibold text-[#282760] disabled:opacity-50 w-full sm:w-auto";
+  "inline-flex items-center justify-center rounded-xl border border-marca bg-white px-4 py-2.5 text-sm font-semibold text-marca disabled:opacity-50 w-full sm:w-auto";
 
 interface Props {
   casoId: string;
@@ -84,7 +84,7 @@ export function VerificacaoDeRetaliacao({ casoId, dados, registrando, aoMudar }:
             {m.caso_novo && (
               <p className="text-sm text-slate-700">
                 {"Caso novo de retaliação: "}
-                <Link href={`/comite-de-conduta/casos/${m.caso_novo.id}`} className="font-semibold text-[#282760] underline">
+                <Link href={`/comite-de-conduta/casos/${m.caso_novo.id}`} className="font-semibold text-marca underline">
                   {m.caso_novo.protocolo}
                 </Link>
               </p>
