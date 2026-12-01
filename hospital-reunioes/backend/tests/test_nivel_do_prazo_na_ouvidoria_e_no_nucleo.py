@@ -251,9 +251,7 @@ CASOS_DO_NUCLEO = {
 }
 
 
-@pytest.mark.parametrize(
-    "estado, prazos, marco, esperado", CASOS_DO_NUCLEO.values(), ids=CASOS_DO_NUCLEO.keys()
-)
+@pytest.mark.parametrize("estado, prazos, marco, esperado", CASOS_DO_NUCLEO.values(), ids=CASOS_DO_NUCLEO.keys())
 def test_o_nivel_de_cada_caso_do_nucleo(monkeypatch, estado, prazos, marco, esperado):
     caso = _notificacao(1, estado=estado)
 

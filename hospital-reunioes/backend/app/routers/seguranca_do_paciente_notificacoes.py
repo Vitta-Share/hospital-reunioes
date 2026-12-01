@@ -506,18 +506,22 @@ async def lista_de_casos(
 ) -> dict:
     """Notificações: todos os casos, para quem tem o recurso de casos. Quem
     notificou só para a Presidência e o Acesso pleno. A Diretoria lê só os
-    casos das faixas A e B, sem quem notificou e sem os anexos (issue #1999)."""
+    casos das faixas A e B, sem quem notificou e sem os anexos (issue #1999).
+
+    Cada caso leva o prazo mais próximo, o Nível do prazo e o rótulo do selo
+    (issue #2389, ADR 0118), calculados aqui, e não na tela."""
     if not _abre_todos_os_casos(me):
         casos = notificacoes.listar(supabase, com_identidade=False)
         faixas = triagem.faixas_vigentes(supabase, [caso["id"] for caso in casos])
-        return {
-            "notificacoes": [{**caso, "anexos": []} for caso in casos if faixas.get(caso["id"]) in FAIXAS_DA_DIRETORIA]
-        }
+        casos = [{**caso, "anexos": []} for caso in casos if faixas.get(caso["id"]) in FAIXAS_DA_DIRETORIA]
+        prazos.com_o_nivel_do_prazo(supabase, casos, agora_utc())
+        return {"notificacoes": casos}
     com_identidade = "identidade_notificante" in me["recursos_nsp"]
     casos = notificacoes.listar(supabase, com_identidade=com_identidade)
     por_caso = anexos.anexos_dos_casos(supabase, [caso["id"] for caso in casos])
     for caso in casos:
         caso["anexos"] = por_caso.get(caso["id"], [])
+    prazos.com_o_nivel_do_prazo(supabase, casos, agora_utc())
     return {"notificacoes": casos}
 
 
