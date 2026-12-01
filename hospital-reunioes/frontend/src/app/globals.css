@@ -89,6 +89,68 @@
    atributo, nada deste bloco vale e as telas ficam como estão. O teste é
    `app/virada-dos-tokens.test.ts`. */
 :root[data-visual="hsm"] {
+  /* Cores por papel: cada token de hoje aponta para o papel do pacote que
+     cumpre a mesma função na tela. Nenhuma cor de hoje fica de fora, para
+     não misturar paletas. */
+  --color-primary: var(--cor-superficie-marca);
+  --color-primary-light: var(--cor-acao);
+  --color-primary-dark: var(--marinho-800);
+  --color-secondary: var(--cor-sucesso-solido);
+  --color-accent: var(--cor-atencao-solido);
+  --color-bg: var(--cor-fundo-tela);
+  --color-surface: var(--cor-superficie);
+  --color-text: var(--cor-texto);
+  --color-text-secondary: var(--cor-texto-secundario);
+  --color-border: var(--cor-borda-sutil);
+  --color-shadow: rgba(21, 26, 41, 0.08);
+  --color-shadow-strong: rgba(21, 26, 41, 0.12);
+  --color-success: var(--cor-sucesso-solido);
+  --color-warning: var(--cor-atencao-solido);
+  --color-error: var(--cor-critico-solido);
+  --color-info: var(--cor-informacao-solido);
+
+  --color-marca: var(--cor-superficie-marca);
+  --color-marca-escura: var(--marinho-800);
+  --color-marca-suave: var(--cor-superficie-rebaixada);
+  --color-realce-suave: var(--cor-superficie-selecionada);
+  --color-aviso-fundo: var(--cor-atencao-fundo);
+  --color-aviso-texto: var(--cor-atencao-texto);
+  --color-sucesso-fundo: var(--cor-sucesso-fundo);
+  --color-sucesso-texto: var(--cor-sucesso-texto);
+  --color-erro-fundo: var(--cor-critico-fundo);
+  --color-erro-texto: var(--cor-critico-texto);
+  --color-neutro-fundo: var(--cor-superficie-rebaixada);
+  --color-neutro-texto: var(--cor-texto-secundario);
+  --color-neutro-traco: var(--cor-texto-desabilitado);
+  --color-critico: var(--cor-critico-solido);
+  --color-repactuada: var(--cor-violeta-vivo);
+
+  --color-gravidade-alta: var(--cor-alerta-solido);
+  --color-gravidade-media: var(--cor-informacao-solido);
+  --color-gravidade-baixa: var(--cor-texto-desabilitado);
+
+  --color-aviso-borda: var(--cor-atencao-borda);
+  --color-andamento-fundo: var(--cor-informacao-fundo);
+  --color-andamento-texto: var(--cor-informacao-texto);
+  --color-andamento-borda: var(--cor-informacao-borda);
+  --color-andamento-suave: var(--cor-superficie-selecionada);
+  --color-novidade-fundo: var(--cor-violeta-suave);
+  --color-novidade-texto: var(--cor-violeta-texto);
+  --color-recomendacao-borda: var(--cor-informacao-borda);
+  --color-recomendacao-fundo: var(--cor-superficie-selecionada);
+
+  --color-pendente-texto: var(--cor-atencao-texto);
+  --color-pendente-degrade: var(--cor-atencao-solido);
+  --color-em-progresso-texto: var(--cor-informacao-texto);
+  --color-em-progresso-degrade: var(--cor-informacao-solido);
+  --color-concluido-texto: var(--cor-sucesso-texto);
+  --color-concluido-degrade: var(--cor-sucesso-solido);
+  --color-atrasado-texto: var(--cor-critico-texto);
+  --color-atrasado-degrade: var(--cor-critico-solido);
+  --color-repactuada-degrade: var(--cor-violeta-vivo);
+  --color-repactuada-grafico: var(--cor-violeta-claro);
+  --color-decisao-fundo: var(--cor-dourado-suave);
+
   /* Nenhum negrito em lugar nenhum (ADR 0118 decisão 8): toda classe de peso
      do Tailwind sai em 400. */
   --font-weight-thin: 400;

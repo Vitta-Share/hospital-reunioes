@@ -94,3 +94,54 @@ describe("com a chave ligada, nenhum texto tem peso acima de 400", () => {
     },
   );
 });
+
+/**
+ * O valor final de um token com a chave ligada: segue o `var()` primeiro pelo
+ * bloco do atributo, depois pelo `:root` do `globals.css` e pelo do pacote.
+ */
+function comAChaveLigada(token: string, visitados = new Set<string>()): string {
+  if (visitados.has(token)) throw new Error(`ciclo em ${token}`);
+  visitados.add(token);
+  const valor = SOB_A_CHAVE.get(token) ?? RAIZ.get(token) ?? DO_PACOTE.get(token);
+  if (valor === undefined) throw new Error(`${token} não existe`);
+  const ref = valor.match(/^var\((--[\w-]+)\)$/);
+  return ref ? comAChaveLigada(ref[1], visitados) : valor.toUpperCase();
+}
+
+describe("com a chave ligada, as cores são as do design system", () => {
+  it.each([
+    ["--color-marca", "#252158"],
+    ["--color-primary", "#252158"],
+    ["--color-primary-light", "#1E4694"],
+  ])("a cor de marca %s vale %s", (token, cor) => {
+    expect(comAChaveLigada(token)).toBe(cor);
+  });
+
+  it("sem mistura de paletas: toda cor de hoje é redefinida sob o atributo", () => {
+    const deHoje = [...RAIZ.keys()].filter((n) => n.startsWith("--color-"));
+    // Controle: o :root de hoje tem as cores, senão o teste passaria à toa.
+    expect(deHoje).toContain("--color-marca");
+    expect(deHoje.filter((n) => !SOB_A_CHAVE.has(n))).toEqual([]);
+  });
+
+  it("toda cor sob o atributo aponta para um token do pacote", () => {
+    const cores = [...SOB_A_CHAVE.keys()].filter((n) => n.startsWith("--color-"));
+    expect(cores.length).toBeGreaterThan(0);
+    for (const nome of cores) {
+      const valor = SOB_A_CHAVE.get(nome)!;
+      // A sombra não tem token de cor no pacote: usa o tom da `--sombra-elevada`.
+      if (nome.startsWith("--color-shadow")) {
+        expect(valor, nome).toMatch(/^rgba\(21, 26, 41, 0\.\d+\)$/);
+        continue;
+      }
+      const alvo = valor.match(/^var\((--[\w-]+)\)$/)?.[1];
+      expect(alvo && DO_PACOTE.has(alvo), `${nome}: ${valor} não é token do pacote`).toBe(true);
+    }
+  });
+
+  it("com a chave desligada, as cores de marca continuam as de hoje", () => {
+    expect(RAIZ.get("--color-marca")?.toUpperCase()).toBe("#282760");
+    expect(RAIZ.get("--color-primary")?.toUpperCase()).toBe("#2B2E7E");
+    expect(RAIZ.get("--color-primary-light")?.toUpperCase()).toBe("#3B6FB6");
+  });
+});
