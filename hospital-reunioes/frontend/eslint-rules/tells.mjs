@@ -10,6 +10,7 @@
 // travessao no eslint.config.mjs; comentario fica de fora.
 
 import { relative, sep } from "node:path";
+import { semVisualAntigo } from "./visual-antigo.mjs";
 
 const L = "A-Za-zÀ-ÖØ-öø-ÿ";
 const COPULA = "(?:é|são|foi|era)";
@@ -144,4 +145,6 @@ const semTells = {
   },
 };
 
-export const pluginHospital = { rules: { "sem-tells": semTells } };
+export const pluginHospital = {
+  rules: { "sem-tells": semTells, "sem-visual-antigo": semVisualAntigo },
+};
