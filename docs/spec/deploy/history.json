@@ -2,6 +2,49 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-01T19:21:39-03:00",
+      "sha": "3e6f195a2d21a5148d80878a717213aec6d94cb9",
+      "app_version": "0.398.1",
+      "subject": "PR #2432, sem issue: Vitrine dos componentes só com a chave do visual novo ligada",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2432)",
+      "scope": [
+        "frontend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 254,
+      "services_touched": [
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2432, sem issue. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 5,
+        "build_s": {
+          "frontend": 232
+        },
+        "health_s": 0
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
       "at": "2026-12-01T18:56:12-03:00",
       "sha": "b9b495d9df143fcfb376ebfc98b6d4c3be0f3073",
       "app_version": "0.398.0",
