@@ -83,6 +83,31 @@
   --color-decisao-fundo: #FFF7EA;
 }
 
+/* ─── A virada dos tokens atrás da chave (issue #2400, ADR 0118) ──────────
+   Com NEXT_PUBLIC_VISUAL_NOVO=1 o <html> ganha data-visual="hsm" e os tokens
+   de hoje passam a apontar para os do design system (tokens.css). Sem o
+   atributo, nada deste bloco vale e as telas ficam como estão. O teste é
+   `app/virada-dos-tokens.test.ts`. */
+:root[data-visual="hsm"] {
+  /* Nenhum negrito em lugar nenhum (ADR 0118 decisão 8): toda classe de peso
+     do Tailwind sai em 400. */
+  --font-weight-thin: 400;
+  --font-weight-extralight: 400;
+  --font-weight-light: 400;
+  --font-weight-normal: 400;
+  --font-weight-medium: 400;
+  --font-weight-semibold: 400;
+  --font-weight-bold: 400;
+  --font-weight-extrabold: 400;
+  --font-weight-black: 400;
+}
+
+/* O peso que o navegador põe sozinho (strong, b, th e títulos) também sai em
+   400. Fora de camada, para vencer qualquer classe. */
+:root[data-visual="hsm"] :is(strong, b, th, h1, h2, h3, h4, h5, h6) {
+  font-weight: 400;
+}
+
 @theme {
   --color-primary: var(--color-primary);
   --color-primary-light: var(--color-primary-light);
