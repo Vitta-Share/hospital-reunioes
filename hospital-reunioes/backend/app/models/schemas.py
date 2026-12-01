@@ -249,6 +249,11 @@ class PendenciaResponse(PendenciaBase):
     atrasada: bool = False
     repactuada: bool = False
     situacao: Literal["PENDENTE", "EM_PROGRESSO", "CONCLUIDO", "CANCELADO", "ATRASADO", "REPACTUADA"] = "PENDENTE"
+    # O Nível do prazo (0 a 5) e o rótulo do selo (ADR 0118, issue #2388),
+    # calculados pelo servidor com os feriados. Vêm nas listas (`GET
+    # /pendencias` e `/minhas`); a Pendência aberta sozinha não os traz.
+    nivel_do_prazo: int | None = None
+    rotulo_do_selo: str | None = None
     concluida_em: datetime | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
