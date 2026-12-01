@@ -21,7 +21,7 @@ Decisão do Lucas (01/12/2026, Refino da Demanda #2342, duas rodadas, todas as r
 
 ## Resposta do diretor (01/12/2026)
 
-10. **Sem homologação separada.** O diretor confere no app de sempre e tudo sobe direto para todos: sem chave por pessoa e sem endereço na Vercel. Por isso a virada é em três tempos: as cores escritas à mão viram token com o mesmo valor (tela idêntica); os tokens viram de uma vez no app inteiro; depois vêm estrutura e módulos. O app nunca convive com duas paletas.
+10. **Sem homologação separada para o diretor, com a conferência do Lucas antes de produção.** O diretor confere no app de sempre, sem chave por pessoa e sem endereço na Vercel. Lucas decidiu (01/12/2026, no fatiamento) segurar o visual novo até conferir no localhost: uma chave por ambiente (`NEXT_PUBLIC_VISUAL_NOVO`) liga `data-visual="hsm"` no `<html>` e o hook `useVisualNovo`. Todo o código entra na `main` pelo fluxo normal, desligado em produção e ligado no `docker-compose.yml` local. A virada é em três tempos: as cores escritas à mão viram token com o mesmo valor; os tokens novos passam a valer sob o atributo; depois vêm estrutura e módulos, que leem o hook. Com o ok do Lucas, a variável vai para `1` em produção, para todos de uma vez, e uma fatia final tira a chave e o caminho antigo. Rejeitadas: branch de integração (a subida só mergeia na `main` e a ADR 0022 já a recusou) e parada humana em cada PR visível.
 11. **Kanban de Pendências e Quadro da Tecnologia continuam em colunas** (a ADR 0090 vale). Abaixo de 768 px o Kanban vira lista, como o Quadro já faz abaixo de 1280 px: nenhuma tela rola de lado no celular. A tela de Pendências fica em lista.
 
 ## Rejeitado
