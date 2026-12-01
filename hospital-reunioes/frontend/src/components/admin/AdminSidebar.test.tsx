@@ -282,6 +282,7 @@ describe.each([
   });
 
   it("no menu do super admin a Tecnologia é o último item", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
     sessao.participante = pessoa("super_admin");
 
     render(<AdminSidebar variant={variant} />);
@@ -321,7 +322,8 @@ describe.each([
   ["desktop", "desktop" as const],
   ["gaveta do celular", "drawer" as const],
 ])("Item Componentes na %s", (_rotulo, variant) => {
-  it("Super admin chega na vitrine pelo menu", () => {
+  it("Super admin chega na vitrine pelo menu com a chave do visual novo ligada", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
     sessao.participante = pessoa("super_admin");
 
     render(<AdminSidebar variant={variant} />);
@@ -331,6 +333,17 @@ describe.each([
     expect(
       within(menu).getByRole("link", { name: "Componentes" }).getAttribute("href"),
     ).toBe("/admin/componentes");
+  });
+
+  it("com a chave desligada, como em produção, o item não aparece", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    sessao.participante = pessoa("super_admin");
+
+    render(<AdminSidebar variant={variant} />);
+
+    const menu = screen.getByRole("navigation");
+    expect(within(menu).queryByText("Design system")).toBeNull();
+    expect(within(menu).queryByRole("link", { name: "Componentes" })).toBeNull();
   });
 });
 
