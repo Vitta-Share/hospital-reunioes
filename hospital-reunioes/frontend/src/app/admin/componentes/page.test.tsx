@@ -127,6 +127,19 @@ describe("a vitrine dos componentes", () => {
     }
   });
 
+  it("mostra o selo nos seis níveis do prazo, a etiqueta e as cinco letras de gravidade", () => {
+    render(<VitrineDosComponentes />);
+    const selos = secao(/selo, etiqueta e gravidade/i);
+
+    const niveis = Array.from(selos.querySelectorAll("[data-nivel]"), (el) => el.getAttribute("data-nivel"));
+    expect(niveis).toEqual(["5", "4", "3", "2", "1", "0", "3"]);
+    expect(within(selos).getByText("Aguardando assinatura do gestor").closest("[title]")).not.toBeNull();
+    expect(selos.querySelectorAll("[data-tom]").length).toBeGreaterThan(0);
+    for (const letra of ["A", "B", "C", "D", "E"]) {
+      expect(within(selos).getByRole("img", { name: `Gravidade ${letra}` })).not.toBeNull();
+    }
+  });
+
   it("mostra todas as alturas do pacote", () => {
     render(<VitrineDosComponentes />);
     const alturas = secao(/alturas/i);
