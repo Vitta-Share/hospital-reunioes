@@ -9,9 +9,12 @@ import { visualNovoLigado } from "@/lib/visual-novo";
 import { Etiqueta } from "@/components/ui/Etiqueta";
 import { Gravidade } from "@/components/ui/Gravidade";
 import { SeloDeSituacao } from "@/components/ui/SeloDeSituacao";
+import { Aviso } from "@/components/ui/Aviso";
+import { Avatar, GrupoDeAvatares } from "@/components/ui/Avatar";
 import { ALTURAS, ESCALA_DE_TEXTO, PALETA_POR_PAPEL } from "@/lib/design-system/vitrine";
 import { ExemploDaTabela } from "./ExemploDaTabela";
 import { DemonstracaoDoBotao, DemonstracaoDoCampo } from "./BotaoECampo";
+import { ExemploDasAbas } from "./ExemploDasAbas";
 import { ValorDoToken } from "./ValorDoToken";
 
 const NOME_DO_TOKEN: CSSProperties = {
@@ -199,6 +202,62 @@ function SeloEtiquetaEGravidade() {
   );
 }
 
+function AvisoAbasEAvatar() {
+  return (
+    <Secao id="vitrine-aviso-abas-avatar" titulo="Aviso, abas e avatar">
+      <div className="space-y-3">
+        <h3 style={TITULO_DO_BLOCO}>Aviso</h3>
+        <p style={LEGENDA}>
+          Diz o que houve e o que fazer, com o ícone do estado ao lado: a cor nunca informa sozinha.
+        </p>
+        <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(300px,1fr))]">
+          <Aviso estado="critico" titulo="Prazo vencido">
+            A resposta ao paciente venceu em 16/11. Registre o desfecho ou peça novo prazo ao gestor.
+          </Aviso>
+          <Aviso estado="alerta" titulo="Vence hoje">
+            A resposta precisa sair até as 18:00.
+          </Aviso>
+          <Aviso estado="atencao" titulo="Substituição ativa">
+            Você responde por este cargo até 05/12.
+          </Aviso>
+          <Aviso estado="sucesso" titulo="Ata assinada">
+            Todos os participantes assinaram.
+          </Aviso>
+          <Aviso estado="informacao" titulo="Nova versão">
+            O procedimento de higienização foi atualizado em 20/11.
+          </Aviso>
+        </div>
+      </div>
+      <div className="space-y-3">
+        <h3 style={TITULO_DO_BLOCO}>Abas</h3>
+        <p style={LEGENDA}>
+          Em linha para agrupar a lista; encaixadas para trocar a visão. Pelo teclado, as setas andam
+          entre as abas, e Home e End vão às pontas.
+        </p>
+        <ExemploDasAbas />
+      </div>
+      <div className="space-y-3">
+        <h3 style={TITULO_DO_BLOCO}>Avatar</h3>
+        <p style={LEGENDA}>
+          Redondo e neutro, o único elemento redondo do app: 32 px na linha, 44 px ao lado de nome e
+          cargo. Grupo de até 3, depois o resto.
+        </p>
+        <div className="flex flex-wrap items-center gap-6">
+          <Avatar nome="Ana Souza" />
+          <span className="inline-flex items-center gap-3">
+            <Avatar nome="Maria da Silva Pereira" tamanho="perfil" />
+            <span className="flex flex-col">
+              <span style={{ font: "var(--texto-corpo)", color: "var(--cor-texto)" }}>Maria da Silva Pereira</span>
+              <span style={LEGENDA}>Coordenadora de enfermagem</span>
+            </span>
+          </span>
+          <GrupoDeAvatares nomes={["Ana Souza", "Bruno Lima", "Carla Dias", "Davi Melo", "Eva Rocha"]} />
+        </div>
+      </div>
+    </Secao>
+  );
+}
+
 export default function VitrineDosComponentes() {
   // Com a chave do visual novo desligada (produção até a virada), a vitrine
   // não existe: a rota responde 404 como qualquer endereço desconhecido.
@@ -228,6 +287,7 @@ export default function VitrineDosComponentes() {
       <Secao id="vitrine-campo" titulo="Campo">
         <DemonstracaoDoCampo />
       </Secao>
+      <AvisoAbasEAvatar />
     </div>
   );
 }
