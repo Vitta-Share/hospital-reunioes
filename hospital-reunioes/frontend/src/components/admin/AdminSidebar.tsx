@@ -21,6 +21,7 @@ import {
   LayoutDashboard,
   LucideIcon,
   MapPinned,
+  Palette,
   Target,
 } from "lucide-react";
 
@@ -48,6 +49,12 @@ const SECTIONS: Section[] = [
         icon: CalendarRange,
       },
     ],
+  },
+  {
+    // A vitrine dos valores e dos componentes do design system do hospital,
+    // antes de entrarem nas telas (issue #2384, ADR 0118).
+    label: "Design system",
+    items: [{ href: "/admin/componentes", label: "Componentes", icon: Palette }],
   },
   {
     label: "Atendimento",

@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Os tokens do design system do hospital (ADR 0118). */
+@import "./tokens.css";
 
 @font-face {
   font-family: "HP Simplified";

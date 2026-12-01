@@ -292,6 +292,7 @@ describe.each([
       "Acertos de setor",
       "Cargos",
       "Tipos de Reunião",
+      "Componentes",
       "Dados do Atendimento",
       "Visão Geral",
       "Objetivos",
@@ -310,6 +311,27 @@ it("no computador, o Manual do Admin fica logo acima do botão de recolher", () 
   const manual = screen.getByRole("link", { name: "Manual" });
   const recolher = screen.getByRole("button", { name: "Recolher menu" });
   expect(manual.nextElementSibling).toBe(recolher);
+});
+
+/**
+ * A vitrine dos componentes do design system (issue #2384, ADR 0118): um item
+ * na seção Design system, que só o Super admin vê, como o Admin inteiro.
+ */
+describe.each([
+  ["desktop", "desktop" as const],
+  ["gaveta do celular", "drawer" as const],
+])("Item Componentes na %s", (_rotulo, variant) => {
+  it("Super admin chega na vitrine pelo menu", () => {
+    sessao.participante = pessoa("super_admin");
+
+    render(<AdminSidebar variant={variant} />);
+
+    const menu = screen.getByRole("navigation");
+    expect(within(menu).getByText("Design system")).toBeTruthy();
+    expect(
+      within(menu).getByRole("link", { name: "Componentes" }).getAttribute("href"),
+    ).toBe("/admin/componentes");
+  });
 });
 
 /**
