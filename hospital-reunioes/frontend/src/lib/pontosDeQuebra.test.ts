@@ -16,17 +16,31 @@ import { PONTOS_DE_QUEBRA, aPartirDe, abaixoDe } from "@/lib/pontosDeQuebra";
 const RAIZ = resolve(process.cwd(), "src");
 const CSS = readFileSync(join(RAIZ, "app/globals.css"), "utf8");
 
-/** O miolo do primeiro `@theme { ... }` do arquivo, pelas chaves casadas. */
-function blocoDoTheme(css: string): string {
-  const inicio = css.indexOf("@theme");
-  const abre = css.indexOf("{", inicio);
+/** Onde começa e onde acaba o miolo do primeiro `@theme { ... }`, pelas chaves casadas. */
+function limitesDoTheme(css: string): { inicio: number; fim: number } {
+  const abre = css.indexOf("{", css.indexOf("@theme"));
   let profundidade = 1;
   let i = abre + 1;
   for (; i < css.length && profundidade > 0; i++) {
     if (css[i] === "{") profundidade++;
     if (css[i] === "}") profundidade--;
   }
-  return css.slice(abre + 1, i - 1);
+  return { inicio: abre + 1, fim: i - 1 };
+}
+
+/** O miolo do primeiro `@theme { ... }` do arquivo. */
+function blocoDoTheme(css: string): string {
+  const { inicio, fim } = limitesDoTheme(css);
+  return css.slice(inicio, fim);
+}
+
+/**
+ * O CSS sem o miolo do `@theme`, com as quebras de linha mantidas para o
+ * achado apontar a linha certa do arquivo.
+ */
+function foraDoTheme(css: string): string {
+  const { inicio, fim } = limitesDoTheme(css);
+  return css.slice(0, inicio) + css.slice(inicio, fim).replace(/[^\n]/g, "") + css.slice(fim);
 }
 
 /** Os `--breakpoint-*` do `@theme`, em pixels. */
@@ -39,11 +53,14 @@ function pontosDoTheme(): Record<string, number> {
 }
 
 describe("pontos de quebra do design system", () => {
-  it("o @theme declara o celular até 489 px e o computador a partir de 1040 px, e o tablet segue em 768", () => {
+  it("o @theme declara o celular até 489 px e o computador a partir de 1040 px, o tablet em 768, o xl em 1280 e o 2xl em 1600", () => {
     const pontos = pontosDoTheme();
     expect(pontos.sm).toBe(490);
     expect(pontos.md).toBe(768);
     expect(pontos.lg).toBe(1040);
+    expect(pontos.xl).toBe(1280);
+    // O painel da conversa da Guia (issue #1957): a página guarda o lugar dele a partir daqui.
+    expect(pontos["2xl"]).toBe(1600);
   });
 
   it("o espelho do código tem os mesmos pontos do @theme, nem um a mais nem a menos", () => {
@@ -69,8 +86,12 @@ const LARGURA_A_MAO = [
   /\b(?:sm|md|lg|xl|"2xl")\s*:\s*\d{3,4}\b/,
 ];
 
-/** O lugar único e o espelho dele, os dois únicos que podem escrever o número. */
-const LUGAR_UNICO = new Set(["app/globals.css", "lib/pontosDeQuebra.ts"]);
+/**
+ * O espelho do lugar único, o único arquivo isento. O `globals.css` entra na
+ * varredura sem o miolo do `@theme`: o resto dele não escreve a largura.
+ */
+const ESPELHO = "lib/pontosDeQuebra.ts";
+const LUGAR_UNICO = "app/globals.css";
 
 /** Todo arquivo de código do `src/`, fora os testes, que dublam a consulta. */
 function arquivosDoCodigo(pasta: string): string[] {
@@ -104,11 +125,29 @@ describe("nenhuma largura de quebra escrita à mão", () => {
     expect(achados.map((a) => a.split(":")[0])).toEqual(["a.tsx", "b.ts", "c.ts"]);
   });
 
+  it("no globals.css, só o miolo do @theme fica de fora: a consulta escrita fora dele é achada", () => {
+    const css = [
+      "@theme {",
+      "  --breakpoint-md: 768px;",
+      "  --x: (max-width: 767px);",
+      "}",
+      "@media (prefers-reduced-motion: reduce) { a { b: c; } }",
+      "@media (max-width: 767px) { a { b: c; } }",
+    ].join("\n");
+    expect(largurasEscritasAMao([{ caminho: "app/globals.css", texto: foraDoTheme(css) }])).toEqual([
+      "app/globals.css:6: @media (max-width: 767px) { a { b: c; } }",
+    ]);
+  });
+
   it("fora do @theme e do espelho dele, nenhum arquivo do src escreve a largura de quebra", () => {
     const arquivos = arquivosDoCodigo(RAIZ)
       .map((caminho) => relative(RAIZ, caminho).replaceAll("\\", "/"))
-      .filter((caminho) => !LUGAR_UNICO.has(caminho))
-      .map((caminho) => ({ caminho, texto: readFileSync(join(RAIZ, caminho), "utf8") }));
+      .filter((caminho) => caminho !== ESPELHO)
+      .map((caminho) => {
+        const texto = readFileSync(join(RAIZ, caminho), "utf8");
+        return { caminho, texto: caminho === LUGAR_UNICO ? foraDoTheme(texto) : texto };
+      });
+    expect(arquivos.map((a) => a.caminho)).toContain(LUGAR_UNICO);
     expect(largurasEscritasAMao(arquivos)).toEqual([]);
   });
 });
