@@ -346,12 +346,13 @@ _RELOGIO_CORRE = frozenset({"novo", "em_classificacao", "aguardando_area"})
 
 def _nivel_na_fila(row: dict, prazo: dict, agora: dt.datetime, feriados: frozenset[dt.date]) -> dict:
     """O Nível do prazo do caso (issue #2389), convertido do relógio útil que a
-    projeção já mediu, sem mudar o relógio: o mesmo vencimento, medido no mesmo
-    instante (o da pausa, no caso parado).
+    projeção já mediu, sem mudar o relógio: o mesmo vencimento.
 
-    O caso parado só leva o prazo ao selo se o relógio já o marcou estourado:
-    com folga, o vencimento ainda vai ser empurrado na retomada, e o selo diz
-    quem o caso espera. O caso sem prazo da área cai no prazo de referência
+    O caso parado só leva o prazo ao selo se o relógio já o marcou estourado
+    na pausa: com folga, o vencimento ainda vai ser empurrado na retomada, e o
+    selo diz quem o caso espera. Estourado, o atraso do selo conta de hoje, não
+    do dia da pausa: medido na pausa, o caso que venceu e parou no mesmo dia
+    diria "Venceu hoje" para sempre. O caso sem prazo da área cai no prazo de referência
     da fundação, como a tela faz; o elogio não vence (issue #1618)."""
     status = row.get("status")
     referencia: dt.date | dt.datetime | None = None
@@ -363,8 +364,7 @@ def _nivel_na_fila(row: dict, prazo: dict, agora: dt.datetime, feriados: frozens
             referencia = dt.date.fromisoformat(str(row["prazo_resposta"])[:10])
     elif status == "aguardando_manifestante" and prazo["prazo_estourado"]:
         referencia = ler_instante(row.get("prazo_area_em"))
-    medido_em = ler_instante(row.get("pausada_em")) or agora
-    nivel = nivel_do_prazo(referencia, status, medido_em, tabela=SITUACAO_PARA_NIVEL, feriados=feriados)
+    nivel = nivel_do_prazo(referencia, status, agora, tabela=SITUACAO_PARA_NIVEL, feriados=feriados)
     return {"nivel_do_prazo": nivel.nivel, "rotulo_do_selo": nivel.rotulo}
 
 

@@ -23,9 +23,9 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from test_ouvidoria_calendario_honesto import _caso, _client, _SupabaseFake  # noqa: E402
-from test_seguranca_do_paciente_notificacoes import PRESIDENTE  # noqa: E402
+from test_seguranca_do_paciente_notificacoes import DIRETOR, PRESIDENTE  # noqa: E402
 from test_seguranca_do_paciente_suplente_em_exercicio import _banco, _cliente  # noqa: E402
-from test_seguranca_do_paciente_triagem import _notificacao  # noqa: E402
+from test_seguranca_do_paciente_triagem import MODERADO, OBITO, _notificacao, _sugestao  # noqa: E402
 
 from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
 from app.routers import seguranca_do_paciente_notificacoes as nsp_router  # noqa: E402
@@ -103,14 +103,34 @@ CASOS_DA_OUVIDORIA = {
         },
         (3, "Aguarda manifestante"),
     ),
-    # Parado depois de vencer: o atraso não se esconde atrás do amarelo.
+    # Parado depois de vencer: o atraso não se esconde atrás do amarelo, e
+    # conta de hoje (venceu segunda, hoje é quarta), não do dia da pausa.
     "aguardando manifestante já vencido": (
         {
             "status": "aguardando_manifestante",
             "prazo_area_em": "2026-08-24T20:00:00+00:00",
             "pausada_em": "2026-08-25T17:00:00+00:00",
         },
+        (5, "Vencido há 2 dias"),
+    ),
+    # Venceu terça às 9h e parou na mesma terça, às 14h. Na quarta, o atraso
+    # conta de hoje, e não do dia da pausa: o selo não diz "Venceu hoje".
+    "aguardando manifestante, parado no dia em que venceu": (
+        {
+            "status": "aguardando_manifestante",
+            "prazo_area_em": "2026-08-25T12:00:00+00:00",
+            "pausada_em": "2026-08-25T17:00:00+00:00",
+        },
         (5, "Vencido há 1 dia"),
+    ),
+    # Venceu e parou na sexta, 21/08: na quarta seguinte são 5 dias de atraso.
+    "aguardando manifestante, parado há dias": (
+        {
+            "status": "aguardando_manifestante",
+            "prazo_area_em": "2026-08-21T12:00:00+00:00",
+            "pausada_em": "2026-08-21T17:00:00+00:00",
+        },
+        (5, "Vencido há 5 dias"),
     ),
 }
 
@@ -185,11 +205,13 @@ def _prazo(caso: dict, marco: str, vence_em: str) -> dict:
     }
 
 
-def _lista_do_nucleo(monkeypatch, casos: list[dict], prazos: list[dict]) -> dict[str, dict]:
-    banco = _banco(casos)
+def _lista_do_nucleo(
+    monkeypatch, casos: list[dict], prazos: list[dict], *, pessoa: dict = PRESIDENTE, triagens: list[dict] = ()
+) -> dict[str, dict]:
+    banco = _banco(casos, triagens)
     banco.tabelas["nsp_prazos_do_caso"] = prazos
     monkeypatch.setattr(nsp_router, "agora_utc", lambda: AGORA)
-    resposta = _cliente(banco, PRESIDENTE).get("/api/nsp/notificacoes")
+    resposta = _cliente(banco, pessoa).get("/api/nsp/notificacoes")
     assert resposta.status_code == 200, resposta.text
     return {c["protocolo"]: c for c in resposta.json()["notificacoes"]}
 
@@ -213,6 +235,35 @@ def test_a_lista_do_nucleo_traz_o_prazo_mais_proximo_o_nivel_e_o_rotulo(monkeypa
         "vence_em": "2026-08-28T20:00:00+00:00",
     }
     assert (linha["nivel_do_prazo"], linha["rotulo_do_selo"]) == (3, "Vence 28/08, 17:00")
+
+
+def test_o_recorte_da_diretoria_traz_o_prazo_mais_proximo_o_nivel_e_o_rotulo(monkeypatch):
+    """A Diretoria lê só os casos das faixas A e B (issue #1999), e cada um
+    deles chega com os mesmos três campos que a Presidência lê."""
+    grave = _notificacao(1, estado="classificada")
+    moderado = _notificacao(2, estado="classificada")
+    prazos = [
+        _prazo(grave, "inicio_da_investigacao", "2026-08-26T20:00:00+00:00"),
+        _prazo(grave, "conclusao_da_investigacao", "2026-09-18T20:00:00+00:00"),
+        _prazo(moderado, "inicio_da_investigacao", "2026-08-24T20:00:00+00:00"),
+    ]
+
+    linhas = _lista_do_nucleo(
+        monkeypatch,
+        [grave, moderado],
+        prazos,
+        pessoa=DIRETOR,
+        triagens=[_sugestao(grave, **OBITO), _sugestao(moderado, **MODERADO)],
+    )
+
+    [linha] = linhas.values()
+    assert linha["protocolo"] == grave["protocolo"]
+    assert linha["prazo_mais_proximo"] == {
+        "marco": "inicio_da_investigacao",
+        "rotulo": "Início da investigação",
+        "vence_em": "2026-08-26T20:00:00+00:00",
+    }
+    assert (linha["nivel_do_prazo"], linha["rotulo_do_selo"]) == (4, "Vence hoje, 17:00")
 
 
 CASOS_DO_NUCLEO = {
