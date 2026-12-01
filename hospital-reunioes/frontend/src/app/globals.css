@@ -55,6 +55,16 @@
   --radius-xl: 6px;
   --radius-2xl: 8px;
   --radius-3xl: 12px;
+
+  /* Pontos de quebra (ADR 0118, issue #2386): o lugar único. O código lê o
+     espelho em `lib/pontosDeQuebra.ts`, travado igual a este bloco pelo teste.
+     Celular até 489 px, tablet até 1039 px, computador a partir de 1040 px;
+     o xl é o Quadro da Tecnologia (ADR 0090) e o 2xl, o painel da conversa. */
+  --breakpoint-sm: 490px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1040px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1600px;
 }
 
 html {
