@@ -3,7 +3,7 @@ status: accepted
 amends: 0001
 ---
 
-# O servidor do Hospital ganha firewall e snapshot, perde o que não usa, e o Painel passa para a Vitta em fevereiro
+# O servidor do Hospital ganha firewall e snapshot, perde o que não usa, e fica com o Painel dele
 
 Decisão do Pedro (30/11/2026, grill no terminal). Uma leitura do servidor (VPS Hostinger, 4 vCPU, 16 GB, Coolify 4.7.10) mostrou que não existia backup nenhum (nem do Supabase nem do banco do Coolify), que um Postgres do n8n estava aberto para a internet na porta 5432 com o firewall desligado, e que a máquina vivia cheia: CPU com load 5,4 em 4 núcleos e 11,2 GB de RAM em uso. O dado real do Hospital no banco é de 110 MB; o resto do disco era log.
 
@@ -16,7 +16,7 @@ Decisão do Pedro (30/11/2026, grill no terminal). Uma leitura do servidor (VPS 
 5. **O Langfuse fica.** Saem só os logs internos do ClickHouse (cerca de 27 GB); os traces ficam. O `trace_log` e o `text_log` do ClickHouse ficam desligados por um arquivo `system-logs.xml` no compose do Langfuse (eram 22 dos 27 GB). A regra de 7 dias nos outros logs foi tentada e derrubou o ClickHouse (o padrão dele já define o engine dessas tabelas); eles crescem uns 1,5 GB por mês.
 6. **Saem o site velho (`velho.hospitalsaomatheus.cloud`), as imagens de builds antigos e o cache de build.** Fica a última imagem anterior de cada app, porque o backend e o frontend são construídos no próprio servidor e o Rollback do Coolify usa essas imagens locais.
 7. **A mudança que reinicia o Supabase roda à noite, depois das 22h e depois do snapshot.** O firewall e a saída do n8n não derrubam nada e podem rodar antes.
-8. **O KVM 8 fica para fevereiro de 2027**, depois de medir a máquina limpa. Na mesma janela o servidor passa para o Painel do Coolify da Vitta (ADR 0003 do repositório VittaOS). Até lá o Painel do Hospital continua aqui.
+8. **O KVM 8 fica para fevereiro de 2027**, depois de medir a máquina limpa. **O Hospital fica com o Painel dele, inclusive depois do upgrade.** Em 30/11/2026 o Pedro pesou passar o servidor para o Painel do Coolify da Vitta (ADR 0003 do repositório VittaOS) e desistiu: o ganho seria uns 530 MB de RAM, e passar exigiria recriar os 7 recursos (3 apps e 4 serviços), copiar os dados e reapontar a subida.
 
 ## Considered Options
 
