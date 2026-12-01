@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/Toast";
+import { VISUAL_DO_HOSPITAL, visualNovoLigado } from "@/lib/visual-novo";
 
 export const metadata: Metadata = {
   title: "Hospital São Matheus · Plataforma de Gestão",
@@ -40,7 +41,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt-BR">
+    // A chave do visual novo (issue #2382, ADR 0118): os tokens novos valem
+    // sob este atributo, que só aparece com NEXT_PUBLIC_VISUAL_NOVO=1.
+    <html
+      lang="pt-BR"
+      data-visual={visualNovoLigado() ? VISUAL_DO_HOSPITAL : undefined}
+    >
       <body className="antialiased">
         <ToastProvider>{children}</ToastProvider>
       </body>

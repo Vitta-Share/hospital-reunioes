@@ -15,9 +15,12 @@
  */
 
 import { renderHook } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useVisualNovo } from "@/hooks/useVisualNovo";
+
+import RootLayout from "./layout";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -46,5 +49,32 @@ describe("o hook useVisualNovo", () => {
     const { result } = renderHook(() => useVisualNovo());
 
     expect(result.current).toBe(true);
+  });
+});
+
+function tagDoHtml(): string {
+  const pagina = renderToStaticMarkup(RootLayout({ children: null }));
+  const tag = pagina.match(/<html[^>]*>/);
+  if (!tag) throw new Error("o layout raiz deveria abrir um <html>");
+  return tag[0];
+}
+
+describe("o atributo data-visual do <html>", () => {
+  it("sem a variável, o <html> não tem data-visual", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", undefined);
+
+    expect(tagDoHtml()).not.toContain("data-visual");
+  });
+
+  it("com 0, o <html> não tem data-visual", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+
+    expect(tagDoHtml()).not.toContain("data-visual");
+  });
+
+  it("com 1, o <html> vale data-visual=\"hsm\"", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+
+    expect(tagDoHtml()).toContain('data-visual="hsm"');
   });
 });
