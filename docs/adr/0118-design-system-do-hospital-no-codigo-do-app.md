@@ -14,14 +14,15 @@ Decisão do Lucas (01/12/2026, Refino da Demanda #2342, duas rodadas, todas as r
 3. **Componentes base próprios** em `components/ui/` (botão, campo, selo de situação, etiqueta, gravidade, aviso, abas, avatar, linha de lista, tabela que vira cartão no celular), feitos à mão como o `Select` da ADR 0012, sem biblioteca. O selo recebe o nível, nunca a cor.
 4. **Trava no CI.** Regra de ESLint contra classe de peso, `rounded-full` (fora o avatar) e cor escrita no `className`, inclusive em template literal, com lista de exceções que só encolhe.
 5. **Teste afirma significado, não cor**: `data-nivel` no selo e `data-etapa` no cabeçalho de grupo.
-6. **Pontos de quebra 490, 768 e 1040 px** para todos desde a primeira fatia: ponto de quebra é fixado no build e não liga por pessoa.
+6. **Pontos de quebra 490, 768 e 1040 px** para todos desde a primeira fatia.
 7. **Ordem.** Tokens, estrutura da tela e componentes base valem para o app inteiro; listas, regra de dado, celular e os pontos que só o código resolve vêm módulo a módulo.
 8. **Emenda da ADR 0080.** A caixa alta continua só na exibição e por tipo de elemento; a lista passa a ser a do design system (título, subtítulo, botão, aba, rótulo, cabeçalho de tabela, selo, item de menu), com entreletra de 0,05em. Nenhum negrito em lugar nenhum: todo `--font-weight-*` vale 400 e `<strong>` também.
 9. **Escopo**: as telas. PDF e e-mail seguem o `NUCLEO.md` só se o diretor abrir outro card.
 
-## Em aberto com o diretor
+## Resposta do diretor (01/12/2026)
 
-Onde ele confere antes da virada: no próprio app, com o visual novo ligado só para ele por um atributo no `<html>`, ou num endereço separado na Vercel, apontando para a mesma API. E se o Kanban de Pendências e o Quadro da Tecnologia (ADR 0090) viram lista. As duas perguntas estão na #2342.
+10. **Sem homologação separada.** O diretor confere no app de sempre e tudo sobe direto para todos: sem chave por pessoa e sem endereço na Vercel. Por isso a virada é em três tempos: as cores escritas à mão viram token com o mesmo valor (tela idêntica); os tokens viram de uma vez no app inteiro; depois vêm estrutura e módulos. O app nunca convive com duas paletas.
+11. **Kanban de Pendências e Quadro da Tecnologia continuam em colunas** (a ADR 0090 vale). Abaixo de 768 px o Kanban vira lista, como o Quadro já faz abaixo de 1280 px: nenhuma tela rola de lado no celular. A tela de Pendências fica em lista.
 
 ## Rejeitado
 
