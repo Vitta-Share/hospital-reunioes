@@ -28,6 +28,11 @@ interface SeloDeSituacaoProps {
   nivel: NivelDoPrazo;
   /** O que o selo diz, em até 20 letras ("Vencido há 4 dias"). */
   rotulo: string;
+  /**
+   * A largura enxuta da tela, em px, que a lista calcula pelo rótulo mais
+   * longo (`PLATAFORMA.md` 4.3). Sem ela, o selo tem a largura do texto.
+   */
+  largura?: number;
 }
 
 /**
@@ -35,10 +40,11 @@ interface SeloDeSituacaoProps {
  * só preenchimento em cor viva, 32 px de altura e uma linha de texto em caixa
  * alta. A cor vem do nível; o nível fica exposto em `data-nivel`.
  */
-export function SeloDeSituacao({ nivel, rotulo }: SeloDeSituacaoProps) {
+export function SeloDeSituacao({ nivel, rotulo, largura }: SeloDeSituacaoProps) {
   const { fundo, texto } = COR_DO_NIVEL[nivel];
   const estilo: CSSProperties = {
     ...FORMA_DO_SELO,
+    width: largura === undefined ? undefined : `${largura}px`,
     background: fundo,
     color: texto,
   };
