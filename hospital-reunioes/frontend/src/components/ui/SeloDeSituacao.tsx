@@ -46,16 +46,13 @@ export function SeloDeSituacao({ nivel, rotulo }: SeloDeSituacaoProps) {
   return (
     <span
       data-nivel={nivel}
-      title={rotulo.length > MAXIMO_DE_LETRAS ? rotulo : undefined}
+      title={rotulo}
       style={estilo}
     >
       <span style={UMA_LINHA}>{rotulo}</span>
     </span>
   );
 }
-
-/** Rótulo com até 20 letras; o que passa disso corta e vai inteiro no `title`. */
-const MAXIMO_DE_LETRAS = 20;
 
 /**
  * 32 px de altura, raio de 12 px, texto em caixa alta 12/16 centralizado, 16 px
@@ -72,7 +69,11 @@ const FORMA_DO_SELO: CSSProperties = {
   borderRadius: "var(--raio)",
 };
 
-/** Uma linha só: o que não cabe vira reticências. */
+/**
+ * Uma linha só: o que não cabe vira reticências. O corte é pela largura, não
+ * pela contagem de letras (com 120 px para o texto, um rótulo de 18 letras já
+ * corta), então o selo leva o texto inteiro no `title` sempre.
+ */
 const UMA_LINHA: CSSProperties = {
   minWidth: 0,
   overflow: "hidden",

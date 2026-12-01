@@ -73,9 +73,14 @@ describe("o selo de situação", () => {
     expect(texto.style.whiteSpace).toBe("nowrap");
   });
 
-  it("não põe title no rótulo de até 20 letras", () => {
-    render(<SeloDeSituacao nivel={5} rotulo="Vencido há 12 dias" />);
+  it("põe o texto inteiro no title também do rótulo de até 20 letras que corta pela largura", () => {
+    // Em caixa alta 12 px, "AGUARDANDO O GESTOR" (19 letras) mede cerca de
+    // 133 px e "AGUARDA ASSINATURA" (18) cerca de 124 px: passam dos 120 px
+    // que o selo de 152 px deixa ao texto. A contagem de letras não sabe disso.
+    for (const rotulo of ["Aguardando o gestor", "Aguarda assinatura"]) {
+      render(<SeloDeSituacao nivel={3} rotulo={rotulo} />);
 
-    expect(selo("Vencido há 12 dias").hasAttribute("title")).toBe(false);
+      expect(selo(rotulo).title).toBe(rotulo);
+    }
   });
 });
