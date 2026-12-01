@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-01T18:56:12-03:00",
+      "sha": "b9b495d9df143fcfb376ebfc98b6d4c3be0f3073",
+      "app_version": "0.398.0",
+      "subject": "Onda design-onda1: Pendência do Início abre em pop-up na própria tela; Chave do visual novo por ambiente; Regras do design system em docs/design-system; Tokens do design system no front e a vitrine do",
+      "raw_subject": "chore(deploy): registro da onda design-onda1 (#2426 #2427 #2422 #2428 #2425 #2424 #2423)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 855,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda1: PR #2426 (issue #2380), PR #2427 (issue #2382), PR #2422 (issue #2383), PR #2428 (issue #2384), PR #2425 (issue #2385), PR #2424 (issue #2386), PR #2423 (issue #2387), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 30,
+        "build_s": {
+          "backend": 21,
+          "frontend": 261
+        },
+        "health_s": 20
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
       "at": "2026-11-30T19:36:55-03:00",
       "sha": "d9fdb43c1f664b460cba82cddbe55bc8e669c2ce",
       "app_version": "0.397.3",
