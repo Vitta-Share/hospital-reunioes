@@ -15,6 +15,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { SELETOR_DO_TEXTO_CURTO } from "@/lib/caixa-alta";
+
 const ler = (arquivo: string) =>
   readFileSync(resolve(process.cwd(), "src/app", arquivo), "utf8").replace(
     /\/\*[\s\S]*?\*\//g,
@@ -175,5 +177,46 @@ describe("com a chave ligada, o raio segue a altura", () => {
   it("com a chave desligada, o raio de hoje continua", () => {
     expect(TEMA.get("--radius-lg")).toBe("4px");
     expect(TEMA.get("--radius-3xl")).toBe("12px");
+  });
+});
+
+describe("com a chave ligada, a caixa alta tem entreletra de 0,05em", () => {
+  // Emenda da ADR 0080 pela ADR 0118 (decisão 8). Os mesmos elementos da regra
+  // de hoje; só o espaço entre as letras muda.
+  const regra = regras(GLOBAIS).find(
+    (r) => r.seletor.startsWith(`${HSM} `) && r.declaracoes.has("letter-spacing"),
+  );
+
+  it("o Texto curto ganha a entreletra do pacote", () => {
+    expect(regra, "nenhuma regra de entreletra sob o atributo").toBeDefined();
+    const valor = regra!.declaracoes.get("letter-spacing")!;
+    const ref = valor.match(/^var\((--[\w-]+)\)$/)?.[1];
+    expect(ref ? comAChaveLigada(ref) : valor).toBe("0.05em");
+  });
+
+  it("alcança os mesmos elementos da caixa alta de hoje", () => {
+    const normalizar = (s: string) =>
+      s.split(",").map((p) => p.trim().replace(/'/g, '"')).sort();
+    const miolo = regra!.seletor.slice(HSM.length).trim().match(/^:is\((.*)\)$/)?.[1] ?? "";
+    expect(normalizar(miolo)).toEqual(normalizar(SELETOR_DO_TEXTO_CURTO));
+  });
+});
+
+describe("com a chave ligada, o texto segue a escala do pacote", () => {
+  // PLATAFORMA.md 2.1: rótulo 12/16, botão 14/20, corpo 15/24, leitura 16/24,
+  // título de seção 18/24, título de página 24/28, saudação 28/36 e número
+  // de destaque 32/36.
+  it.each([
+    ["xs", "12px", "16px"],
+    ["sm", "14px", "20px"],
+    ["base", "15px", "24px"],
+    ["lg", "16px", "24px"],
+    ["xl", "18px", "24px"],
+    ["2xl", "24px", "28px"],
+    ["3xl", "28px", "36px"],
+    ["4xl", "32px", "36px"],
+  ])("o text-%s vale %s com linha de %s", (nome, tamanho, linha) => {
+    expect(SOB_A_CHAVE.get(`--text-${nome}`)).toBe(tamanho);
+    expect(SOB_A_CHAVE.get(`--text-${nome}--line-height`)).toBe(linha);
   });
 });

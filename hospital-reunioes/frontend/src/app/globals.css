@@ -164,6 +164,26 @@
   --radius-2xl: var(--raio);
   --radius-3xl: var(--raio);
 
+  /* A escala de texto do pacote (PLATAFORMA.md 2.1), em px: rótulo, botão,
+     corpo, leitura, título de seção, título de página, saudação e número de
+     destaque. Sem negrito, o salto de tamanho é o que faz a hierarquia. */
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 15px;
+  --text-base--line-height: 24px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-xl: 18px;
+  --text-xl--line-height: 24px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 28px;
+  --text-3xl: 28px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 32px;
+  --text-4xl--line-height: 36px;
+
   /* Nenhum negrito em lugar nenhum (ADR 0118 decisão 8): toda classe de peso
      do Tailwind sai em 400. */
   --font-weight-thin: 400;
@@ -291,6 +311,12 @@ h1, h2, h3, h4, h5, h6 {
   .etiqueta {
     text-transform: uppercase;
     letter-spacing: 0.02em;
+  }
+
+  /* Com a chave do visual novo, a entreletra é a do design system (emenda da
+     ADR 0080 pela ADR 0118, issue #2400). Os mesmos elementos de cima. */
+  :root[data-visual="hsm"] :is(h1, h2, h3, button, label, th, [role="tab"], nav a, .etiqueta) {
+    letter-spacing: var(--entreletra-caixa-alta);
   }
 
   /* Texto corrido dentro de um Texto curto (cartão clicável, rótulo com
