@@ -143,6 +143,16 @@ describe("com a chave ligada, as cores são as do design system", () => {
     }
   });
 
+  it("a cor da barra do navegador com a chave ligada bate com o CSS do pacote", () => {
+    // A `<meta name="theme-color">` não lê variável CSS: o layout lê o JSON.
+    const foraDoCss = JSON.parse(ler("tokens-do-pacote-fora-do-css.json")) as Record<string, string>;
+    expect(Object.keys(foraDoCss)).toContain("--cor-superficie-marca");
+    for (const [token, cor] of Object.entries(foraDoCss)) {
+      expect(cor, token).toBe(comAChaveLigada(token));
+    }
+    expect(foraDoCss["--cor-superficie-marca"]).toBe(comAChaveLigada("--color-marca"));
+  });
+
   it("com a chave desligada, as cores de marca continuam as de hoje", () => {
     expect(RAIZ.get("--color-marca")?.toUpperCase()).toBe("#282760");
     expect(RAIZ.get("--color-primary")?.toUpperCase()).toBe("#2B2E7E");
