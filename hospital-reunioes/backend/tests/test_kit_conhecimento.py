@@ -918,3 +918,23 @@ class TestItemNspDoMenuNoKit:
     def test_reunioes_diz_que_as_reunioes_do_nucleo_ficam_no_item_nsp(self):
         nucleo = _secao(_texto("reunioes.md"), "As reuniões do Núcleo de Segurança do Paciente")
         assert "(no menu, o item NSP)" in nucleo
+
+
+class TestBarraDeBaixoDoCelularNoKit:
+    """A barra de baixo do celular no visual novo (issue #2403): o diretor
+    pergunta ao Assistente por que a barra mudou, ou por que o Admin saiu
+    dela, e a resposta tem que estar no texto de Infra, que guarda as decisoes
+    do aplicativo inteiro."""
+
+    @pytest.fixture
+    def decisao(self) -> str:
+        achadas = [d for d in _decisoes("infra.md") if "barra de baixo" in d]
+        assert len(achadas) == 1, achadas
+        return achadas[0]
+
+    @pytest.mark.parametrize(
+        "termo",
+        ["visual novo", "quatro destinos", "cargo", "Menu", "menu completo", "44 px", "a de antes"],
+    )
+    def test_diz_como_fica_a_barra(self, decisao, termo):
+        assert termo in decisao
