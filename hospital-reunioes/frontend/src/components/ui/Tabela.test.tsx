@@ -109,6 +109,18 @@ describe("a tabela no computador (1280 px)", () => {
     expect(within(tabela).getByRole("columnheader", { name: "Contas" }).style.textAlign).toBe("right");
     expect(within(tabela).getByText("184").closest("td")?.style.textAlign).toBe("right");
   });
+
+  it("dá algarismos de largura fixa à coluna de número, sem o atalho `font` zerá-los", () => {
+    naLargura(1280);
+    desenhar();
+
+    // O atalho `font` declarado depois zera o `font-variant-numeric` no
+    // navegador, e o jsdom não aplica esse reset: a prova é a ordem no estilo.
+    const celula = within(screen.getByRole("table")).getByText("184").closest("td");
+    const estilo = celula?.getAttribute("style") ?? "";
+    expect(celula?.style.fontVariantNumeric).toBe("tabular-nums");
+    expect(estilo.indexOf("font-variant-numeric")).toBeGreaterThan(estilo.indexOf("font:"));
+  });
 });
 
 describe("a tabela no tablet (768 px)", () => {
@@ -139,6 +151,16 @@ describe("a tabela no celular (390 px)", () => {
     for (const nome of within(primeiro).getAllByRole("term")) {
       expect(nome.nextElementSibling?.tagName).toBe("DD");
     }
+  });
+
+  it("dá algarismos de largura fixa ao número do cartão, depois do atalho `font`", () => {
+    naLargura(390);
+    desenhar();
+
+    const valor = within(screen.getAllByRole("listitem")[0]).getByText("184");
+    const estilo = valor.getAttribute("style") ?? "";
+    expect(valor.style.fontVariantNumeric).toBe("tabular-nums");
+    expect(estilo.indexOf("font-variant-numeric")).toBeGreaterThan(estilo.indexOf("font:"));
   });
 
   it("vira cartão já em 767 px, o último antes do tablet", () => {

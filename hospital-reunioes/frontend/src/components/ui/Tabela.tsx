@@ -117,8 +117,10 @@ function TabelaLarga<L>({ legenda, colunas, linhas, chaveDaLinha }: TabelaProps<
                 <td
                   key={coluna.chave}
                   style={{
-                    ...estiloDaCelula(coluna.tipo ?? "texto"),
+                    // O atalho `font` vem antes: depois, zeraria o
+                    // `font-variant-numeric` da coluna de número.
                     font: "var(--texto-corpo)",
+                    ...estiloDaCelula(coluna.tipo ?? "texto"),
                     padding: "var(--espaco-3)",
                   }}
                 >
