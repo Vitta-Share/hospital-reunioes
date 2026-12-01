@@ -27,7 +27,7 @@ const NUMERO = new Intl.NumberFormat("pt-BR");
 
 const COR_DO_ESTADO: Record<EtapaNoPainel["estado"], string> = {
   feita: "bg-emerald-500",
-  atual: "bg-[#1E40AF] animate-pulse",
+  atual: "bg-andamento-texto animate-pulse",
   falta: "bg-slate-300",
 };
 

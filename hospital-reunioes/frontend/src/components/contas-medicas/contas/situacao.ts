@@ -22,10 +22,10 @@ const TOM_DA_SITUACAO: Record<SituacaoDaConta, Tom> = {
 
 export const COR_DO_TOM: Record<Tom, string> = {
   neutro: "bg-slate-100 text-slate-600",
-  azul: "bg-[#DBEAFE] text-[#1E40AF]",
-  verde: "bg-[#DCFCE7] text-[#166534]",
-  ambar: "bg-[#FEF3C7] text-[#92400E]",
-  vermelho: "bg-[#FEE2E2] text-[#991B1B]",
+  azul: "bg-andamento-fundo text-andamento-texto",
+  verde: "bg-sucesso-fundo text-sucesso-texto",
+  ambar: "bg-aviso-fundo text-aviso-texto",
+  vermelho: "bg-erro-fundo text-erro-texto",
 };
 
 export function tomDaSituacao(situacao: SituacaoDaConta): Tom {

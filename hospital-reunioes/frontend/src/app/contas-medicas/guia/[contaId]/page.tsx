@@ -54,11 +54,11 @@ import { LEGENDA_DO_AUDITOR } from "@/lib/contas-medicas/textos";
 import { createClient } from "@/lib/supabase/client";
 
 const COR_DA_SITUACAO: Record<string, string> = {
-  A_FAZER: "bg-[#FEE2E2] text-[#991B1B]",
-  EM_CORRECAO: "bg-[#FEF3C7] text-[#92400E]",
-  CONCLUIDA: "bg-[#DCFCE7] text-[#166534]",
-  CONCLUIDA_COM_PENDENCIA: "bg-[#FEF3C7] text-[#92400E]",
-  RETORNO: "bg-[#FEF3C7] text-[#92400E]",
+  A_FAZER: "bg-erro-fundo text-erro-texto",
+  EM_CORRECAO: "bg-aviso-fundo text-aviso-texto",
+  CONCLUIDA: "bg-sucesso-fundo text-sucesso-texto",
+  CONCLUIDA_COM_PENDENCIA: "bg-aviso-fundo text-aviso-texto",
+  RETORNO: "bg-aviso-fundo text-aviso-texto",
 };
 
 const DICA_DE_DEVOLVER = "A conta volta para a Fila, livre, com as marcações que você já fez.";
@@ -339,13 +339,13 @@ export default function GuiaPage() {
           </h1>
           <span
             className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-              COR_DA_SITUACAO[cabecalho.situacao] ?? "bg-[#F1F5F9] text-[#475569]"
+              COR_DA_SITUACAO[cabecalho.situacao] ?? "bg-neutro-fundo text-neutro-texto"
             }`}
           >
             {ROTULO_SITUACAO[cabecalho.situacao] ?? cabecalho.situacao}
           </span>
           {guia.regra_nova_desde_analise && (
-            <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EDE9FE] text-[#5B21B6]">
+            <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-novidade-fundo text-novidade-texto">
               Regra nova desde a análise
             </span>
           )}
@@ -418,7 +418,7 @@ export default function GuiaPage() {
         <div
           role="note"
           aria-label="Parecer parcial"
-          className="rounded-xl border border-[#FDE68A] bg-[#FEF3C7] px-4 py-3 text-sm text-[#92400E]"
+          className="rounded-xl border border-aviso-borda bg-aviso-fundo px-4 py-3 text-sm text-aviso-texto"
         >
           <p className="font-semibold uppercase tracking-[0.04em]">PARECER PARCIAL</p>
           {cabecalho.faltantes.length > 0 && (
@@ -435,7 +435,7 @@ export default function GuiaPage() {
         <div
           role="note"
           aria-label="Resposta da Validação"
-          className="rounded-xl border border-border bg-[#EEEEF6] px-4 py-3 text-sm text-slate-700 space-y-2"
+          className="rounded-xl border border-border bg-realce-suave px-4 py-3 text-sm text-slate-700 space-y-2"
         >
           <p className="font-semibold uppercase tracking-[0.04em] text-primary">Resposta da Validação</p>
           {(guia.respostas ?? []).map((resposta, indice) => (

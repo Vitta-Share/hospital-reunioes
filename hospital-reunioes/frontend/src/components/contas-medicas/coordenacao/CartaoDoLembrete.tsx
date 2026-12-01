@@ -39,10 +39,10 @@ export function CartaoDoLembrete({ lembrete, ocupado, onMarcar, onCopiar }: Prop
     <article aria-label={nome} className="rounded-xl border border-border bg-white px-3 py-3 space-y-2 min-w-0">
       <div className="flex flex-wrap items-center gap-1.5">
         {lembrete.cenario.codigo && (
-          <span className={`${ETIQUETA} bg-[#EEEEF6] text-primary`}>{lembrete.cenario.codigo}</span>
+          <span className={`${ETIQUETA} bg-realce-suave text-primary`}>{lembrete.cenario.codigo}</span>
         )}
         {lembrete.etiquetas.map((etiqueta) => (
-          <span key={etiqueta} className={`${ETIQUETA} bg-[#FEF3C7] text-[#92400E]`}>
+          <span key={etiqueta} className={`${ETIQUETA} bg-aviso-fundo text-aviso-texto`}>
             {etiqueta}
           </span>
         ))}
@@ -118,7 +118,7 @@ export function CartaoDoLembrete({ lembrete, ocupado, onMarcar, onCopiar }: Prop
           type="button"
           onClick={() => marcar("INCLUIDO")}
           disabled={ocupado}
-          className={`${BOTAO} bg-[#DCFCE7] text-[#166534]`}
+          className={`${BOTAO} bg-sucesso-fundo text-sucesso-texto`}
         >
           Incluído
         </button>
@@ -126,7 +126,7 @@ export function CartaoDoLembrete({ lembrete, ocupado, onMarcar, onCopiar }: Prop
           type="button"
           onClick={() => marcar("NAO_SE_APLICA")}
           disabled={ocupado}
-          className={`${BOTAO} bg-[#F1F5F9] text-[#475569]`}
+          className={`${BOTAO} bg-neutro-fundo text-neutro-texto`}
         >
           Não se aplica
         </button>

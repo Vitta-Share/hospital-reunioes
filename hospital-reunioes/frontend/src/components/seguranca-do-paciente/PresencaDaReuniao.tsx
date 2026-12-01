@@ -218,7 +218,7 @@ export function PresencaDaReuniao({ idReuniao, onMudou }: { idReuniao: string; o
             type="button"
             onClick={salvar}
             disabled={salvando}
-            className="rounded-xl bg-[#282760] text-white text-sm font-semibold px-4 py-2 disabled:opacity-60"
+            className="rounded-xl bg-marca text-white text-sm font-semibold px-4 py-2 disabled:opacity-60"
           >
             Salvar presença
           </button>

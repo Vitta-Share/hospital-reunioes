@@ -44,7 +44,7 @@ export function Marcado({ texto, marcar }: { texto: string; marcar?: string }) {
   return (
     <>
       {antes}
-      <mark className="rounded-sm bg-[#FEF3C7] px-0.5 text-inherit">{achado}</mark>
+      <mark className="rounded-sm bg-aviso-fundo px-0.5 text-inherit">{achado}</mark>
       {depois}
     </>
   );

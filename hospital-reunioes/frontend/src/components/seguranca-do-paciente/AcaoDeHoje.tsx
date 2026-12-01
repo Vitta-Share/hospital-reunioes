@@ -63,7 +63,7 @@ export function AcaoDeHoje() {
               className="flex items-baseline justify-between gap-3 text-sm font-semibold text-slate-900 hover:underline"
             >
               <span className="min-w-0">{grupo.titulo}</span>
-              <span className="text-lg font-bold text-[#282760]">{grupo.ilegivel ? "?" : (grupo.total ?? 0)}</span>
+              <span className="text-lg font-bold text-marca">{grupo.ilegivel ? "?" : (grupo.total ?? 0)}</span>
             </Link>
             {grupo.ilegivel ? (
               <p className="mt-1.5 text-sm text-slate-600">Não deu para ler agora. Recarregue a página.</p>

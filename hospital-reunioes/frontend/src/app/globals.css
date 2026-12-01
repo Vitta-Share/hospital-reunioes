@@ -53,6 +53,18 @@
   --color-gravidade-alta: #C78A1A;
   --color-gravidade-media: #1E4394;
   --color-gravidade-baixa: #9BA1AB;
+
+  /* Cores com menos de três usos que Contas Médicas usa, com o mesmo valor
+     de hoje (issue #2396); o teste é `app/cores-a-mao-contas-medicas-e-nsp.test.ts`. */
+  --color-aviso-borda: #FDE68A;
+  --color-andamento-fundo: #DBEAFE;
+  --color-andamento-texto: #1E40AF;
+  --color-andamento-borda: #BFDBFE;
+  --color-andamento-suave: #EFF6FF;
+  --color-novidade-fundo: #EDE9FE;
+  --color-novidade-texto: #5B21B6;
+  --color-recomendacao-borda: #C7D2FE;
+  --color-recomendacao-fundo: #EEF2FF;
 }
 
 @theme {
@@ -88,6 +100,15 @@
   --color-gravidade-alta: var(--color-gravidade-alta);
   --color-gravidade-media: var(--color-gravidade-media);
   --color-gravidade-baixa: var(--color-gravidade-baixa);
+  --color-aviso-borda: var(--color-aviso-borda);
+  --color-andamento-fundo: var(--color-andamento-fundo);
+  --color-andamento-texto: var(--color-andamento-texto);
+  --color-andamento-borda: var(--color-andamento-borda);
+  --color-andamento-suave: var(--color-andamento-suave);
+  --color-novidade-fundo: var(--color-novidade-fundo);
+  --color-novidade-texto: var(--color-novidade-texto);
+  --color-recomendacao-borda: var(--color-recomendacao-borda);
+  --color-recomendacao-fundo: var(--color-recomendacao-fundo);
 
   --shadow-premium: 0 10px 25px -5px var(--color-shadow), 0 8px 10px -6px var(--color-shadow);
   --shadow-premium-strong: 0 20px 25px -5px var(--color-shadow-strong), 0 8px 10px -6px var(--color-shadow-strong);
