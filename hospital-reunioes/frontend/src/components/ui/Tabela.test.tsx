@@ -75,6 +75,51 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("a tabela no computador (1280 px)", () => {
+  it("é uma tabela com o nome da legenda e um cabeçalho por coluna", () => {
+    naLargura(1280);
+    desenhar();
+
+    const tabela = screen.getByRole("table", { name: "Contas por operadora" });
+    const cabecalhos = within(tabela).getAllByRole("columnheader").map((th) => th.textContent);
+    expect(cabecalhos).toEqual(["Operadora", "Contas", "Situação"]);
+    expect(within(tabela).getAllByRole("row")).toHaveLength(3);
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("centraliza a coluna de elementos junto com o cabeçalho dela", () => {
+    naLargura(1280);
+    desenhar();
+
+    const tabela = screen.getByRole("table");
+    const cabecalho = within(tabela).getByRole("columnheader", { name: "Situação" });
+    expect(cabecalho.style.textAlign).toBe("center");
+    for (const selo of within(tabela).getAllByText(/^(Em dia|Vencida)$/)) {
+      expect(selo.closest("td")?.style.textAlign).toBe("center");
+    }
+  });
+
+  it("deixa o texto à esquerda e o número à direita, cabeçalho junto", () => {
+    naLargura(1280);
+    desenhar();
+
+    const tabela = screen.getByRole("table");
+    expect(within(tabela).getByRole("columnheader", { name: "Operadora" }).style.textAlign).toBe("left");
+    expect(within(tabela).getByText("Operadora A").closest("td")?.style.textAlign).toBe("left");
+    expect(within(tabela).getByRole("columnheader", { name: "Contas" }).style.textAlign).toBe("right");
+    expect(within(tabela).getByText("184").closest("td")?.style.textAlign).toBe("right");
+  });
+});
+
+describe("a tabela no tablet (768 px)", () => {
+  it("já é tabela, não cartão", () => {
+    naLargura(768);
+    desenhar();
+
+    expect(screen.getByRole("table")).not.toBeNull();
+  });
+});
+
 describe("a tabela no celular (390 px)", () => {
   it("vira um cartão por linha, com o nome da coluna à esquerda de cada valor", () => {
     naLargura(390);
@@ -94,6 +139,35 @@ describe("a tabela no celular (390 px)", () => {
     for (const nome of within(primeiro).getAllByRole("term")) {
       expect(nome.nextElementSibling?.tagName).toBe("DD");
     }
+  });
+
+  it("vira cartão já em 767 px, o último antes do tablet", () => {
+    naLargura(767);
+    desenhar();
+
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByRole("list", { name: "Contas por operadora" })).not.toBeNull();
+  });
+
+  it("põe a ação em largura total, sem o nome da coluna ao lado", () => {
+    naLargura(390);
+    render(
+      <Tabela
+        legenda="Contas por operadora"
+        colunas={[
+          ...COLUNAS,
+          { chave: "abrir", titulo: "Ação", tipo: "acao", celula: (l) => <button>Abrir {l.operadora}</button> },
+        ]}
+        linhas={LINHAS}
+        chaveDaLinha={(l) => l.id}
+      />,
+    );
+
+    const cartao = screen.getAllByRole("listitem")[0];
+    expect(within(cartao).queryByRole("term", { name: "Ação" })).toBeNull();
+    expect(within(cartao).getAllByRole("term").map((t) => t.textContent)).not.toContain("Ação");
+    const botao = within(cartao).getByRole("button", { name: "Abrir Operadora A" });
+    expect(botao.closest("dl")).toBeNull();
   });
 
   it("não deixa tabela larga na tela, que rolaria de lado", () => {
