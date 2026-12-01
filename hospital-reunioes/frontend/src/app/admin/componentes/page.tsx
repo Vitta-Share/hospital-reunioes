@@ -11,6 +11,7 @@ import { Gravidade } from "@/components/ui/Gravidade";
 import { SeloDeSituacao } from "@/components/ui/SeloDeSituacao";
 import { ALTURAS, ESCALA_DE_TEXTO, PALETA_POR_PAPEL } from "@/lib/design-system/vitrine";
 import { ExemploDaTabela } from "./ExemploDaTabela";
+import { DemonstracaoDoBotao, DemonstracaoDoCampo } from "./BotaoECampo";
 import { ValorDoToken } from "./ValorDoToken";
 
 const NOME_DO_TOKEN: CSSProperties = {
@@ -221,6 +222,12 @@ export default function VitrineDosComponentes() {
       <Alturas />
       <SecaoDaTabela />
       <SeloEtiquetaEGravidade />
+      <Secao id="vitrine-botao" titulo="Botão">
+        <DemonstracaoDoBotao />
+      </Secao>
+      <Secao id="vitrine-campo" titulo="Campo">
+        <DemonstracaoDoCampo />
+      </Secao>
     </div>
   );
 }
