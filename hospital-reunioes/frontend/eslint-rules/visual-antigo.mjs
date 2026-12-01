@@ -16,6 +16,7 @@
 
 const HEX = "#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9A-Za-z_])";
 const RE_HEX_NA_CLASSE = new RegExp(HEX);
+const RE_HEX_ARBITRARIO = new RegExp(String.raw`\[[^\]\s]*` + HEX);
 
 const MSG_HEX =
   "Cor escrita direto na classe (ADR 0118): use o token do design system (bg-*, text-*, border-* do tokens.css).";
@@ -40,13 +41,17 @@ const semVisualAntigo = {
   },
   create(context) {
     const checar = (node, texto) => {
-      if (dentroDoClassName(node) && RE_HEX_NA_CLASSE.test(texto)) {
+      const re = dentroDoClassName(node) ? RE_HEX_NA_CLASSE : RE_HEX_ARBITRARIO;
+      if (re.test(texto)) {
         context.report({ node, message: MSG_HEX });
       }
     };
     return {
       Literal(node) {
         if (typeof node.value === "string") checar(node, node.value);
+      },
+      TemplateElement(node) {
+        checar(node, node.value.cooked ?? node.value.raw);
       },
     };
   },
