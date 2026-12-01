@@ -140,6 +140,49 @@ describe("a vitrine dos componentes", () => {
     }
   });
 
+  it("mostra o botão nas quatro variantes, cada uma nos seis estados (issue #2391)", () => {
+    render(<VitrineDosComponentes />);
+    const botao = secao(/^botão$/i);
+
+    for (const variante of [/^cheio$/i, /^contorno$/i, /^texto$/i, /^destrutivo$/i]) {
+      const grupo = within(botao).getByRole("group", { name: variante });
+      expect(within(grupo).getAllByRole("button")).toHaveLength(6);
+      for (const estado of ["Padrão", "Ponteiro em cima", "Foco", "Pressionado", "Desabilitado", "Carregando"]) {
+        expect(within(grupo).getByText(estado, { exact: true })).not.toBeNull();
+      }
+      const botoes = within(grupo).getAllByRole("button");
+      expect(botoes.filter((b) => b.getAttribute("aria-disabled") === "true")).toHaveLength(1);
+      expect(botoes.filter((b) => b.getAttribute("aria-busy") === "true")).toHaveLength(1);
+    }
+  });
+
+  it("mostra as três alturas do botão (issue #2391)", () => {
+    render(<VitrineDosComponentes />);
+    const grupo = within(secao(/^botão$/i)).getByRole("group", { name: /^tamanhos$/i });
+
+    const alturas = within(grupo)
+      .getAllByRole("button")
+      .map((b) => b.className.split(/\s+/).find((c) => c.startsWith("h-[")));
+    expect(alturas).toEqual([
+      "h-[var(--altura-botao-linha)]",
+      "h-[var(--altura-botao)]",
+      "h-[var(--altura-botao-celular)]",
+    ]);
+  });
+
+  it("mostra o campo nos cinco estados, com o ponteiro em cima e o foco (issue #2391)", () => {
+    render(<VitrineDosComponentes />);
+    const campo = secao(/^campo$/i);
+
+    const campos = within(campo).getAllByRole("textbox") as HTMLInputElement[];
+    expect(campos).toHaveLength(7);
+    expect(campos.filter((c) => c.getAttribute("aria-invalid") === "true")).toHaveLength(1);
+    expect(campos.filter((c) => c.getAttribute("aria-disabled") === "true")).toHaveLength(1);
+    expect(campos.filter((c) => c.readOnly && !c.hasAttribute("aria-disabled"))).toHaveLength(1);
+    expect(campo.querySelectorAll('svg[data-visto="true"]')).toHaveLength(1);
+    expect(campos.filter((c) => c.className.split(/\s+/).includes("outline-2"))).toHaveLength(1);
+  });
+
   it("mostra todas as alturas do pacote", () => {
     render(<VitrineDosComponentes />);
     const alturas = secao(/alturas/i);
