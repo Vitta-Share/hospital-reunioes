@@ -14,6 +14,16 @@ from datetime import date, timedelta
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from test_conduta_triagem import (  # noqa: E402
+    COORDENACAO,
+    DENTRO_RAPIDO,
+    FORA_DP,
+    HOJE,
+    MEMBRO,
+    SEGUNDO_LEITOR,
+    Comite,
+    _chave,  # noqa: F401  (a chave da cifra do relato, autouse)
+)
 from test_contas_medicas_contratos import HOJE as HOJE_DOS_CONTRATOS  # noqa: E402
 from test_contas_medicas_contratos import _banco_com_contratos  # noqa: E402
 
@@ -68,7 +78,123 @@ class TestNivelDoPrazoDosContratos:
 
         linhas = {linha["sigla"]: linha for linha in listar_contratos(banco, HOJE_DOS_CONTRATOS)}
 
-        assert {s: (linha["contrato"]["vencimento"], linha["dias"], linha["situacao"]) for s, linha in linhas.items()} == {
+        assert {
+            s: (linha["contrato"]["vencimento"], linha["dias"], linha["situacao"]) for s, linha in linhas.items()
+        } == {
             "SEXTA": ("2027-03-05", 3, "NEGOCIAR"),
             "LONGE": ("2027-06-01", 91, "EM_DIA"),
         }
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Comitê de Conduta: Casos e MINHA VEZ, pelo prazo do rito
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+def _dia_util(n: int) -> date:
+    """O n-ésimo dia útil depois de hoje (o dublê não tem feriado cadastrado)."""
+    dia, contagem = HOJE, 0
+    while contagem < n:
+        dia += timedelta(days=1)
+        if dia.weekday() < 5:
+            contagem += 1
+    return dia
+
+
+def _rapido(comite: Comite, prazo: date) -> str:
+    """Um caso no rito Rápido, triado e com o prazo do rito em `prazo`."""
+    caso = comite.caso()
+    comite.ok(COORDENACAO, caso, "triagem", DENTRO_RAPIDO)
+    comite._linha(caso)["prazo_em"] = prazo.isoformat()
+    return caso
+
+
+def _encaminhado(comite: Comite) -> str:
+    caso = comite.caso()
+    comite.ok(COORDENACAO, caso, "triagem", FORA_DP)
+    comite.ok(SEGUNDO_LEITOR, caso, "conferencia")
+    comite.ok(COORDENACAO, caso, "encaminhamento")
+    return caso
+
+
+def _casos(comite: Comite) -> dict[str, dict]:
+    resposta = comite.cliente(MEMBRO).get("/api/comite-de-conduta/casos")
+    assert resposta.status_code == 200, resposta.text
+    return {caso["id"]: caso for caso in resposta.json()["casos"]}
+
+
+def _selo(item: dict) -> tuple[int, str]:
+    return item["nivel_do_prazo"], item["rotulo_do_selo"]
+
+
+class TestNivelDoPrazoNosCasosDoComite:
+    def test_cada_caso_leva_o_nivel_e_o_rotulo_do_selo(self):
+        comite = Comite()
+        em_triagem = comite.caso()
+        vencido = _rapido(comite, HOJE - timedelta(days=1))
+        vence_hoje = _rapido(comite, HOJE)
+        encaminhado = _encaminhado(comite)
+
+        casos = _casos(comite)
+
+        assert {caso_id: _selo(caso) for caso_id, caso in casos.items()} == {
+            em_triagem: (0, "Sem prazo"),
+            vencido: (5, "Vencido há 1 dia"),
+            vence_hoje: (4, "Vence hoje"),
+            encaminhado: (1, "Concluído"),
+        }
+
+    def test_ate_dois_dias_uteis_e_atencao_e_o_terceiro_esta_no_prazo(self):
+        comite = Comite()
+        segundo = _rapido(comite, _dia_util(2))
+        terceiro = _rapido(comite, _dia_util(3))
+
+        casos = _casos(comite)
+
+        assert (casos[segundo]["nivel_do_prazo"], casos[terceiro]["nivel_do_prazo"]) == (3, 2)
+        assert casos[terceiro]["rotulo_do_selo"].startswith("Vence ")
+
+    def test_o_feriado_cadastrado_aproxima_o_prazo_em_dias_uteis(self):
+        comite = Comite()
+        terceiro = _rapido(comite, _dia_util(3))
+        comite.banco.tabelas["ouvidoria_feriados"] = [{"data": _dia_util(1).isoformat()}]
+
+        assert _casos(comite)[terceiro]["nivel_do_prazo"] == 3
+
+    def test_o_prazo_do_rito_continua_o_de_hoje(self):
+        """O nível não troca o prazo do rito para dias úteis: o `prazo_em`, os
+        dias corridos que faltam e o vencido registrado seguem iguais."""
+        comite = Comite()
+        terceiro = _rapido(comite, _dia_util(3))
+        comite.banco.tabelas["ouvidoria_feriados"] = [{"data": _dia_util(1).isoformat()}]
+
+        caso = _casos(comite)[terceiro]
+
+        assert (caso["prazo_em"], caso["faltam_dias"], caso["prazo_vencido"]) == (
+            _dia_util(3).isoformat(),
+            (_dia_util(3) - HOJE).days,
+            False,
+        )
+
+
+class TestNivelDoPrazoNaMinhaVez:
+    def test_cada_item_leva_o_nivel_e_o_rotulo_do_selo(self):
+        comite = Comite()
+        vencido = _rapido(comite, HOJE - timedelta(days=1))
+        vence_hoje = _rapido(comite, HOJE)
+
+        itens = {item["id"]: item for item in comite.minha_vez(SEGUNDO_LEITOR)}
+
+        assert {caso_id: _selo(item) for caso_id, item in itens.items()} == {
+            vencido: (5, "Vencido há 1 dia"),
+            vence_hoje: (4, "Vence hoje"),
+        }
+        assert itens[vence_hoje]["prazo_em"] == HOJE.isoformat()
+
+    def test_o_caso_ainda_sem_rito_nao_tem_prazo(self):
+        comite = Comite()
+        comite.caso()
+
+        (item,) = comite.minha_vez(COORDENACAO)
+
+        assert _selo(item) == (0, "Sem prazo")
