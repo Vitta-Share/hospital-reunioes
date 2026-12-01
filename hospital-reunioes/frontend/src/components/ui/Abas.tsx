@@ -63,6 +63,9 @@ function estiloDaAba(variante: VarianteDasAbas, ativa: boolean): CSSProperties {
     padding: "0 var(--espaco-4)",
     background: "transparent",
     color: ativa ? "var(--cor-acao)" : "var(--cor-texto-secundario)",
+    // A caixa da linha rola de lado e corta o que passa da borda; o anel de foco
+    // do app (3 px afastado 2 px, globals.css) vem 5 px para dentro e aparece inteiro.
+    outlineOffset: "-5px",
   };
 }
 

@@ -17,6 +17,7 @@ import { Abas, type AbaDoGrupo } from "./Abas";
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
 
 const ABAS: readonly AbaDoGrupo[] = [
@@ -72,6 +73,39 @@ describe("as abas", () => {
     expect(barra.style.height).toBe("2px");
     expect(barra.style.background).toBe("var(--cor-acao)");
     expect(barra.style.transition).toContain("transform");
+  });
+
+  it("a barra desliza até a aba escolhida no clique e na seta, com a largura dela", () => {
+    // O jsdom não mede nada: a medida de cada aba é fingida, como o navegador daria.
+    const MEDIDA: Record<string, { esquerda: number; largura: number }> = {
+      "aba-minhas": { esquerda: 0, largura: 120 },
+      "aba-setor": { esquerda: 124, largura: 140 },
+      "aba-vencidas": { esquerda: 268, largura: 130 },
+    };
+    vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(function (this: HTMLElement) {
+      return MEDIDA[this.id]?.esquerda ?? 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return MEDIDA[this.id]?.largura ?? 0;
+    });
+    render(<AbasDaTela />);
+    const barra = screen.getByRole("tablist").querySelector("[data-indicador]") as HTMLElement;
+
+    expect(barra.style.transform).toBe("translateX(0px) scaleX(1.2)");
+
+    fireEvent.click(aba(/vencidas/i));
+    expect(barra.style.transform).toBe("translateX(268px) scaleX(1.3)");
+
+    fireEvent.keyDown(aba(/vencidas/i), { key: "ArrowLeft" });
+    expect(barra.style.transform).toBe("translateX(124px) scaleX(1.4)");
+  });
+
+  it("na linha, o anel de foco fica todo dentro da aba, para a caixa que rola não cortá-lo", () => {
+    render(<AbasDaTela />);
+
+    // O anel do app (globals.css) tem 3 px de traço afastado 2 px: 5 px para dentro cabe inteiro.
+    expect(aba(/minhas/i).style.outlineOffset).toBe("-5px");
+    expect(aba(/do setor/i).style.outlineOffset).toBe("-5px");
   });
 
   it("troca a aba ativa no clique", () => {
