@@ -35,11 +35,50 @@ interface SeloDeSituacaoProps {
  */
 export function SeloDeSituacao({ nivel, rotulo }: SeloDeSituacaoProps) {
   const { fundo, texto } = COR_DO_NIVEL[nivel];
-  const estilo: CSSProperties = { background: fundo, color: texto };
+  const estilo: CSSProperties = {
+    ...FORMA_DO_SELO,
+    background: fundo,
+    color: texto,
+  };
 
   return (
-    <span data-nivel={nivel} style={estilo}>
-      {rotulo}
+    <span
+      data-nivel={nivel}
+      title={rotulo.length > MAXIMO_DE_LETRAS ? rotulo : undefined}
+      style={estilo}
+    >
+      <span style={UMA_LINHA}>{rotulo}</span>
     </span>
   );
 }
+
+/** Rótulo com até 20 letras; o que passa disso corta e vai inteiro no `title`. */
+const MAXIMO_DE_LETRAS = 20;
+
+/**
+ * 32 px de altura, raio de 12 px, texto em caixa alta 12/16 centralizado, 16 px
+ * de respiro de cada lado e largura entre 96 e 152 px (`PLATAFORMA.md` 4.3).
+ */
+const FORMA_DO_SELO: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flex: "none",
+  boxSizing: "border-box",
+  height: "var(--altura-selo)",
+  minWidth: "var(--largura-selo-min)",
+  maxWidth: "var(--largura-selo)",
+  padding: "0 var(--espaco-4)",
+  borderRadius: "var(--raio)",
+  font: "var(--texto-rotulo)",
+  letterSpacing: "var(--entreletra-caixa-alta)",
+  textTransform: "uppercase",
+};
+
+/** Uma linha só: o que não cabe vira reticências. */
+const UMA_LINHA: CSSProperties = {
+  minWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+};

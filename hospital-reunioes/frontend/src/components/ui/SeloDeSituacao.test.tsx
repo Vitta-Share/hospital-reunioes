@@ -49,4 +49,33 @@ describe("o selo de situação", () => {
     expect(elemento.style.background).toBe("var(--cinza-200)");
     expect(elemento.style.color).toBe("var(--cinza-800)");
   });
+
+  it("tem 32 px de altura, o canto do botão da linha e largura entre 96 e 152 px", () => {
+    render(<SeloDeSituacao nivel={4} rotulo="Vence hoje" />);
+    const elemento = selo("Vence hoje");
+
+    expect(elemento.style.height).toBe("var(--altura-selo)");
+    expect(elemento.style.borderRadius).toBe("var(--raio)");
+    expect(elemento.style.minWidth).toBe("var(--largura-selo-min)");
+    expect(elemento.style.maxWidth).toBe("var(--largura-selo)");
+    expect(elemento.style.textTransform).toBe("uppercase");
+  });
+
+  it("corta o rótulo longo com reticências numa linha e mostra o texto inteiro no title", () => {
+    const longo = "Aguardando assinatura do gestor";
+    render(<SeloDeSituacao nivel={3} rotulo={longo} />);
+    const elemento = selo(longo);
+    const texto = screen.getByText(longo);
+
+    expect(elemento.title).toBe(longo);
+    expect(texto.style.textOverflow).toBe("ellipsis");
+    expect(texto.style.overflow).toBe("hidden");
+    expect(texto.style.whiteSpace).toBe("nowrap");
+  });
+
+  it("não põe title no rótulo de até 20 letras", () => {
+    render(<SeloDeSituacao nivel={5} rotulo="Vencido há 12 dias" />);
+
+    expect(selo("Vencido há 12 dias").hasAttribute("title")).toBe(false);
+  });
 });
