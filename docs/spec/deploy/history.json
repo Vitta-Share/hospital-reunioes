@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-01T20:08:10-03:00",
+      "sha": "588376fbb72b9bd203f4354c51a2fd253fc91b78",
+      "app_version": "0.399.0",
+      "subject": "Onda design-onda2: Cores escritas à mão da Ouvidoria e da Conduta viram token; Cores escritas à mão viram token em Contas Médicas e no NSP; Cores escritas à mão do resto do app viram token; Tabela do ",
+      "raw_subject": "chore(deploy): registro da onda design-onda2 (#2429 #2431 #2433 #2430 #2434 #2436 #2435)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 1784,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda2: PR #2429 (issue #2395), PR #2431 (issue #2396), PR #2433 (issue #2397), PR #2430 (issue #2394), PR #2434 (issue #2392), PR #2436 (issue #2391), PR #2435 (issue #2388), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 28,
+        "build_s": {
+          "backend": 317,
+          "frontend": 24
+        },
+        "health_s": 0
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
       "at": "2026-12-01T19:21:39-03:00",
       "sha": "3e6f195a2d21a5148d80878a717213aec6d94cb9",
       "app_version": "0.398.1",
