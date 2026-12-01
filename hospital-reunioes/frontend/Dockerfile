@@ -23,12 +23,16 @@ ARG API_PROXY_URL
 # Versão do rodapé (issue #967): a subida grava APP_VERSION no Coolify antes do
 # merge e o next.config a grava no bundle. Sem valor, vale o package.json.
 ARG APP_VERSION
+# Chave do visual novo (issue #2382, ADR 0118): só 1 liga. Produção fica em 0
+# até a conferência; o docker-compose.yml local passa 1.
+ARG NEXT_PUBLIC_VISUAL_NOVO
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
 ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_ENVIRONMENT=$NEXT_PUBLIC_ENVIRONMENT
 ENV API_PROXY_URL=$API_PROXY_URL
 ENV APP_VERSION=$APP_VERSION
+ENV NEXT_PUBLIC_VISUAL_NOVO=$NEXT_PUBLIC_VISUAL_NOVO
 
 RUN pnpm build
 
