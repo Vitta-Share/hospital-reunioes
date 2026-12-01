@@ -1,0 +1,1121 @@
+{
+  "sobre": "Arquivos que já tinham classe de peso (font-medium, font-semibold, font-bold) ou rounded-full quando a regra hospital/sem-visual-antigo nasceu (issue #2399, ADR 0118), com as classes de cada um. A lista só encolhe: a classe listada passa só no arquivo dela, e o teste da regra trava a linha cuja classe já saiu do arquivo. Quem leva um arquivo para o design system tira a linha dele.",
+  "arquivos": {
+    "src/app/aceite/[token]/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/acompanhar/page.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/admin/acertos-de-setor/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/admin/central-de-comando/objetivos/[identificador]/not-found.tsx": [
+      "font-semibold"
+    ],
+    "src/app/admin/usuarios/[id]/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/admin/usuarios/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/comite-de-conduta/(comite)/casos/[id]/page.tsx": [
+      "font-semibold"
+    ],
+    "src/app/comite-de-conduta/configuracoes/page.tsx": [
+      "font-bold"
+    ],
+    "src/app/comite-de-conduta/guia/page.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/comite-de-conduta/membros/page.tsx": [
+      "font-bold"
+    ],
+    "src/app/comite-de-conduta/recomendacoes/[id]/page.tsx": [
+      "font-semibold"
+    ],
+    "src/app/comite-de-conduta/recomendacoes/page.tsx": [
+      "font-bold"
+    ],
+    "src/app/configuracoes/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/contas-medicas/contratos/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/contas-medicas/coordenacao/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/contas-medicas/guia/[contaId]/page.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/contas-medicas/habilitacao/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/contas-medicas/operadoras/[sigla]/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/contas-medicas/operadoras/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/contas-medicas/page.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/app/contas-medicas/painel/page.tsx": [
+      "font-medium",
+      "font-bold"
+    ],
+    "src/app/contas-medicas/validacao/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/dashboard/page.tsx": [
+      "font-medium",
+      "font-bold"
+    ],
+    "src/app/login/page.tsx": [
+      "font-medium",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/minhas-pendencias/[token]/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/notificar/acompanhar/page.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/notificar/modulo/page.tsx": [
+      "font-bold"
+    ],
+    "src/app/notificar/recebido/[token]/page.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/ouvidoria-setor/elogio/[token]/page.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/ouvidoria-setor/nsp/[token]/page.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/ouvidoria-setor/page.tsx": [
+      "font-bold"
+    ],
+    "src/app/ouvidoria/avaliacoes/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/ouvidoria/como-funciona/page.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/ouvidoria/nota-externa/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/ouvidoria/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/ouvidoria/painel/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/ouvidoria/pontos/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/ouvidoria/prazos/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/ouvidoria/responsaveis/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/ouvidoria/triagem-email/page.tsx": [
+      "font-bold"
+    ],
+    "src/app/pendencias/kanban/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/pendencias/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/perfil/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/pops/(shell)/biblioteca/page.tsx": [
+      "font-medium",
+      "font-bold"
+    ],
+    "src/app/pops/(shell)/page.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/pops/[id]/elaboracao/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/pops/[id]/versao/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/reset-password/page.tsx": [
+      "font-medium",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/reset-password/update/page.tsx": [
+      "font-medium",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/reunioes/[id]/ata-guiada/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/app/reunioes/[id]/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/reunioes/calendario/page.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/app/secretaria/nova/page.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/app/secretaria/page.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/app/seguranca-do-paciente/notificacoes/page.tsx": [
+      "font-semibold"
+    ],
+    "src/app/seguranca-do-paciente/page.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/ConfirmDialog.tsx": [
+      "font-medium",
+      "font-bold"
+    ],
+    "src/components/admin/AdminModal.tsx": [
+      "font-bold"
+    ],
+    "src/components/admin/AdminSidebar.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/admin/DataTable.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/admin/MultiSelectFilter.tsx": [
+      "font-medium"
+    ],
+    "src/components/admin/NewPasswordModal.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/admin/ReasonModal.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/admin/ResolverExternoModal.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/admin/TaxonomyFormModal.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/admin/TaxonomyPage.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/admin/UsuarioFormModal.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/admin/dados-atendimento/DadosAtendimentoModule.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/admin/dados-atendimento/EspelhoGlobalHealth.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/admin/dados-atendimento/RegistroFormModal.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/assistente-do-app/AssistenteDoApp.tsx": [
+      "font-medium",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/assistente-do-app/RoteiroDoBug.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/central-de-comando/Atalhos.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/central-de-comando/BarraDeFrescor.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/central-de-comando/BarrasOrigemDoPublico.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/central-de-comando/BlocoVisitantes.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/central-de-comando/CanaisDeContato.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/central-de-comando/DadosDoGoogle.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/central-de-comando/GraficoDispositivos.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/central-de-comando/GraficoDoMesDaNota.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/central-de-comando/GraficoVisitantesPorDia.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/central-de-comando/IndicadorAoVivo.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/central-de-comando/Instagram.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/central-de-comando/InstagramNumRelance.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/central-de-comando/LenteDoObjetivo.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/central-de-comando/NotaNoGoogle.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/central-de-comando/OQueVemPorAi.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/central-de-comando/Objetivos.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/central-de-comando/ObjetivosEmFoco.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/central-de-comando/RankingAreasDoSite.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/central-de-comando/SeletorDePeriodo.tsx": [
+      "font-medium"
+    ],
+    "src/components/central-de-comando/VisaoGeral.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/conduta/AfastamentoCautelar.tsx": [
+      "font-semibold"
+    ],
+    "src/components/conduta/AnexosDoRelato.tsx": [
+      "font-semibold"
+    ],
+    "src/components/conduta/ApresentacaoDoComite.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/conduta/ArquivarPapel.tsx": [
+      "font-semibold"
+    ],
+    "src/components/conduta/AtaEReuniao.tsx": [
+      "font-semibold"
+    ],
+    "src/components/conduta/CasosDoComite.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/conduta/CodigoDeConduta.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/conduta/ConfiguracoesDoCanal.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/conduta/ConvidarAoCaso.tsx": [
+      "font-semibold"
+    ],
+    "src/components/conduta/DepoimentosDaApuracao.tsx": [
+      "font-semibold"
+    ],
+    "src/components/conduta/ImpedimentoECitados.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/conduta/LinkDoGuia.tsx": [
+      "font-semibold"
+    ],
+    "src/components/conduta/MedidaERetorno.tsx": [
+      "font-semibold"
+    ],
+    "src/components/conduta/MembrosDoComite.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/conduta/MensagensDoCaso.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/conduta/MinhaVez.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/conduta/OQueFazerAgora.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/conduta/RecomendacaoDoComite.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/conduta/RelatorioDaApuracao.tsx": [
+      "font-semibold"
+    ],
+    "src/components/conduta/RotaEspecial.tsx": [
+      "font-semibold"
+    ],
+    "src/components/conduta/SinalizarAoNsp.tsx": [
+      "font-semibold"
+    ],
+    "src/components/conduta/SugestaoDoAgente.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/conduta/TelaDoCaso.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/conduta/TelaDoComite.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/conduta/TermoDeDeclaracao.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/conduta/TrilhaDoCaso.tsx": [
+      "font-semibold"
+    ],
+    "src/components/conduta/VerificacaoDeRetaliacao.tsx": [
+      "font-semibold"
+    ],
+    "src/components/conduta/VotoETrava.tsx": [
+      "font-semibold"
+    ],
+    "src/components/conduta/publico/AcompanharRelato.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/conduta/publico/PaginaDeProtecao.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/conduta/publico/PortaDoDp.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/conduta/publico/RelatoEmPassos.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/conduta/publico/RodapeDoCanal.tsx": [
+      "font-semibold"
+    ],
+    "src/components/configuracoes/AppearanceSection.tsx": [
+      "font-medium",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/configuracoes/EmailSection.tsx": [
+      "font-semibold"
+    ],
+    "src/components/configuracoes/IntegrationsSection.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/configuracoes/NotificationsSection.tsx": [
+      "font-medium",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/configuracoes/SecuritySection.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/configuracoes/SystemEmailSection.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/configuracoes/UsersSection.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/contas-medicas/CartaoDeTema.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/contas-medicas/CascaDoModulo.tsx": [
+      "font-semibold"
+    ],
+    "src/components/contas-medicas/ConversaDaConta.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/contas-medicas/ConversaDaOperadora.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/contas-medicas/Ditar.tsx": [
+      "font-medium"
+    ],
+    "src/components/contas-medicas/ItemDaVez.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/contas-medicas/ListaDoGuia.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/contas-medicas/MapeamentoDaTabela.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/contas-medicas/PainelDoProcessamento.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/contas-medicas/PreviaDaMemoria.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/contas-medicas/PropostasDoDicionario.tsx": [
+      "font-semibold"
+    ],
+    "src/components/contas-medicas/TabelasDePreco.tsx": [
+      "font-medium"
+    ],
+    "src/components/contas-medicas/contas/BarraDeContas.tsx": [
+      "font-bold"
+    ],
+    "src/components/contas-medicas/contas/BuscaDeContas.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/contas-medicas/contas/CartaoDoEnvio.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/contas-medicas/contas/ContasPorCompetencia.tsx": [
+      "font-semibold"
+    ],
+    "src/components/contas-medicas/contas/ContinueDeOndeParou.tsx": [
+      "font-semibold"
+    ],
+    "src/components/contas-medicas/contas/Esteira.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/contas-medicas/contas/FiltroTodasMinhas.tsx": [
+      "font-semibold"
+    ],
+    "src/components/contas-medicas/contas/ListaDeContas.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/contas-medicas/coordenacao/AbaCenarios.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/contas-medicas/coordenacao/CartaoDoLembrete.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/contas-medicas/painel/BlocoCausaRaiz.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/contas-medicas/painel/BlocoFaltouIsto.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/contas-medicas/painel/BlocoItensQueFaltam.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/contas-medicas/painel/BlocoProducao.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/contas-medicas/painel/FaixaDosNumeros.tsx": [
+      "font-semibold"
+    ],
+    "src/components/contas-medicas/painel/FiltrosDoPainel.tsx": [
+      "font-medium"
+    ],
+    "src/components/contas-medicas/painel/Moldura.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/dashboard/DashboardFilters.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/dashboard/EvolucaoSemanal.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/dashboard/KpiCards.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/dashboard/ListaAtasModal.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/dashboard/RankingDeAtrasos.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/dashboard/SetorBarChart.tsx": [
+      "font-bold"
+    ],
+    "src/components/dashboard/StatusPieChart.tsx": [
+      "font-medium",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/inicio/MinhaFila.tsx": [
+      "rounded-full"
+    ],
+    "src/components/layout/BottomNav.tsx": [
+      "font-medium"
+    ],
+    "src/components/layout/DistintivoDeNovidades.tsx": [
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/layout/NotificacoesDropdown.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/layout/Sidebar.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/layout/UserProfileDropdown.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/manual/Manual.tsx": [
+      "font-medium",
+      "font-bold"
+    ],
+    "src/components/manual/MarkdownDoManual.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/manual/RetratoDaAna.tsx": [
+      "font-semibold"
+    ],
+    "src/components/manual/fluxograma/Fluxograma.tsx": [
+      "font-semibold"
+    ],
+    "src/components/ouvidoria/Ajuda.tsx": [
+      "rounded-full"
+    ],
+    "src/components/ouvidoria/AtalhosDaOuvidoria.tsx": [
+      "font-medium",
+      "rounded-full"
+    ],
+    "src/components/ouvidoria/AvaliacaoPublica.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/ouvidoria/BlocoDoCanalDeConduta.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/ouvidoria/BlocoDoNucleo.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/ouvidoria/CardDeCaso.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/ouvidoria/Dossie.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/ouvidoria/EncerrarModal.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/ouvidoria/JuntarACasoModal.tsx": [
+      "font-semibold"
+    ],
+    "src/components/ouvidoria/Legenda.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/ouvidoria/ListaDaFila.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/ouvidoria/ManifestacaoPublica.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/ouvidoria/NovaManifestacaoModal.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/ouvidoria/SetorDoNucleo.tsx": [
+      "font-semibold"
+    ],
+    "src/components/ouvidoria/TelaDoResponsavel.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/ouvidoria/TriagemDeEmail.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/ouvidoria/ValidarModal.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/participantes/ParticipanteCombobox.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/pendencias/AcoesDaPendencia.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/pendencias/EtiquetaDaReuniao.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/pendencias/PendenciaDetailModal.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/pendencias/StatusBadge.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/pops/BibliotecaPops.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/pops/ChatElaboracaoPop.tsx": [
+      "font-medium",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/pops/DevolucoesPanel.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/pops/FluxogramaPalco.tsx": [
+      "font-medium"
+    ],
+    "src/components/pops/FluxogramaRenderer.tsx": [
+      "font-semibold"
+    ],
+    "src/components/pops/PopVivoView.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/pops/PopsManager.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/pops/SecaoMarkdown.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/pops/SetoresManager.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/pops/UsuariosPopsManager.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/reunioes/AtaEnxutaView.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/reunioes/ChatAtaGuiada.tsx": [
+      "font-medium",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/reunioes/ChatCorrecao.tsx": [
+      "font-medium",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/reunioes/CorrectionPlanSummary.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/reunioes/ListaDeDefinicoesDeProcesso.tsx": [
+      "font-semibold"
+    ],
+    "src/components/reunioes/ResponsavelInlineCombobox.tsx": [
+      "font-medium"
+    ],
+    "src/components/reunioes/SignatariosCard.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/reunioes/TrocarFacilitadorModal.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/reunioes/UploadTranscricaoModal.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/rotinas/ListaDeRotinas.tsx": [
+      "font-semibold"
+    ],
+    "src/components/seguranca-do-paciente/AcaoDeHoje.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/seguranca-do-paciente/AgendaRegulatoria.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/seguranca-do-paciente/AtaDoNucleo.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/seguranca-do-paciente/CapacitacoesDoNucleo.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/seguranca-do-paciente/CasoDoNucleo.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/seguranca-do-paciente/CasosGraves.tsx": [
+      "font-semibold"
+    ],
+    "src/components/seguranca-do-paciente/ConcordanciaDoAgente.tsx": [
+      "font-semibold"
+    ],
+    "src/components/seguranca-do-paciente/CortesDeFrequencia.tsx": [
+      "font-semibold"
+    ],
+    "src/components/seguranca-do-paciente/DocumentosDoNucleo.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/seguranca-do-paciente/EncaminharDoCaso.tsx": [
+      "font-semibold"
+    ],
+    "src/components/seguranca-do-paciente/FilaDeTriagem.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/seguranca-do-paciente/FormularioDeNotificacao.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/seguranca-do-paciente/MembrosDoNucleo.tsx": [
+      "font-medium",
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/seguranca-do-paciente/NotificacaoPublica.tsx": [
+      "font-bold"
+    ],
+    "src/components/seguranca-do-paciente/NotificacoesDoNucleo.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/seguranca-do-paciente/PautaDaReuniao.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/seguranca-do-paciente/PerguntasDeEsclarecimento.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/seguranca-do-paciente/PrazosDoCaso.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/seguranca-do-paciente/PresencaDaReuniao.tsx": [
+      "font-semibold"
+    ],
+    "src/components/seguranca-do-paciente/QrDaNotificacao.tsx": [
+      "font-semibold"
+    ],
+    "src/components/seguranca-do-paciente/RecalibracaoDoAgente.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/seguranca-do-paciente/RegistroRapido.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/seguranca-do-paciente/ReunioesDoNucleo.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/seguranca-do-paciente/SeloDaOuvidoria.tsx": [
+      "font-semibold",
+      "rounded-full"
+    ],
+    "src/components/seguranca-do-paciente/TabelaDePrazos.tsx": [
+      "font-semibold"
+    ],
+    "src/components/seguranca-do-paciente/TelaDoNucleo.tsx": [
+      "font-semibold",
+      "font-bold"
+    ],
+    "src/components/seguranca-do-paciente/TriagemDoCaso.tsx": [
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/tecnologia/ConversasDaTecnologia.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/tecnologia/DocumentoDoCard.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/tecnologia/EntregasDaTecnologia.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/tecnologia/QuadroDaTecnologia.tsx": [
+      "font-medium",
+      "font-semibold",
+      "font-bold",
+      "rounded-full"
+    ],
+    "src/components/tecnologia/RitmoDasEntregas.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/tecnologia/SeloDeEtapa.tsx": [
+      "font-medium"
+    ],
+    "src/components/tecnologia/TecnologiaModulo.tsx": [
+      "font-medium",
+      "font-bold"
+    ],
+    "src/components/ui/AutocompleteInput.tsx": [
+      "font-medium"
+    ],
+    "src/components/ui/Botao.tsx": [
+      "rounded-full"
+    ],
+    "src/components/ui/Legenda.tsx": [
+      "font-medium",
+      "rounded-full"
+    ],
+    "src/components/ui/MultiSelect.tsx": [
+      "font-medium",
+      "font-semibold"
+    ],
+    "src/components/ui/Section.tsx": [
+      "font-semibold"
+    ],
+    "src/components/ui/Select.tsx": [
+      "font-medium"
+    ],
+    "src/components/ui/Toast.tsx": [
+      "font-medium"
+    ],
+    "src/lib/ouvidoria/setor.ts": [
+      "font-semibold"
+    ]
+  }
+}

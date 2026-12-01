@@ -3,9 +3,15 @@
 // A regra barra o visual antigo no codigo novo: cor escrita direto em hex na
 // classe e as classes de peso e de ponta totalmente redonda, que o design
 // system aboliu (PLATAFORMA.md, lista de revisao 1 a 3).
+import { readFileSync } from "node:fs";
 import { Linter } from "eslint";
 import { describe, expect, it } from "vitest";
 import { pluginHospital } from "./tells.mjs";
+import { classesDoVisualAntigo } from "./visual-antigo.mjs";
+
+const { arquivos: EXCECOES } = JSON.parse(
+  readFileSync(new URL("./visual_antigo_excecoes.json", import.meta.url), "utf8"),
+);
 
 function lintar(codigo, { arquivo = "src/tela.jsx", excecoes } = {}) {
   const linter = new Linter({ configType: "flat" });
@@ -108,5 +114,24 @@ describe("peso e ponta totalmente redonda", () => {
   it("a mensagem cita a classe", () => {
     const [erro] = lintar('const c = "p-2 font-bold";');
     expect(erro.message).toContain('"font-bold"');
+  });
+});
+
+describe("lista de excecoes do front", () => {
+  it("cada classe listada ainda esta no arquivo dela (a lista so encolhe)", () => {
+    for (const [arquivo, classes] of Object.entries(EXCECOES)) {
+      const fonte = readFileSync(new URL(`../${arquivo}`, import.meta.url), "utf8");
+      const achadas = classesDoVisualAntigo(fonte);
+      for (const classe of classes) {
+        expect(achadas, `${arquivo}: "${classe}" ja saiu, tire da lista`).toContain(classe);
+      }
+    }
+  });
+
+  it("a lista nao cresce alem do que estava no ar quando a regra nasceu", () => {
+    // 262 arquivos e 592 pares arquivo e classe em 01/12/2026 (issue #2399).
+    // Quem tira linha da lista pode baixar estes numeros; subir, nunca.
+    expect(Object.keys(EXCECOES).length).toBeLessThanOrEqual(262);
+    expect(Object.values(EXCECOES).flat().length).toBeLessThanOrEqual(592);
   });
 });
