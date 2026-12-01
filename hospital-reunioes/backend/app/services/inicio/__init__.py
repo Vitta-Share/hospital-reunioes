@@ -18,6 +18,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel
 
+from app.services.feriados import carregar_feriados
 from app.services.inicio import (
     fonte_contas_medicas,
     fonte_contestacoes,
@@ -40,6 +41,7 @@ from app.services.inicio.regras import (
     frase_do_inicio,
     grupo_do_item,
 )
+from app.services.nivel_do_prazo import ATENCAO, Situacao, nivel_do_prazo
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +74,15 @@ FILAS_DO_PAPEL: tuple[Fonte, ...] = (
     Fonte("fila_da_ouvidoria", fonte_ouvidoria.ROTULO_DA_FILA, fonte_ouvidoria.fila_do_papel),
     Fonte("fila_de_contas", fonte_contas_medicas.ROTULO_DA_FILA, fonte_contas_medicas.fila_do_papel),
 )
+
+
+# A tabela situação para nível da Minha Fila (issue #2388, ADR 0118), pelo tipo
+# do item. Tudo na fila espera quem pede; "parado, aguardando alguém" é a Ata
+# parada na validação do Facilitador, amarela até vencer. O resto segue o prazo,
+# e a Pendência, aberta aqui, sai com o nível que tem na lista de Pendências.
+NIVEL_DA_SITUACAO: dict[str, Situacao] = {
+    "ata_parada": Situacao(ATENCAO, "Aguarda validação"),
+}
 
 
 class AcaoDeUmClique(BaseModel):
@@ -108,6 +119,9 @@ class ItemDoInicio(BaseModel):
     grupo: str | None = None
     dias_de_atraso: int | None = None
     dias_esperando: int | None = None
+    # O Nível do prazo (0 a 5) e o rótulo do selo (issue #2388, ADR 0118).
+    nivel_do_prazo: int | None = None
+    rotulo_do_selo: str | None = None
 
 
 class Frase(BaseModel):
@@ -191,6 +205,24 @@ def _aviso(nome: str, rotulo: str, me: dict) -> AvisoDeFonte:
     return AvisoDeFonte(fonte=nome, mensagem=f"Não foi possível carregar {rotulo} agora. Tente de novo em instantes.")
 
 
+def _feriados(supabase) -> frozenset[date]:
+    """Os feriados do nível do prazo. Como fonte que falha (decisão 4), o
+    calendário que não abre não derruba o Início: o nível conta sem feriado."""
+    try:
+        return carregar_feriados(supabase)
+    except Exception:
+        logger.exception("[Início] Os feriados não carregaram: o nível do prazo conta sem eles")
+        return frozenset()
+
+
+def _nivel(item: ItemDoInicio, agora: datetime, feriados: frozenset[date]) -> None:
+    # O item a que o módulo não dá prazo fica Sem prazo até o prazo que a fonte
+    # calculou vencer, como o grupo dele.
+    prazo = None if item.sem_prazo_no_modulo and item.grupo != PASSOU_DO_PRAZO else item.prazo
+    nivel = nivel_do_prazo(prazo, item.tipo, agora, tabela=NIVEL_DA_SITUACAO, feriados=feriados)
+    item.nivel_do_prazo, item.rotulo_do_selo = nivel.nivel, nivel.rotulo
+
+
 def _ler(fonte: Fonte, supabase, me: dict, agora: datetime, avisos: list[AvisoDeFonte]) -> list[dict]:
     """O que a fonte devolve, ou nada e um aviso quando ela falha (decisão 4)."""
     try:
@@ -233,6 +265,10 @@ def montar_inicio(
         # A Fila do papel fica fora da frase e dos contadores (decisão 6).
         for fila in filas_do_papel:
             filas.extend(FilaDoPapel(**bruto) for bruto in _ler(fila, supabase, me, agora, avisos))
+    if itens:
+        feriados = _feriados(supabase)
+        for item in itens:
+            _nivel(item, agora, feriados)
     itens.sort(key=_ordem)
 
     por_grupo = {grupo: [item for item in itens if item.grupo == grupo] for grupo in GRUPOS}

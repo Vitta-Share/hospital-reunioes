@@ -28,6 +28,10 @@ ABERTOS = ["PENDENTE", "EM_PROGRESSO"]
 _LOTE_DO_IN = 200
 
 
+def agora_em_brasilia() -> datetime:
+    return datetime.now(FUSO)
+
+
 def hoje_em_brasilia() -> date:
     return datetime.now(FUSO).date()
 

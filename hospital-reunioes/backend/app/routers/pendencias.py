@@ -23,6 +23,7 @@ from app.models.schemas import (
     PendenciaStats,
 )
 from app.services import fotografia_do_painel, painel_reunioes, pendencia_anexo
+from app.services.feriados import carregar_feriados
 from app.services.painel_reunioes import FiltrosDoPainel, PainelDeReunioes, montar_painel
 from app.services.pendencia_acao import agir
 from app.services.pendencia_ciclo import (
@@ -31,10 +32,12 @@ from app.services.pendencia_ciclo import (
     Papel,
     acoes_disponiveis,
     decidir,
+    nivel_da_pendencia,
     situacao,
 )
 from app.services.pendencia_service import e_lembrete_do_nucleo
 from app.services.pendencias_consulta import (
+    agora_em_brasilia,
     as_data,
     consultar_pendencias,
     contestacoes_abertas,
@@ -304,7 +307,7 @@ async def list_minhas_pendencias(
         query = query.lte("prazo", str(prazo_ate))
 
     result = query.order("prazo", desc=False, nullsfirst=False).range(offset, offset + limit - 1).execute()
-    return _enrich_ciclo(supabase, _enrich_externo_flag(supabase, result.data or []))
+    return _com_nivel_do_prazo(supabase, _enrich_ciclo(supabase, _enrich_externo_flag(supabase, result.data or [])))
 
 
 @router.get("", response_model=list[PendenciaResponse])
@@ -347,7 +350,7 @@ async def list_pendencias(
     )
     response.headers["X-Total-Count"] = str(total)
     enriched = _enrich_externo_flag(supabase, rows)
-    return _enrich_ciclo(supabase, _enrich_comentarios_count(supabase, enriched))
+    return _com_nivel_do_prazo(supabase, _enrich_ciclo(supabase, _enrich_comentarios_count(supabase, enriched)))
 
 
 @router.get("/{id_acao}", response_model=PendenciaResponse)
@@ -400,6 +403,21 @@ def _enrich_ciclo(supabase, rows: list[dict]) -> list[dict]:
         r["repactuada"] = r.get("id_acao") in repactuados
         r["situacao"] = situacao(r.get("status", ""), prazo, hoje, repactuada=r["repactuada"])
         r["atrasada"] = r["situacao"] == "ATRASADO"
+    return rows
+
+
+def _com_nivel_do_prazo(supabase, rows: list[dict]) -> list[dict]:
+    """O Nível do prazo e o rótulo do selo de cada linha da lista (issue
+    #2388, ADR 0118), pela tabela situação para nível das Pendências e com os
+    feriados cadastrados: a mesma conta da Minha Fila do Início."""
+    if not rows:
+        return rows
+    agora = agora_em_brasilia()
+    feriados = carregar_feriados(supabase)
+    for r in rows:
+        nivel = nivel_da_pendencia(r.get("status", ""), as_data(r.get("prazo")), agora, feriados)
+        r["nivel_do_prazo"] = nivel.nivel
+        r["rotulo_do_selo"] = nivel.rotulo
     return rows
 
 
