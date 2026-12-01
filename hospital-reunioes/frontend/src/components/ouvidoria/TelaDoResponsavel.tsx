@@ -40,6 +40,7 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { CascaPublica, SoNoVisualDeHoje, TituloDaTela } from "@/components/publico/CascaPublica";
 import {
   avisoDoTetoDaResposta,
   avisoDoTetoDoMotivo,
@@ -272,22 +273,36 @@ export function TelaDoResponsavel({
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <CascaPublica
+        classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
+        titulo="Demanda da Ouvidoria"
+        proposito="Cuidar bem."
+        apoio="A Ouvidoria acionou o seu setor. Responda dentro do prazo."
+        classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+      >
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
-      </main>
+      </CascaPublica>
     );
   }
 
   if (erro || !caso) {
     const tela = telaDeErroDoPortal(erro?.status ?? 0, peloApp);
     return (
-      <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <CascaPublica
+        classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
+        titulo="Demanda da Ouvidoria"
+        proposito="Cuidar bem."
+        apoio="A Ouvidoria acionou o seu setor. Responda dentro do prazo."
+        classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+      >
         <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-premium p-8 text-center">
+          <SoNoVisualDeHoje>
           <div className="flex justify-center mb-6">
             <Logo />
           </div>
+          </SoNoVisualDeHoje>
           <AlertCircle className="w-10 h-10 text-amber-500 mx-auto mb-4" />
-          <h1 className="text-lg font-bold text-slate-900">{tela.titulo}</h1>
+          <TituloDaTela className="text-lg font-bold text-slate-900">{tela.titulo}</TituloDaTela>
           <p className="text-slate-600 text-sm leading-relaxed mt-3">{erro?.mensagem}</p>
           {tela.podeTentarDeNovo && (
             <button
@@ -300,7 +315,7 @@ export function TelaDoResponsavel({
           )}
           {tela.rodape && <p className="text-slate-400 text-xs leading-relaxed mt-4">{tela.rodape}</p>}
         </div>
-      </main>
+      </CascaPublica>
     );
   }
 
@@ -319,11 +334,19 @@ export function TelaDoResponsavel({
 
   if (devolvido) {
     return (
-      <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <CascaPublica
+        classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
+        titulo="Demanda da Ouvidoria"
+        proposito="Cuidar bem."
+        apoio="A Ouvidoria acionou o seu setor. Responda dentro do prazo."
+        classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+      >
         <div className="w-full max-w-lg bg-white rounded-2xl border border-emerald-200 shadow-premium p-8 text-center space-y-4">
+          <SoNoVisualDeHoje>
           <div className="flex justify-center">
             <Logo />
           </div>
+          </SoNoVisualDeHoje>
           <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
           <div className="space-y-1">
             <p className="text-slate-600 text-sm">Caso devolvido na manifestação</p>
@@ -335,17 +358,25 @@ export function TelaDoResponsavel({
             {CONFIRMACAO_DA_DEVOLUCAO}
           </p>
         </div>
-      </main>
+      </CascaPublica>
     );
   }
 
   if (recibo) {
     return (
-      <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <CascaPublica
+        classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
+        titulo="Demanda da Ouvidoria"
+        proposito="Cuidar bem."
+        apoio="A Ouvidoria acionou o seu setor. Responda dentro do prazo."
+        classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+      >
         <div className="w-full max-w-lg bg-white rounded-2xl border border-emerald-200 shadow-premium p-8 text-center space-y-4">
+          <SoNoVisualDeHoje>
           <div className="flex justify-center">
             <Logo />
           </div>
+          </SoNoVisualDeHoje>
           <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
           <div className="space-y-1">
             <p className="text-slate-600 text-sm">Resposta registrada na manifestação</p>
@@ -369,12 +400,18 @@ export function TelaDoResponsavel({
               : " Este link era de uso único e não abre mais."}
           </p>
         </div>
-      </main>
+      </CascaPublica>
     );
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 py-6 px-4">
+    <CascaPublica
+      classeDeHoje="min-h-screen bg-slate-50 py-6 px-4"
+      titulo="Demanda da Ouvidoria"
+      proposito="Cuidar bem."
+      apoio="A Ouvidoria acionou o seu setor. Responda dentro do prazo."
+      classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+    >
       <div className="w-full max-w-lg mx-auto space-y-4">
         {/* 1 a 4 da RN-59: gravidade, prazo, a linha que confirma que o caso é
             meu, e quem manifestou. Nesta ordem porque é ela que faz a leitura
@@ -399,10 +436,12 @@ export function TelaDoResponsavel({
                 quem recebe o link não tem como saber que a tela é mesmo do
                 hospital. Fica numa linha só, entre a faixa e o prazo, para
                 custar o mínimo de altura no celular. */}
+            <SoNoVisualDeHoje>
             <div data-testid="identidade-do-hospital" className="flex items-center gap-2 mb-3">
               <Logo />
               <h1 className="text-sm font-bold text-slate-900">Demanda da Ouvidoria</h1>
             </div>
+            </SoNoVisualDeHoje>
 
             <div
               data-testid="prazo-regressivo"
@@ -843,6 +882,6 @@ export function TelaDoResponsavel({
           </div>
         )}
       </div>
-    </main>
+    </CascaPublica>
   );
 }

@@ -32,10 +32,20 @@ export interface CascaPublicaProps {
   apoio?: string;
   /** Quando a própria tela já tem o h1 (um por passo), o nome na faixa não é título. */
   semH1?: boolean;
+  /** A classe do que vem abaixo da faixa, no visual novo (a tela que centraliza um cartão, por exemplo). */
+  classeDoConteudo?: string;
   children: ReactNode;
 }
 
-export function CascaPublica({ classeDeHoje, titulo, proposito, apoio, semH1 = false, children }: CascaPublicaProps) {
+export function CascaPublica({
+  classeDeHoje,
+  titulo,
+  proposito,
+  apoio,
+  semH1 = false,
+  classeDoConteudo = "min-w-0",
+  children,
+}: CascaPublicaProps) {
   const visualNovo = useVisualNovo();
 
   useEffect(() => {
@@ -50,7 +60,7 @@ export function CascaPublica({ classeDeHoje, titulo, proposito, apoio, semH1 = f
       className="min-h-screen min-w-0 overflow-x-clip bg-[var(--cor-fundo-tela)] text-[color:var(--cor-texto)]"
     >
       <FaixaDeMarca titulo={titulo} proposito={proposito} apoio={apoio} semH1={semH1} />
-      <div className="min-w-0">{children}</div>
+      <div className={classeDoConteudo}>{children}</div>
     </main>
   );
 }
