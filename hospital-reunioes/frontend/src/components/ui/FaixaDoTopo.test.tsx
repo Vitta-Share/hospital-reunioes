@@ -61,4 +61,59 @@ describe("a faixa do topo", () => {
     expect(frases[0].textContent).toBe(frase);
     expect(frases[0].style.color).toBe("var(--cor-dourado-vivo)");
   });
+
+  it("reserva duas linhas para a frase de situação", () => {
+    render(<FaixaDoTopo modulo="ouvidoria" titulo="Ouvidoria" situacao="Tudo em dia." />);
+
+    expect(screen.getByText("Tudo em dia.").style.minHeight).toBe("48px");
+  });
+});
+
+const QUATRO = [
+  { rotulo: "Vencidos", valor: "3" },
+  { rotulo: "Vencem hoje", valor: "1" },
+  { rotulo: "Próximos 7 dias", valor: "8" },
+  { rotulo: "No prazo em 90 dias", valor: "87%" },
+];
+
+function fileira(): HTMLElement {
+  return document.querySelector("[data-cartoes-do-modulo]") as HTMLElement;
+}
+
+describe("os cartões de número da faixa", () => {
+  it("ficam na passagem do azul para o claro, quatro por linha no computador e dois no tablet", () => {
+    render(<FaixaDoTopo modulo="ouvidoria" titulo="Ouvidoria" situacao="Tudo em dia." cartoes={QUATRO} />);
+
+    expect(fileira().querySelectorAll("[data-cartao-de-numero]")).toHaveLength(4);
+    expect(fileira().classList).toContain("md:grid-cols-2");
+    expect(fileira().classList).toContain("lg:grid-cols-4");
+    expect(fileira().style.marginTop).toBe("-40px");
+    expect(faixa().style.paddingBottom).toBe("var(--espaco-10)");
+  });
+
+  it("sem cartões, a faixa fecha com 24 px embaixo", () => {
+    render(<FaixaDoTopo modulo="ouvidoria" titulo="Ouvidoria" situacao="Tudo em dia." />);
+
+    expect(fileira()).toBeNull();
+    expect(faixa().style.paddingBottom).toBe("var(--espaco-6)");
+  });
+
+  it("no celular viram uma faixa que rola de lado dentro dela, sem a tela rolar", () => {
+    render(<FaixaDoTopo modulo="ouvidoria" titulo="Ouvidoria" situacao="Tudo em dia." cartoes={QUATRO} />);
+
+    const linha = fileira();
+    // A fileira rola sozinha e não passa da largura do pai: sem margem
+    // negativa dos lados, a página não ganha rolagem lateral.
+    for (const classe of ["max-md:flex", "max-md:overflow-x-auto", "max-md:overscroll-x-contain"]) {
+      expect(linha.classList).toContain(classe);
+    }
+    expect(linha.style.marginLeft).toBe("");
+    expect(linha.style.marginRight).toBe("");
+    expect(linha.style.maxWidth).toBe("100%");
+    // Cada cartão guarda 40% da largura: o terceiro aparece pela metade.
+    for (const item of Array.from(linha.children)) {
+      expect(item.classList).toContain("max-md:flex-[0_0_40%]");
+      expect(item.classList).toContain("max-md:min-w-36");
+    }
+  });
 });
