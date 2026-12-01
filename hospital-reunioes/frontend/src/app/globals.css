@@ -46,6 +46,13 @@
   --color-neutro-traco: #94A3B8;
   --color-critico: #B3352B;
   --color-repactuada: #C084FC;
+
+  /* As cores de uso único da gravidade do caso da Ouvidoria (issue #2395),
+     com o mesmo valor de hoje; a Crítica é o `--color-critico`. O teste é
+     `app/cores-da-ouvidoria-e-da-conduta.test.ts`. */
+  --color-gravidade-alta: #C78A1A;
+  --color-gravidade-media: #1E4394;
+  --color-gravidade-baixa: #9BA1AB;
 }
 
 @theme {
@@ -78,6 +85,9 @@
   --color-neutro-traco: var(--color-neutro-traco);
   --color-critico: var(--color-critico);
   --color-repactuada: var(--color-repactuada);
+  --color-gravidade-alta: var(--color-gravidade-alta);
+  --color-gravidade-media: var(--color-gravidade-media);
+  --color-gravidade-baixa: var(--color-gravidade-baixa);
 
   --shadow-premium: 0 10px 25px -5px var(--color-shadow), 0 8px 10px -6px var(--color-shadow);
   --shadow-premium-strong: 0 20px 25px -5px var(--color-shadow-strong), 0 8px 10px -6px var(--color-shadow-strong);

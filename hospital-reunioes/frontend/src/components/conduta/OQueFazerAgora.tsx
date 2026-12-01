@@ -7,7 +7,7 @@ import { Lock } from "lucide-react";
 import type { Caixa } from "@/lib/conduta/comite";
 
 const BOTAO =
-  "inline-flex items-center justify-center rounded-xl bg-[#282760] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1f1e4d] disabled:bg-slate-300 disabled:text-slate-600 w-full sm:w-auto";
+  "inline-flex items-center justify-center rounded-xl bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-escura disabled:bg-slate-300 disabled:text-slate-600 w-full sm:w-auto";
 
 /**
  * A caixa "O QUE FAZER AGORA" (issue #1824; especificação, seções 5.3, 18 e
@@ -34,9 +34,9 @@ export function OQueFazerAgora({
   return (
     <section
       aria-label="O que fazer agora"
-      className="rounded-2xl border-2 border-[#282760] bg-[#EAEAF0] px-4 py-4 space-y-3 mb-5"
+      className="rounded-2xl border-2 border-marca bg-marca-suave px-4 py-4 space-y-3 mb-5"
     >
-      <h2 className="text-xs font-bold tracking-wide text-[#282760]">O QUE FAZER AGORA</h2>
+      <h2 className="text-xs font-bold tracking-wide text-marca">O QUE FAZER AGORA</h2>
       <p className="text-base font-semibold text-slate-900">{caixa.frase}</p>
       {caixa.botao &&
         (href && !bloqueado ? (
@@ -65,7 +65,7 @@ export function OQueFazerAgora({
           aria-expanded={aberto}
           aria-controls={idDoComo}
           onClick={() => setAberto((v) => !v)}
-          className="text-sm font-semibold text-[#282760] underline"
+          className="text-sm font-semibold text-marca underline"
         >
           Como fazer
         </button>

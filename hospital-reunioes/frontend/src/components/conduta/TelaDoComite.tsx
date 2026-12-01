@@ -37,7 +37,7 @@ export function TelaDoComite({
               href={aba.href}
               aria-current={atual ? "page" : undefined}
               className={`rounded-xl px-3 py-1.5 text-sm font-semibold ${
-                atual ? "bg-[#282760] text-white" : "bg-white border border-border text-slate-700"
+                atual ? "bg-marca text-white" : "bg-white border border-border text-slate-700"
               }`}
             >
               {aba.rotulo}

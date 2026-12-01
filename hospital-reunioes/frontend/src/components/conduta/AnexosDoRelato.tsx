@@ -12,7 +12,7 @@ import { ROTULOS_DO_ANEXO, abrirAnexo, type AnexoDoRelato } from "@/lib/conduta/
 import { dataEHora } from "@/lib/conduta/depoimentos";
 
 const BOTAO_PEQUENO =
-  "inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border bg-white px-3 py-2 text-sm font-semibold text-[#282760] hover:border-[#282760]/40";
+  "inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border bg-white px-3 py-2 text-sm font-semibold text-marca hover:border-marca/40";
 
 export function AnexosDoRelato({ casoId, anexos }: { casoId: string; anexos: AnexoDoRelato[] }) {
   const [aviso, setAviso] = useState<string | null>(null);
