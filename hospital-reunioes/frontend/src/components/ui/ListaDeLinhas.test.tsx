@@ -109,6 +109,32 @@ describe("a largura enxuta do selo e do botão", () => {
   });
 });
 
+describe("a fila em grupos", () => {
+  it("abre cada grupo com o cabeçalho da sua etapa e o nome da lista do grupo", () => {
+    render(
+      <ListaDeLinhas
+        rotulo="Fila"
+        grupos={[
+          {
+            chave: "g1",
+            titulo: "Aguardando validação",
+            etapa: "aguarda-comecar",
+            itens: [item("a", 5, "Vencido há 1 dia"), item("b", 2, "No prazo")],
+          },
+          { chave: "g2", titulo: "Emergência", itens: [item("c", 4, "Vence hoje")] },
+        ]}
+      />,
+    );
+
+    const cabecalhos = Array.from(document.querySelectorAll<HTMLElement>("[data-etapa]"));
+    expect(cabecalhos.map((cabecalho) => cabecalho.dataset.etapa)).toEqual(["aguarda-comecar", "neutro"]);
+    expect(cabecalhos[0].querySelector("[data-contador]")?.textContent).toBe("2");
+
+    const lista = screen.getByRole("list", { name: "Aguardando validação" });
+    expect(within(lista).getAllByRole("listitem")).toHaveLength(2);
+  });
+});
+
 /** A tela com a largura dada: o `matchMedia` que o jsdom não tem, dublado. */
 function naLargura(largura: number) {
   vi.stubGlobal(

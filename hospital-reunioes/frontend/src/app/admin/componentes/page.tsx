@@ -11,6 +11,7 @@ import { Gravidade } from "@/components/ui/Gravidade";
 import { SeloDeSituacao } from "@/components/ui/SeloDeSituacao";
 import { ALTURAS, ESCALA_DE_TEXTO, PALETA_POR_PAPEL } from "@/lib/design-system/vitrine";
 import { ExemploDaTabela } from "./ExemploDaTabela";
+import { ExemploDaLista } from "./ExemploDaLista";
 import { DemonstracaoDoBotao, DemonstracaoDoCampo } from "./BotaoECampo";
 import { ValorDoToken } from "./ValorDoToken";
 
@@ -221,6 +222,9 @@ export default function VitrineDosComponentes() {
       <EscalaDeTexto />
       <Alturas />
       <SecaoDaTabela />
+      <Secao id="vitrine-linha-de-lista" titulo="Linha de lista e cabeçalho de grupo">
+        <ExemploDaLista />
+      </Secao>
       <SeloEtiquetaEGravidade />
       <Secao id="vitrine-botao" titulo="Botão">
         <DemonstracaoDoBotao />

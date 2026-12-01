@@ -6,9 +6,9 @@
 // tablet (768 px) é tabela; abaixo dele cada linha vira um cartão com o nome
 // da coluna à esquerda de cada valor, e nada rola de lado.
 
-import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
-import { abaixoDe } from "@/lib/pontosDeQuebra";
+import { useTelaEstreita } from "@/hooks/useTelaEstreita";
 
 /**
  * O que a coluna guarda, que decide o alinhamento dela e do cabeçalho:
@@ -35,35 +35,6 @@ interface TabelaProps<L> {
   colunas: readonly ColunaDaTabela<L>[];
   linhas: readonly L[];
   chaveDaLinha: (linha: L) => string;
-}
-
-/** Abaixo do tablet a tabela vira cartões: o `max-md:` do `@theme`, 767 px. */
-const CONSULTA_DO_CELULAR = abaixoDe("md");
-
-function consulta(): MediaQueryList | null {
-  return typeof window !== "undefined" && typeof window.matchMedia === "function"
-    ? window.matchMedia(CONSULTA_DO_CELULAR)
-    : null;
-}
-
-function assinar(avisar: () => void): () => void {
-  const lista = consulta();
-  lista?.addEventListener("change", avisar);
-  return () => lista?.removeEventListener("change", avisar);
-}
-
-/**
- * Se a tela é mais estreita que o tablet. Escolhe entre a tabela e os
- * cartões em vez de esconder um deles pelo CSS, que deixaria cada valor duas
- * vezes na árvore (o mesmo motivo do `useTelaLarga`). O servidor fica com a
- * tabela; a tela estreita troca para os cartões logo depois de montar.
- */
-function useTelaEstreita(): boolean {
-  return useSyncExternalStore(
-    assinar,
-    () => consulta()?.matches ?? false,
-    () => false,
-  );
 }
 
 const ALINHAMENTO: Record<TipoDaColuna, CSSProperties["textAlign"]> = {
