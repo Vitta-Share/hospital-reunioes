@@ -588,7 +588,11 @@ class TestKitDeConhecimento:
         assert "só vence quando esse dia acaba, no horário de Brasília" in texto
         assert "O atraso é contado pela data" in texto
         assert "inclusive o lembrete da Agenda regulatória do Núcleo" in texto
-        assert "a pendência de reunião abre no quadro de pendências já destacada" in texto
+        # A pendência abre em pop-up no próprio Início (issue #2380).
+        assert "a pendência de reunião abre no quadro de pendências já destacada" not in texto
+        assert "a pendência de reunião abre ali mesmo, num pop-up por cima do Início" in texto
+        assert "Ao fechar o pop-up, a pessoa continua no Início e a lista se atualiza" in texto
+        assert "o aviso que chega por notificação continua levando ao quadro" in texto
         assert "mostra um aviso só daquela parte e o resto continua" in texto
         # O acabamento do protótipo (issue #1935).
         assert "Nada na tela pisca" in texto

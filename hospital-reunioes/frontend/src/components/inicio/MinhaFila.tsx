@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 
+import { PendenciaDetailModal } from "@/components/pendencias/PendenciaDetailModal";
 import { useMovimentoReduzido } from "@/hooks/useMovimentoReduzido";
 import { createClient } from "@/lib/supabase/client";
+import type { Pendencia } from "@/types";
 
 import { Trilho, type ItemDoTrilho, type RotinaDoCiclo } from "./Trilho";
 
@@ -119,11 +121,22 @@ function Quando({ item, hoje }: { item: ItemDoInicio; hoje: string }) {
   );
 }
 
-async function cabecalhoDeAcesso(): Promise<Record<string, string>> {
+async function tokenDeAcesso(): Promise<string | null> {
   const {
     data: { session },
   } = await createClient().auth.getSession();
-  return session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
+  return session?.access_token ?? null;
+}
+
+async function cabecalhoDeAcesso(): Promise<Record<string, string>> {
+  const token = await tokenDeAcesso();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+/** O clique comum abre o pop-up; o clique com Ctrl, Cmd, Shift ou Alt e o do
+ * botão do meio seguem o link, para abrir o quadro em outra aba. */
+function eCliqueComum(evento: MouseEvent): boolean {
+  return evento.button === 0 && !evento.ctrlKey && !evento.metaKey && !evento.shiftKey && !evento.altKey;
 }
 
 /**
@@ -187,12 +200,23 @@ function Linha({
   hoje,
   entrada,
   aoResolver,
+  aoAbrirPendencia,
 }: {
   item: ItemDoInicio;
   hoje: string;
   entrada: number | null;
   aoResolver: () => void;
+  aoAbrirPendencia: (id: string) => void;
 }) {
+  // A Pendência abre em pop-up no próprio Início; o destino continua no link.
+  const abrirNoPopUp =
+    item.tipo === "pendencia"
+      ? (evento: MouseEvent) => {
+          if (!eCliqueComum(evento)) return;
+          evento.preventDefault();
+          aoAbrirPendencia(item.id);
+        }
+      : undefined;
   const classeDoBotao = `uppercase tracking-wide text-xs text-center max-w-full sm:whitespace-nowrap rounded-lg px-3.5 py-2 border border-primary motion-safe:transition-colors ${
     item.grupo === "passou_do_prazo" ? BOTAO_VENCIDO : BOTAO_DOS_OUTROS
   }`;
@@ -222,7 +246,12 @@ function Linha({
         {item.acao_de_um_clique ? (
           <BotaoDeUmClique acao={item.acao_de_um_clique} className={classeDoBotao} aoResolver={aoResolver} />
         ) : (
-          <Link href={item.destino} aria-label={`${item.acao}: ${item.titulo}`} className={classeDoBotao}>
+          <Link
+            href={item.destino}
+            onClick={abrirNoPopUp}
+            aria-label={`${item.acao}: ${item.titulo}`}
+            className={classeDoBotao}
+          >
             {item.acao}
           </Link>
         )}
@@ -257,6 +286,8 @@ function tituloDaAba(vencidos: number): string {
 export function MinhaFila({ aoCarregar }: { aoCarregar?: (inicio: InicioDaPessoa) => void } = {}) {
   const [inicio, setInicio] = useState<InicioDaPessoa | null>(null);
   const [falhou, setFalhou] = useState(false);
+  const [aberta, setAberta] = useState<{ pendencia: Pendencia; token: string | null } | null>(null);
+  const [falhouAoAbrir, setFalhouAoAbrir] = useState(false);
   const movimentoReduzido = useMovimentoReduzido();
   // Quem monta a tela fica sabendo do Início que chegou (se a pessoa está em
   // dia, issue #1946), sem refazer o pedido quando a função muda.
@@ -278,6 +309,22 @@ export function MinhaFila({ aoCarregar }: { aoCarregar?: (inicio: InicioDaPessoa
       }
     } catch {
       if (vivo()) setFalhou(true);
+    }
+  }, []);
+
+  // A Pendência do Início abre em pop-up, sem sair da tela: o mesmo detalhe
+  // do quadro de pendências, com as ações que o servidor permite.
+  const abrirPendencia = useCallback(async (id: string) => {
+    setFalhouAoAbrir(false);
+    try {
+      const token = await tokenDeAcesso();
+      const res = await fetch(`/api/pendencias/${encodeURIComponent(id)}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      setAberta({ pendencia: (await res.json()) as Pendencia, token });
+    } catch {
+      setFalhouAoAbrir(true);
     }
   }, []);
 
@@ -377,6 +424,12 @@ export function MinhaFila({ aoCarregar }: { aoCarregar?: (inicio: InicioDaPessoa
               </p>
             ))}
 
+            {falhouAoAbrir && (
+              <p role="alert" className="text-sm text-text-secondary">
+                Não deu para abrir a Pendência agora. Tente de novo em instantes.
+              </p>
+            )}
+
             {grupos.length === 0 ? (
               <p className="text-base text-text">Nada vencido e nada para os próximos 7 dias.</p>
             ) : (
@@ -398,6 +451,7 @@ export function MinhaFila({ aoCarregar }: { aoCarregar?: (inicio: InicioDaPessoa
                         hoje={inicio.hoje}
                         entrada={grupo.chave === "passou_do_prazo" && !movimentoReduzido ? indice : null}
                         aoResolver={() => carregar()}
+                        aoAbrirPendencia={abrirPendencia}
                       />
                     ))}
                   </ul>
@@ -437,6 +491,20 @@ export function MinhaFila({ aoCarregar }: { aoCarregar?: (inicio: InicioDaPessoa
           </div>
           <Trilho itens={inicio.trilho} hoje={inicio.hoje} rotinas={inicio.rotinas_do_ciclo ?? []} />
         </div>
+      )}
+
+      {/* Fechar o pop-up deixa a pessoa no Início e pede a fila de novo: a
+          Pendência concluída ali sai do grupo dela. */}
+      {aberta && (
+        <PendenciaDetailModal
+          pendencia={aberta.pendencia}
+          token={aberta.token}
+          onClose={() => {
+            setAberta(null);
+            carregar();
+          }}
+          onPendenciaUpdated={(atualizada) => setAberta((atual) => (atual ? { ...atual, pendencia: atualizada } : atual))}
+        />
       )}
     </div>
   );
