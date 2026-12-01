@@ -151,6 +151,19 @@
   --color-repactuada-grafico: var(--cor-violeta-claro);
   --color-decisao-fundo: var(--cor-dourado-suave);
 
+  /* O raio segue a altura (PLATAFORMA.md 2.2): 12 px a partir de 32 px de
+     altura, 8 px abaixo disso e 4 px abaixo de 24 px. As classes menores do
+     Tailwind vão nos elementos baixos (caixa de seleção, etiqueta); do md
+     para cima, botão, campo, cartão e modal. O rounded-full fica com a trava
+     do lint (ADR 0118 decisão 4). */
+  --radius-xs: var(--raio-caixa-selecao);
+  --radius-sm: var(--raio-pequeno);
+  --radius-md: var(--raio);
+  --radius-lg: var(--raio);
+  --radius-xl: var(--raio);
+  --radius-2xl: var(--raio);
+  --radius-3xl: var(--raio);
+
   /* Nenhum negrito em lugar nenhum (ADR 0118 decisão 8): toda classe de peso
      do Tailwind sai em 400. */
   --font-weight-thin: 400;

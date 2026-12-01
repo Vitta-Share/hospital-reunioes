@@ -105,7 +105,8 @@ function comAChaveLigada(token: string, visitados = new Set<string>()): string {
   const valor = SOB_A_CHAVE.get(token) ?? RAIZ.get(token) ?? DO_PACOTE.get(token);
   if (valor === undefined) throw new Error(`${token} não existe`);
   const ref = valor.match(/^var\((--[\w-]+)\)$/);
-  return ref ? comAChaveLigada(ref[1], visitados) : valor.toUpperCase();
+  if (ref) return comAChaveLigada(ref[1], visitados);
+  return valor.startsWith("#") ? valor.toUpperCase() : valor;
 }
 
 describe("com a chave ligada, as cores são as do design system", () => {
@@ -143,5 +144,36 @@ describe("com a chave ligada, as cores são as do design system", () => {
     expect(RAIZ.get("--color-marca")?.toUpperCase()).toBe("#282760");
     expect(RAIZ.get("--color-primary")?.toUpperCase()).toBe("#2B2E7E");
     expect(RAIZ.get("--color-primary-light")?.toUpperCase()).toBe("#3B6FB6");
+  });
+});
+
+const TEMA = bloco(GLOBAIS, "@theme");
+
+describe("com a chave ligada, o raio segue a altura", () => {
+  // PLATAFORMA.md 2.2: 12 px a partir de 32 px de altura, 8 px abaixo disso
+  // e 4 px abaixo de 24 px. As classes menores do Tailwind (xs e sm) vão nos
+  // elementos baixos; do md para cima, botão, campo, cartão e modal.
+  it.each([
+    ["--radius-xs", "4px"],
+    ["--radius-sm", "8px"],
+    ["--radius-md", "12px"],
+    ["--radius-lg", "12px"],
+    ["--radius-xl", "12px"],
+    ["--radius-2xl", "12px"],
+    ["--radius-3xl", "12px"],
+  ])("o %s vale %s", (token, raio) => {
+    expect(SOB_A_CHAVE.has(token), `${token} não é redefinido sob o atributo`).toBe(true);
+    expect(comAChaveLigada(token)).toBe(raio);
+  });
+
+  it("todo raio do tema de hoje é redefinido sob o atributo", () => {
+    const deHoje = [...TEMA.keys()].filter((n) => n.startsWith("--radius-"));
+    expect(deHoje).toContain("--radius-lg");
+    expect(deHoje.filter((n) => !SOB_A_CHAVE.has(n))).toEqual([]);
+  });
+
+  it("com a chave desligada, o raio de hoje continua", () => {
+    expect(TEMA.get("--radius-lg")).toBe("4px");
+    expect(TEMA.get("--radius-3xl")).toBe("12px");
   });
 });
