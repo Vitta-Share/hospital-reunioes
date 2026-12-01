@@ -3,6 +3,8 @@
 import { useId, type InputHTMLAttributes } from "react";
 import { Check, CircleX } from "lucide-react";
 
+import { ANEL_MOSTRADO, ANEL_NO_FOCO } from "./anelDeFoco";
+
 /**
  * O campo de formulário do design system do hospital (issue #2391, ADR 0118),
  * feito à mão como o `Select` (ADR 0012). Regras na seção 4.2 do
@@ -43,15 +45,6 @@ const PINTURA: Record<EstadoDoCampo, string> = {
     "text-[color:var(--cor-texto-sobre-desabilitado)] cursor-not-allowed",
 };
 
-/**
- * O anel do foco. O `*:focus-visible` do `globals.css` fica fora de camada e
- * venceria as utilidades do Tailwind (3 px e canto de 4 px): o `!` segura o
- * anel de 2 px e o canto do campo.
- */
-const ANEL_NO_FOCO =
-  "focus-visible:outline-2! focus-visible:outline-solid! focus-visible:outline-offset-2! " +
-  "focus-visible:outline-[color:var(--cor-foco)]! focus-visible:rounded-[var(--raio)]!";
-const ANEL_MOSTRADO = "outline-2 outline-solid outline-offset-2 outline-[color:var(--cor-foco)]";
 
 const BASE =
   "w-full min-w-0 h-[var(--altura-campo)] max-md:h-[var(--altura-campo-celular)] px-[var(--espaco-3)] " +

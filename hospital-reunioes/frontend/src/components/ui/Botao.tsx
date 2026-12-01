@@ -2,6 +2,8 @@
 
 import type { ButtonHTMLAttributes, MouseEvent } from "react";
 
+import { ANEL_MOSTRADO, ANEL_NO_FOCO } from "./anelDeFoco";
+
 /**
  * O botão do design system do hospital (issue #2391, ADR 0118), feito à mão
  * como o `Select` (ADR 0012). Regras na seção 4.1 do
@@ -78,15 +80,6 @@ const DESABILITADO =
   "bg-[var(--cor-acao-desabilitado)] border-[color:var(--cor-acao-desabilitado)] " +
   "text-[color:var(--cor-texto-sobre-desabilitado)] cursor-not-allowed";
 
-/**
- * O anel do foco. O `*:focus-visible` do `globals.css` fica fora de camada e
- * venceria as utilidades do Tailwind (3 px e canto de 4 px): o `!` segura o
- * anel de 2 px e o canto do botão.
- */
-const ANEL_NO_FOCO =
-  "focus-visible:outline-2! focus-visible:outline-solid! focus-visible:outline-offset-2! " +
-  "focus-visible:outline-[color:var(--cor-foco)]! focus-visible:rounded-[var(--raio)]!";
-const ANEL_MOSTRADO = "outline-2 outline-solid outline-offset-2 outline-[color:var(--cor-foco)]";
 
 /** Altura e respiro lateral: 20 px, ou 16 px no botão de 32 px. Abaixo de 768 px, 48 px sempre. */
 const MEDIDA: Record<TamanhoDoBotao, string> = {
