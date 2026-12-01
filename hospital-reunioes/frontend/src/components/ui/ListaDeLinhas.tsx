@@ -252,7 +252,7 @@ function Linhas({
   forma,
   larguraDoSelo,
   larguraDoBotao,
-  chaveCheia,
+  itemCheio,
 }: {
   itens: readonly ItemDaLista[];
   rotulo?: string;
@@ -260,7 +260,7 @@ function Linhas({
   forma: FormaDaLinha;
   larguraDoSelo: number;
   larguraDoBotao: number;
-  chaveCheia: string | null;
+  itemCheio: ItemDaLista | null;
 }) {
   const cartao = forma === "cartao";
   return (
@@ -285,7 +285,7 @@ function Linhas({
           forma={forma}
           larguraDoSelo={larguraDoSelo}
           larguraDoBotao={larguraDoBotao}
-          acaoCheia={item.chave === chaveCheia}
+          acaoCheia={item === itemCheio}
         />
       ))}
     </ul>
@@ -312,8 +312,9 @@ export function ListaDeLinhas(props: ListaDeLinhasProps) {
     raiz,
   );
   // Uma só por tela: a da primeira linha vencida (nível 5), na ordem da fila.
-  const chaveCheia = props.semAcaoCheia ? null : (todos.find((item) => item.nivel === 5)?.chave ?? null);
-  const comum = { forma, larguraDoSelo, larguraDoBotao, chaveCheia };
+  // Compara o próprio item, não a chave: a chave só é única dentro do grupo.
+  const itemCheio = props.semAcaoCheia ? null : (todos.find((item) => item.nivel === 5) ?? null);
+  const comum = { forma, larguraDoSelo, larguraDoBotao, itemCheio };
 
   return (
     <div ref={raiz} style={{ position: "relative" }}>

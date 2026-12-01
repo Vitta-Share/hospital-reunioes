@@ -246,6 +246,23 @@ describe("a ação cheia", () => {
     expect(document.querySelectorAll('[data-acao="cheia"]')).toHaveLength(1);
   });
 
+  it("vai só no item vencido quando dois grupos repetem a mesma chave", () => {
+    // A chave só é única dentro do grupo: ids de módulos diferentes se repetem.
+    render(
+      <ListaDeLinhas
+        rotulo="Fila"
+        grupos={[
+          { chave: "g1", titulo: "Precisam de você", etapa: "em-andamento", itens: [item("7", 4, "Vence hoje")] },
+          { chave: "g2", titulo: "Próximas", etapa: "aguarda-comecar", itens: [item("7", 5, "Vencido há 1 dia")] },
+        ]}
+      />,
+    );
+
+    expect(acaoDoNivel(4)).toEqual(["contorno"]);
+    expect(acaoDoNivel(5)).toEqual(["cheia"]);
+    expect(document.querySelectorAll('[data-acao="cheia"]')).toHaveLength(1);
+  });
+
   it("some das linhas quando a tela tem o painel O que fazer agora", () => {
     render(<ListaDeLinhas rotulo="Fila" semAcaoCheia itens={[item("a", 5, "Vencido há 1 dia")]} />);
 
