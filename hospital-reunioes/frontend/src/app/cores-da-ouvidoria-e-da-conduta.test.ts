@@ -38,14 +38,14 @@ function arquivos(dir: string): string[] {
  * posição: comentário cita issue (`#1527`), e número de issue não é cor. O
  * `//` depois de dois-pontos fica, porque é endereço (`https://`).
  */
-export function semComentarios(codigo: string): string {
+function semComentarios(codigo: string): string {
   return codigo
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
     .replace(/(^|[^:])\/\/[^\n]*/g, (m, antes: string) => antes + " ".repeat(m.length - antes.length));
 }
 
 /** Os hex de cor (3, 4, 6 ou 8 dígitos) escritos num trecho de código. */
-export function hexEscritos(codigo: string): string[] {
+function hexEscritos(codigo: string): string[] {
   return [...semComentarios(codigo).matchAll(/#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g)].map(
     (m) => m[0],
   );
