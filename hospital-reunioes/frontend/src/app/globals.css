@@ -83,6 +83,128 @@
   --color-decisao-fundo: #FFF7EA;
 }
 
+/* ─── A virada dos tokens atrás da chave (issue #2400, ADR 0118) ──────────
+   Com NEXT_PUBLIC_VISUAL_NOVO=1 o <html> ganha data-visual="hsm" e os tokens
+   de hoje passam a apontar para os do design system (tokens.css). Sem o
+   atributo, nada deste bloco vale e as telas ficam como estão. O teste é
+   `app/virada-dos-tokens.test.ts`. */
+:root[data-visual="hsm"] {
+  /* Cores por papel: cada token de hoje aponta para o papel do pacote que
+     cumpre a mesma função na tela. Nenhuma cor de hoje fica de fora, para
+     não misturar paletas. */
+  --color-primary: var(--cor-superficie-marca);
+  --color-primary-light: var(--cor-acao);
+  --color-primary-dark: var(--marinho-800);
+  --color-secondary: var(--cor-sucesso-solido);
+  --color-accent: var(--cor-atencao-solido);
+  --color-bg: var(--cor-fundo-tela);
+  --color-surface: var(--cor-superficie);
+  --color-text: var(--cor-texto);
+  --color-text-secondary: var(--cor-texto-secundario);
+  --color-border: var(--cor-borda-sutil);
+  --color-shadow: rgba(21, 26, 41, 0.08);
+  --color-shadow-strong: rgba(21, 26, 41, 0.12);
+  --color-success: var(--cor-sucesso-solido);
+  --color-warning: var(--cor-atencao-solido);
+  --color-error: var(--cor-critico-solido);
+  --color-info: var(--cor-informacao-solido);
+
+  --color-marca: var(--cor-superficie-marca);
+  --color-marca-escura: var(--marinho-800);
+  --color-marca-suave: var(--cor-superficie-rebaixada);
+  --color-realce-suave: var(--cor-superficie-selecionada);
+  --color-aviso-fundo: var(--cor-atencao-fundo);
+  --color-aviso-texto: var(--cor-atencao-texto);
+  --color-sucesso-fundo: var(--cor-sucesso-fundo);
+  --color-sucesso-texto: var(--cor-sucesso-texto);
+  --color-erro-fundo: var(--cor-critico-fundo);
+  --color-erro-texto: var(--cor-critico-texto);
+  --color-neutro-fundo: var(--cor-superficie-rebaixada);
+  --color-neutro-texto: var(--cor-texto-secundario);
+  --color-neutro-traco: var(--cor-texto-desabilitado);
+  --color-critico: var(--cor-critico-solido);
+  --color-repactuada: var(--cor-violeta-vivo);
+
+  --color-gravidade-alta: var(--cor-alerta-solido);
+  --color-gravidade-media: var(--cor-informacao-solido);
+  --color-gravidade-baixa: var(--cor-texto-desabilitado);
+
+  --color-aviso-borda: var(--cor-atencao-borda);
+  --color-andamento-fundo: var(--cor-informacao-fundo);
+  --color-andamento-texto: var(--cor-informacao-texto);
+  --color-andamento-borda: var(--cor-informacao-borda);
+  --color-andamento-suave: var(--cor-superficie-selecionada);
+  --color-novidade-fundo: var(--cor-violeta-suave);
+  --color-novidade-texto: var(--cor-violeta-texto);
+  --color-recomendacao-borda: var(--cor-informacao-borda);
+  --color-recomendacao-fundo: var(--cor-superficie-selecionada);
+
+  --color-pendente-texto: var(--cor-atencao-texto);
+  --color-pendente-degrade: var(--cor-atencao-solido);
+  --color-em-progresso-texto: var(--cor-informacao-texto);
+  --color-em-progresso-degrade: var(--cor-informacao-solido);
+  --color-concluido-texto: var(--cor-sucesso-texto);
+  --color-concluido-degrade: var(--cor-sucesso-solido);
+  --color-atrasado-texto: var(--cor-critico-texto);
+  --color-atrasado-degrade: var(--cor-critico-solido);
+  --color-repactuada-degrade: var(--cor-violeta-vivo);
+  --color-repactuada-grafico: var(--cor-violeta-claro);
+  --color-decisao-fundo: var(--cor-dourado-suave);
+
+  /* O raio segue a altura (PLATAFORMA.md 2.2): 12 px a partir de 32 px de
+     altura, 8 px abaixo disso e 4 px abaixo de 24 px. As classes menores do
+     Tailwind vão nos elementos baixos (caixa de seleção, etiqueta); do md
+     para cima, botão, campo, cartão e modal. O rounded-full fica com a trava
+     do lint (ADR 0118 decisão 4). */
+  --radius-xs: var(--raio-caixa-selecao);
+  --radius-sm: var(--raio-pequeno);
+  --radius-md: var(--raio);
+  --radius-lg: var(--raio);
+  --radius-xl: var(--raio);
+  --radius-2xl: var(--raio);
+  --radius-3xl: var(--raio);
+
+  /* A escala de texto do pacote (PLATAFORMA.md 2.1), em px: rótulo, botão,
+     corpo, leitura, título de seção, título de página, saudação e número de
+     destaque. Sem negrito, o salto de tamanho é o que faz a hierarquia. */
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 15px;
+  --text-base--line-height: 24px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-xl: 18px;
+  --text-xl--line-height: 24px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 28px;
+  --text-3xl: 28px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 32px;
+  --text-4xl--line-height: 36px;
+
+  /* Nenhum negrito em lugar nenhum (ADR 0118 decisão 8): toda classe de peso
+     do Tailwind sai em 400. */
+  --font-weight-thin: 400;
+  --font-weight-extralight: 400;
+  --font-weight-light: 400;
+  --font-weight-normal: 400;
+  --font-weight-medium: 400;
+  --font-weight-semibold: 400;
+  --font-weight-bold: 400;
+  --font-weight-extrabold: 400;
+  --font-weight-black: 400;
+}
+
+/* O peso que o navegador põe sozinho (strong, b, th e títulos) também sai em
+   400, e o do texto de SVG (Fluxograma do Manual e do POP), que vem em
+   atributo de apresentação e perde para qualquer regra de CSS. Fora de
+   camada, para vencer qualquer classe. */
+:root[data-visual="hsm"] :is(strong, b, th, h1, h2, h3, h4, h5, h6, text, tspan) {
+  font-weight: 400;
+}
+
 @theme {
   --color-primary: var(--color-primary);
   --color-primary-light: var(--color-primary-light);
@@ -191,6 +313,12 @@ h1, h2, h3, h4, h5, h6 {
   .etiqueta {
     text-transform: uppercase;
     letter-spacing: 0.02em;
+  }
+
+  /* Com a chave do visual novo, a entreletra é a do design system (emenda da
+     ADR 0080 pela ADR 0118, issue #2400). Os mesmos elementos de cima. */
+  :root[data-visual="hsm"] :is(h1, h2, h3, button, label, th, [role="tab"], nav a, .etiqueta) {
+    letter-spacing: var(--entreletra-caixa-alta);
   }
 
   /* Texto corrido dentro de um Texto curto (cartão clicável, rótulo com

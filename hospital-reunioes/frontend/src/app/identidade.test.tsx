@@ -26,7 +26,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { metadata, viewport } from "./layout";
 
@@ -69,5 +69,32 @@ describe("a identidade da aplicação", () => {
   it("não sobra menção à identidade velha em lugar nenhum", () => {
     expect(JSON.stringify(metadata)).not.toMatch(IDENTIDADE_VELHA);
     expect(JSON.stringify(manifesto)).not.toMatch(IDENTIDADE_VELHA);
+  });
+});
+
+/**
+ * A cor de marca por estado da chave do visual novo (issue #2400, ADR 0118
+ * decisão 10). A chave é de build: o `viewport` é calculado quando o módulo
+ * carrega, então cada estado importa o layout de novo.
+ */
+describe("a cor de marca por estado da chave", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  async function corDoTema(chave: string | undefined): Promise<unknown> {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", chave);
+    vi.resetModules();
+    const layout = await import("./layout");
+    return layout.viewport.themeColor;
+  }
+
+  it("com a chave desligada, a barra do navegador fica no azul-escuro de hoje", async () => {
+    expect(await corDoTema("0")).toBe("#282760");
+  });
+
+  it("com a chave ligada, a barra do navegador fica no azul-escuro do design system", async () => {
+    expect(await corDoTema("1")).toBe("#252158");
   });
 });
