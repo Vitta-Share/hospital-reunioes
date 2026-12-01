@@ -58,7 +58,7 @@ export default function EvolucaoSemanal({ semanas, loading }: EvolucaoSemanalPro
             >
               <span className="text-xs font-semibold text-text mb-1">{s.atrasadas}</span>
               <div
-                className="w-full max-w-12 rounded-t-md bg-[#FC9D9D]"
+                className="w-full max-w-12 rounded-t-md bg-error"
                 style={{ height: `${Math.max(4, (s.atrasadas / maior) * 100)}%` }}
               />
               <span className="text-xs text-text-secondary mt-1">{diaEMes(s.semana)}</span>

@@ -74,7 +74,7 @@ export default function StatusPieChart({
                   innerRadius={75}
                   outerRadius={115}
                   paddingAngle={3}
-                  stroke="#fff"
+                  stroke="var(--color-surface)"
                   strokeWidth={2}
                   cursor="pointer"
                   animationBegin={100}

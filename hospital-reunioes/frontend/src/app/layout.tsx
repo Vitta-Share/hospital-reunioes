@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/Toast";
 import { VISUAL_DO_HOSPITAL, visualNovoLigado } from "@/lib/visual-novo";
+// A `<meta name="theme-color">` não lê variável CSS: o valor vem do JSON de
+// tokens, que o teste amarra ao `globals.css` (issue #2397).
+import TOKENS_FORA_DO_CSS from "./tokens-fora-do-css.json";
 
 export const metadata: Metadata = {
   title: "Hospital São Matheus · Plataforma de Gestão",
@@ -32,7 +35,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: "cover",
-  themeColor: "#282760",
+  themeColor: TOKENS_FORA_DO_CSS["--color-marca"],
 };
 
 export default function RootLayout({

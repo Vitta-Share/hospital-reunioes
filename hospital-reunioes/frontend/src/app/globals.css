@@ -65,6 +65,22 @@
   --color-novidade-texto: #5B21B6;
   --color-recomendacao-borda: #C7D2FE;
   --color-recomendacao-fundo: #EEF2FF;
+
+  /* As cores de uso único do resto do app (lote 3, issue #2397), com o mesmo
+     valor de hoje: texto e degradê de cada situação da Pendência, o roxo da
+     Repactuada nos gráficos do Painel e o fundo da decisão no fluxograma do
+     Manual. O teste é `app/sem-cor-escrita-a-mao.test.ts`. */
+  --color-pendente-texto: #D99B4B;
+  --color-pendente-degrade: #FFAB40;
+  --color-em-progresso-texto: #4A90E2;
+  --color-em-progresso-degrade: #64B5F6;
+  --color-concluido-texto: #388E3C;
+  --color-concluido-degrade: #66BB6A;
+  --color-atrasado-texto: #D32F2F;
+  --color-atrasado-degrade: #FF8A80;
+  --color-repactuada-degrade: #A855F7;
+  --color-repactuada-grafico: #C4B5FD;
+  --color-decisao-fundo: #FFF7EA;
 }
 
 @theme {
@@ -109,6 +125,17 @@
   --color-novidade-texto: var(--color-novidade-texto);
   --color-recomendacao-borda: var(--color-recomendacao-borda);
   --color-recomendacao-fundo: var(--color-recomendacao-fundo);
+  --color-pendente-texto: var(--color-pendente-texto);
+  --color-pendente-degrade: var(--color-pendente-degrade);
+  --color-em-progresso-texto: var(--color-em-progresso-texto);
+  --color-em-progresso-degrade: var(--color-em-progresso-degrade);
+  --color-concluido-texto: var(--color-concluido-texto);
+  --color-concluido-degrade: var(--color-concluido-degrade);
+  --color-atrasado-texto: var(--color-atrasado-texto);
+  --color-atrasado-degrade: var(--color-atrasado-degrade);
+  --color-repactuada-degrade: var(--color-repactuada-degrade);
+  --color-repactuada-grafico: var(--color-repactuada-grafico);
+  --color-decisao-fundo: var(--color-decisao-fundo);
 
   --shadow-premium: 0 10px 25px -5px var(--color-shadow), 0 8px 10px -6px var(--color-shadow);
   --shadow-premium-strong: 0 20px 25px -5px var(--color-shadow-strong), 0 8px 10px -6px var(--color-shadow-strong);

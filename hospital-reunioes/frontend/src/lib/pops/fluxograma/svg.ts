@@ -13,6 +13,14 @@ import { calcularLayout, type FluxogramaLayout, type LayoutCard, type LayoutChip
 
 const FONTE = "'HP Simplified', system-ui, sans-serif";
 
+/**
+ * As cores do arquivo baixado (SVG e PNG do palco): a legenda no rodapé e o
+ * fundo do PNG. O arquivo sai do app sem o CSS dele, então a cor fica escrita
+ * aqui, junto do resto do desenho (issue #2397).
+ */
+export const COR_DA_LEGENDA_BAIXADA = "#64748B";
+export const FUNDO_DO_PNG_BAIXADO = "#FFFFFF";
+
 /** Escapa texto para XML (o SVG precisa parsear no sanitizador do backend). */
 function esc(texto: string): string {
   return texto
