@@ -205,4 +205,16 @@ describe("a vitrine dos componentes", () => {
     expect(cabecalhos.length).toBeGreaterThanOrEqual(3);
     expect(cabecalhos.some((th) => th.style.textAlign === "center")).toBe(true);
   });
+
+  it("mostra o aviso nos cinco estados, as abas em linha e encaixadas e o avatar com o grupo", () => {
+    render(<VitrineDosComponentes />);
+    const vitrine = secao(/aviso, abas e avatar/i);
+
+    const estados = Array.from(vitrine.querySelectorAll("[data-estado]"), (el) => el.getAttribute("data-estado"));
+    expect(estados).toEqual(["critico", "alerta", "atencao", "sucesso", "informacao"]);
+    expect(within(vitrine).getAllByRole("tablist")).toHaveLength(2);
+    expect(within(vitrine).getByRole("tab", { name: /do setor/i })).not.toBeNull();
+    expect(within(vitrine).getByRole("tab", { name: /semana/i })).not.toBeNull();
+    expect(within(vitrine).getByRole("img", { name: "Mais 2 pessoas" })).not.toBeNull();
+  });
 });
