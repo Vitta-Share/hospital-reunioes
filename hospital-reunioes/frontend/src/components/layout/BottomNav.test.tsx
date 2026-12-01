@@ -275,3 +275,35 @@ describe("BottomNav com o contador de novidades", () => {
     expect(within(barra).getAllByRole("status")).toHaveLength(1);
   });
 });
+
+/**
+ * A barra inferior do design system (issue #2403, PRD #2342, PLATAFORMA.md
+ * 3.3), atrás da chave do visual novo.
+ *
+ * Com a chave ligada, a barra tem sempre quatro destinos do cargo e o "Menu",
+ * que abre o menu completo (a gaveta). Sem a chave, a barra é a de hoje: os
+ * testes de cima rodam sem a variável e são o retrato dela.
+ */
+describe("BottomNav com o visual novo", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  function ligarVisualNovo() {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+  }
+
+  function barra(): HTMLElement {
+    return screen.getByRole("navigation", { name: "Navegação principal" });
+  }
+
+  it("o facilitador tem Início, Reuniões, Pendências e Perfil, e o Menu", () => {
+    ligarVisualNovo();
+    sessao.participante = participante();
+
+    render(<BottomNav />);
+
+    expect(rotulos()).toEqual(["Início", "Reuniões", "Pendências", "Perfil"]);
+    expect(within(barra()).getByRole("button", { name: "Menu" })).toBeTruthy();
+  });
+});
