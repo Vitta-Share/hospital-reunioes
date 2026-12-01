@@ -108,3 +108,62 @@ describe("a largura enxuta do selo e do botão", () => {
     expect(botaoDaLinha(linhaDoSelo(selo)).style.width).toBe("152px");
   });
 });
+
+describe("a ação cheia", () => {
+  function acaoDoNivel(nivel: number): string[] {
+    return selos()
+      .filter((selo) => selo.dataset.nivel === String(nivel))
+      .map((selo) => botaoDaLinha(linhaDoSelo(selo)).dataset.acao ?? "");
+  }
+
+  it("vai só na primeira linha vencida; as outras ficam de contorno", () => {
+    render(
+      <ListaDeLinhas
+        rotulo="Fila"
+        itens={[
+          item("a", 4, "Vence hoje"),
+          item("b", 5, "Vencido há 12 dias"),
+          item("c", 5, "Vencido há 2 dias"),
+          item("d", 2, "No prazo"),
+        ]}
+      />,
+    );
+
+    expect(acaoDoNivel(5)).toEqual(["cheia", "contorno"]);
+    expect(acaoDoNivel(4)).toEqual(["contorno"]);
+    expect(acaoDoNivel(2)).toEqual(["contorno"]);
+  });
+
+  it("não aparece quando nada venceu", () => {
+    render(<ListaDeLinhas rotulo="Fila" itens={[item("a", 4, "Vence hoje"), item("b", 3, "Vence em 2 dias")]} />);
+
+    expect(document.querySelector('[data-acao="cheia"]')).toBeNull();
+  });
+
+  it("é uma só na tela, mesmo com a fila em grupos", () => {
+    render(
+      <ListaDeLinhas
+        rotulo="Fila"
+        grupos={[
+          { chave: "g1", titulo: "Com a área", etapa: "em-andamento", itens: [item("a", 4, "Vence hoje")] },
+          {
+            chave: "g2",
+            titulo: "Aguardando validação",
+            etapa: "aguarda-comecar",
+            itens: [item("b", 5, "Vencido há 1 dia")],
+          },
+          { chave: "g3", titulo: "Encerrados", etapa: "encerrado", itens: [item("c", 5, "Vencido há 3 dias")] },
+        ]}
+      />,
+    );
+
+    expect(acaoDoNivel(5)).toEqual(["cheia", "contorno"]);
+    expect(document.querySelectorAll('[data-acao="cheia"]')).toHaveLength(1);
+  });
+
+  it("some das linhas quando a tela tem o painel O que fazer agora", () => {
+    render(<ListaDeLinhas rotulo="Fila" semAcaoCheia itens={[item("a", 5, "Vencido há 1 dia")]} />);
+
+    expect(acaoDoNivel(5)).toEqual(["contorno"]);
+  });
+});

@@ -311,7 +311,8 @@ export function ListaDeLinhas(props: ListaDeLinhasProps) {
     todos.map((item) => item.acao.rotulo),
     raiz,
   );
-  const chaveCheia = null;
+  // Uma só por tela: a da primeira linha vencida (nível 5), na ordem da fila.
+  const chaveCheia = props.semAcaoCheia ? null : (todos.find((item) => item.nivel === 5)?.chave ?? null);
   const comum = { forma, larguraDoSelo, larguraDoBotao, chaveCheia };
 
   return (
