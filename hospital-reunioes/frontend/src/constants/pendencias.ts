@@ -19,7 +19,7 @@ import {
  *           in kanban it was a raw hex (e.g. "#FFC067").
  * To keep backward-compat with both usages we expose:
  *   - `color`       → Tailwind text-color class (page + modal usage)
- *   - `rawColor`    → raw hex string (kanban header gradient / column accent)
+ *   - `rawColor`    → cor crua por token (kanban header gradient / column accent)
  *   - `textColor`   → Tailwind text class for card body text (kanban cards)
  *   - `bg`          → badge background (page + modal: semi-transparent; kanban: solid)
  *   - `bgSolid`     → solid Tailwind bg class (kanban column header dot)
@@ -32,9 +32,9 @@ export const PENDENCIA_STATUS_CONFIG: Record<
   SituacaoPendencia,
   {
     label: string;
-    /** Tailwind text-color class for badges (e.g. "text-[#D99B4B]") */
+    /** Tailwind text-color class for badges (e.g. "text-pendente-texto") */
     color: string;
-    /** Raw hex color (e.g. "#FFC067") used by kanban column accents */
+    /** Cor crua para estilo inline (e.g. "var(--color-warning)"), sempre por token */
     rawColor: string;
     /** Tailwind text class for kanban card body text */
     textColor: string;
@@ -54,56 +54,56 @@ export const PENDENCIA_STATUS_CONFIG: Record<
 > = {
   PENDENTE: {
     label: "PENDENTE",
-    color: "text-[#D99B4B]",
-    rawColor: "#FFC067",
+    color: "text-pendente-texto",
+    rawColor: "var(--color-warning)",
     textColor: "text-amber-900/80",
-    bg: "bg-[#FFC067]/20",
-    bgSolid: "bg-[#FFC067]",
+    bg: "bg-warning/20",
+    bgSolid: "bg-warning",
     bgLight: "bg-amber-50/50",
     borderColor: "border-amber-100",
-    headerGradient: "from-[#FFC067] to-[#FFAB40]",
+    headerGradient: "from-warning to-pendente-degrade",
     icon: Clock,
   },
   EM_PROGRESSO: {
     label: "EM PROGRESSO",
-    color: "text-[#4A90E2]",
-    rawColor: "#7CC2F2",
+    color: "text-em-progresso-texto",
+    rawColor: "var(--color-info)",
     textColor: "text-blue-900/80",
-    bg: "bg-[#7CC2F2]/20",
-    bgSolid: "bg-[#7CC2F2]",
+    bg: "bg-info/20",
+    bgSolid: "bg-info",
     bgLight: "bg-blue-50/50",
     borderColor: "border-blue-100",
-    headerGradient: "from-[#7CC2F2] to-[#64B5F6]",
+    headerGradient: "from-info to-em-progresso-degrade",
     icon: RotateCcw,
   },
   CONCLUIDO: {
     label: "CONCLUÍDO",
-    color: "text-[#388E3C]",
-    rawColor: "#88D7A4",
+    color: "text-concluido-texto",
+    rawColor: "var(--color-success)",
     textColor: "text-emerald-900/80",
-    bg: "bg-[#88D7A4]/20",
-    bgSolid: "bg-[#88D7A4]",
+    bg: "bg-success/20",
+    bgSolid: "bg-success",
     bgLight: "bg-emerald-50/50",
     borderColor: "border-emerald-100",
-    headerGradient: "from-[#88D7A4] to-[#66BB6A]",
+    headerGradient: "from-success to-concluido-degrade",
     icon: CheckCircle2,
   },
   ATRASADO: {
     label: "ATRASADO",
-    color: "text-[#D32F2F]",
-    rawColor: "#FC9D9D",
+    color: "text-atrasado-texto",
+    rawColor: "var(--color-error)",
     textColor: "text-red-900/80",
-    bg: "bg-[#FC9D9D]/20",
-    bgSolid: "bg-[#FC9D9D]",
+    bg: "bg-error/20",
+    bgSolid: "bg-error",
     bgLight: "bg-red-50/50",
     borderColor: "border-red-100",
-    headerGradient: "from-[#FC9D9D] to-[#FF8A80]",
+    headerGradient: "from-error to-atrasado-degrade",
     icon: AlertCircle,
   },
   CANCELADO: {
     label: "CANCELADO",
     color: "text-slate-500",
-    rawColor: "#94a3b8",
+    rawColor: "var(--color-neutro-traco)",
     textColor: "text-slate-500",
     bg: "bg-slate-100",
     bgSolid: "bg-slate-300",
@@ -114,14 +114,14 @@ export const PENDENCIA_STATUS_CONFIG: Record<
   },
   REPACTUADA: {
     label: "REPACTUADA",
-    color: "text-[#C084FC]",
-    rawColor: "#C084FC",
+    color: "text-repactuada",
+    rawColor: "var(--color-repactuada)",
     textColor: "text-purple-900/80",
-    bg: "bg-[#C084FC]/20",
-    bgSolid: "bg-[#C084FC]",
+    bg: "bg-repactuada/20",
+    bgSolid: "bg-repactuada",
     bgLight: "bg-purple-50/50",
     borderColor: "border-purple-100",
-    headerGradient: "from-[#C084FC] to-[#A855F7]",
+    headerGradient: "from-repactuada to-repactuada-degrade",
     icon: RotateCcw,
   },
 };

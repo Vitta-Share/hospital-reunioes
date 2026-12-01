@@ -144,7 +144,7 @@ export default function KpiCards({ stats, anterior = null, loading, onNavigate, 
                     cy="14"
                     r="10"
                     fill="none"
-                    stroke="#e2e8f0"
+                    stroke="var(--color-border)"
                     strokeWidth="3"
                   />
                   <circle

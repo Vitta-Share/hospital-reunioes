@@ -3,6 +3,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Download, Image as ImageIcon, RefreshCw, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 import { calcularFit } from "@/lib/pops/fluxograma/fit";
+import { COR_DA_LEGENDA_BAIXADA, FUNDO_DO_PNG_BAIXADO } from "@/lib/pops/fluxograma/svg";
 
 interface FluxogramaPalcoProps {
   /** Markup SVG a exibir (do Mermaid legado ou do renderer próprio, ADR 0024). */
@@ -234,7 +235,7 @@ function comLegenda(svgMarkup: string, legenda: string): string {
     texto.setAttribute("y", String(altura + margem - 9));
     texto.setAttribute("text-anchor", "middle");
     texto.setAttribute("font-size", "11");
-    texto.setAttribute("fill", "#64748B");
+    texto.setAttribute("fill", COR_DA_LEGENDA_BAIXADA);
     texto.setAttribute("font-family", "ui-sans-serif, system-ui, sans-serif");
     texto.textContent = legenda;
     el.appendChild(texto);
@@ -264,7 +265,7 @@ function svgParaPng(svgMarkup: string, escala: number): Promise<Blob> {
         reject(new Error("sem contexto 2d"));
         return;
       }
-      ctx.fillStyle = "#FFFFFF";
+      ctx.fillStyle = FUNDO_DO_PNG_BAIXADO;
       ctx.fillRect(0, 0, largura, altura);
       ctx.drawImage(img, 0, 0, largura, altura);
       URL.revokeObjectURL(url);

@@ -32,11 +32,11 @@ export interface SetorBarChartProps {
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const STATUS_COLORS: Record<string, string> = {
-  Pendente: "#FFC067",
-  "Em Progresso": "#7CC2F2",
-  "Concluído": "#88D7A4",
-  Atrasado: "#FC9D9D",
-  Repactuada: "#C4B5FD",
+  Pendente: "var(--color-warning)",
+  "Em Progresso": "var(--color-info)",
+  "Concluído": "var(--color-success)",
+  Atrasado: "var(--color-error)",
+  Repactuada: "var(--color-repactuada-grafico)",
 };
 
 const STATUS_ENUM_MAP: Record<string, string> = {
@@ -85,14 +85,14 @@ export default function SetorBarChart({
             <CartesianGrid
               strokeDasharray="3 3"
               horizontal={false}
-              stroke="#f1f5f9"
+              stroke="var(--color-neutro-fundo)"
             />
-            <XAxis type="number" tick={{ fontSize: 11, fill: "#94a3b8" }} />
+            <XAxis type="number" tick={{ fontSize: 11, fill: "var(--color-neutro-traco)" }} />
             <YAxis
               type="category"
               dataKey="setor"
               width={140}
-              tick={{ fontSize: 10, fill: "#64748b" }}
+              tick={{ fontSize: 10, fill: "var(--color-text-secondary)" }}
               interval={0}
             />
             <RechartsTooltip

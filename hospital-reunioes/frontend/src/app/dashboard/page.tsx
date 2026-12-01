@@ -83,11 +83,11 @@ interface PainelDoServidor {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const STATUS_COLORS: Record<string, string> = {
-  Pendente: "#FFC067",      // Pastel Orange
-  "Em Progresso": "#7CC2F2",// Pastel Blue
-  Concluído: "#88D7A4",     // Pastel Green
-  Atrasado: "#FC9D9D",      // Pastel Red
-  Repactuada: "#C4B5FD",   // Pastel Purple
+  Pendente: "var(--color-warning)",      // Pastel Orange
+  "Em Progresso": "var(--color-info)",// Pastel Blue
+  Concluído: "var(--color-success)",     // Pastel Green
+  Atrasado: "var(--color-error)",      // Pastel Red
+  Repactuada: "var(--color-repactuada-grafico)",   // Pastel Purple
 };
 
 // ─── Main Component ───────────────────────────────────────────────────────────
