@@ -28,6 +28,7 @@ on:
       - 'docs/comunicacao/planos/**'
       - '.claude/skills/guia-humano/**'
       - 'docs/comunicacao/guias/**'
+      - 'docs/design-system/**'
       - '.github/workflows/ferramentas.yml'
       - '.github/workflows/ci.yml'
       - '.github/workflows/pos-merge.yml'
@@ -68,6 +69,9 @@ on:
       # O Guia passo a passo do card humano: o teste em tools/ monta todo guia.
       - '.claude/skills/guia-humano/**'
       - 'docs/comunicacao/guias/**'
+      # As regras do design system (issue #2383): o teste em tools/ confere
+      # que nenhum travessão nem nome de pessoa do pacote entrou.
+      - 'docs/design-system/**'
       - '.github/workflows/ferramentas.yml'
       # O ruleset da main exige os jobs do ci.yml pelo nome (issue #910): o
       # teste em tools/ que amarra os dois roda quando qualquer um muda.
