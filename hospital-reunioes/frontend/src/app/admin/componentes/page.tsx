@@ -31,11 +31,25 @@ function Secao({ id, titulo, children }: { id: string; titulo: string; children:
   );
 }
 
+/**
+ * O papel vira um id sem espaço nem acento. O `aria-labelledby` é uma lista
+ * de ids separada por espaço: "Prazo em dia" cru apontaria para três ids que
+ * não existem e o grupo ficaria sem nome.
+ */
+function slug(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 function Paleta() {
   return (
     <Secao id="vitrine-paleta" titulo="Paleta por papel">
       {PALETA_POR_PAPEL.map((grupo) => {
-        const id = `vitrine-papel-${grupo.papel}`;
+        const id = `vitrine-papel-${slug(grupo.papel)}`;
         return (
           <div key={grupo.papel} role="group" aria-labelledby={id} className="space-y-3">
             <h3 id={id} style={{ font: "var(--texto-titulo-bloco)", color: "var(--cor-texto-titulo)" }}>

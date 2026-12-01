@@ -32,6 +32,12 @@ function secao(nome: RegExp): HTMLElement {
   return screen.getByRole("region", { name: nome });
 }
 
+/** A amostra desenhada ao lado do nome do token, no mesmo item da lista. */
+function amostraDo(secaoDaVitrine: HTMLElement, token: string): HTMLElement {
+  const item = within(secaoDaVitrine).getByText(token, { exact: true }).closest("li") as HTMLElement;
+  return item.querySelector('[aria-hidden="true"]') as HTMLElement;
+}
+
 afterEach(() => {
   cleanup();
 });
@@ -64,6 +70,43 @@ describe("a vitrine dos componentes", () => {
 
     expect(within(grupo).getByText("--cor-acao", { exact: true })).not.toBeNull();
     expect(within(grupo).queryByText("--cor-superficie", { exact: true })).toBeNull();
+  });
+
+  it("dá nome a cada grupo da paleta, inclusive o de várias palavras", () => {
+    render(<VitrineDosComponentes />);
+
+    for (const papel of [/^prazo em dia$/i, /^superfície de marca$/i, /^sobre o azul-escuro$/i]) {
+      expect(screen.getByRole("group", { name: papel })).not.toBeNull();
+    }
+  });
+
+  it("pinta a amostra de cada cor com o próprio token", () => {
+    render(<VitrineDosComponentes />);
+    const paleta = secao(/paleta por papel/i);
+
+    for (const cor of ["--cor-acao", "--cor-acao-hover", "--cor-superficie", "--cor-gravidade-5-fundo"]) {
+      expect(amostraDo(paleta, cor).style.background).toBe(`var(${cor})`);
+    }
+  });
+
+  it("escreve cada exemplo de texto com o próprio token", () => {
+    render(<VitrineDosComponentes />);
+    const escala = secao(/escala de texto/i);
+
+    for (const texto of tokensDoPacote("--texto-")) {
+      const item = within(escala).getByText(texto, { exact: true }).closest("li") as HTMLElement;
+      const exemplo = item.querySelector("span") as HTMLElement;
+      expect(exemplo.getAttribute("style")).toContain(`font: var(${texto})`);
+    }
+  });
+
+  it("desenha cada altura com o próprio token", () => {
+    render(<VitrineDosComponentes />);
+    const alturas = secao(/alturas/i);
+
+    for (const altura of ["--altura-selo", "--altura-botao", "--altura-campo"]) {
+      expect(amostraDo(alturas, altura).style.height).toBe(`var(${altura})`);
+    }
   });
 
   it("mostra a escala de texto inteira do pacote", () => {
