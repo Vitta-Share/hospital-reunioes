@@ -301,7 +301,7 @@ export function ListaDeLinhas(props: ListaDeLinhasProps) {
   const { rotulo } = props;
   const raiz = useRef<HTMLDivElement>(null);
   const prefixo = useId();
-  const forma: FormaDaLinha = "linha";
+  const forma: FormaDaLinha = useTelaEstreita() ? "cartao" : "linha";
   const todos = props.grupos ? props.grupos.flatMap((grupo) => grupo.itens) : props.itens;
   const larguraDoSelo = useLarguraEnxuta(
     todos.map((item) => item.situacao),

@@ -109,6 +109,65 @@ describe("a largura enxuta do selo e do botão", () => {
   });
 });
 
+/** A tela com a largura dada: o `matchMedia` que o jsdom não tem, dublado. */
+function naLargura(largura: number) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((consulta: string) => {
+      const maximo = /max-width:\s*(\d+)px/.exec(consulta);
+      const minimo = /min-width:\s*(\d+)px/.exec(consulta);
+      const matches =
+        (maximo ? largura <= Number(maximo[1]) : true) && (minimo ? largura >= Number(minimo[1]) : true);
+      return { matches, media: consulta, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    }),
+  );
+}
+
+describe("a linha nas três larguras", () => {
+  const itens = [
+    { ...item("a", 5, "Vencido há 12 dias"), aoAbrirMaisOpcoes: () => {} },
+    item("b", 2, "No prazo", "Encaminhar"),
+  ];
+
+  it.each([
+    ["no tablet", 800],
+    ["no computador", 1280],
+  ])("é uma linha %s: selo à esquerda, verbo de 32 px e o ⋯", (_, largura) => {
+    naLargura(largura);
+    render(<ListaDeLinhas rotulo="Fila" itens={itens} />);
+
+    const [vencido, noPrazo] = selos();
+    const linha = linhaDoSelo(vencido);
+    expect(linha.dataset.forma).toBe("linha");
+    expect(linha.firstElementChild?.contains(vencido)).toBe(true);
+    expect(linha.style.border).toBe("");
+
+    const botao = botaoDaLinha(linha);
+    expect(botao.className).toContain("h-[var(--altura-botao-linha)]");
+    expect(botao.style.width).toBe(botaoDaLinha(linhaDoSelo(noPrazo)).style.width);
+    expect(within(linha).getByRole("button", { name: /mais ações/i })).toBeTruthy();
+    expect(within(linha).getByTitle("Manifestação a")).toBeTruthy();
+    expect(within(linha).getByText("Ouvidoria · Emergência")).toBeTruthy();
+  });
+
+  it("vira cartão no celular, com o verbo na largura toda e 48 px", () => {
+    naLargura(375);
+    render(<ListaDeLinhas rotulo="Fila" itens={itens} />);
+
+    for (const selo of selos()) {
+      const cartao = linhaDoSelo(selo);
+      expect(cartao.dataset.forma).toBe("cartao");
+      expect(cartao.style.padding).toBe("var(--espaco-4)");
+      expect(cartao.style.border).not.toBe("");
+
+      const botao = botaoDaLinha(cartao);
+      expect(botao.style.width).toBe("100%");
+      expect(botao.className).toContain("h-[var(--altura-botao-celular)]");
+    }
+    expect(screen.getByRole("list", { name: "Fila" })).toBeTruthy();
+  });
+});
+
 describe("a ação cheia", () => {
   function acaoDoNivel(nivel: number): string[] {
     return selos()
