@@ -133,4 +133,62 @@ describe("a Pendência do Início abre em pop-up na própria tela", () => {
     expect(await screen.findByText("Treinar a equipe da noite no protocolo novo")).toBeTruthy();
     expect(screen.getByText("Aurora, um prazo seu venceu.")).toBeTruthy();
   });
+
+  it("o pop-up traz as ações que o servidor permite, as mesmas do quadro", async () => {
+    montar();
+    fireEvent.click(await screen.findByRole("link", { name: "Abrir a Pendência: Treinar a equipe da noite" }));
+
+    expect(await screen.findByRole("button", { name: "Concluir" })).toBeTruthy();
+    expect(chamadas).toContain("/api/pendencias/A001/historico");
+  });
+
+  it("fechar o pop-up deixa a pessoa no Início e recarrega a fila: a Pendência concluída sai", async () => {
+    iniciosEmOrdem = [inicio([item({}), LEMBRETE]), inicio([LEMBRETE])];
+    montar();
+    fireEvent.click(await screen.findByRole("link", { name: "Abrir a Pendência: Treinar a equipe da noite" }));
+    await screen.findByText("Treinar a equipe da noite no protocolo novo");
+    const pedidosAntes = chamadas.filter((url) => url === "/api/inicio").length;
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    await waitFor(() => expect(screen.queryByText("Treinar a equipe da noite no protocolo novo")).toBeNull());
+    await waitFor(() => expect(chamadas.filter((url) => url === "/api/inicio").length).toBe(pedidosAntes + 1));
+    await waitFor(() => expect(screen.queryByText("Treinar a equipe da noite")).toBeNull());
+    expect(screen.getByText("Agenda regulatória: relatório trimestral")).toBeTruthy();
+  });
+
+  it("o item que não é Pendência segue para a tela dona dele, sem pop-up", async () => {
+    montar();
+    const botao = await screen.findByRole("link", { name: "Abrir na agenda: Agenda regulatória: relatório trimestral" });
+
+    const seguiuOLink = fireEvent.click(botao);
+
+    expect(seguiuOLink).toBe(true);
+    expect(botao.getAttribute("href")).toBe("/seguranca-do-paciente/agenda");
+    expect(chamadas.some((url) => url.startsWith("/api/pendencias/"))).toBe(false);
+  });
+
+  it("o botão da Pendência guarda o endereço do quadro com o destaque, para abrir em outra aba", async () => {
+    montar();
+    const botao = await screen.findByRole("link", { name: "Abrir a Pendência: Treinar a equipe da noite" });
+
+    expect(botao.getAttribute("href")).toBe("/pendencias/kanban?highlight=A001");
+    const seguiuOLink = fireEvent.click(botao, { ctrlKey: true });
+
+    expect(seguiuOLink).toBe(true);
+    expect(chamadas).not.toContain("/api/pendencias/A001");
+  });
+
+  it("se a Pendência não abre, a pessoa vê o aviso e continua no Início", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => (url === "/api/inicio" ? resposta(inicio([item({})])) : resposta(null, false))),
+    );
+    montar();
+    fireEvent.click(await screen.findByRole("link", { name: "Abrir a Pendência: Treinar a equipe da noite" }));
+
+    const aviso = await screen.findByRole("alert");
+    expect(within(aviso).getByText(/Não deu para abrir a Pendência agora/)).toBeTruthy();
+    expect(screen.getByText("Treinar a equipe da noite")).toBeTruthy();
+  });
 });
