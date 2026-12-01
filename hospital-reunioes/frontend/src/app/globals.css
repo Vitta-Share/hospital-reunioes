@@ -25,6 +25,25 @@
   --color-warning: #FFC067;
   --color-error: #FC9D9D;
   --color-info: #7CC2F2;
+
+  /* As cores escritas à mão que se repetem nas telas, com o mesmo valor de
+     hoje (issue #2387, ADR 0118 decisão 10). Os lotes seguintes trocam o hex
+     escrito por estes tokens; o teste é `app/tokens-das-cores-de-hoje.test.ts`. */
+  --color-marca: #282760;
+  --color-marca-escura: #1F1E4D;
+  --color-marca-suave: #EAEAF0;
+  --color-realce-suave: #EEEEF6;
+  --color-aviso-fundo: #FEF3C7;
+  --color-aviso-texto: #92400E;
+  --color-sucesso-fundo: #DCFCE7;
+  --color-sucesso-texto: #166534;
+  --color-erro-fundo: #FEE2E2;
+  --color-erro-texto: #991B1B;
+  --color-neutro-fundo: #F1F5F9;
+  --color-neutro-texto: #475569;
+  --color-neutro-traco: #94A3B8;
+  --color-critico: #B3352B;
+  --color-repactuada: #C084FC;
 }
 
 @theme {
@@ -42,6 +61,21 @@
   --color-warning: var(--color-warning);
   --color-error: var(--color-error);
   --color-info: var(--color-info);
+  --color-marca: var(--color-marca);
+  --color-marca-escura: var(--color-marca-escura);
+  --color-marca-suave: var(--color-marca-suave);
+  --color-realce-suave: var(--color-realce-suave);
+  --color-aviso-fundo: var(--color-aviso-fundo);
+  --color-aviso-texto: var(--color-aviso-texto);
+  --color-sucesso-fundo: var(--color-sucesso-fundo);
+  --color-sucesso-texto: var(--color-sucesso-texto);
+  --color-erro-fundo: var(--color-erro-fundo);
+  --color-erro-texto: var(--color-erro-texto);
+  --color-neutro-fundo: var(--color-neutro-fundo);
+  --color-neutro-texto: var(--color-neutro-texto);
+  --color-neutro-traco: var(--color-neutro-traco);
+  --color-critico: var(--color-critico);
+  --color-repactuada: var(--color-repactuada);
 
   --shadow-premium: 0 10px 25px -5px var(--color-shadow), 0 8px 10px -6px var(--color-shadow);
   --shadow-premium-strong: 0 20px 25px -5px var(--color-shadow-strong), 0 8px 10px -6px var(--color-shadow-strong);
