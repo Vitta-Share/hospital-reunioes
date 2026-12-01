@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-01T20:18:49-03:00",
+      "sha": "a0dbe4c61195fb8842db125fbfba9f2915abae68",
+      "app_version": "0.400.0",
+      "subject": "Onda design-onda3: Nível do prazo nas filas da Ouvidoria e do NSP; Nível do prazo nas listas do Comitê de Conduta e de Contratos; Aviso, abas e avatar do design system, com seção na vitrine",
+      "raw_subject": "chore(deploy): registro da onda design-onda3 (#2439 #2438 #2437)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 441,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda3: PR #2439 (issue #2389), PR #2438 (issue #2390), PR #2437 (issue #2393), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 12,
+        "build_s": {
+          "backend": 23,
+          "frontend": 217
+        },
+        "health_s": 10
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
       "at": "2026-12-01T20:08:10-03:00",
       "sha": "588376fbb72b9bd203f4354c51a2fd253fc91b78",
       "app_version": "0.399.0",
