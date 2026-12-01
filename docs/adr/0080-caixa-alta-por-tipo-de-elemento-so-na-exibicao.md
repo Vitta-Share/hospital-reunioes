@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended_by: 0118
 ---
 
 # Caixa alta por tipo de elemento, só na exibição

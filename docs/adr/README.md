@@ -164,5 +164,6 @@ Só `status: accepted` vale como decisão; `superseded` é histórico (CLAUDE.md
 | [0002](0002-controle-acesso-aplicacao-service-role.md) | accepted | Controle de acesso na aplicação (SERVICE_ROLE_KEY), não RLS |
 | [0116](0116-servidor-ganha-backup-e-firewall-e-o-painel-passa-para-a-vitta-em-fevereiro.md) | accepted | Servidor ganha firewall e snapshot, perde o que não usa, e o Painel passa para a Vitta em fevereiro (emenda 0001) |
 | [0117](0117-email-so-o-essencial-para-caber-na-cota-gratis-da-resend.md) | accepted | E-mail só o essencial, para caber na cota grátis da Resend (emenda 0098) |
+| [0118](0118-design-system-do-hospital-no-codigo-do-app.md) | accepted | Design system do hospital no código do app (emenda 0080) |
 
 Novo ADR: acrescente a linha no tema certo neste índice, no mesmo commit.
