@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type ComponentProps, type ReactNode } from "react";
 
 import { useVisualNovo } from "@/hooks/useVisualNovo";
 
@@ -112,6 +112,14 @@ export function CartaoPublico({ children }: { children: ReactNode }) {
 /** O link de uma tela pública: sempre sublinhado, na cor de link do núcleo. */
 export const CLASSE_DO_LINK =
   "[font:var(--texto-corpo)] text-[color:var(--cor-texto-link)] underline underline-offset-2";
+
+/**
+ * O título de um estado da tela (o passo, a confirmação, o caso). Hoje é o h1
+ * da tela; no visual novo o h1 é o nome da tela na faixa, e este desce a h2.
+ */
+export function TituloDaTela({ ref, ...props }: ComponentProps<"h1">) {
+  return useVisualNovo() ? <h2 ref={ref} {...props} /> : <h1 ref={ref} {...props} />;
+}
 
 /** O que só existe no visual de hoje, como o logo e o título antigos da tela. */
 export function SoNoVisualDeHoje({ children }: { children: ReactNode }) {
