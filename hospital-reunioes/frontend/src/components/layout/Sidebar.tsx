@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/ui/Logo";
@@ -158,6 +158,13 @@ export function Sidebar({
 
   const navItems = itensDoMenu(participante);
   const ativoDoMenu = visualNovo ? folhaAtivaDoMenu(navItems, pathname) : null;
+  // O item ativo sempre à vista (PLATAFORMA.md 3.2): a área que rola desce
+  // ou sobe sozinha até o elemento branco quando a tela muda.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!visualNovo) return;
+    navRef.current?.querySelector<HTMLElement>("[data-menu-ativo]")?.scrollIntoView?.({ block: "nearest" });
+  }, [visualNovo, pathname]);
   const ehAtiva = (item: NavItem, depth: number) =>
     visualNovo ? item.href === ativoDoMenu : folhaAtiva(item, depth, pathname);
 
@@ -398,6 +405,7 @@ export function Sidebar({
       )}
 
       <nav
+        ref={navRef}
         className={`flex-1 space-y-1 overflow-y-auto ${recolhido ? "p-2" : "p-4"}`}
       >
         {recolhido

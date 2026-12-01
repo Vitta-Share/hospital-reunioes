@@ -154,3 +154,33 @@ describe("Com a chave ligada, um só elemento branco no menu", () => {
     expect(screen.queryByRole("link", { name: "Membros" })).toBeNull();
   });
 });
+
+describe("Clique no grupo e item ativo à vista", () => {
+  it("o grupo leva ao primeiro subitem e abre a lista", () => {
+    sessao.participante = SUPER_ADMIN;
+    rota.atual = "/inicio";
+    render(<Sidebar />);
+
+    const nsp = screen.getByRole("link", { name: "Núcleo de Segurança do Paciente" });
+    expect(nsp.getAttribute("href")).toBe("/notificar/modulo");
+    expect(nsp.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("link", { name: /Reuniões e metas/ }).getAttribute("href")).toBe("/dashboard");
+
+    fireEvent.click(nsp);
+
+    expect(nsp.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("link", { name: "Visão geral" })).toBeTruthy();
+  });
+
+  it("o menu rola sozinho até o item da tela aberta", () => {
+    const rolar = vi.fn();
+    Element.prototype.scrollIntoView = rolar;
+    sessao.participante = SUPER_ADMIN;
+    rota.atual = "/seguranca-do-paciente/membros";
+
+    render(<Sidebar />);
+
+    expect(rolar).toHaveBeenCalledWith({ block: "nearest" });
+    expect(rolar.mock.contexts[0]).toBe(screen.getByRole("link", { name: "Membros" }));
+  });
+});
