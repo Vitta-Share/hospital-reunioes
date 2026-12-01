@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 
+import { ROTULO_EM_CAIXA_ALTA } from "./rotulo";
+
 /**
  * O Nível do prazo (CONTEXT.md, ADR 0118): 5 vencido, 4 vence hoje, 3 vence
  * em até 2 dias úteis ou parado aguardando alguém, 2 no prazo, 1 concluído,
@@ -60,19 +62,14 @@ const MAXIMO_DE_LETRAS = 20;
  * de respiro de cada lado e largura entre 96 e 152 px (`PLATAFORMA.md` 4.3).
  */
 const FORMA_DO_SELO: CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
+  ...ROTULO_EM_CAIXA_ALTA,
   justifyContent: "center",
   flex: "none",
-  boxSizing: "border-box",
   height: "var(--altura-selo)",
   minWidth: "var(--largura-selo-min)",
   maxWidth: "var(--largura-selo)",
   padding: "0 var(--espaco-4)",
   borderRadius: "var(--raio)",
-  font: "var(--texto-rotulo)",
-  letterSpacing: "var(--entreletra-caixa-alta)",
-  textTransform: "uppercase",
 };
 
 /** Uma linha só: o que não cabe vira reticências. */
