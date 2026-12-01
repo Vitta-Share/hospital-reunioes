@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import VitrineDosComponentes from "./page";
 
@@ -38,8 +38,15 @@ function amostraDo(secaoDaVitrine: HTMLElement, token: string): HTMLElement {
   return item.querySelector('[aria-hidden="true"]') as HTMLElement;
 }
 
+// A vitrine só existe com a chave do visual novo ligada (ADR 0118); a guarda
+// da chave desligada fica no guarda.test.tsx.
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+});
+
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
 });
 
 describe("a vitrine dos componentes", () => {

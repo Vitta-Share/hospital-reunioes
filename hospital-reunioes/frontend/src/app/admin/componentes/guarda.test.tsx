@@ -21,6 +21,9 @@ const replace = vi.fn();
 
 vi.mock("next/navigation", () => ({
   redirect: (destino: string) => redirect(destino),
+  notFound: () => {
+    throw new Error("notFound");
+  },
   useRouter: () => ({ replace }),
 }));
 
@@ -59,6 +62,9 @@ beforeEach(() => {
   redirect.mockReset();
   replace.mockReset();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  // A vitrine só existe com a chave do visual novo ligada (ADR 0118).
+  vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
   // No Next o `redirect` interrompe a renderização lançando; o mock repete
   // isso para o teste provar que a vitrine não chega a ser montada.
   redirect.mockImplementation((destino: string) => {
@@ -87,6 +93,14 @@ describe("a vitrine dos componentes", () => {
     comSessao(me);
 
     await expect(abrirAVitrine()).rejects.toThrow("redirect:/dashboard");
+    expect(screen.queryByRole("heading", { name: TITULO })).toBeNull();
+  });
+
+  it("com a chave desligada, como em produção, não existe nem para o Super admin", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    comSessao({ access_profile: "super_admin" });
+
+    await expect(abrirAVitrine()).rejects.toThrow("notFound");
     expect(screen.queryByRole("heading", { name: TITULO })).toBeNull();
   });
 

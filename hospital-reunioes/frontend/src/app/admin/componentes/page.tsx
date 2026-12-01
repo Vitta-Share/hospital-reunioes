@@ -4,6 +4,8 @@
 // de componentes acrescentam a sua seção aqui, depois das alturas.
 
 import type { CSSProperties, ReactNode } from "react";
+import { notFound } from "next/navigation";
+import { visualNovoLigado } from "@/lib/visual-novo";
 import { ALTURAS, ESCALA_DE_TEXTO, PALETA_POR_PAPEL } from "@/lib/design-system/vitrine";
 import { ValorDoToken } from "./ValorDoToken";
 
@@ -131,6 +133,9 @@ function Alturas() {
 }
 
 export default function VitrineDosComponentes() {
+  // Com a chave do visual novo desligada (produção até a virada), a vitrine
+  // não existe: a rota responde 404 como qualquer endereço desconhecido.
+  if (!visualNovoLigado()) notFound();
   return (
     <div
       data-visual="hsm"
