@@ -13,6 +13,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Avatar, GrupoDeAvatares } from "@/components/ui/Avatar";
 import { ALTURAS, ESCALA_DE_TEXTO, PALETA_POR_PAPEL } from "@/lib/design-system/vitrine";
 import { ExemploDaTabela } from "./ExemploDaTabela";
+import { ExemploDaLista } from "./ExemploDaLista";
 import { DemonstracaoDoBotao, DemonstracaoDoCampo } from "./BotaoECampo";
 import { ExemploDasAbas } from "./ExemploDasAbas";
 import { ValorDoToken } from "./ValorDoToken";
@@ -280,6 +281,9 @@ export default function VitrineDosComponentes() {
       <EscalaDeTexto />
       <Alturas />
       <SecaoDaTabela />
+      <Secao id="vitrine-linha-de-lista" titulo="Linha de lista e cabeçalho de grupo">
+        <ExemploDaLista />
+      </Secao>
       <SeloEtiquetaEGravidade />
       <Secao id="vitrine-botao" titulo="Botão">
         <DemonstracaoDoBotao />
