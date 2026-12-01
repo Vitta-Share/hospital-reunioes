@@ -14,9 +14,18 @@
 //   string. Os arquivos que ja tinham essas classes quando a regra nasceu ficam
 //   na lista eslint-rules/visual_antigo_excecoes.json, que so encolhe.
 
+import { relative, sep } from "node:path";
+
 const HEX = "#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9A-Za-z_])";
 const RE_HEX_NA_CLASSE = new RegExp(HEX);
 const RE_HEX_ARBITRARIO = new RegExp(String.raw`\[[^\]\s]*` + HEX);
+
+const RE_CLASSE_ANTIGA = /(?<![\w-])(font-(?:medium|semibold|bold)|rounded-full)(?![\w-])/g;
+
+// As classes de peso e de ponta redonda que aparecem no texto, sem repetir.
+export function classesDoVisualAntigo(texto) {
+  return [...new Set([...texto.matchAll(RE_CLASSE_ANTIGA)].map((m) => m[1]))];
+}
 
 const MSG_HEX =
   "Cor escrita direto na classe (ADR 0118): use o token do design system (bg-*, text-*, border-* do tokens.css).";
@@ -40,7 +49,19 @@ const semVisualAntigo = {
     ],
   },
   create(context) {
+    const arquivo = relative(context.cwd, context.filename).split(sep).join("/");
+    const jaNoAr = new Set(context.options[0]?.excecoes?.[arquivo] ?? []);
     const checar = (node, texto) => {
+      for (const classe of classesDoVisualAntigo(texto)) {
+        if (jaNoAr.has(classe)) continue;
+        context.report({
+          node,
+          message:
+            `Classe do visual antigo "${classe}" (ADR 0118): o design system nao tem negrito ` +
+            "(a hierarquia vem da caixa alta, do tamanho e da cor) nem ponta totalmente redonda " +
+            "(raio de 12, 8 ou 4 px conforme a altura).",
+        });
+      }
       const re = dentroDoClassName(node) ? RE_HEX_NA_CLASSE : RE_HEX_ARBITRARIO;
       if (re.test(texto)) {
         context.report({ node, message: MSG_HEX });

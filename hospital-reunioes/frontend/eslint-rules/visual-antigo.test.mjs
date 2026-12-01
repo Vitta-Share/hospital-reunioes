@@ -67,3 +67,46 @@ describe("hex na classe", () => {
     expect(erro.message).toContain("token");
   });
 });
+
+describe("peso e ponta totalmente redonda", () => {
+  it.each(["font-medium", "font-semibold", "font-bold", "rounded-full", "md:font-bold", "hover:rounded-full"])(
+    "trava %s fora da lista de excecoes",
+    (classe) => {
+      const erros = lintar(`const el = <p className="p-2 ${classe}">x</p>;`);
+      expect(regras(erros)).toEqual(["hospital/sem-visual-antigo"]);
+    },
+  );
+
+  it("trava tambem em template literal e em classe montada fora do JSX", () => {
+    expect(regras(lintar("const c = `p-2 ${x} font-semibold`;"))).toEqual([
+      "hospital/sem-visual-antigo",
+    ]);
+    expect(regras(lintar('const c = { ok: "rounded-full p-2" };'))).toEqual([
+      "hospital/sem-visual-antigo",
+    ]);
+  });
+
+  it("classe parecida passa (font-normal, rounded-xl, font-boldness, font-weight do SVG)", () => {
+    const codigo = [
+      'const a = "font-normal rounded-xl rounded-full-x font-boldness";',
+      'const b = `<text font-weight="700">x</text>`;',
+    ].join("\n");
+    expect(lintar(codigo)).toEqual([]);
+  });
+
+  it("classe da lista de excecoes passa no arquivo listado, outra classe trava", () => {
+    const excecoes = { "src/tela.jsx": ["font-semibold"] };
+    expect(lintar('const c = "font-semibold";', { excecoes })).toEqual([]);
+    expect(regras(lintar('const c = "rounded-full";', { excecoes }))).toEqual([
+      "hospital/sem-visual-antigo",
+    ]);
+    expect(
+      regras(lintar('const c = "font-semibold";', { excecoes, arquivo: "src/outra.jsx" })),
+    ).toEqual(["hospital/sem-visual-antigo"]);
+  });
+
+  it("a mensagem cita a classe", () => {
+    const [erro] = lintar('const c = "p-2 font-bold";');
+    expect(erro.message).toContain('"font-bold"');
+  });
+});
