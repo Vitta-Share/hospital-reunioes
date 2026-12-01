@@ -21,7 +21,7 @@ import os
 import re
 import unicodedata
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -33,6 +33,8 @@ from app.services import storage
 from app.services.contas_medicas import ia
 from app.services.contas_medicas_extrator import ErroLeitura, extrair_paginas
 from app.services.contas_medicas_retencao import BUCKET
+from app.services.feriados import carregar_feriados
+from app.services.nivel_do_prazo import SEM_PRAZO, Situacao, nivel_do_prazo
 from app.services.prompt_loader import load_prompt
 
 __all__ = [
@@ -197,17 +199,29 @@ def antecedencia(contrato: dict[str, Any]) -> int:
     return ANTECEDENCIA_PADRAO if aviso is None else int(aviso)
 
 
+# A situação que decide o Nível do prazo (issue #2390); as outras seguem o vencimento.
+_SITUACAO_DO_SELO = {"SEM_CONTRATO": Situacao(SEM_PRAZO, "Sem contrato")}
+
+
 def listar_contratos(supabase, hoje: date) -> list[dict[str, Any]]:
-    """Uma linha por operadora, com o contrato, os dias que faltam, a situação
-    e a data do aviso. A operadora sem contrato aparece como Sem contrato."""
+    """Uma linha por operadora, com o contrato, os dias que faltam, a situação,
+    a data do aviso e o Nível do prazo do selo. A operadora sem contrato
+    aparece como Sem contrato.
+
+    O nível conta os dias úteis até o vencimento (issue #2390); os `dias` e a
+    `situacao` continuam corridos, como a spec do diretor manda."""
     operadoras = supabase.table("cm_operadora").select("id, sigla, nome").order("sigla").execute().data or []
     contratos = {c["operadora_id"]: c for c in supabase.table("cm_contrato").select("*").execute().data or []}
+    feriados = carregar_feriados(supabase)
+    # O vencimento é um dia inteiro: do instante só conta o dia de hoje.
+    agora = datetime.combine(hoje, time.min, tzinfo=ZoneInfo("America/Sao_Paulo"))
     linhas = []
     for operadora in operadoras:
         contrato = contratos.get(operadora["id"])
         vencimento = _data((contrato or {}).get("vencimento"))
         dias, estado = situacao(vencimento, hoje)
         aviso = vencimento - timedelta(days=antecedencia(contrato)) if contrato and vencimento else None
+        selo = nivel_do_prazo(vencimento, estado, agora, tabela=_SITUACAO_DO_SELO, feriados=feriados)
         linhas.append(
             {
                 "sigla": operadora["sigla"],
@@ -216,6 +230,8 @@ def listar_contratos(supabase, hoje: date) -> list[dict[str, Any]]:
                 "dias": dias,
                 "situacao": estado,
                 "data_aviso": _iso(aviso),
+                "nivel_do_prazo": selo.nivel,
+                "rotulo_do_selo": selo.rotulo,
             }
         )
     return linhas
