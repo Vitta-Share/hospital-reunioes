@@ -86,7 +86,9 @@ describe("com a chave ligada, nenhum texto tem peso acima de 400", () => {
     }
   });
 
-  it.each(["strong", "b", "th", "h1", "h4"])(
+  // O `<text>` e o `<tspan>` do SVG (Fluxograma do Manual e do POP) trazem o
+  // peso em atributo de apresentação, que perde para qualquer regra de CSS.
+  it.each(["strong", "b", "th", "h1", "h4", "text", "tspan"])(
     "o <%s> também fica em 400 sob o atributo",
     (elemento) => {
       const pesos = regras(GLOBAIS)

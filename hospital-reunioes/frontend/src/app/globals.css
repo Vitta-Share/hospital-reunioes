@@ -198,8 +198,10 @@
 }
 
 /* O peso que o navegador põe sozinho (strong, b, th e títulos) também sai em
-   400. Fora de camada, para vencer qualquer classe. */
-:root[data-visual="hsm"] :is(strong, b, th, h1, h2, h3, h4, h5, h6) {
+   400, e o do texto de SVG (Fluxograma do Manual e do POP), que vem em
+   atributo de apresentação e perde para qualquer regra de CSS. Fora de
+   camada, para vencer qualquer classe. */
+:root[data-visual="hsm"] :is(strong, b, th, h1, h2, h3, h4, h5, h6, text, tspan) {
   font-weight: 400;
 }
 
