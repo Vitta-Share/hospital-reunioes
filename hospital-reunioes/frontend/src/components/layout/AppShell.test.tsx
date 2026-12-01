@@ -25,7 +25,14 @@
  * dublê a deixa sempre montada, que é o estado em que o ouvidor a olha.
  */
 
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -86,9 +93,13 @@ vi.mock("@/components/layout/Footer", () => ({
 }));
 
 vi.mock("@/components/layout/MobileDrawer", () => ({
-  MobileDrawer: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
-  ),
+  MobileDrawer: ({
+    children,
+    open,
+  }: {
+    children: React.ReactNode;
+    open: boolean;
+  }) => <div data-gaveta={open ? "aberta" : "fechada"}>{children}</div>,
 }));
 
 let buscar: ReturnType<typeof vi.fn>;
@@ -265,5 +276,39 @@ describe("o padding do main é o que o orçamento da Ouvidoria supõe", () => {
     const main = container.querySelector("main");
     expect(main).not.toBeNull();
     expect(main!.className.split(/\s+/)).toContain(CSS_DO_ORCAMENTO.paddingDoMain);
+  });
+});
+
+/**
+ * O "Menu" da barra inferior do visual novo abre a gaveta do celular, que é o
+ * menu completo (issue #2403, PLATAFORMA.md 3.3). O dublê da gaveta mostra o
+ * `open` que a casca passa.
+ */
+describe("o Menu da barra inferior abre o menu completo", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("tocar em Menu abre a gaveta", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    sessao.participante = {
+      id: "p4",
+      nome_completo: "Fulana de Tal",
+      email: "fulana@hsm",
+      access_profile: "regular",
+    };
+
+    const { container } = comAppShell();
+    const gaveta = container.querySelector("[data-gaveta]")!;
+    expect(gaveta.getAttribute("data-gaveta")).toBe("fechada");
+
+    // A busca parte do container: a montagem fora do `act`, mais acima, deixa
+    // uma casca dela no documento.
+    const barra = within(container as HTMLElement).getByRole("navigation", {
+      name: "Navegação principal",
+    });
+    fireEvent.click(within(barra).getByRole("button", { name: "Menu" }));
+
+    expect(gaveta.getAttribute("data-gaveta")).toBe("aberta");
   });
 });

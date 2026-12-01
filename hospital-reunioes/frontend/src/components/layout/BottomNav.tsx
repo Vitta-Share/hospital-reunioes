@@ -10,6 +10,10 @@ import {
   ShieldCheck,
   Megaphone,
   Menu,
+  CalendarPlus,
+  CalendarDays,
+  BookOpenCheck,
+  Siren,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -17,7 +21,13 @@ import {
   type CurrentParticipante,
 } from "@/hooks/useCurrentParticipante";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
-import { isSuperAdmin, papelNaOuvidoria } from "@/lib/auth";
+import {
+  isSecretaria,
+  isSuperAdmin,
+  papelNaOuvidoria,
+  temAcessoReunioes,
+  temPerfilPop,
+} from "@/lib/auth";
 import { DistintivoDeNovidades } from "@/components/layout/DistintivoDeNovidades";
 import type { ContagemDeNovidades } from "@/lib/ouvidoria/novidades";
 import { rotaSobOLink } from "@/lib/rota-sob-o-link";
@@ -186,6 +196,25 @@ const reunioes: Destino = {
 const pendencias: Destino = { href: "/pendencias", label: "Pendências", icon: Clock };
 const perfil: Destino = { href: "/perfil", label: "Perfil", icon: User };
 const ouvidoria: Destino = { href: "/ouvidoria", label: "Ouvidoria", icon: Megaphone };
+const inicioDaSecretaria: Destino = { href: "/secretaria", label: "Início", icon: Home };
+const novaReuniao: Destino = {
+  href: "/secretaria/nova",
+  label: "Nova reunião",
+  icon: CalendarPlus,
+};
+const calendario: Destino = {
+  href: "/reunioes/calendario",
+  label: "Calendário",
+  icon: CalendarDays,
+};
+const pops: Destino = { href: "/pops", label: "POPs", icon: BookOpenCheck };
+// Todo usuário logado notifica incidente (issue #1987): é o destino que
+// completa a barra de quem só tem POPs.
+const notificarIncidente: Destino = {
+  href: "/notificar/modulo",
+  label: "Notificar incidente",
+  icon: Siren,
+};
 
 /**
  * Os quatro destinos da barra do visual novo, pelo cargo (issue #2403,
@@ -203,7 +232,18 @@ export function destinosDaBarra(
   const filaDaOuvidoria =
     papel === "perfil_ouvidoria" || papel === "responsavel" ? [ouvidoria] : [];
 
-  const candidatos: Destino[] = [inicio, reunioes, pendencias, ...filaDaOuvidoria, perfil];
+  // Os mesmos eixos do menu lateral (ADR 0007): quem só tem POPs não tem
+  // Reuniões nem Pendências; a Secretária tem a tela dela como Início.
+  const soPops =
+    temPerfilPop(participante) &&
+    participante != null &&
+    !temAcessoReunioes(participante);
+
+  const candidatos: Destino[] = soPops
+    ? [inicio, pops, ...filaDaOuvidoria, notificarIncidente, perfil]
+    : isSecretaria(participante)
+    ? [inicioDaSecretaria, novaReuniao, calendario, ...filaDaOuvidoria, perfil]
+    : [inicio, reunioes, pendencias, ...filaDaOuvidoria, perfil];
   return candidatos.slice(0, DESTINOS_NA_BARRA);
 }
 
