@@ -1,0 +1,101 @@
+"use client";
+
+import { useEffect, type ReactNode } from "react";
+
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+
+/**
+ * A casca de toda tela aberta sem login (issue #2404, PLATAFORMA.md 5.6).
+ *
+ * Com a chave do visual novo ligada, a tela abre com a superfície de marca no
+ * topo: o azul-escuro com degradê discreto, o logotipo todo branco com 64 px
+ * de altura alinhado à esquerda com o texto, o nome da tela, a frase do
+ * propósito (PLATAFORMA.md 5.7) e uma linha de apoio. Sem foto e sem
+ * navegação. O conteúdo da tela vem embaixo, no fundo claro, onde os
+ * cartões e os formulários de hoje continuam legíveis. A aba do navegador
+ * passa a dizer o nome da tela e o do hospital.
+ *
+ * Com a chave desligada, a casca devolve o `<main>` de hoje com a mesma
+ * classe e o mesmo conteúdo: a tela fica como está.
+ */
+
+export const NOME_DO_HOSPITAL = "Hospital São Matheus";
+
+export interface CascaPublicaProps {
+  /** A classe do `<main>` que a tela tem hoje, usada com a chave desligada. */
+  classeDeHoje: string;
+  /** O nome da tela, na faixa e na aba do navegador. */
+  titulo: string;
+  /** A frase do propósito do assunto: "Cuidar bem.", "Agir certo." ou "Crescer juntos.". */
+  proposito?: string;
+  /** Uma linha que liga a frase à ação da tela. */
+  apoio?: string;
+  /** Quando a própria tela já tem o h1 (um por passo), o nome na faixa não é título. */
+  semH1?: boolean;
+  children: ReactNode;
+}
+
+export function CascaPublica({ classeDeHoje, titulo, proposito, apoio, semH1 = false, children }: CascaPublicaProps) {
+  const visualNovo = useVisualNovo();
+
+  useEffect(() => {
+    if (visualNovo) document.title = `${titulo} · ${NOME_DO_HOSPITAL}`;
+  }, [visualNovo, titulo]);
+
+  if (!visualNovo) return <main className={classeDeHoje}>{children}</main>;
+
+  return (
+    <main
+      data-tela-publica
+      className="min-h-screen min-w-0 overflow-x-clip bg-[var(--cor-fundo-tela)] text-[color:var(--cor-texto)]"
+    >
+      <FaixaDeMarca titulo={titulo} proposito={proposito} apoio={apoio} semH1={semH1} />
+      <div className="min-w-0">{children}</div>
+    </main>
+  );
+}
+
+/** O topo de marca de uma tela pública, sem o conteúdo dela. */
+export function FaixaDeMarca({
+  titulo,
+  proposito,
+  apoio,
+  semH1 = false,
+}: Pick<CascaPublicaProps, "titulo" | "proposito" | "apoio" | "semH1">) {
+  const Titulo = semH1 ? "p" : "h1";
+  return (
+    <header
+      data-faixa-de-marca
+      className="[background:var(--degrade-marca)] text-[color:var(--cor-texto-sobre-marca)]"
+    >
+      <div className="mx-auto w-full max-w-[var(--largura-leitura-max)] px-[var(--grade-margem-celular)] pt-[var(--espaco-7)] pb-[var(--espaco-8)] md:px-[var(--grade-margem-tablet)]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/logo-hsm.png"
+          alt={NOME_DO_HOSPITAL}
+          data-logo="branco"
+          draggable={false}
+          className="block h-[64px] w-auto max-w-full select-none [filter:brightness(0)_invert(1)]"
+        />
+        <Titulo className="mt-[var(--espaco-6)] break-words [font:var(--texto-titulo-pagina)] uppercase tracking-[var(--entreletra-caixa-alta)]">
+          {titulo}
+        </Titulo>
+        {proposito && (
+          <p className="mt-[var(--espaco-3)] [font:var(--texto-titulo-secao)] text-[color:var(--cor-dourado-claro)]">
+            {proposito}
+          </p>
+        )}
+        {apoio && (
+          <p className="mt-[var(--espaco-2)] max-w-[52ch] [font:var(--texto-leitura)] text-[color:var(--cor-texto-sobre-marca-secundario)]">
+            {apoio}
+          </p>
+        )}
+      </div>
+    </header>
+  );
+}
+
+/** O que só existe no visual de hoje, como o logo e o título antigos da tela. */
+export function SoNoVisualDeHoje({ children }: { children: ReactNode }) {
+  return useVisualNovo() ? null : <>{children}</>;
+}
