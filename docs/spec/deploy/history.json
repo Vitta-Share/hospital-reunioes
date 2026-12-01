@@ -2,6 +2,51 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-01T20:42:10-03:00",
+      "sha": "35a11d59c27819d29ba703c3f95d5392b4c192e8",
+      "app_version": "0.401.0",
+      "subject": "Onda design-onda4: Linha de lista e cabeçalho de grupo do design system; Virada dos tokens atrás da chave do visual novo; Trava de lint contra o visual antigo",
+      "raw_subject": "chore(deploy): registro da onda design-onda4 (#2442 #2441 #2440)",
+      "scope": [
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 299,
+      "services_touched": [
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda4: PR #2442 (issue #2398), PR #2441 (issue #2400), PR #2440 (issue #2399), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 13,
+        "build_s": {
+          "frontend": 206
+        },
+        "health_s": 0
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
       "at": "2026-12-01T20:18:49-03:00",
       "sha": "a0dbe4c61195fb8842db125fbfba9f2915abae68",
       "app_version": "0.400.0",
