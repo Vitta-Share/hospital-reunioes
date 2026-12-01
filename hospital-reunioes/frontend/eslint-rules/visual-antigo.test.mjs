@@ -59,6 +59,14 @@ describe("hex na classe", () => {
     ]);
   });
 
+  it("trava hex seguido de _ (o espaco do valor arbitrario: gradiente e sombra do Figma)", () => {
+    const gradiente = 'const el = <p className="bg-[linear-gradient(90deg,#1E4694_0%,#0F2A5C_100%)]">x</p>;';
+    expect(regras(lintar(gradiente))).toEqual(["hospital/sem-visual-antigo"]);
+    expect(regras(lintar('const cls = "p-2 shadow-[#00000040_0px_2px_4px]";'))).toEqual([
+      "hospital/sem-visual-antigo",
+    ]);
+  });
+
   it("hex fora da classe passa (fill do SVG, style, ancora)", () => {
     const codigo = [
       'const svg = `<rect fill="#FFFFFF" stroke="#E2E8F0"/>`;',

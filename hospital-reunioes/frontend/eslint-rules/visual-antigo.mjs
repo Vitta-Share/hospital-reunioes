@@ -9,14 +9,15 @@
 //   literal, inclusive dentro de `cn(...)`), e o valor arbitrario do Tailwind
 //   com hex (`bg-[#1E4694]`) em qualquer string, que e onde mora a classe
 //   montada fora do JSX. Hex fora da classe (o `fill` do SVG do fluxograma)
-//   passa: nao e classe.
+//   passa: nao e classe. O hex pode vir seguido de `_`, que e o espaco do
+//   valor arbitrario (`bg-[linear-gradient(90deg,#1E4694_0%,...)]`).
 // * `font-medium`, `font-semibold`, `font-bold` e `rounded-full` em qualquer
 //   string. Os arquivos que ja tinham essas classes quando a regra nasceu ficam
 //   na lista eslint-rules/visual_antigo_excecoes.json, que so encolhe.
 
 import { relative, sep } from "node:path";
 
-const HEX = "#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9A-Za-z_])";
+const HEX = "#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9A-Za-z])";
 const RE_HEX_NA_CLASSE = new RegExp(HEX);
 const RE_HEX_ARBITRARIO = new RegExp(String.raw`\[[^\]\s]*` + HEX);
 
