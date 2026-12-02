@@ -162,6 +162,16 @@ As notas do Comitê de Conduta:
 - quem lê a nota não abre nenhum caso do Canal de Conduta só por isso: o caso continua fechado para quem não é do Comitê;
 - a nota é só uma lista para leitura. Ela não vira notificação de incidente sozinha: se o Núcleo quiser tratar o risco como caso, registra a notificação pelo caminho de sempre.
 
+## A página do caso no visual novo
+
+Com o visual novo ligado, o caso do Núcleo abre numa faixa azul-escura, o mesmo cabeçalho das páginas de caso da Ouvidoria, do Comitê de Conduta e das Reuniões. A faixa traz a volta às Notificações, o selo de situação, o protocolo e o setor, a data e o turno da ocorrência.
+
+- O selo pinta pela mesma conta da lista de notificações, pelo prazo mais próximo do caso: vermelho para o vencido, laranja para o que vence hoje, amarelo para o que vence em até dois dias úteis ou espera a análise do mês, azul para o que está em dia, verde para o encaminhado ou fora de escopo. Antes da triagem, sem prazo, o selo fica cinza.
+- Abaixo da faixa, a linha de etapas mostra onde o caso está: recebida, em triagem, classificada e o fim do caminho dele (encaminhada, fora de escopo ou análise agregada). No celular a linha rola de lado dentro do cartão.
+- De onde o caso veio e o aviso de grave ou houve morte viram etiquetas no cartão do caso.
+- Com o visual novo desligado, a página fica como antes.
+
+
 ## Quem vê
 
 O item NSP do menu aparece para todo usuário logado, com o botão Notificar incidente, inclusive para quem só tem papel nas Reuniões e para o super admin. As telas do Núcleo aparecem para quem tem participação vigente no Núcleo, para quem tem o Acesso pleno ao NSP e para a Diretoria. Os demais veem só o botão Notificar incidente.

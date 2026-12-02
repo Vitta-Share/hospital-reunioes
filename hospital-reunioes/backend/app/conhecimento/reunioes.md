@@ -155,6 +155,15 @@ No calendário de Reuniões, na visão do mês e na da semana, as reuniões de c
 
 Na tela da reunião, o botão Excluir, que apagava a reunião em qualquer status e só quem administra o aplicativo via, saiu. Fica o Desmarcar, que vale para a reunião programada ou parada no erro e sem pendência.
 
+## A página da reunião no visual novo
+
+Com o visual novo ligado, a página de cada reunião abre numa faixa azul-escura, o mesmo cabeçalho das páginas de caso da Ouvidoria, do Núcleo de Segurança do Paciente e do Comitê de Conduta. A faixa traz a volta às Reuniões ou ao Calendário, o tipo e a data da reunião escritos como foram cadastrados, o selo de situação e as ações: Baixar PDF como a ação cheia, quando a ata tem PDF, e Desmarcar ao lado.
+
+- A reunião não tem prazo, então o selo fica cinza e diz onde a ata está: programada, processando, com erro, participantes, em validação, em assinatura, assinada ou aprovada.
+- A linha do tempo da ata vira a linha de etapas abaixo da faixa: programada, processando, participantes, validação, assinatura e assinada, ou aprovada quando a ata fecha sem assinatura. No celular a linha rola de lado dentro do cartão.
+- Com o visual novo desligado, a página fica como antes.
+
+
 ## O que ele não faz
 
 - Não grava a reunião: o aplicativo não capta o que se fala na sala. O áudio que ele recebe é o ditado, quando o facilitador prefere falar a digitar na ata guiada: esse áudio sobe, é transcrito ali mesmo e descartado. Áudio nenhum fica guardado.
