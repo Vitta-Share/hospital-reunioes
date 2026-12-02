@@ -8,8 +8,9 @@
 import { describe, expect, it } from "vitest";
 
 import type { CurrentParticipante } from "@/hooks/useCurrentParticipante";
+import { secoesDoMenuAdmin } from "@/components/admin/AdminSidebar";
 import { folhas, itensDoMenu, type NavItem } from "./itensDoMenu";
-import { nomeDaTela, secoesDoMenu, telasDaBusca } from "./secoesDoMenu";
+import { ativoDasSecoes, nomeDaTela, secoesDoMenu, telasDaBusca } from "./secoesDoMenu";
 
 const SUPER_ADMIN: CurrentParticipante = {
   id: "p1",
@@ -89,7 +90,13 @@ describe("As seções de cada perfil, na ordem da referência", () => {
       ],
       [
         "Administração",
-        ["Usuários e acessos", "Cadastros", "Dados do atendimento", "Central de Comando", "Tecnologia"],
+        [
+          "Usuários e acessos",
+          "Cadastros [Setores, Acertos de setor, Cargos, Tipos de reunião]",
+          "Dados do atendimento",
+          "Central de Comando [Visão geral, Objetivos, Dados do Google, Instagram]",
+          "Tecnologia",
+        ],
       ],
     ]);
   });
@@ -103,11 +110,17 @@ describe("As seções de cada perfil, na ordem da referência", () => {
     ]);
   });
 
-  it("o Colaborador vê Início, Meu trabalho e os POPs", () => {
-    const [inicio, trabalho, , qualidade] = desenho(COLABORADOR);
-    expect(inicio).toEqual(["", ["Início"]]);
-    expect(trabalho).toEqual(["Meu trabalho", ["Pendências", "Rotinas", "Calendário"]]);
-    expect(qualidade).toEqual(["Qualidade e segurança", ["POPs"]]);
+  // A referência dá ao Colaborador só Início, Meu trabalho e POPs, mas o app
+  // não separa o Colaborador do Facilitador (os dois têm o perfil `regular`)
+  // e o menu de hoje já dá a ele o Dashboard e as Definições de processo:
+  // tirar a seção seria perder acesso. A diferença vai listada no PR.
+  it("o Colaborador vê Início, Meu trabalho, Reuniões e metas e os POPs", () => {
+    expect(desenho(COLABORADOR)).toEqual([
+      ["", ["Início"]],
+      ["Meu trabalho", ["Pendências", "Rotinas", "Calendário"]],
+      ["Reuniões e metas", ["Reuniões", "Dashboard", "Definições de processo"]],
+      ["Qualidade e segurança", ["POPs"]],
+    ]);
   });
 
   it("a Secretária vê a Agenda das Reuniões, a seção Agenda e a Ouvidoria", () => {
@@ -148,18 +161,30 @@ function enderecos(itens: NavItem[]): string[] {
 
 /**
  * Os endereços de hoje que o menu em seções troca de propósito: o Kanban vira
- * troca na própria tela de Pendências, as telas do Núcleo viram um item só,
- * o "Admin" vira a seção Administração e o "Notificar incidente" vai para o
- * rodapé do menu.
+ * troca na própria tela de Pendências, as telas do Núcleo viram um item só
+ * (e trocam entre si pelas abas da `TelaDoNucleo`, que o teste dela trava) e
+ * o "Notificar incidente" vai para o rodapé do menu.
  */
 const TROCADOS = new Set([
   "/pendencias/kanban",
   "/seguranca-do-paciente/documentos",
   "/seguranca-do-paciente/capacitacoes",
   "/seguranca-do-paciente/agenda",
-  "/admin",
   "/notificar/modulo",
 ]);
+
+/**
+ * Os endereços que a pessoa abre hoje pelo menu. O "Admin" abre o
+ * `AdminSidebar`, que é o caminho de hoje para cada tela da Administração: no
+ * lugar dele entram as telas desse menu, fora o catálogo de componentes, que
+ * segue só pelo endereço.
+ */
+function enderecosDeHoje(participante: CurrentParticipante): string[] {
+  const telasDoAdmin = secoesDoMenuAdmin(participante)
+    .flatMap((secao) => secao.items.map((item) => item.href))
+    .filter((href) => href !== "/admin/componentes");
+  return enderecos(itensDoMenu(participante)).flatMap((href) => (href === "/admin" ? telasDoAdmin : [href]));
+}
 
 describe("Sem ganhar nem perder acesso em relação a itensDoMenu", () => {
   it.each([
@@ -169,7 +194,7 @@ describe("Sem ganhar nem perder acesso em relação a itensDoMenu", () => {
     ["Secretária", SECRETARIA],
     ["Faturista", FATURISTA],
   ])("%s: todo endereço de hoje continua no menu, e nenhum módulo novo entra", (_perfil, participante) => {
-    const hoje = enderecos(itensDoMenu(participante));
+    const hoje = enderecosDeHoje(participante);
     const novo = enderecos(secoesDoMenu(participante).flatMap((secao) => secao.itens));
 
     expect(hoje.filter((href) => !TROCADOS.has(href) && !novo.includes(href))).toEqual([]);
@@ -206,14 +231,27 @@ describe("A busca e o nome da tela saem das mesmas seções", () => {
   it.each([
     ["/pendencias/kanban", "Pendências"],
     ["/seguranca-do-paciente/agenda", "Núcleo"],
-    ["/admin/cargos", "Cadastros"],
+    ["/admin/cargos", "Cargos"],
+    ["/admin/central-de-comando/instagram", "Instagram"],
     ["/admin/usuarios", "Colaboradores e acessos"],
     ["/admin/usuarios/123", "Colaboradores e acessos"],
     ["/perfil", "Meu perfil"],
     ["/configuracoes", "Configurações"],
     ["/manual", "Manual"],
     ["/reunioes/42", "Reuniões"],
+    ["/comite-de-conduta", "Minha vez"],
+    ["/comite-de-conduta/casos/12", "Casos"],
+    ["/comite-de-conduta/guia", "Guia do Comitê"],
+    ["/comite-de-conduta/membros", "Membros"],
+    ["/comite-de-conduta/recomendacoes/7", "Recomendações"],
   ])("em %s o topo diz %s", (caminho, nome) => {
     expect(nomeDaTela(secoesDoMenu(SUPER_ADMIN), caminho)).toBe(nome);
   });
+
+  it.each(["/comite-de-conduta", "/comite-de-conduta/casos/12"])(
+    "em %s, sem item próprio no menu, o Membros do Comitê não fica branco",
+    (caminho) => {
+      expect(ativoDasSecoes(secoesDoMenu(SUPER_ADMIN), caminho)).not.toBe("/comite-de-conduta/membros");
+    },
+  );
 });

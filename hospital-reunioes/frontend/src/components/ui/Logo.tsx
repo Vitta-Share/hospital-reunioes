@@ -1,5 +1,7 @@
 import React from "react";
 
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+
 interface LogoProps {
   className?: string;
   variant?: "default" | "white";
@@ -22,6 +24,9 @@ export function Logo({
   size = "md",
 }: LogoProps) {
   const isHorizontal = layout === "horizontal";
+  // A marca que o estilo do visual novo procura. Com a chave desligada o
+  // atributo não sai, e a tela fica como hoje.
+  const visualNovo = useVisualNovo();
 
   const containerSize = {
     sm: isHorizontal ? "w-44" : "w-32",
@@ -31,7 +36,7 @@ export function Logo({
 
   return (
     <div
-      data-logo={variant}
+      data-logo={visualNovo ? variant : undefined}
       className={`flex items-center justify-center ${containerSize} ${className}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}

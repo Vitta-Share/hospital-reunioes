@@ -156,7 +156,7 @@ describe("Um só elemento branco no menu", () => {
     ["/seguranca-do-paciente/agenda", "Núcleo"],
     ["/notificar/modulo", "Notificar incidente"],
     ["/ouvidoria/m/0481", "Ouvidoria1"],
-    ["/admin/cargos", "Cadastros"],
+    ["/admin/cargos", "Cargos"],
   ])("o super admin em %s vê só %s marcado", (caminho, esperado) => {
     sessao.participante = SUPER_ADMIN;
     rota.atual = caminho;

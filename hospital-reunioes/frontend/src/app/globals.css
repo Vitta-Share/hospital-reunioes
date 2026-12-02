@@ -888,13 +888,17 @@ main:has([data-guia]) {
   color: var(--cor-texto-secundario);
 }
 
-/* No celular: o topo com 16 px de margem e os itens do menu com 44 px de toque. */
-@media (max-width: 767px) {
-  :root[data-visual="hsm"] [data-topo] {
+/* No celular: o topo com 16 px de margem e os itens do menu com 44 px de
+   toque. O ponto de quebra vem do @theme pela variante max-md (a regra do
+   pontosDeQuebra.test.ts): a largura não se escreve à mão. */
+:root[data-visual="hsm"] [data-topo] {
+  @variant max-md {
     padding: 8px 16px;
   }
+}
 
-  :root[data-visual="hsm"] [data-menu-lateral] [data-item-menu] {
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu] {
+  @variant max-md {
     min-height: var(--altura-toque-min);
   }
 }

@@ -1,10 +1,14 @@
 import {
+  BadgeCheck,
   Banknote,
   BookOpen,
   Building2,
   CalendarCheck,
   CalendarDays,
   CalendarPlus,
+  CalendarRange,
+  Camera,
+  ChartLine,
   ChartNoAxesColumn,
   CircleHelp,
   ClipboardCheck,
@@ -12,6 +16,8 @@ import {
   FileText,
   House,
   Inbox,
+  LayoutDashboard,
+  MapPinned,
   MessageSquare,
   MessageSquareText,
   RefreshCw,
@@ -166,7 +172,7 @@ export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoM
             }),
             { href: `${NSP}/reunioes`, label: "Reuniões do Núcleo", icon: CalendarDays },
             // O Núcleo é um subitem só (um nível de subitem): as telas dele
-            // trocam de uma para a outra na própria tela.
+            // trocam de uma para a outra pelas abas da `TelaDoNucleo`.
             {
               href: `${NSP}/membros`,
               label: "Núcleo",
@@ -197,18 +203,31 @@ export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoM
       itens: tem("/admin")
         ? [
             { href: "/admin/usuarios", label: "Usuários e acessos", icon: Users, ativoTambemEm: "/admin" },
+            // Cadastros e Central de Comando são grupos: as telas deles não
+            // trocam entre si na própria tela, e o menu é o único caminho
+            // (o AdminSidebar de hoje dá um item a cada uma).
             {
-              href: "/admin/setores",
+              href: "grupo:cadastros",
               label: "Cadastros",
               icon: Building2,
-              ativoTambemEm: ["/admin/acertos-de-setor", "/admin/cargos", "/admin/tipos-reuniao"],
+              subItems: [
+                { href: "/admin/setores", label: "Setores", icon: Building2 },
+                { href: "/admin/acertos-de-setor", label: "Acertos de setor", icon: MapPinned },
+                { href: "/admin/cargos", label: "Cargos", icon: BadgeCheck },
+                { href: "/admin/tipos-reuniao", label: "Tipos de reunião", icon: CalendarRange },
+              ],
             },
             { href: "/admin/dados-atendimento", label: "Dados do atendimento", icon: MessageSquareText },
             {
-              href: "/admin/central-de-comando/visao-geral",
+              href: "grupo:central-de-comando",
               label: "Central de Comando",
               icon: Target,
-              ativoTambemEm: "/admin/central-de-comando",
+              subItems: [
+                { href: "/admin/central-de-comando/visao-geral", label: "Visão geral", icon: LayoutDashboard },
+                { href: "/admin/central-de-comando/objetivos", label: "Objetivos", icon: Target },
+                { href: "/admin/central-de-comando/dados-do-google", label: "Dados do Google", icon: ChartLine },
+                { href: "/admin/central-de-comando/instagram", label: "Instagram", icon: Camera },
+              ],
             },
             // O catálogo de componentes (/admin/componentes) fica fora do menu
             // de propósito: segue só pelo endereço, atrás da chave.
@@ -233,7 +252,10 @@ function contasMedicas(participante: CurrentParticipante | null, temModulo: bool
 /**
  * O Comitê de Conduta: as telas que o menu de hoje já dá (Membros e as
  * Recomendações). Minha vez, Casos e o Guia ficam fora: o portão delas é o
- * do próprio Comitê, que recusa até o Super admin.
+ * do próprio Comitê, que recusa até o Super admin. Com um item só, ele marca
+ * também as telas do Comitê sem item; no grupo, nenhum subitem as marca (o
+ * Membros branco em Minha vez diria a tela errada), e o nome do topo delas
+ * vem do `NOME_SEM_ITEM`.
  */
 function comiteDeConduta(tem: (href: string) => boolean): NavItem[] {
   const telas: NavItem[] = [
@@ -241,11 +263,13 @@ function comiteDeConduta(tem: (href: string) => boolean): NavItem[] {
       ? [{ href: "/comite-de-conduta/recomendacoes", label: "Recomendações", icon: ScrollText }]
       : []),
     ...(tem("/comite-de-conduta/membros")
-      ? [{ href: "/comite-de-conduta/membros", label: "Membros", icon: Users, ativoTambemEm: "/comite-de-conduta" }]
+      ? [{ href: "/comite-de-conduta/membros", label: "Membros", icon: Users }]
       : []),
   ];
   if (telas.length === 0) return [];
-  if (telas.length === 1) return [{ ...telas[0], label: "Comitê de Conduta", icon: Scale }];
+  if (telas.length === 1) {
+    return [{ ...telas[0], label: "Comitê de Conduta", icon: Scale, ativoTambemEm: "/comite-de-conduta" }];
+  }
   return [{ href: "grupo:comite", label: "Comitê de Conduta", icon: Scale, subItems: telas }];
 }
 
@@ -268,10 +292,15 @@ export function telasDaBusca(secoes: SecaoDoMenu[]): NavItem[] {
 
 /**
  * O nome das telas que não têm item no menu, ou que o topo chama de outro
- * jeito (a ficha do colaborador mora em Usuários e acessos).
+ * jeito (a ficha do colaborador mora em Usuários e acessos). As do Comitê
+ * levam o nome do item delas na referência; Minha vez é a raiz do Comitê, só
+ * no endereço exato, para não tomar o nome de Membros e Recomendações.
  */
-const NOME_SEM_ITEM: [prefixo: string, nome: string][] = [
+const NOME_SEM_ITEM: [prefixo: string, nome: string, exato?: "exato"][] = [
   ["/admin/usuarios", "Colaboradores e acessos"],
+  ["/comite-de-conduta", "Minha vez", "exato"],
+  ["/comite-de-conduta/casos", "Casos"],
+  ["/comite-de-conduta/guia", "Guia do Comitê"],
   ["/perfil", "Meu perfil"],
   ["/configuracoes", "Configurações"],
   ["/manual", "Manual"],
@@ -281,7 +310,9 @@ const NOME_SEM_ITEM: [prefixo: string, nome: string][] = [
 
 /** O nome da tela no topo e na aba do navegador (issue #2462). */
 export function nomeDaTela(secoes: SecaoDoMenu[], pathname: string): string {
-  const semItem = NOME_SEM_ITEM.find(([prefixo]) => pathname === prefixo || pathname.startsWith(`${prefixo}/`));
+  const semItem = NOME_SEM_ITEM.find(
+    ([prefixo, , exato]) => pathname === prefixo || (!exato && pathname.startsWith(`${prefixo}/`)),
+  );
   if (semItem) return semItem[1];
   const ativo = ativoDasSecoes(secoes, pathname);
   if (!ativo) return "";
