@@ -30,6 +30,8 @@ import { comFiltros } from "@/lib/pendencias/filtrosNaUrl";
 import { isSuperAdmin } from "@/lib/auth";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { useFacilitadores } from "@/hooks/useFacilitadores";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { ListaDasPendencias } from "@/components/pendencias/ListaDasPendencias";
 
 // ─── Indicador de prazo ───────────────────────────────────────────────────────
 
@@ -352,6 +354,7 @@ function PendenciasContent() {
   const [mounted, setMounted] = useState(false);
   const { participante: currentUser } = useCurrentParticipante();
   const { facilitadores } = useFacilitadores();
+  const visualNovo = useVisualNovo();
 
   const canSuperAdmin = isSuperAdmin(currentUser);
 
@@ -684,7 +687,16 @@ function PendenciasContent() {
         )}
       </div>
 
-      {/* Tabela */}
+      {/* No visual novo, a linha de lista em grupos pela etapa (issue #2406). */}
+      {visualNovo && !loading && pendenciasVisiveis.length > 0 ? (
+        <ListaDasPendencias
+          rotulo="Pendências"
+          pendencias={pendenciasVisiveis}
+          agruparPor="etapa"
+          setorDe={(p) => participantes.find((pt) => pt.id === p.responsavel_id)?.setor || undefined}
+          aoAbrir={setSelectedPendencia}
+        />
+      ) : (
       <div className="bg-white rounded-2xl border border-border shadow-premium overflow-hidden min-h-[400px]">
         {loading ? (
           <div className="flex items-center justify-center h-48 gap-2 text-slate-400 text-sm">
@@ -734,6 +746,7 @@ function PendenciasContent() {
           </div>
         )}
       </div>
+      )}
 
       {selectedPendencia && (
         <PendenciaDetailModal

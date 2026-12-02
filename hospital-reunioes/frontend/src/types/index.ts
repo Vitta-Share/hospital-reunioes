@@ -364,6 +364,13 @@ export interface Pendencia {
   situacao?: SituacaoPendencia;
   atrasada?: boolean;
   repactuada?: boolean;
+  /**
+   * O Nível do prazo (0 a 5) e o rótulo do selo, calculados pelo servidor
+   * (ADR 0118, issue #2388). Vêm nas listas; a Pendência aberta sozinha não
+   * os traz.
+   */
+  nivel_do_prazo?: number | null;
+  rotulo_do_selo?: string | null;
   concluida_em?: string | null;
   total_comentarios?: number;
   created_at?: string;

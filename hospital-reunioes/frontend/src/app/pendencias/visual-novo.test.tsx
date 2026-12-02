@@ -177,6 +177,63 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+/** O selo de cada pendência, pelo título da linha: o nível que ele pinta. */
+function nivelDoSelo(titulo: string): string | undefined {
+  const linha = screen.getByTitle(titulo).closest("li");
+  return linha?.querySelector<HTMLElement>("[data-nivel]")?.dataset.nivel;
+}
+
+function etapasDosGrupos(container: HTMLElement): (string | undefined)[] {
+  return [...container.querySelectorAll<HTMLElement>("[data-etapa]")].map((cabecalho) => cabecalho.dataset.etapa);
+}
+
+describe("Lista com a chave ligada", () => {
+  it.each([
+    ["no computador", 1440],
+    ["no celular", 390],
+  ])("vira a linha de lista em grupos pela etapa %s, sem a tabela", async (_, largura) => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(largura);
+    const container = await montar(ListaPage);
+
+    expect(container.querySelector("table")).toBeNull();
+    expect(etapasDosGrupos(container)).toEqual(["aguarda-comecar", "em-andamento", "encerrado"]);
+    const aComecar = screen.getByRole("list", { name: "A começar" });
+    expect(within(aComecar).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("o selo pinta pelo nível do prazo do servidor, e fica cinza sem ele", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    await montar(ListaPage);
+
+    expect(nivelDoSelo("Revisar a escala do plantão")).toBe("5");
+    expect(nivelDoSelo("Trocar o carrinho de emergência")).toBe("4");
+    expect(nivelDoSelo("Combinar o treinamento da equipe")).toBe("0");
+    expect(nivelDoSelo("Entregar o relatório da comissão")).toBe("1");
+    expect(nivelDoSelo("Pendência aberta sozinha, sem o nível")).toBe("0");
+    expect(screen.getByTitle("Vencido há 11 dias")).toBeTruthy();
+  });
+
+  it("o vencido vem primeiro no grupo, e o botão da linha abre a pendência", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    await montar(ListaPage);
+
+    const aComecar = screen.getByRole("list", { name: "A começar" });
+    const [primeira] = within(aComecar).getAllByRole("listitem");
+    expect(within(primeira).getByTitle("Revisar a escala do plantão")).toBeTruthy();
+
+    const naoVencida = screen.getByTitle("Combinar o treinamento da equipe").closest("li") as HTMLElement;
+    const abrir = within(naoVencida).getByRole("button", { name: "Abrir" });
+    expect(abrir.dataset.acao).toBe("contorno");
+    await act(async () => {
+      fireEvent.click(abrir);
+    });
+    expect(await screen.findByText("AC_3")).toBeTruthy();
+  });
+});
+
 describe.each(TELAS)("$nome com a chave desligada", ({ Pagina }) => {
   it.each([
     ["no computador", 1440],
