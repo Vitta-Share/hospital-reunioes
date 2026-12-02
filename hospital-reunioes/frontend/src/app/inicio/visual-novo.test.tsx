@@ -236,3 +236,27 @@ describe("o Início com a chave desligada", () => {
     expect(container.innerHTML).toMatchSnapshot();
   });
 });
+
+/** A linha da Minha Fila pelo título do item (o trilho também tem a Rotina). */
+function linha(titulo: string): HTMLElement {
+  return within(screen.getByRole("group", { name: "Minha Fila" })).getByText(titulo).closest("li") as HTMLElement;
+}
+
+describe("a Minha Fila com a chave ligada", () => {
+  it("cada linha tem um selo, à esquerda, que pinta pelo Nível do prazo do servidor; o item sem prazo fica cinza", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    await abrirOInicio();
+
+    const selo = (titulo: string) => {
+      const selos = linha(titulo).querySelectorAll("[data-nivel]");
+      expect(selos).toHaveLength(1);
+      expect(linha(titulo).firstElementChild?.contains(selos[0])).toBe(true);
+      return [selos[0].getAttribute("data-nivel"), selos[0].textContent];
+    };
+    expect(selo("Treinar a equipe da noite")).toEqual(["5", "Vencido há 9 dias"]);
+    expect(selo("Ronda de higienização das mãos")).toEqual(["4", "Vence hoje"]);
+    expect(selo("Agenda regulatória: relatório trimestral")).toEqual(["2", "Vence em 23/11"]);
+    expect(selo("Ata a assinar: Reunião de Enfermagem")).toEqual(["0", "Sem prazo"]);
+  });
+});

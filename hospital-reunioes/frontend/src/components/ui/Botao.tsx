@@ -106,6 +106,32 @@ function pinturaDoEstado(
   return `${pintura.texto} ${fundo} ${pintura.aoPassar} ${pintura.aoPressionar} cursor-pointer`;
 }
 
+type AparenciaDoBotao = Pick<BotaoProps, "variante" | "tamanho" | "desabilitado" | "carregando" | "mostrarEstado">;
+
+/**
+ * As classes do botão, para o link que leva a outra tela ter a mesma cara do
+ * botão (a ação da linha de lista que abre a tela dona, issue #2405): o link
+ * continua link, e abre em outra aba com Ctrl, Cmd ou o botão do meio.
+ */
+export function classeDoBotao({
+  variante = "cheio",
+  tamanho = "padrao",
+  desabilitado = false,
+  carregando = false,
+  mostrarEstado,
+}: AparenciaDoBotao = {}): string {
+  return [
+    BASE,
+    MEDIDA[tamanho],
+    NO_CELULAR,
+    pinturaDoEstado(PINTURA[variante], { desabilitado, carregando, mostrarEstado }),
+    ANEL_NO_FOCO,
+    mostrarEstado === "foco" ? ANEL_MOSTRADO : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function Botao({
   variante = "cheio",
   tamanho = "padrao",
@@ -119,15 +145,7 @@ export function Botao({
   ...resto
 }: BotaoProps) {
   const travado = desabilitado || carregando;
-  const classe = [
-    BASE,
-    MEDIDA[tamanho],
-    NO_CELULAR,
-    pinturaDoEstado(PINTURA[variante], { desabilitado, carregando, mostrarEstado }),
-    ANEL_NO_FOCO,
-    mostrarEstado === "foco" ? ANEL_MOSTRADO : "",
-    className,
-  ]
+  const classe = [classeDoBotao({ variante, tamanho, desabilitado, carregando, mostrarEstado }), className]
     .filter(Boolean)
     .join(" ");
 
