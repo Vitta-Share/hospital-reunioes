@@ -7,6 +7,7 @@
  * envia e-mail e não guarda nada: quem procura o DP fala com ele diretamente.
  */
 
+import { TituloDaTela } from "@/components/publico/CascaPublica";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
@@ -47,7 +48,7 @@ export function PortaDoDp() {
 
   return (
     <article className="space-y-4">
-      <h1 className="text-xl font-bold text-slate-900 text-center">Departamento Pessoal</h1>
+      <TituloDaTela className="text-xl font-bold text-slate-900 text-center">Departamento Pessoal</TituloDaTela>
       <p className="text-base text-slate-700">
         Salário, contracheque, escala, férias, benefícios e banco de horas são tratados pelo Departamento Pessoal. Fale
         direto com o DP:

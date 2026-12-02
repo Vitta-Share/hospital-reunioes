@@ -15,6 +15,7 @@
  * enviado, pela rota do relato, com origem "complemento".
  */
 
+import { TituloDaTela } from "@/components/publico/CascaPublica";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 
@@ -120,7 +121,7 @@ export function AcompanharRelato() {
     return (
       <form onSubmit={entrar} className={CARTAO} aria-label="Acompanhar relato">
         <div className="space-y-1">
-          <h1 className="text-xl font-bold text-slate-900">Acompanhar relato</h1>
+          <TituloDaTela className="text-xl font-bold text-slate-900">Acompanhar relato</TituloDaTela>
           <p className="text-base text-slate-700">Digite o protocolo e o código que você recebeu ao relatar.</p>
         </div>
         <label className="space-y-1.5 block">
@@ -165,7 +166,7 @@ export function AcompanharRelato() {
     <div className={CARTAO}>
       <div className="space-y-1">
         <p className="text-sm text-slate-500">{`Relato ${caso.protocolo}`}</p>
-        <h1 className="text-xl font-bold text-slate-900">Situação</h1>
+        <TituloDaTela className="text-xl font-bold text-slate-900">Situação</TituloDaTela>
         <p role="status" className="text-lg font-semibold text-primary">
           {caso.situacao}
         </p>

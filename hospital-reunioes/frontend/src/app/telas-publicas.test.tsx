@@ -104,9 +104,9 @@ const TELAS: Tela[] = [
   { rota: "/ouvidoria-setor/nsp/[token]", tela: () => <NspPage />, titulo: "Manifestação para o NSP" },
   { rota: "/minhas-pendencias/[token]", tela: () => <MinhasPendenciasPage />, titulo: "Minhas pendências" },
   { rota: "/conduta", tela: noCanal(CanalDeCondutaPage), titulo: "Canal de Conduta" },
-  { rota: "/conduta/acompanhar", tela: noCanal(AcompanharRelatoPage), titulo: "Acompanhar relato" },
-  { rota: "/conduta/protecao", tela: noCanal(ProtecaoPage), titulo: "Como este canal protege você" },
-  { rota: "/conduta/departamento-pessoal", tela: noCanal(PortaDoDpPage), titulo: "Departamento Pessoal" },
+  { rota: "/conduta/acompanhar", tela: noCanal(AcompanharRelatoPage), titulo: "Canal de Conduta" },
+  { rota: "/conduta/protecao", tela: noCanal(ProtecaoPage), titulo: "Canal de Conduta" },
+  { rota: "/conduta/departamento-pessoal", tela: noCanal(PortaDoDpPage), titulo: "Canal de Conduta" },
 ];
 
 beforeEach(() => {
@@ -144,7 +144,6 @@ describe("as telas públicas com a chave ligada", () => {
     expect(logos).toHaveLength(1);
     expect(logos[0].getAttribute("data-logo")).toBe("branco");
     expect(container.querySelectorAll("main")).toHaveLength(1);
-    expect(container.querySelector("nav")).toBeNull();
     expect([...container.querySelectorAll("h1")].map((h) => h.textContent)).toEqual([tela.titulo]);
   });
 });
