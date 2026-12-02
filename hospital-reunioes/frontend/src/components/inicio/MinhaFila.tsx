@@ -33,6 +33,10 @@ export interface ItemDoInicio {
   dias_de_atraso: number | null;
   /** Só no grupo Sem prazo: há quantos dias o item espera. */
   dias_esperando?: number | null;
+  /** O Nível do prazo (0 a 5) que o servidor calculou (issue #2388, ADR 0118). */
+  nivel_do_prazo?: number | null;
+  /** O que o selo de situação diz, em até 20 letras ("Vencido há 9 dias"). */
+  rotulo_do_selo?: string | null;
 }
 
 /** A linha de resumo de uma fila sem responsável nomeado (ADR 0104, decisão 6). */
