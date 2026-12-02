@@ -7,9 +7,9 @@
  *
  * Com a chave do visual novo ligada, quem abre uma tela sem login vê a
  * superfície de marca no topo: logotipo todo branco com 64 px de altura,
- * nome da tela, frase do propósito e uma linha de apoio, sem navegação, e a
- * aba do navegador diz o hospital e a tela. Com a chave desligada, a casca
- * devolve o `<main>` de hoje com o mesmo conteúdo e nada mais.
+ * nome da tela, frase do propósito e uma linha de apoio, sem navegação. Com
+ * a chave desligada, a casca devolve o `<main>` de hoje com o mesmo conteúdo
+ * e nada mais.
  */
 
 import { cleanup, render, screen } from "@testing-library/react";
@@ -20,7 +20,6 @@ import { CascaPublica, SoNoVisualDeHoje, TituloDaTela } from "./CascaPublica";
 afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
-  document.title = "";
 });
 
 function casca() {
@@ -66,13 +65,6 @@ describe("a casca das telas públicas com a chave ligada", () => {
     expect(container.querySelectorAll("h1")).toHaveLength(1);
   });
 
-  it("põe o nome da tela e do hospital na aba do navegador", () => {
-    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
-    casca();
-
-    expect(document.title).toBe("Acompanhar manifestação · Hospital São Matheus");
-  });
-
   it("o título de cada passo desce a h2, para o nome da tela ser o único h1", () => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
     render(
@@ -110,6 +102,5 @@ describe("a casca das telas públicas com a chave desligada", () => {
     expect(container.innerHTML).toBe(
       '<main class="min-h-screen bg-bg"><h1>Cabeçalho de hoje</h1><form aria-label="formulário da tela"></form></main>',
     );
-    expect(document.title).toBe("");
   });
 });

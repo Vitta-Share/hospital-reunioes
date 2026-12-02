@@ -18,6 +18,7 @@
  * mostra o canal.
  */
 
+import type { Metadata } from "next";
 import type { ReactElement } from "react";
 
 import { act, cleanup, render } from "@testing-library/react";
@@ -52,6 +53,22 @@ vi.mock("@/lib/supabase/client", () => {
 
 import { MolduraDoCanal } from "@/components/conduta/publico/MolduraDoCanal";
 
+import * as abaDoAceite from "./aceite/[token]/layout";
+import * as abaDaAvaliacao from "./a/[codigo]/layout";
+import * as abaDoAcompanhar from "./acompanhar/layout";
+import * as abaDoCanal from "./conduta/layout";
+import * as abaDoLogin from "./login/layout";
+import * as abaDaManifestacao from "./manifestacao/layout";
+import * as abaDasPendencias from "./minhas-pendencias/[token]/layout";
+import * as abaDoNotificarAcompanhar from "./notificar/acompanhar/layout";
+import * as abaDoNotificar from "./notificar/layout";
+import * as abaDaNotificacaoRecebida from "./notificar/recebido/[token]/layout";
+import * as abaDoElogio from "./ouvidoria-setor/elogio/[token]/layout";
+import * as abaDoSetor from "./ouvidoria-setor/layout";
+import * as abaDoNsp from "./ouvidoria-setor/nsp/[token]/layout";
+import * as abaDoEsqueci from "./reset-password/layout";
+import * as abaDaNovaSenha from "./reset-password/update/layout";
+
 import AvaliacaoPage from "./a/[codigo]/page";
 import AceitePage from "./aceite/[token]/page";
 import AcompanharPage from "./acompanhar/page";
@@ -78,6 +95,8 @@ interface Tela {
   tela: () => ReactElement;
   /** O h1 que a tela mostra com a chave ligada. */
   titulo: string;
+  /** O layout da rota, que dá o nome da aba do navegador. */
+  aba: { generateMetadata?: () => Metadata; metadata?: Metadata };
 }
 
 function noCanal(Pagina: () => ReactElement) {
@@ -91,26 +110,26 @@ function noCanal(Pagina: () => ReactElement) {
 }
 
 const TELAS: Tela[] = [
-  { rota: "/login", tela: () => <LoginPage />, titulo: "Entrar" },
-  { rota: "/reset-password", tela: () => <EsqueciASenhaPage />, titulo: "Esqueci minha senha" },
-  { rota: "/reset-password/update", tela: () => <NovaSenhaPage />, titulo: "Redefinir senha" },
-  { rota: "/aceite/[token]", tela: () => <AceitePage />, titulo: "Aceite da Ata" },
-  { rota: "/manifestacao", tela: () => <ManifestacaoPage />, titulo: "Ouvidoria" },
-  { rota: "/acompanhar", tela: () => <AcompanharPage />, titulo: "Acompanhar manifestação" },
-  { rota: "/a/[codigo]", tela: () => <AvaliacaoPage />, titulo: "Ouvidoria" },
-  { rota: "/notificar", tela: () => <NotificarPage />, titulo: "Notificar incidente" },
-  { rota: "/notificar/qr", tela: () => <NotificarQrPage />, titulo: "Notificar incidente" },
-  { rota: "/notificar/acompanhar", tela: () => <NotificarAcompanharPage />, titulo: "Acompanhar notificação" },
-  { rota: "/notificar/recebido/[token]", tela: () => <NotificacaoRecebidaPage />, titulo: "Notificação recebida" },
-  { rota: "/ouvidoria-setor", tela: () => <OuvidoriaSetorPage />, titulo: "Demanda da Ouvidoria" },
-  { rota: "/ouvidoria-setor/[token]", tela: () => <PortalDoSetorPage />, titulo: "Demanda da Ouvidoria" },
-  { rota: "/ouvidoria-setor/elogio/[token]", tela: () => <ElogioPage />, titulo: "Um elogio para a sua equipe" },
-  { rota: "/ouvidoria-setor/nsp/[token]", tela: () => <NspPage />, titulo: "Manifestação para o NSP" },
-  { rota: "/minhas-pendencias/[token]", tela: () => <MinhasPendenciasPage />, titulo: "Minhas pendências" },
-  { rota: "/conduta", tela: noCanal(CanalDeCondutaPage), titulo: "Canal de Conduta" },
-  { rota: "/conduta/acompanhar", tela: noCanal(AcompanharRelatoPage), titulo: "Canal de Conduta" },
-  { rota: "/conduta/protecao", tela: noCanal(ProtecaoPage), titulo: "Canal de Conduta" },
-  { rota: "/conduta/departamento-pessoal", tela: noCanal(PortaDoDpPage), titulo: "Canal de Conduta" },
+  { rota: "/login", tela: () => <LoginPage />, titulo: "Entrar", aba: abaDoLogin },
+  { rota: "/reset-password", tela: () => <EsqueciASenhaPage />, titulo: "Esqueci minha senha", aba: abaDoEsqueci },
+  { rota: "/reset-password/update", tela: () => <NovaSenhaPage />, titulo: "Redefinir senha", aba: abaDaNovaSenha },
+  { rota: "/aceite/[token]", tela: () => <AceitePage />, titulo: "Aceite da Ata", aba: abaDoAceite },
+  { rota: "/manifestacao", tela: () => <ManifestacaoPage />, titulo: "Ouvidoria", aba: abaDaManifestacao },
+  { rota: "/acompanhar", tela: () => <AcompanharPage />, titulo: "Acompanhar manifestação", aba: abaDoAcompanhar },
+  { rota: "/a/[codigo]", tela: () => <AvaliacaoPage />, titulo: "Ouvidoria", aba: abaDaAvaliacao },
+  { rota: "/notificar", tela: () => <NotificarPage />, titulo: "Notificar incidente", aba: abaDoNotificar },
+  { rota: "/notificar/qr", tela: () => <NotificarQrPage />, titulo: "Notificar incidente", aba: abaDoNotificar },
+  { rota: "/notificar/acompanhar", tela: () => <NotificarAcompanharPage />, titulo: "Acompanhar notificação", aba: abaDoNotificarAcompanhar },
+  { rota: "/notificar/recebido/[token]", tela: () => <NotificacaoRecebidaPage />, titulo: "Notificação recebida", aba: abaDaNotificacaoRecebida },
+  { rota: "/ouvidoria-setor", tela: () => <OuvidoriaSetorPage />, titulo: "Demanda da Ouvidoria", aba: abaDoSetor },
+  { rota: "/ouvidoria-setor/[token]", tela: () => <PortalDoSetorPage />, titulo: "Demanda da Ouvidoria", aba: abaDoSetor },
+  { rota: "/ouvidoria-setor/elogio/[token]", tela: () => <ElogioPage />, titulo: "Um elogio para a sua equipe", aba: abaDoElogio },
+  { rota: "/ouvidoria-setor/nsp/[token]", tela: () => <NspPage />, titulo: "Manifestação para o NSP", aba: abaDoNsp },
+  { rota: "/minhas-pendencias/[token]", tela: () => <MinhasPendenciasPage />, titulo: "Minhas pendências", aba: abaDasPendencias },
+  { rota: "/conduta", tela: noCanal(CanalDeCondutaPage), titulo: "Canal de Conduta", aba: abaDoCanal },
+  { rota: "/conduta/acompanhar", tela: noCanal(AcompanharRelatoPage), titulo: "Canal de Conduta", aba: abaDoCanal },
+  { rota: "/conduta/protecao", tela: noCanal(ProtecaoPage), titulo: "Canal de Conduta", aba: abaDoCanal },
+  { rota: "/conduta/departamento-pessoal", tela: noCanal(PortaDoDpPage), titulo: "Canal de Conduta", aba: abaDoCanal },
 ];
 
 beforeEach(() => {
@@ -150,6 +169,27 @@ describe("as telas públicas com a chave ligada", () => {
     expect(container.querySelectorAll("main")).toHaveLength(1);
     expect([...container.querySelectorAll("h1")].map((h) => h.textContent)).toEqual([tela.titulo]);
   });
+});
+
+function nomeDaAba(aba: Tela["aba"]): Metadata["title"] {
+  return (aba.generateMetadata ? aba.generateMetadata() : aba.metadata)?.title;
+}
+
+describe("a aba do navegador das telas públicas", () => {
+  it.each(TELAS)("$rota diz o nome da tela e o do hospital com a chave ligada", (tela) => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+
+    expect(nomeDaAba(tela.aba)).toBe(`${tela.titulo} · Hospital São Matheus`);
+  });
+
+  it.each(TELAS.filter((t) => !t.rota.startsWith("/conduta")))(
+    "$rota fica com o título de hoje com a chave desligada",
+    (tela) => {
+      vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+
+      expect(nomeDaAba(tela.aba)).toBeUndefined();
+    },
+  );
 });
 
 describe("as telas públicas com a chave desligada", () => {

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, type ComponentProps, type ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { NOME_DO_HOSPITAL } from "@/lib/aba-da-tela-publica";
 
 /**
  * A casca de toda tela aberta sem login (issue #2404, PLATAFORMA.md 5.6).
@@ -13,13 +14,12 @@ import { useVisualNovo } from "@/hooks/useVisualNovo";
  * propósito (PLATAFORMA.md 5.7) e uma linha de apoio. Sem foto e sem
  * navegação. O conteúdo da tela vem embaixo, no fundo claro, onde os
  * cartões e os formulários de hoje continuam legíveis. A aba do navegador
- * passa a dizer o nome da tela e o do hospital.
+ * diz o nome da tela e o do hospital pelo layout da rota
+ * (`lib/aba-da-tela-publica.ts`).
  *
  * Com a chave desligada, a casca devolve o `<main>` de hoje com a mesma
  * classe e o mesmo conteúdo: a tela fica como está.
  */
-
-export const NOME_DO_HOSPITAL = "Hospital São Matheus";
 
 /** As colunas de hoje das telas públicas: a de formulário, a de caso e a de ata. */
 export type LarguraDaColuna = "estreita" | "media" | "larga";
@@ -33,7 +33,7 @@ const COLUNA: Record<LarguraDaColuna, string> = {
 export interface CascaPublicaProps {
   /** A classe do `<main>` que a tela tem hoje, usada com a chave desligada. */
   classeDeHoje: string;
-  /** O nome da tela, na faixa e na aba do navegador. */
+  /** O nome da tela, na faixa. */
   titulo: string;
   /** A frase do propósito do assunto: "Cuidar bem.", "Agir certo." ou "Crescer juntos.". */
   proposito?: string;
@@ -56,10 +56,6 @@ export function CascaPublica({
   children,
 }: CascaPublicaProps) {
   const visualNovo = useVisualNovo();
-
-  useEffect(() => {
-    if (visualNovo) document.title = `${titulo} · ${NOME_DO_HOSPITAL}`;
-  }, [visualNovo, titulo]);
 
   if (!visualNovo) return <main className={classeDeHoje}>{children}</main>;
 
@@ -87,13 +83,16 @@ export function FaixaDeMarca({
       className="[background:var(--degrade-marca)] text-[color:var(--cor-texto-sobre-marca)]"
     >
       <div className={`mx-auto w-full min-w-0 ${COLUNA[largura]} px-[var(--espaco-4)] pt-[var(--espaco-7)] pb-[var(--espaco-8)]`}>
+        {/* O arquivo do logotipo tem fundo branco: cinza, invertido e com
+            contraste, o desenho fica branco e o fundo preto, que o modo
+            "screen" apaga sobre o azul. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/logo-hsm.png"
           alt={NOME_DO_HOSPITAL}
           data-logo="branco"
           draggable={false}
-          className="block h-[64px] w-auto max-w-full select-none [filter:brightness(0)_invert(1)]"
+          className="block h-[64px] w-auto max-w-full select-none mix-blend-screen [filter:grayscale(1)_invert(1)_contrast(3)]"
         />
         <h1 className="mt-[var(--espaco-6)] break-words [font:var(--texto-titulo-pagina)] uppercase tracking-[var(--entreletra-caixa-alta)]">
           {titulo}
