@@ -335,3 +335,83 @@ describe("a Minha Fila com a chave ligada", () => {
     expect(chamadas.filter((c) => c.url === "/api/inicio").length).toBe(pedidosAntes + 1);
   });
 });
+
+const PALETA_DO_TAILWIND =
+  "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+
+/**
+ * O que a lista de revisão do `PLATAFORMA.md` 9.3 barra e dá para ver no
+ * HTML: cor escrita direto (paleta do Tailwind, branco, preto ou hex) em vez
+ * de token (item 1), negrito (2), ponta totalmente redonda (3) e texto abaixo
+ * de 12 px (6). Devolve cada classe reprovada com o texto de onde está.
+ */
+function foraDaListaDeRevisao(raiz: HTMLElement): string[] {
+  const corEscrita = new RegExp(String.raw`^(?:[\w\[\]@():-]+:)?(?:bg|text|border|ring|outline|from|to|via|fill|stroke|divide)-(?:(?:${PALETA_DO_TAILWIND})-\d+|white|black)$`);
+  const reprovadas: string[] = [];
+  for (const el of raiz.querySelectorAll("[class]")) {
+    for (const classe of (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)) {
+      const pequeno = /^text-\[(\d+)px\]$/.exec(classe);
+      if (
+        corEscrita.test(classe) ||
+        /#[0-9a-fA-F]{3,8}/.test(classe) ||
+        /(^|:)rounded-full$/.test(classe) ||
+        /(^|:)font-(medium|semibold|bold|extrabold|black)$/.test(classe) ||
+        (pequeno && Number(pequeno[1]) < 12)
+      ) {
+        reprovadas.push(`${classe} em "${(el.textContent ?? "").slice(0, 30)}"`);
+      }
+    }
+  }
+  return reprovadas;
+}
+
+/** O que faz a tela, ou um bloco dela, rolar de lado no celular. */
+function rolagemLateral(raiz: HTMLElement): string[] {
+  const achados: string[] = [];
+  for (const el of raiz.querySelectorAll<HTMLElement>("*")) {
+    const classes = (el.getAttribute("class") ?? "").split(/\s+/);
+    if (classes.some((c) => /^overflow-(x-)?(auto|scroll)$/.test(c))) achados.push(`classe de rolagem em <${el.tagName}>`);
+    if (/auto|scroll/.test(el.style.overflowX) || /auto|scroll/.test(el.style.overflow)) achados.push(`estilo de rolagem em <${el.tagName}>`);
+    for (const c of classes) {
+      const largura = /^min-w-\[(\d+)px\]$/.exec(c);
+      if (largura && Number(largura[1]) > 390) achados.push(`${c} em <${el.tagName}>`);
+    }
+  }
+  return achados;
+}
+
+describe("a lista de revisão do PLATAFORMA.md 9.3 com a chave ligada", () => {
+  it.each([1440, 390])("em %i px, o Início inteiro só usa token, sem negrito, ponta redonda nem texto abaixo de 12 px", async (largura) => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(largura);
+    const { container } = await abrirOInicio();
+    fireEvent.click(screen.getAllByRole("button", { name: /Bruno Reis/ })[0]);
+
+    expect(screen.getByRole("list", { name: "O que venceu e não foi entregue por Bruno Reis" })).toBeTruthy();
+    expect(foraDaListaDeRevisao(container)).toEqual([]);
+  });
+
+  it("em 1440 px, a faixa do topo traz os três números do Início", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    const { container } = await abrirOInicio();
+
+    expect(screen.getByRole("heading", { level: 1, name: "Início" })).toBeTruthy();
+    const cartoes = [...container.querySelectorAll("[data-cartao-de-numero]")].map((c) => c.textContent);
+    expect(cartoes).toEqual(["Prazos vencidos1", "Vencem em até 48 horas1", "Próximos 7 dias1"]);
+  });
+
+  it("em 390 px nada rola de lado: a linha vira cartão, a tabela de quem responde também, e os números saem da faixa", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(390);
+    const { container } = await abrirOInicio();
+    fireEvent.click(screen.getAllByRole("button", { name: /Bruno Reis/ })[0]);
+
+    expect(rolagemLateral(container)).toEqual([]);
+    const formas = [...container.querySelectorAll("[data-forma]")].map((li) => li.getAttribute("data-forma"));
+    expect(formas.length).toBe(4);
+    expect(new Set(formas)).toEqual(new Set(["cartao"]));
+    expect(container.querySelector("table")).toBeNull();
+    expect(container.querySelector("[data-cartoes-do-modulo]")).toBeNull();
+  });
+});

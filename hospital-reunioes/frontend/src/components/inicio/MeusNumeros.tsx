@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { createClient } from "@/lib/supabase/client";
 
 /** Uma entrega dos últimos 7 dias. */
@@ -57,6 +58,7 @@ function Numero({ valor, rotulo, testId }: { valor: number; rotulo: string; test
 export function MeusNumeros({ emDia }: { emDia: boolean | null }) {
   const [dados, setDados] = useState<MeusNumerosDaPessoa | null | undefined>(undefined);
   const [falhou, setFalhou] = useState(false);
+  const visualNovo = useVisualNovo();
 
   useEffect(() => {
     let vivo = true;
@@ -78,7 +80,15 @@ export function MeusNumeros({ emDia }: { emDia: boolean | null }) {
   if (!falhou && !dados) return null;
 
   return (
-    <section aria-label={TITULO} className="bg-white rounded-2xl border border-border px-4 sm:px-8 py-6">
+    <section
+      aria-label={TITULO}
+      className={
+        // No visual novo o fundo é o token da superfície (issue #2405).
+        visualNovo
+          ? "bg-surface rounded-(--raio) border border-border px-5 md:px-6 lg:px-8 py-6"
+          : "bg-white rounded-2xl border border-border px-4 sm:px-8 py-6"
+      }
+    >
       <h2 className="pb-2 border-b border-border text-xs text-text-secondary">{TITULO}</h2>
       {falhou || !dados ? (
         <p role="status" className="mt-3 text-sm text-text-secondary">
