@@ -14,6 +14,7 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertCircle, CheckCircle2, Heart, Loader2 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { CascaPublica, SoNoVisualDeHoje } from "@/components/publico/CascaPublica";
 import { mensagemDoPortal } from "@/lib/ouvidoria/setor";
 
 const INSTAVEL = "Não foi possível confirmar agora. Tente novamente.";
@@ -53,14 +54,22 @@ export default function ElogioRecebidoPage() {
 
   if (protocolo !== null) {
     return (
-      <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <CascaPublica
+        classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
+        titulo="Um elogio para a sua equipe"
+        proposito="Cuidar bem."
+        apoio="Confirme que o elogio chegou à sua equipe."
+        classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+      >
         <div
           data-testid="elogio-confirmado"
           className="w-full max-w-lg bg-white rounded-2xl border border-emerald-200 shadow-premium p-8 text-center space-y-4"
         >
+          <SoNoVisualDeHoje>
           <div className="flex justify-center">
             <Logo />
           </div>
+          </SoNoVisualDeHoje>
           <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
           <div className="space-y-1">
             <p className="text-slate-600 text-sm">Elogio confirmado na manifestação</p>
@@ -71,22 +80,32 @@ export default function ElogioRecebidoPage() {
             elogiou. Você não precisa fazer mais nada.
           </p>
         </div>
-      </main>
+      </CascaPublica>
     );
   }
 
   const linkAcabou = erro !== null && !erro.podeTentarDeNovo;
 
   return (
-    <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <CascaPublica
+      classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
+      titulo="Um elogio para a sua equipe"
+      proposito="Cuidar bem."
+      apoio="Confirme que o elogio chegou à sua equipe."
+      classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+    >
       <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-premium p-8 text-center space-y-4">
+        <SoNoVisualDeHoje>
         <div className="flex justify-center">
           <Logo />
         </div>
+        </SoNoVisualDeHoje>
         <div className="w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center mx-auto">
           <Heart className="w-7 h-7 text-emerald-600" strokeWidth={1.5} />
         </div>
+        <SoNoVisualDeHoje>
         <h1 className="text-xl font-bold text-slate-900">Um elogio para a sua equipe</h1>
+        </SoNoVisualDeHoje>
         <p className="text-sm text-slate-600 leading-relaxed">
           O elogio e a nota da Ouvidoria estão no email que você recebeu. Confirme que o
           elogio chegou à equipe com o botão abaixo.
@@ -114,6 +133,6 @@ export default function ElogioRecebidoPage() {
           </button>
         )}
       </div>
-    </main>
+    </CascaPublica>
   );
 }

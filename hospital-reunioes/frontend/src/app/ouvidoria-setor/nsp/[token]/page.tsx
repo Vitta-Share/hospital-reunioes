@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertCircle, CheckCircle2, Loader2, ShieldAlert } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { CascaPublica, SoNoVisualDeHoje, TituloDaTela } from "@/components/publico/CascaPublica";
 import { oQueOPassoAPassoContou } from "@/lib/ouvidoria/publico";
 import { mensagemDoPortal } from "@/lib/ouvidoria/setor";
 import { rotuloDoTipo } from "@/lib/ouvidoria/taxonomia";
@@ -120,24 +121,38 @@ export default function NucleoPage() {
 
   if (erroDaAbertura) {
     return (
-      <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <CascaPublica
+        classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
+        titulo="Manifestação para o NSP"
+        largura="media"
+        apoio="A Ouvidoria encaminhou esta manifestação ao Núcleo de Segurança do Paciente."
+        classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+      >
         <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-premium p-8 text-center space-y-4">
+          <SoNoVisualDeHoje>
           <div className="flex justify-center">
             <Logo />
           </div>
+          </SoNoVisualDeHoje>
           <p role="alert" className="text-sm text-amber-700">
             {erroDaAbertura}
           </p>
         </div>
-      </main>
+      </CascaPublica>
     );
   }
 
   if (!caso) {
     return (
-      <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <CascaPublica
+        classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
+        titulo="Manifestação para o NSP"
+        largura="media"
+        apoio="A Ouvidoria encaminhou esta manifestação ao Núcleo de Segurança do Paciente."
+        classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+      >
         <Loader2 className="w-6 h-6 animate-spin text-primary/40" aria-label="Abrindo o caso" />
-      </main>
+      </CascaPublica>
     );
   }
 
@@ -151,14 +166,22 @@ export default function NucleoPage() {
   const linkAcabou = erro !== null && !erro.podeTentarDeNovo;
 
   return (
-    <main className="min-h-screen bg-slate-50 p-4 flex justify-center">
+    <CascaPublica
+      classeDeHoje="min-h-screen bg-slate-50 p-4 flex justify-center"
+      titulo="Manifestação para o NSP"
+      largura="media"
+      apoio="A Ouvidoria encaminhou esta manifestação ao Núcleo de Segurança do Paciente."
+      classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+    >
       <div className="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-premium p-6 md:p-8 space-y-5">
+        <SoNoVisualDeHoje>
         <div className="flex justify-center">
           <Logo />
         </div>
+        </SoNoVisualDeHoje>
         <header className="space-y-1">
           <p className="text-sm font-semibold text-rose-700">Núcleo de Segurança do Paciente</p>
-          <h1 className="text-xl font-bold text-slate-900">Manifestação {caso.protocolo}</h1>
+          <TituloDaTela className="text-xl font-bold text-slate-900">Manifestação {caso.protocolo}</TituloDaTela>
           <p className="text-sm text-slate-500">
             {[
               caso.tipo_manifestacao ? rotuloDoTipo(caso.tipo_manifestacao as never) : null,
@@ -262,6 +285,6 @@ export default function NucleoPage() {
           )}
         </div>
       </div>
-    </main>
+    </CascaPublica>
   );
 }

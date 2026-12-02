@@ -14,6 +14,7 @@ import { useParams } from "next/navigation";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 
 import { Logo } from "@/components/ui/Logo";
+import { CascaPublica, SoNoVisualDeHoje, TituloDaTela } from "@/components/publico/CascaPublica";
 
 type Comando = "iniciar" | "anotar" | "concluir" | "repactuar";
 
@@ -187,11 +188,19 @@ export default function MinhasPendenciasPage() {
   }, [carregar]);
 
   return (
-    <main className="min-h-screen bg-bg">
+    <CascaPublica
+      classeDeHoje="min-h-screen bg-bg"
+      titulo="Minhas pendências"
+      largura="larga"
+      proposito="Crescer juntos."
+      apoio="As suas pendências em aberto, pelo link que chegou no seu e-mail."
+    >
       <div className="max-w-3xl mx-auto px-4 py-8 space-y-4">
+        <SoNoVisualDeHoje>
         <div className="flex items-center justify-center mb-2">
           <Logo variant="default" size="sm" />
         </div>
+        </SoNoVisualDeHoje>
 
         {carregando ? (
           <div className="flex items-center justify-center gap-2 py-16 text-slate-500">
@@ -206,7 +215,7 @@ export default function MinhasPendenciasPage() {
         ) : dados ? (
           <>
             <div className="bg-white rounded-2xl border border-border shadow-premium px-6 py-5">
-              <h1 className="text-xl font-bold text-slate-900">Minhas pendências</h1>
+              <TituloDaTela className="text-xl font-bold text-slate-900">Minhas pendências</TituloDaTela>
               <p className="text-sm text-slate-600 mt-1">
                 Olá, <span className="normal-case font-semibold">{dados.pessoa}</span>. Estas são as suas
                 pendências em aberto. Toda atualização pede uma anotação e fica registrada no histórico.
@@ -272,6 +281,6 @@ export default function MinhasPendenciasPage() {
           </>
         ) : null}
       </div>
-    </main>
+    </CascaPublica>
   );
 }

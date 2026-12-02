@@ -17,22 +17,33 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Megaphone } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { CascaPublica, SoNoVisualDeHoje } from "@/components/publico/CascaPublica";
 
 function DestinoDoSetor() {
   const protocolo = useSearchParams().get("protocolo");
 
   return (
-    <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <CascaPublica
+      classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
+      titulo="Demanda da Ouvidoria"
+      proposito="Cuidar bem."
+      apoio="A Ouvidoria acionou o seu setor sobre uma manifestação."
+      classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+    >
       <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-premium p-8 text-center">
+        <SoNoVisualDeHoje>
         <div className="flex justify-center mb-6">
           <Logo />
         </div>
+        </SoNoVisualDeHoje>
 
         <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
           <Megaphone className="w-7 h-7 text-primary" strokeWidth={1.5} />
         </div>
 
+        <SoNoVisualDeHoje>
         <h1 className="text-xl font-bold text-slate-900">Demanda da Ouvidoria</h1>
+        </SoNoVisualDeHoje>
 
         {protocolo && (
           <p className="mt-3 inline-block px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-lg font-bold text-slate-800">
@@ -49,7 +60,7 @@ function DestinoDoSetor() {
           responda diretamente à Ouvidoria informando o número do protocolo.
         </p>
       </div>
-    </main>
+    </CascaPublica>
   );
 }
 

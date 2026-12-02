@@ -28,6 +28,7 @@ import {
   Send,
 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { CascaPublica, SoNoVisualDeHoje } from "@/components/publico/CascaPublica";
 import { Select } from "@/components/ui/Select";
 import { useCanalDeCondutaAberto } from "@/hooks/useCanalDeCondutaAberto";
 import { ENDERECO_DO_CANAL } from "@/lib/conduta/publico";
@@ -844,8 +845,14 @@ function FormularioPublico({ codigoDoCartaz, avaliacaoId = null, naturezaInicial
 
 export function ManifestacaoPublica({ codigoDoCartaz, avaliacaoId = null, naturezaInicial = null }: Origem) {
   return (
-    <main className="min-h-screen bg-bg">
+    <CascaPublica
+      classeDeHoje="min-h-screen bg-bg"
+      titulo="Ouvidoria"
+      proposito="Cuidar bem."
+      apoio="Reclamação, elogio ou sugestão: conte para a gente e receba seu protocolo na hora."
+    >
       <div className="max-w-lg mx-auto px-4 py-8 space-y-5">
+        <SoNoVisualDeHoje>
         <div className="flex items-center justify-center">
           <Logo variant="default" size="sm" />
         </div>
@@ -856,12 +863,13 @@ export function ManifestacaoPublica({ codigoDoCartaz, avaliacaoId = null, nature
             protocolo na hora.
           </p>
         </div>
+        </SoNoVisualDeHoje>
         <FormularioPublico
           codigoDoCartaz={codigoDoCartaz}
           avaliacaoId={avaliacaoId}
           naturezaInicial={naturezaInicial}
         />
       </div>
-    </main>
+    </CascaPublica>
   );
 }

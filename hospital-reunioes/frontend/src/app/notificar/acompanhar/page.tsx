@@ -12,6 +12,7 @@
 import { useState } from "react";
 import { AlertCircle, Loader2, Search, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { CascaPublica, SoNoVisualDeHoje } from "@/components/publico/CascaPublica";
 import {
   PerguntasDeEsclarecimento,
   usePerguntasDeEsclarecimento,
@@ -115,8 +116,14 @@ export default function AcompanharNotificacaoPage() {
   }
 
   return (
-    <main className="min-h-screen bg-bg">
+    <CascaPublica
+      classeDeHoje="min-h-screen bg-bg"
+      titulo="Acompanhar notificação"
+      proposito="Cuidar bem."
+      apoio="Informe o protocolo e o código, ou o e-mail ou telefone que você deixou."
+    >
       <div className="max-w-lg mx-auto px-4 py-8 space-y-5">
+        <SoNoVisualDeHoje>
         <div className="flex items-center justify-center">
           <Logo variant="default" size="sm" />
         </div>
@@ -126,6 +133,7 @@ export default function AcompanharNotificacaoPage() {
             Informe o protocolo e o código, ou o e-mail ou telefone que você deixou.
           </p>
         </div>
+        </SoNoVisualDeHoje>
 
         <form
           onSubmit={consultar}
@@ -241,6 +249,6 @@ export default function AcompanharNotificacaoPage() {
           {SEM_PUNICAO}
         </p>
       </div>
-    </main>
+    </CascaPublica>
   );
 }

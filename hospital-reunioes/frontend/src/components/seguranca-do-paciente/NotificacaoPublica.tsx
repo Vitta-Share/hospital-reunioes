@@ -1,6 +1,7 @@
 "use client";
 
 import { Logo } from "@/components/ui/Logo";
+import { CascaPublica, SoNoVisualDeHoje } from "@/components/publico/CascaPublica";
 import { FormularioDeNotificacao } from "@/components/seguranca-do-paciente/FormularioDeNotificacao";
 
 /**
@@ -10,8 +11,14 @@ import { FormularioDeNotificacao } from "@/components/seguranca-do-paciente/Form
  */
 export function NotificacaoPublica({ porta }: { porta: "qr" | "endereco" }) {
   return (
-    <main className="min-h-screen bg-bg">
+    <CascaPublica
+      classeDeHoje="min-h-screen bg-bg"
+      titulo="Notificar incidente"
+      proposito="Cuidar bem."
+      apoio="Conte ao Núcleo de Segurança do Paciente o que aconteceu e receba o protocolo na hora."
+    >
       <div className="max-w-lg mx-auto px-4 py-8 space-y-5">
+        <SoNoVisualDeHoje>
         <div className="flex items-center justify-center">
           <Logo variant="default" size="sm" />
         </div>
@@ -21,8 +28,9 @@ export function NotificacaoPublica({ porta }: { porta: "qr" | "endereco" }) {
             Conte ao Núcleo de Segurança do Paciente o que aconteceu e receba o protocolo na hora.
           </p>
         </div>
+        </SoNoVisualDeHoje>
         <FormularioDeNotificacao porta={porta} />
       </div>
-    </main>
+    </CascaPublica>
   );
 }

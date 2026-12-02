@@ -6,30 +6,59 @@
  *
  * Com o canal fechado a rota de abertura responde 404 e a moldura não mostra
  * nada do canal (decisão 11 da ADR 0097): fica só a tela, que diz que a página
- * não existe. Enquanto a abertura não responde, também nada.
+ * não existe. No visual de hoje, enquanto a abertura não responde, também
+ * nada; no visual novo, a faixa já abre (veja abaixo).
  */
 
 import { useEffect, useState } from "react";
 
+import { FaixaDeMarca } from "@/components/publico/CascaPublica";
 import { Logo } from "@/components/ui/Logo";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { ROTA_DA_ABERTURA, lerDoCanal } from "@/lib/conduta/publico";
 
 import { RodapeDoCanal } from "./RodapeDoCanal";
 
 export function MolduraDoCanal({ children }: { children: React.ReactNode }) {
-  const [aberto, setAberto] = useState(false);
+  // `null` enquanto a abertura não responde.
+  const [abertura, setAbertura] = useState<boolean | null>(null);
+  const aberto = abertura === true;
+  const visualNovo = useVisualNovo();
 
   useEffect(() => {
     let vivo = true;
     lerDoCanal<{ aberto: boolean }>(ROTA_DA_ABERTURA)
       .then((corpo) => {
-        if (vivo) setAberto(corpo?.aberto === true);
+        if (vivo) setAbertura(corpo?.aberto === true);
       })
       .catch(() => {});
     return () => {
       vivo = false;
     };
   }, []);
+
+  // No visual novo (issue #2404, PLATAFORMA.md 5.6), o canal ganha a faixa de
+  // marca com o nome do canal e "Agir certo."; o título de cada passo desce a
+  // h2. A estrutura em volta da tela é a mesma antes e depois da resposta da
+  // abertura: trocar a raiz faria o React montar a tela de novo, e o relato em
+  // passos perderia o passo e o rascunho (revisão do PR #2446). A faixa já
+  // abre no primeiro desenho, porque o layout de `/conduta` só chega aqui com
+  // o canal aberto no servidor; sai se a abertura responder fechada, e o
+  // rodapé só entra com ela confirmada.
+  if (visualNovo) {
+    return (
+      <main
+        data-tela-publica
+        className="min-h-screen min-w-0 overflow-x-clip bg-[var(--cor-fundo-tela)] text-[color:var(--cor-texto)]"
+      >
+        {abertura !== false && (
+          <FaixaDeMarca titulo="Canal de Conduta" proposito="Agir certo." apoio="Este canal existe para isso." />
+        )}
+        <div className="max-w-lg mx-auto px-4 py-8 space-y-5">{children}</div>
+        {aberto && <RodapeDoCanal />}
+      </main>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-bg">

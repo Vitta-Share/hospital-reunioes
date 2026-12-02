@@ -8,6 +8,7 @@
  * Embaixo, as versões arquivadas da página, uma por data.
  */
 
+import { TituloDaTela } from "@/components/publico/CascaPublica";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 
@@ -68,7 +69,7 @@ export function PaginaDeProtecao() {
 
   return (
     <article className="space-y-4">
-      <h1 className="text-xl font-bold text-slate-900 text-center">Como este canal protege você</h1>
+      <TituloDaTela className="text-xl font-bold text-slate-900 text-center">Como este canal protege você</TituloDaTela>
       {pagina.em && (
         <p className="text-sm text-center text-slate-500">
           Versão arquivada de {diaCurto(pagina.em)}.{" "}

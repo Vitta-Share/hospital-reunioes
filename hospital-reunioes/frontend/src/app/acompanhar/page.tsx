@@ -13,6 +13,7 @@
 import { useState } from "react";
 import { AlertCircle, Loader2, Search } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { CascaPublica, SoNoVisualDeHoje } from "@/components/publico/CascaPublica";
 
 interface Situacao {
   protocolo: string;
@@ -113,8 +114,14 @@ export default function AcompanharPage() {
   }
 
   return (
-    <main className="min-h-screen bg-bg">
+    <CascaPublica
+      classeDeHoje="min-h-screen bg-bg"
+      titulo="Acompanhar manifestação"
+      proposito="Cuidar bem."
+      apoio="Veja em que pé está a manifestação que você fez à Ouvidoria."
+    >
       <div className="max-w-lg mx-auto px-4 py-8 space-y-5">
+        <SoNoVisualDeHoje>
         <div className="flex items-center justify-center">
           <Logo variant="default" size="sm" />
         </div>
@@ -124,6 +131,7 @@ export default function AcompanharPage() {
             Veja em que pé está a manifestação que você fez à Ouvidoria.
           </p>
         </div>
+        </SoNoVisualDeHoje>
 
         <form
           onSubmit={consultar}
@@ -268,6 +276,6 @@ export default function AcompanharPage() {
           </ul>
         </section>
       </div>
-    </main>
+    </CascaPublica>
   );
 }

@@ -17,6 +17,7 @@
  * para a Ouvidoria leva o texto pela memória da aba, nunca pelo endereço.
  */
 
+import { SoNoVisualDeHoje, TituloDaTela } from "@/components/publico/CascaPublica";
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Loader2, ShieldCheck } from "lucide-react";
 import {
@@ -293,8 +294,11 @@ function Entrada({ aoComecar }: { aoComecar: () => void }) {
   return (
     <div className="space-y-6 text-center">
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-slate-900">Canal de Conduta</h1>
-        <p className="text-base text-slate-700">AGIR CERTO é um dos nossos propósitos. Este canal existe para isso.</p>
+        {/* No visual novo, o nome do canal e "Agir certo." estão na faixa de marca. */}
+        <SoNoVisualDeHoje>
+          <h1 className="text-2xl font-bold text-slate-900">Canal de Conduta</h1>
+          <p className="text-base text-slate-700">AGIR CERTO é um dos nossos propósitos. Este canal existe para isso.</p>
+        </SoNoVisualDeHoje>
         <p className="text-base font-semibold text-slate-900">Você pode relatar sem dizer quem é.</p>
       </div>
       <ul aria-label="O que o canal garante" className="flex flex-wrap justify-center gap-2">
@@ -451,9 +455,9 @@ export function RelatoEmPassos() {
       <div className={CARTAO}>
         {passo === 1 && (
           <>
-            <h1 ref={titulo} tabIndex={-1} className="text-xl font-bold text-slate-900 outline-none">
+            <TituloDaTela ref={titulo} tabIndex={-1} className="text-xl font-bold text-slate-900 outline-none">
               Antes de começar
-            </h1>
+            </TituloDaTela>
             <ol aria-label="Avisos" className="space-y-3">
               {AVISOS_DO_PASSO_1.map((chave) => (
                 <li key={chave} className="rounded-xl bg-slate-50 px-4 py-3 text-base text-slate-800">
@@ -488,9 +492,9 @@ export function RelatoEmPassos() {
 
         {passo === 2 && (
           <>
-            <h1 ref={titulo} tabIndex={-1} className="text-xl font-bold text-slate-900 outline-none">
+            <TituloDaTela ref={titulo} tabIndex={-1} className="text-xl font-bold text-slate-900 outline-none">
               Como você quer relatar?
-            </h1>
+            </TituloDaTela>
             <Escolhas
               id="identificacao"
               rotulo="Identificação"
@@ -530,9 +534,9 @@ export function RelatoEmPassos() {
 
         {passo === 3 && (
           <>
-            <h1 ref={titulo} tabIndex={-1} className="text-xl font-bold text-slate-900 outline-none">
+            <TituloDaTela ref={titulo} tabIndex={-1} className="text-xl font-bold text-slate-900 outline-none">
               Sobre o quê
-            </h1>
+            </TituloDaTela>
             <div className="space-y-1.5">
               <Escolhas
                 id="direcao"
@@ -570,9 +574,9 @@ export function RelatoEmPassos() {
         {passo === 4 && (
           <>
             <div className="space-y-1">
-              <h1 ref={titulo} tabIndex={-1} className="text-xl font-bold text-slate-900 outline-none">
+              <TituloDaTela ref={titulo} tabIndex={-1} className="text-xl font-bold text-slate-900 outline-none">
                 O que aconteceu
-              </h1>
+              </TituloDaTela>
               <p className="text-base text-slate-700">Conte com suas palavras. Não precisa ter provas nem certeza.</p>
             </div>
             {rascunho.identificacao === "anonimo" && (
@@ -670,9 +674,9 @@ export function RelatoEmPassos() {
 
         {passo === 5 && (
           <>
-            <h1 ref={titulo} tabIndex={-1} className="text-xl font-bold text-slate-900 outline-none">
+            <TituloDaTela ref={titulo} tabIndex={-1} className="text-xl font-bold text-slate-900 outline-none">
               Revisão
-            </h1>
+            </TituloDaTela>
             <Resumo rascunho={rascunho} anexos={anexos.length} />
             <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-700">
               Seu relato pode iniciar a apuração da conduta de uma pessoa. Confira se descreve o que você viu, viveu ou
@@ -702,9 +706,9 @@ export function RelatoEmPassos() {
 
         {passo === 6 && protocolo && (
           <>
-            <h1 ref={titulo} tabIndex={-1} className="text-xl font-bold text-slate-900 outline-none">
+            <TituloDaTela ref={titulo} tabIndex={-1} className="text-xl font-bold text-slate-900 outline-none">
               Relato registrado
-            </h1>
+            </TituloDaTela>
             <p role="alert" className="rounded-xl bg-amber-50 px-4 py-3 text-base font-semibold text-amber-900">
               Anote agora. Não há como recuperar.
             </p>

@@ -4,6 +4,11 @@ import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, AlertTriangle, CheckCircle, Eye, EyeOff } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { Aviso } from "@/components/ui/Aviso";
+import { Botao } from "@/components/ui/Botao";
+import { Campo } from "@/components/ui/Campo";
+import { CLASSE_DO_LINK, CartaoPublico, CascaPublica } from "@/components/publico/CascaPublica";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { createClient } from "@/lib/supabase/client";
 
 export default function UpdatePasswordPage() {
@@ -29,6 +34,7 @@ function UpdatePasswordContent() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [verifying, setVerifying] = useState(true);
   const [verifyError, setVerifyError] = useState<string | null>(null);
+  const visualNovo = useVisualNovo();
 
   // Verifica o token_hash do link de recovery e cria a sessão temporária
   // que permite chamar updateUser. Se não houver token_hash na URL, assume
@@ -99,6 +105,82 @@ function UpdatePasswordContent() {
       setError("Erro de conexão. Verifique sua internet e tente novamente.");
       setLoading(false);
     }
+  }
+
+  // A nova senha no visual novo (issue #2404, PLATAFORMA.md 5.6).
+  if (visualNovo) {
+    return (
+      <CascaPublica
+        classeDeHoje=""
+        titulo="Redefinir senha"
+        proposito="Crescer juntos."
+        apoio="Escolha uma nova senha para acessar a plataforma."
+      >
+        <CartaoPublico>
+          {verifying ? (
+            <Aviso estado="informacao" titulo="Validando link">
+              Aguarde enquanto verificamos seu link de redefinição.
+            </Aviso>
+          ) : verifyError ? (
+            <>
+              <Aviso estado="critico" titulo="Link inválido">
+                {verifyError}
+              </Aviso>
+              <a href="/reset-password" className={CLASSE_DO_LINK}>
+                Solicitar novo link
+              </a>
+            </>
+          ) : success ? (
+            <Aviso estado="sucesso" titulo="Senha redefinida">
+              Você será redirecionado para o login em instantes.
+            </Aviso>
+          ) : (
+            <form onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-[var(--espaco-5)]">
+              <Campo
+                rotulo="Nova senha"
+                id="nova_senha"
+                name="nova_senha"
+                type={showPassword ? "text" : "password"}
+                ajuda="Pelo menos 8 caracteres."
+                required
+                autoComplete="new-password"
+              />
+              <Campo
+                rotulo="Confirmar senha"
+                id="confirmar_senha"
+                name="confirmar_senha"
+                type={showConfirm ? "text" : "password"}
+                required
+                autoComplete="new-password"
+              />
+              <Botao
+                variante="texto"
+                tamanho="linha"
+                aria-pressed={showPassword}
+                onClick={() => {
+                  setShowPassword(!showPassword);
+                  setShowConfirm(!showPassword);
+                }}
+                className="self-start"
+              >
+                {showPassword ? "Ocultar senhas" : "Mostrar senhas"}
+              </Botao>
+              {error && (
+                <Aviso estado="critico" titulo="Não deu para redefinir">
+                  {error}
+                </Aviso>
+              )}
+              <Botao type="submit" tamanho="celular" carregando={loading} className="w-full">
+                {loading ? "Salvando" : "Redefinir senha"}
+              </Botao>
+              <a href="/login" className={CLASSE_DO_LINK}>
+                Voltar ao login
+              </a>
+            </form>
+          )}
+        </CartaoPublico>
+      </CascaPublica>
+    );
   }
 
   return (
