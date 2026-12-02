@@ -1,6 +1,8 @@
 "use client";
 
+import { Abas } from "@/components/ui/Abas";
 import { Legenda } from "@/components/ui/Legenda";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { LEGENDA_DA_ETAPA, NOME_DA_ETAPA, type Etapa } from "@/lib/contas-medicas/textos";
 
 /**
@@ -19,6 +21,23 @@ export function Esteira({
   contagem: (etapa: Etapa) => number | null;
   onAbrir: (etapa: Etapa) => void;
 }) {
+  const visualNovo = useVisualNovo();
+  if (visualNovo) {
+    // As abas do design system (issue #2411, PLATAFORMA.md 4.6): o contador de
+    // cada etapa ao lado do nome e a barra que desliza para a aberta. A
+    // fileira rola de lado dentro dela; a tela não.
+    return (
+      <section aria-label="Esteira">
+        <Abas
+          rotulo="Etapas da Esteira"
+          abas={etapas.map((id) => ({ id, rotulo: NOME_DA_ETAPA[id], contador: contagem(id) ?? undefined }))}
+          ativa={aberta}
+          aoTrocar={(id) => onAbrir(id as Etapa)}
+        />
+        <Legenda className="mt-2">{LEGENDA_DA_ETAPA[aberta]}</Legenda>
+      </section>
+    );
+  }
   return (
     <section aria-label="Esteira">
       <div
