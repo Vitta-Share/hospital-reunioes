@@ -7,10 +7,36 @@ import { AlertCircle, FileText, Image as IconeDeFoto, Inbox, Loader2 } from "luc
 import { tamanhoLegivel } from "@/lib/seguranca-do-paciente/anexos";
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
 import { createClient } from "@/lib/supabase/client";
+import { Etiqueta } from "@/components/ui/Etiqueta";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { CHEGOU_AO_PACIENTE, TURNOS } from "@/lib/seguranca-do-paciente/notificacao";
+import { ListaDasNotificacoes } from "./ListaDasNotificacoes";
 import { SeloDaOuvidoria } from "./SeloDaOuvidoria";
 
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
+
+/**
+ * A pílula do visual de sempre. O raio de 12 px, numa pílula de uma linha,
+ * desenha a mesma ponta redonda de antes, sem a classe da ponta totalmente
+ * redonda, que o design system reserva ao avatar (issue #2409, ADR 0118).
+ */
+const PILULA = "rounded-3xl px-2 py-0.5 text-xs font-semibold";
+
+/**
+ * O estado do caso ("Recebida", "Classificada"). Com o visual novo, é a
+ * etiqueta neutra do design system: atributo não é selo (`PLATAFORMA.md` 4.3).
+ */
+export function EstadoDoCaso({ estado }: { estado: string }) {
+  const rotulo = ESTADOS[estado] ?? estado;
+  if (useVisualNovo()) return <Etiqueta>{rotulo}</Etiqueta>;
+  return <span className={`${PILULA} bg-slate-100 text-slate-700`}>{rotulo}</span>;
+}
+
+/** O "Grave ou houve morte" de quem notificou: com o visual novo, o tom claro do crítico. */
+export function GraveOuMorte() {
+  if (useVisualNovo()) return <Etiqueta tom="critico">Grave ou houve morte</Etiqueta>;
+  return <span className={`${PILULA} bg-red-100 text-red-700`}>Grave ou houve morte</span>;
+}
 
 export interface Caso {
   id: string;
@@ -32,6 +58,12 @@ export interface Caso {
   ouvidoria?: { estado: string | null };
   /** Os arquivos que vieram com a notificação (issue #1988), sem o nome original. */
   anexos?: Anexo[];
+  /** O Nível do prazo do prazo mais próximo, calculado pelo servidor (issue #2389). */
+  nivel_do_prazo?: number | null;
+  /** O que o selo diz, também do servidor ("Vencido há 2 dias"). */
+  rotulo_do_selo?: string | null;
+  /** O prazo mais próximo do caso, nulo antes da triagem: dá a ordem da fila. */
+  prazo_mais_proximo?: { marco: string; rotulo: string; vence_em: string } | null;
 }
 
 interface Anexo {
@@ -160,6 +192,7 @@ export function AnexosDoCaso({ caso }: { caso: Caso }) {
 export function NotificacoesDoNucleo() {
   const [casos, setCasos] = useState<Caso[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const visualNovo = useVisualNovo();
 
   useEffect(() => {
     let vivo = true;
@@ -191,6 +224,8 @@ export function NotificacoesDoNucleo() {
     );
   }
 
+  if (visualNovo) return <ListaDasNotificacoes casos={casos} />;
+
   return (
     <ul className="space-y-3">
       {casos.map((caso) => {
@@ -206,19 +241,13 @@ export function NotificacoesDoNucleo() {
                     {caso.protocolo}
                   </Link>
                 </h2>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
-                  {ESTADOS[caso.estado] ?? caso.estado}
-                </span>
+                <EstadoDoCaso estado={caso.estado} />
                 {caso.origem === "ouvidoria" ? (
                   <SeloDaOuvidoria estado={caso.ouvidoria?.estado ?? null} />
                 ) : (
                   <span className="text-xs text-slate-500">{ORIGENS[caso.origem] ?? caso.origem}</span>
                 )}
-                {caso.grave_ou_morte && (
-                  <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
-                    Grave ou houve morte
-                  </span>
-                )}
+                {caso.grave_ou_morte && <GraveOuMorte />}
               </div>
               <p className="text-sm text-slate-600">
                 <span>{caso.setor ?? "Setor não informado"}</span>

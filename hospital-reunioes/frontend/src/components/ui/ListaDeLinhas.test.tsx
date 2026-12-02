@@ -192,6 +192,31 @@ describe("a linha nas três larguras", () => {
     }
     expect(screen.getByRole("list", { name: "Fila" })).toBeTruthy();
   });
+
+  // Em 390 px sobram 324 px dentro do cartão: o selo de 152 px e uma
+  // etiqueta de 160 px, lado a lado com as lacunas, passam disso e o cartão
+  // rolaria de lado. A etiqueta desce para uma faixa própria, que quebra.
+  it("no cartão, a etiqueta desce para uma faixa própria na largura toda e o selo fica sozinho com o ⋯", () => {
+    naLargura(390);
+    const comEtiqueta: ItemDaLista = {
+      ...item("a", 5, "Vencido há 12 dias"),
+      etiqueta: <span data-teste="etiqueta">Grave ou houve morte</span>,
+      aoAbrirMaisOpcoes: () => {},
+    };
+    render(<ListaDeLinhas rotulo="Fila" itens={[comEtiqueta]} />);
+
+    const cartao = linhaDoSelo(selos()[0]);
+    const faixaDaEtiqueta = (cartao.querySelector("[data-teste='etiqueta']") as HTMLElement).parentElement as HTMLElement;
+    expect(faixaDaEtiqueta.parentElement).toBe(cartao);
+    expect(faixaDaEtiqueta.style.gridColumn).toBe("1 / -1");
+    expect(faixaDaEtiqueta.style.gridRow).not.toBe("1");
+    expect(faixaDaEtiqueta.style.flexWrap).toBe("wrap");
+
+    const naPrimeiraLinha = Array.from(cartao.children).filter((filho) => (filho as HTMLElement).style.gridRow === "1");
+    expect(naPrimeiraLinha).toHaveLength(2);
+    expect(naPrimeiraLinha[0].contains(selos()[0])).toBe(true);
+    expect(naPrimeiraLinha[1].getAttribute("aria-label")).toMatch(/mais ações/i);
+  });
 });
 
 describe("a ação cheia", () => {
@@ -267,5 +292,26 @@ describe("a ação cheia", () => {
     render(<ListaDeLinhas rotulo="Fila" semAcaoCheia itens={[item("a", 5, "Vencido há 1 dia")]} />);
 
     expect(acaoDoNivel(5)).toEqual(["contorno"]);
+  });
+});
+
+describe("a linha que se marca para agir em lote (issue #2409)", () => {
+  it("tem a caixa de marcar antes do selo, com o nome da linha, e a linha marcada fica selecionada", () => {
+    const alternar = vi.fn();
+    const marcavel: ItemDaLista = {
+      ...item("a", 0, "Há 3 dias", "Triar"),
+      marcacao: { rotulo: "Marcar NSP-2026-0001 para confirmar em lote", marcada: true, aoAlternar: alternar },
+    };
+    render(<ListaDeLinhas rotulo="Fila" itens={[marcavel, item("b", 0, "Há 1 dia", "Triar")]} />);
+
+    const caixa = screen.getByRole("checkbox", { name: "Marcar NSP-2026-0001 para confirmar em lote" });
+    expect((caixa as HTMLInputElement).checked).toBe(true);
+    const [linhaMarcada, linhaSolta] = selos().map(linhaDoSelo);
+    expect(within(linhaMarcada).getByRole("checkbox")).toBe(caixa);
+    expect(linhaMarcada.style.background).toBe("var(--cor-superficie-selecionada)");
+    expect(within(linhaSolta).queryByRole("checkbox")).toBeNull();
+
+    caixa.click();
+    expect(alternar).toHaveBeenCalledTimes(1);
   });
 });

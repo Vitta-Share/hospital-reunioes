@@ -36,7 +36,7 @@ import {
 } from "@/lib/seguranca-do-paciente/triagem";
 import { EncaminharDoCaso } from "./EncaminharDoCaso";
 import { SeloDaFaixa } from "./FilaDeTriagem";
-import { AnexosDoCaso, ESTADOS, formatarData, QuemNotificou, type Caso } from "./NotificacoesDoNucleo";
+import { AnexosDoCaso, ESTADOS, EstadoDoCaso, formatarData, QuemNotificou, type Caso } from "./NotificacoesDoNucleo";
 
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
 const CAMPO_DE_FORMULARIO =
@@ -161,9 +161,7 @@ function LadoDoRelato({ caso }: { caso: Caso & { percebido_ou_reclamacao?: strin
       <Secao titulo="Relato">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-base font-bold text-slate-900 tabular-nums">{caso.protocolo}</span>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
-            {ESTADOS[caso.estado] ?? caso.estado}
-          </span>
+          <EstadoDoCaso estado={caso.estado} />
         </div>
         <p className="text-sm text-slate-800 whitespace-pre-wrap break-words leading-relaxed">{caso.relato}</p>
         <QuemNotificou caso={caso} />

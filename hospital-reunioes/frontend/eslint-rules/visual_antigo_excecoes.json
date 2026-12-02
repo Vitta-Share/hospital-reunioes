@@ -969,8 +969,7 @@
     ],
     "src/components/seguranca-do-paciente/CasoDoNucleo.tsx": [
       "font-semibold",
-      "font-bold",
-      "rounded-full"
+      "font-bold"
     ],
     "src/components/seguranca-do-paciente/CasosGraves.tsx": [
       "font-semibold"
@@ -991,8 +990,7 @@
     ],
     "src/components/seguranca-do-paciente/FilaDeTriagem.tsx": [
       "font-semibold",
-      "font-bold",
-      "rounded-full"
+      "font-bold"
     ],
     "src/components/seguranca-do-paciente/FormularioDeNotificacao.tsx": [
       "font-semibold",
@@ -1008,8 +1006,7 @@
     ],
     "src/components/seguranca-do-paciente/NotificacoesDoNucleo.tsx": [
       "font-semibold",
-      "font-bold",
-      "rounded-full"
+      "font-bold"
     ],
     "src/components/seguranca-do-paciente/PautaDaReuniao.tsx": [
       "font-semibold",
@@ -1020,8 +1017,7 @@
       "font-bold"
     ],
     "src/components/seguranca-do-paciente/PrazosDoCaso.tsx": [
-      "font-semibold",
-      "rounded-full"
+      "font-semibold"
     ],
     "src/components/seguranca-do-paciente/PresencaDaReuniao.tsx": [
       "font-semibold"
@@ -1043,8 +1039,7 @@
       "rounded-full"
     ],
     "src/components/seguranca-do-paciente/SeloDaOuvidoria.tsx": [
-      "font-semibold",
-      "rounded-full"
+      "font-semibold"
     ],
     "src/components/seguranca-do-paciente/TabelaDePrazos.tsx": [
       "font-semibold"
@@ -1055,8 +1050,7 @@
     ],
     "src/components/seguranca-do-paciente/TriagemDoCaso.tsx": [
       "font-semibold",
-      "font-bold",
-      "rounded-full"
+      "font-bold"
     ],
     "src/components/tecnologia/ConversasDaTecnologia.tsx": [
       "font-medium",

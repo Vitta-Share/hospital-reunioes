@@ -37,6 +37,18 @@ export interface ItemDaLista {
   /** O "⋯" com as outras ações. Sem ele, a linha mostra só o verbo. */
   aoAbrirMaisOpcoes?: () => void;
   selecionada?: boolean;
+  /**
+   * A caixa de marcar da linha que entra numa ação em lote (issue #2409),
+   * antes do selo. A linha marcada fica selecionada.
+   */
+  marcacao?: MarcacaoDaLinha;
+}
+
+export interface MarcacaoDaLinha {
+  /** O nome da caixa para o leitor de tela ("Marcar NSP-2026-0001 para confirmar em lote"). */
+  rotulo: string;
+  marcada: boolean;
+  aoAlternar: () => void;
 }
 
 export interface GrupoDaLista {
@@ -146,19 +158,32 @@ interface LinhaDeListaProps {
  */
 export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, forma }: LinhaDeListaProps) {
   const cartao = forma === "cartao";
+  const selecionada = item.selecionada || item.marcacao?.marcada;
   return (
     <li
       data-forma={forma}
       className={
         "transition-colors duration-(--tempo-hover) motion-reduce:transition-none " +
-        (item.selecionada ? "" : "hover:bg-(--cor-superficie-rebaixada)")
+        (selecionada ? "" : "hover:bg-(--cor-superficie-rebaixada)")
       }
       style={{
         ...(cartao ? CARTAO : LINHA),
-        background: item.selecionada ? "var(--cor-superficie-selecionada)" : cartao ? "var(--cor-superficie)" : undefined,
+        background: selecionada ? "var(--cor-superficie-selecionada)" : cartao ? "var(--cor-superficie)" : undefined,
       }}
     >
-      <span style={cartao ? { gridRow: 1, gridColumn: 1 } : { flex: "none", display: "flex" }}>
+      <span style={cartao ? { gridRow: 1, gridColumn: 1, ...SELO_COM_CAIXA } : { flex: "none", ...SELO_COM_CAIXA }}>
+        {item.marcacao && (
+          <label style={CAIXA_DE_MARCAR}>
+            <input
+              type="checkbox"
+              aria-label={item.marcacao.rotulo}
+              checked={item.marcacao.marcada}
+              onChange={item.marcacao.aoAlternar}
+              className="accent-(--cor-acao)"
+              style={{ width: "var(--espaco-5)", height: "var(--espaco-5)", margin: 0 }}
+            />
+          </label>
+        )}
         <SeloDeSituacao nivel={item.nivel} rotulo={item.situacao} largura={larguraDoSelo} />
       </span>
       <span style={cartao ? { ...TEXTO, gridColumn: "1 / -1" } : { ...TEXTO, flex: "1 1 200px" }}>
@@ -167,9 +192,7 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
         </span>
         {item.contexto && <span style={CONTEXTO}>{item.contexto}</span>}
       </span>
-      {item.etiqueta && (
-        <span style={cartao ? { gridRow: 1, gridColumn: 2 } : { flex: "none" }}>{item.etiqueta}</span>
-      )}
+      {item.etiqueta && <span style={cartao ? ETIQUETA_NO_CARTAO : { flex: "none" }}>{item.etiqueta}</span>}
       <Botao
         variante={acaoCheia ? "cheio" : "contorno"}
         tamanho={cartao ? "celular" : "linha"}
@@ -226,6 +249,35 @@ const CARTAO: CSSProperties = {
 };
 
 const TEXTO: CSSProperties = { display: "flex", flexDirection: "column", minWidth: 0 };
+
+/**
+ * No cartão, a etiqueta tem uma faixa própria, abaixo do texto e na largura
+ * toda, e quebra linha: ao lado do selo de 152 px, uma etiqueta longa ("Grave
+ * ou houve morte") passaria dos 324 px que o cartão tem em 390 px e a tela
+ * rolaria de lado.
+ */
+const ETIQUETA_NO_CARTAO: CSSProperties = {
+  gridColumn: "1 / -1",
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: "var(--espaco-2)",
+  minWidth: 0,
+};
+
+/** O selo, com a caixa de marcar à esquerda quando a linha entra no lote. */
+const SELO_COM_CAIXA: CSSProperties = { display: "flex", alignItems: "center", gap: "var(--espaco-1)" };
+
+/** A caixa de 20 px dentro de um alvo de toque de 44 px (`PLATAFORMA.md` 9.3, item 7). */
+const CAIXA_DE_MARCAR: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flex: "none",
+  width: "var(--altura-toque-min)",
+  height: "var(--altura-toque-min)",
+  cursor: "pointer",
+};
 
 /** Corpo 15/24 em até duas linhas; o texto inteiro fica no `title`. */
 const TITULO: CSSProperties = {
