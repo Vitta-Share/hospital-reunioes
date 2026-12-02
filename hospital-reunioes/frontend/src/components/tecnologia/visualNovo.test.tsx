@@ -15,6 +15,9 @@
  * O teste afirma `data-nivel` e `data-etapa`, nunca a classe de cor.
  */
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { cloneElement, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,7 +26,13 @@ import { ToastProvider } from "@/components/ui/Toast";
 
 import { ConversasDaTecnologia } from "./ConversasDaTecnologia";
 import { EntregasDaTecnologia } from "./EntregasDaTecnologia";
+import { MODULO_DA_TECNOLOGIA } from "./ModuloDaTecnologia";
+import { TecnologiaModulo } from "./TecnologiaModulo";
 import { Demanda } from "./demandas";
+
+vi.mock("@/hooks/useAuth", () => ({
+  useAuth: () => ({ token: "token-de-teste", userId: "auth-1", userEmail: "p1@hsm", loading: false }),
+}));
 
 vi.mock("recharts", async (importOriginal) => {
   const real = await importOriginal<typeof import("recharts")>();
@@ -344,5 +353,72 @@ describe("o Quadro da Tecnologia com o visual novo", () => {
     const quadro = await screen.findByRole("region", { name: "Quadro" });
     expect(quadro.querySelector("[data-etapa]")).toBeNull();
     expect(within(quadro).queryByRole("img", { name: "Ana Souza" })).toBeNull();
+  });
+});
+
+describe("a aba Tecnologia com o visual novo", () => {
+  it("as abas Quadro e Entregas são as abas do design system, e a tela leva a marca do módulo", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1024);
+    montarModulo();
+
+    const abas = screen.getByRole("tablist", { name: "Tecnologia" });
+    expect(abas.querySelector("[data-indicador]")).not.toBeNull();
+    expect(abas.closest(`[data-modulo="${MODULO_DA_TECNOLOGIA}"]`)).not.toBeNull();
+
+    fireEvent.click(within(abas).getByRole("tab", { name: "Entregas" }));
+    expect(within(abas).getByRole("tab", { name: "Entregas" }).getAttribute("aria-selected")).toBe("true");
+    expect(await screen.findByRole("tabpanel", { name: "Entregas" })).toBeTruthy();
+  });
+
+  it("com a chave desligada, as abas ficam como hoje", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    naLargura(1024);
+    montarModulo();
+
+    const abas = screen.getByRole("tablist", { name: "Tecnologia" });
+    expect(abas.querySelector("[data-indicador]")).toBeNull();
+  });
+});
+
+/** A aba inteira, com o servidor respondendo listas vazias. */
+function montarModulo() {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      const corpo = url.includes("/entregas")
+        ? {
+            topo: {
+              pedidos: { total: 0, anteriores: 0, bugs: 0, melhorias: 0 },
+              entregas: { total: 0, anteriores: 0, g: 0, m: 0, p: 0 },
+            },
+            semanas: [],
+            grupos: [],
+            responsaveis: [],
+          }
+        : url.endsWith("/eu")
+          ? { desenvolvedor: false }
+          : [];
+      return { ok: true, status: 200, json: async () => corpo } as unknown as Response;
+    }),
+  );
+  render(
+    <ToastProvider>
+      <TecnologiaModulo />
+    </ToastProvider>,
+  );
+}
+
+describe("as regras do módulo no globals.css", () => {
+  const css = readFileSync(resolve(__dirname, "../../app/globals.css"), "utf8");
+
+  it("só o avatar fica redondo, e só sob a chave do visual novo", () => {
+    expect(css).toContain(
+      `:root[data-visual="hsm"] [data-modulo="${MODULO_DA_TECNOLOGIA}"] .rounded-full:not([role="img"])`,
+    );
+  });
+
+  it("o botão desabilitado do módulo é o do design system", () => {
+    expect(css).toContain(`:root[data-visual="hsm"] [data-modulo="${MODULO_DA_TECNOLOGIA}"] button:disabled`);
   });
 });
