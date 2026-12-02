@@ -173,6 +173,38 @@ function Paginacao({ pagination, quantos }: { pagination: DataTablePagination; q
   );
 }
 
+interface AcaoDeIconeProps {
+  /** O nome da ação, no `title` e para o leitor de tela. */
+  titulo: string;
+  onClick: () => void;
+  /** Excluir, revogar: o vermelho só aparece ao passar o ponteiro. */
+  destrutiva?: boolean;
+  children: ReactNode;
+}
+
+/**
+ * As ações de apoio da linha, ao lado do botão de contorno: só o ícone, com
+ * 32 px no computador e 44 px de toque no celular (`PLATAFORMA.md` 2.2).
+ */
+export function AcaoDeIcone({ titulo, onClick, destrutiva, children }: AcaoDeIconeProps) {
+  return (
+    <button
+      type="button"
+      title={titulo}
+      aria-label={titulo}
+      onClick={onClick}
+      className={
+        "inline-flex shrink-0 items-center justify-center size-(--altura-botao-linha) max-md:size-(--altura-toque-min) " +
+        "rounded-(--raio) text-(--cor-texto-secundario) hover:bg-(--cor-superficie-rebaixada) " +
+        (destrutiva ? "hover:text-(--cor-critico-texto) " : "hover:text-(--cor-acao) ") +
+        "transition-colors duration-(--tempo-hover) motion-reduce:transition-none"
+      }
+    >
+      {children}
+    </button>
+  );
+}
+
 /**
  * A tabela do Admin. Com a chave desligada, o `DataTable` de hoje, igual; com
  * a chave ligada, a tabela do design system.
