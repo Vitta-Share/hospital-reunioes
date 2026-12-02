@@ -51,6 +51,7 @@ import { BotaoRecolherMenu } from "@/components/layout/BotaoRecolherMenu";
 import { ItemManual } from "@/components/layout/ItemManual";
 import { useMenuRecolhido } from "@/hooks/useMenuRecolhido";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { useTelaAbaixoDoComputador } from "@/hooks/useTelaAbaixoDoComputador";
 import type { ContagemDeNovidades } from "@/lib/ouvidoria/novidades";
 import { rotaSobOLink } from "@/lib/rota-sob-o-link";
 
@@ -132,11 +133,17 @@ export function Sidebar({
   // Só a barra do computador recolhe (issue #1550); a gaveta do celular
   // ignora a preferência e segue sempre aberta.
   const [preferenciaRecolhido, alternarRecolhido] = useMenuRecolhido();
-  const recolhido = variant === "desktop" && preferenciaRecolhido;
   const isSec = isSecretaria(participante);
   // O menu do design system (issue #2401) só com a chave do visual novo; sem
   // ela, o menu é o de hoje, com o critério de ativo de sempre.
   const visualNovo = useVisualNovo();
+  // No visual novo, o tablet largo (768 a 1039 px) recolhe o menu nos ícones
+  // sozinho (PLATAFORMA.md 2.3); aí o botão de recolher não tem o que fazer.
+  const telaAbaixoDoComputador = useTelaAbaixoDoComputador();
+  const recolhidoPelaLargura = variant === "desktop" && visualNovo && telaAbaixoDoComputador;
+  const recolhido = (variant === "desktop" && preferenciaRecolhido) || recolhidoPelaLargura;
+  // O nível do item no menu novo: dá a altura e o texto pelo CSS sob a chave.
+  const nivel = (depth: number) => (visualNovo ? (depth === 0 ? "item" : "subitem") : undefined);
   const dentroDaSegurancaDoPaciente =
     pathname.startsWith(HREF_DA_SEGURANCA_DO_PACIENTE) || pathname.startsWith(HREF_DE_NOTIFICAR);
   // No menu do design system o grupo com a tela aberta dentro dele começa
@@ -187,6 +194,8 @@ export function Sidebar({
             aria-expanded={aberto}
             aria-describedby={idDaExplicacao}
             onClick={() => setEmBreveAberto(aberto ? null : item.href)}
+            data-item-menu={nivel(1)}
+            data-em-breve={visualNovo ? "" : undefined}
             className="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium text-text-secondary/60 cursor-default text-left"
           >
             <Icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
@@ -198,6 +207,7 @@ export function Sidebar({
           <p
             id={idDaExplicacao}
             hidden={!aberto}
+            data-explicacao-do-menu={visualNovo ? "" : undefined}
             className="px-3 pb-2 text-xs leading-relaxed text-text-secondary"
           >
             {item.emBreve}
@@ -269,6 +279,7 @@ export function Sidebar({
             onClick={onNavigate}
             aria-current={isLeafActive ? "page" : undefined}
             data-menu-ativo={branco}
+            data-item-menu={nivel(0)}
             className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
               isLeafActive
                 ? "bg-primary/10 text-primary border-l-[3px] border-primary pl-2.5"
@@ -298,6 +309,7 @@ export function Sidebar({
         onClick={onNavigate}
         aria-current={isLeafActive ? "page" : undefined}
         data-menu-ativo={branco}
+        data-item-menu={nivel(depth)}
         className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${
           isLeafActive
             ? "bg-primary/10 text-primary"
@@ -326,9 +338,8 @@ export function Sidebar({
           title={item.nomeCompleto}
           aria-label={item.nomeCompleto}
           aria-expanded={aberto}
-          data-item-menu={depth === 0 ? "item" : "subitem"}
+          data-item-menu={nivel(depth)}
           data-menu-ativo={comAtivo && !aberto ? "" : undefined}
-          data-grupo-com-ativo={comAtivo && aberto ? "" : undefined}
           onClick={(evento) => {
             if (aberto) {
               evento.preventDefault();
@@ -364,7 +375,7 @@ export function Sidebar({
   // um grupo não navega e o submenu indentado não cabe na largura dos ícones.
   // O nome vai no `title` (o hover) e no texto só para leitor de tela.
   const renderIcone = ({ item, depth }: { item: NavItem; depth: number }) => {
-    const ativo = folhaAtiva(item, depth, pathname);
+    const ativo = ehAtiva(item, depth);
     const Icon = item.icon;
     return (
       <Link
@@ -372,6 +383,8 @@ export function Sidebar({
         href={item.href}
         title={item.label}
         aria-current={ativo ? "page" : undefined}
+        data-item-menu={nivel(0)}
+        data-menu-ativo={visualNovo && ativo ? "" : undefined}
         className={`relative flex items-center justify-center px-3 py-2.5 rounded-xl transition-all duration-200 cursor-pointer ${
           ativo
             ? "bg-primary/10 text-primary"
@@ -393,19 +406,20 @@ export function Sidebar({
   const content = (
     <>
       {!recolhido && (
-        <div className="px-4 py-3 border-b border-border flex justify-center">
+        <div data-menu-topo={visualNovo ? "" : undefined} className="px-4 py-3 border-b border-border flex justify-center">
           <Link
             href={isSec ? "/secretaria" : "/inicio"}
             onClick={onNavigate}
             className="block hover:opacity-80 transition-opacity"
           >
-            <Logo layout="vertical" size="md" />
+            <Logo layout="vertical" size="md" variant={visualNovo ? "white" : "default"} />
           </Link>
         </div>
       )}
 
       <nav
         ref={navRef}
+        data-menu-rolagem={visualNovo ? "" : undefined}
         className={`flex-1 space-y-1 overflow-y-auto ${recolhido ? "p-2" : "p-4"}`}
       >
         {recolhido
@@ -418,6 +432,8 @@ export function Sidebar({
   if (variant === "desktop") {
     return (
       <aside
+        data-menu-lateral={visualNovo ? "" : undefined}
+        data-recolhido={visualNovo && recolhido ? "" : undefined}
         className={`hidden md:flex ${recolhido ? "w-16" : "w-64"} min-h-screen bg-gradient-to-b from-surface to-bg border-r border-border flex-col`}
       >
         {content}
@@ -426,17 +442,19 @@ export function Sidebar({
           className={`border-t border-border space-y-1 ${recolhido ? "p-2" : "p-4"}`}
         >
           <ItemManual recolhido={recolhido} />
-          <BotaoRecolherMenu
-            recolhido={recolhido}
-            onAlternar={alternarRecolhido}
-          />
+          {!recolhidoPelaLargura && (
+            <BotaoRecolherMenu
+              recolhido={recolhido}
+              onAlternar={alternarRecolhido}
+            />
+          )}
         </div>
       </aside>
     );
   }
 
   return (
-    <div className="flex flex-col h-full bg-gradient-to-b from-surface to-bg">
+    <div data-menu-lateral={visualNovo ? "" : undefined} className="flex flex-col h-full bg-gradient-to-b from-surface to-bg">
       {content}
       <div data-rodape-do-menu className="border-t border-border p-4">
         <ItemManual recolhido={false} onNavigate={onNavigate} />

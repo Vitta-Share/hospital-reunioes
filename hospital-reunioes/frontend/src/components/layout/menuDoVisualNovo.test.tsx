@@ -13,6 +13,8 @@
  */
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CurrentParticipante } from "@/hooks/useCurrentParticipante";
@@ -182,5 +184,92 @@ describe("Clique no grupo e item ativo à vista", () => {
 
     expect(rolar).toHaveBeenCalledWith({ block: "nearest" });
     expect(rolar.mock.contexts[0]).toBe(screen.getByRole("link", { name: "Membros" }));
+  });
+});
+
+describe("Menu recolhido no tablet largo", () => {
+  it("entre 768 e 1039 px o menu fica só nos ícones, sem o botão de recolher", () => {
+    telaAbaixoDoComputador(true);
+    sessao.participante = SUPER_ADMIN;
+    rota.atual = "/pendencias/kanban";
+
+    const { container } = render(<Sidebar />);
+
+    expect(container.querySelector("aside")?.className).toContain("w-16");
+    expect(screen.queryByRole("img", { name: "Hospital São Matheus" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Recolher menu" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Kanban" }).getAttribute("title")).toBe("Kanban");
+    expect(brancos().map((el) => el.textContent?.trim())).toEqual(["Kanban"]);
+  });
+
+  it("no computador o menu fica aberto, com o logotipo branco", () => {
+    sessao.participante = SUPER_ADMIN;
+
+    const { container } = render(<Sidebar />);
+
+    expect(container.querySelector("aside")?.className).toContain("w-64");
+    const logo = screen.getByRole("img", { name: "Hospital São Matheus" });
+    expect(logo.getAttribute("style")).toContain("invert(1)");
+  });
+});
+
+describe("O visual do menu fica atrás da chave", () => {
+  const css = readFileSync(join(__dirname, "../../app/globals.css"), "utf-8");
+
+  it("todo item do menu leva a marca do nível, item de 40 px ou subitem de 32 px", () => {
+    sessao.participante = SUPER_ADMIN;
+    rota.atual = "/seguranca-do-paciente/membros";
+    render(<Sidebar />);
+
+    const menu = screen.getByRole("navigation");
+    const itens = within(menu).getAllByRole("link");
+    expect(itens.filter((el) => !el.hasAttribute("data-item-menu")).map((el) => el.textContent)).toEqual([]);
+    expect(screen.getByRole("link", { name: "Início" }).getAttribute("data-item-menu")).toBe("item");
+    expect(screen.getByRole("link", { name: "Membros" }).getAttribute("data-item-menu")).toBe("subitem");
+  });
+
+  it("o branco do item ativo só vale sob o data-visual do hospital", () => {
+    const regra = /:root\[data-visual="hsm"\] \[data-menu-lateral\] \[data-menu-ativo\]\s*\{([^}]*)\}/.exec(css);
+    expect(regra?.[1]).toContain("background-color: var(--cor-menu-ativo)");
+    expect(regra?.[1]).toContain("color: var(--cor-menu-ativo-texto)");
+    const brancoForaDaChave = css
+      .split("}")
+      .filter((bloco) => bloco.includes("--cor-menu-ativo)") && !bloco.includes(':root[data-visual="hsm"]'));
+    expect(brancoForaDaChave).toEqual([]);
+  });
+
+  it("o fundo do menu é o azul-escuro da marca, com o anel de foco branco", () => {
+    expect(css).toMatch(/:root\[data-visual="hsm"\] \[data-menu-lateral\]\s*\{[^}]*background: var\(--cor-superficie-marca\)/);
+    expect(css).toMatch(/\[data-menu-lateral\] \[data-item-menu\]:focus-visible\s*\{[^}]*var\(--cor-foco-sobre-marca\)/);
+    expect(css).toMatch(/\[data-item-menu="item"\]\s*\{[^}]*min-height: var\(--altura-item-menu\)/);
+    expect(css).toMatch(/\[data-item-menu="subitem"\]\s*\{[^}]*min-height: 32px/);
+  });
+});
+
+describe("Com a chave desligada, o menu é o de hoje", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+  });
+
+  it("sem marca de branco, com o critério de ativo e o grupo-botão de sempre", () => {
+    telaAbaixoDoComputador(true);
+    sessao.participante = SECRETARIA;
+    rota.atual = "/secretaria/nova";
+    const { container } = render(<Sidebar />);
+
+    expect(brancos()).toEqual([]);
+    expect(container.querySelector("[data-item-menu]")).toBeNull();
+    // O critério de hoje: o Início da Secretária casa por prefixo.
+    expect(screen.getByRole("link", { name: "Início" }).getAttribute("aria-current")).toBe("page");
+    expect(container.querySelector("aside")?.className).toContain("w-64");
+    expect(screen.getByRole("img", { name: "Hospital São Matheus" }).getAttribute("style")).toBeNull();
+  });
+
+  it("o grupo continua um botão que só abre e fecha", () => {
+    sessao.participante = SUPER_ADMIN;
+    rota.atual = "/inicio";
+    render(<Sidebar />);
+
+    expect(screen.getByRole("button", { name: "Núcleo de Segurança do Paciente" })).toBeTruthy();
   });
 });
