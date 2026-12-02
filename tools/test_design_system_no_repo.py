@@ -12,7 +12,11 @@ from pathlib import Path
 
 PASTA = Path(__file__).resolve().parent.parent / "docs/design-system"
 
-ARQUIVOS = ["PLATAFORMA.md", "NUCLEO.md", "tokens.css", "tokens.json", "README.md"]
+ARQUIVOS = [
+    "PLATAFORMA.md", "NUCLEO.md", "tokens.css", "tokens.json", "README.md",
+    # O passo a passo da conferência por foto (issue #2461).
+    "CONFERENCIA.md",
+]
 
 
 def test_pasta_do_design_system_tem_as_regras_os_tokens_e_o_readme():
