@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 
 import { AfastamentoCautelar } from "@/components/conduta/AfastamentoCautelar";
@@ -22,6 +22,10 @@ import { TrilhaDoCaso } from "@/components/conduta/TrilhaDoCaso";
 import { VerificacaoDeRetaliacao } from "@/components/conduta/VerificacaoDeRetaliacao";
 import { VotoETrava } from "@/components/conduta/VotoETrava";
 import { Select } from "@/components/ui/Select";
+import { AcaoDaFaixa, CabecalhoDoCaso, type EtapaDoCaso } from "@/components/ui/CabecalhoDoCaso";
+import type { NivelDoPrazo } from "@/components/ui/SeloDeSituacao";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { ENDERECO_DO_GUIA } from "@/lib/conduta/guia";
 import {
   CATEGORIAS,
   DESTINOS,
@@ -142,8 +146,23 @@ function corpoDaTriagem(t: TriagemDoFormulario) {
  * AGORA" e o relato original. O servidor diz o que a pessoa pode fazer; a tela
  * mostra o formulário do passo quando o botão é tocado.
  */
+/** O caso com o selo do cabeçalho (issue #2408), pela conta da lista de Casos. */
+type CasoComSelo = CasoAberto & { nivel_do_prazo?: NivelDoPrazo; rotulo_do_selo?: string };
+
+/** A volta da faixa do caso, no visual novo (issue #2408). */
+const VOLTA_AOS_CASOS = { href: "/comite-de-conduta/casos", texto: "Casos" };
+
+/** O trilho do rito como a linha de etapas do design system. */
+function etapasDoTrilho(trilho: CasoAberto["trilho"]): EtapaDoCaso[] {
+  return trilho.map((etapa) => ({
+    rotulo: etapa.nome,
+    estado: etapa.estado === "concluida" ? "feita" : etapa.estado,
+  }));
+}
+
 export function TelaDoCaso({ casoId }: { casoId: string }) {
-  const [caso, setCaso] = useState<CasoAberto | null>(null);
+  const visualNovo = useVisualNovo();
+  const [caso, setCaso] = useState<CasoComSelo | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -154,7 +173,7 @@ export function TelaDoCaso({ casoId }: { casoId: string }) {
   const [impedido, setImpedido] = useState(false);
 
   const carregar = useCallback(() => {
-    chamarComite<CasoAberto>(`/casos/${casoId}`)
+    chamarComite<CasoComSelo>(`/casos/${casoId}`)
       .then((corpo) => {
         setCaso(corpo);
         setErro(null);
@@ -194,8 +213,20 @@ export function TelaDoCaso({ casoId }: { casoId: string }) {
     setPasso(acao);
   };
 
+  // No visual novo, abrindo, com erro ou impedido, a página já tem a faixa
+  // com a volta (issue #2408).
+  const naMoldura = (conteudo: ReactNode) =>
+    visualNovo ? (
+      <div data-pagina-do-caso="" className="min-w-0">
+        <CabecalhoDoCaso voltar={VOLTA_AOS_CASOS} titulo="Caso" />
+        <div className="px-5 md:px-6 lg:px-8 py-(--espaco-6) min-w-0">{conteudo}</div>
+      </div>
+    ) : (
+      conteudo
+    );
+
   if (impedido) {
-    return (
+    return naMoldura(
       <div role="status" className={`${CARTAO} px-4 py-4 space-y-2`}>
         <p className="text-sm text-slate-800">
           Você se declarou impedido neste caso e não tem mais acesso a ele. Um suplente é convocado no seu lugar.
@@ -203,24 +234,44 @@ export function TelaDoCaso({ casoId }: { casoId: string }) {
         <Link href="/comite-de-conduta/casos" className="text-sm font-semibold text-marca underline">
           Voltar aos casos
         </Link>
-      </div>
+      </div>,
     );
   }
   if (erro) {
-    return (
+    return naMoldura(
       <div role="alert" className={`${CARTAO} flex gap-2 items-start px-4 py-4`}>
         <AlertCircle className="w-5 h-5 shrink-0 text-red-500" aria-hidden />
         <p className="text-sm text-red-700">{erro}</p>
-      </div>
+      </div>,
     );
   }
-  if (caso === null) return <Loader2 className="w-5 h-5 animate-spin text-slate-400" aria-label="Carregando" />;
+  if (caso === null) {
+    return naMoldura(<Loader2 className="w-5 h-5 animate-spin text-slate-400" aria-label="Carregando" />);
+  }
 
   const encerrado = caso.situacao === "encerrado";
   const triagemPronta = triagem.escopo && triagem.categoria && triagem.rito && (triagem.escopo === "dentro" || triagem.destino);
 
-  return (
-    <div className="space-y-5 min-w-0">
+  const cabecalhoNovo = visualNovo ? (
+    <CabecalhoDoCaso
+      voltar={VOLTA_AOS_CASOS}
+      titulo={caso.protocolo}
+      selo={{
+        nivel: caso.nivel_do_prazo ?? 0,
+        rotulo: caso.rotulo_do_selo ?? textoDoPrazo(caso.faltam_dias, encerrado),
+      }}
+      detalhe={`${rotuloDoRito(caso.rito)}, ${rotuloDaEtapa(caso.etapa).toLowerCase()}. ${textoDoPrazo(caso.faltam_dias, encerrado)}`}
+      etapas={etapasDoTrilho(caso.trilho)}
+      acoes={
+        <AcaoDaFaixa variante="apoio" href={ENDERECO_DO_GUIA}>
+          Guia do rito
+        </AcaoDaFaixa>
+      }
+    />
+  ) : null;
+
+  const cabecalhoAntigo = (
+    <>
       <header className="space-y-1">
         <h1 className="text-2xl font-bold text-slate-900 tabular-nums">{caso.protocolo}</h1>
         <p className="text-sm text-slate-600">{`${rotuloDoRito(caso.rito)}, ${rotuloDaEtapa(caso.etapa).toLowerCase()}`}</p>
@@ -251,7 +302,11 @@ export function TelaDoCaso({ casoId }: { casoId: string }) {
           </li>
         ))}
       </ol>
+    </>
+  );
 
+  const resto = (
+    <>
       <OQueFazerAgora caixa={caso.o_que_fazer_agora} aoAgir={aoAgir} ocupado={ocupado} />
 
       <RotaEspecial caso={caso} ocupado={ocupado} enviar={enviar} />
@@ -467,6 +522,22 @@ export function TelaDoCaso({ casoId }: { casoId: string }) {
       <MensagensDoCaso casoId={casoId} dados={caso.mensagens ?? null} aoMudar={carregar} />
 
       <TrilhaDoCaso casoId={casoId} protocolo={caso.protocolo} trilha={caso.trilha ?? null} />
+    </>
+  );
+
+  if (visualNovo) {
+    return (
+      <div data-pagina-do-caso="" className="min-w-0">
+        {cabecalhoNovo}
+        <div className="px-5 md:px-6 lg:px-8 py-(--espaco-6) space-y-5 min-w-0">{resto}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5 min-w-0">
+      {cabecalhoAntigo}
+      {resto}
     </div>
   );
 }
