@@ -1057,3 +1057,33 @@ def test_reunioes_diz_as_pendencias_no_visual_novo():
         "rolar de lado",
     ):
         assert termo in decisoes[0], termo
+
+
+def test_reunioes_diz_o_calendario_no_visual_novo():
+    """O Calendário de Reuniões no design system (issue #2413): o diretor
+    pergunta ao Assistente o que quer dizer a cor de cada reunião no
+    calendário, ou por que o selo da Lista ficou cinza, e a resposta tem que
+    estar no texto de Reuniões.
+
+    Mutante: apagar o paragrafo do calendario no visual novo.
+    """
+    calendario = _secao(_texto("reunioes.md"), "O calendário")
+    paragrafos = [p for p in calendario.split("\n\n") if "visual novo" in p]
+    assert len(paragrafos) == 1, paragrafos
+    for termo in (
+        "Mês, Semana e Lista",
+        "Você conduz",
+        "Você participa",
+        "Ata parada",
+        "Já aconteceu",
+        "as horas",
+        "No celular o calendário abre na Lista",
+        "Filtros",
+        "Atas por fechar",
+        "Próximas",
+        "Já aconteceram",
+        "cinza",
+        "não tem prazo",
+        "fica como era antes",
+    ):
+        assert termo in paragrafos[0], termo
