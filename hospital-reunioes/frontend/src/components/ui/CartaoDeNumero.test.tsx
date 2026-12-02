@@ -10,6 +10,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { apareceComoFoiEscrito } from "@/lib/caixa-alta";
+
 import { CartaoDeNumero } from "./CartaoDeNumero";
 
 afterEach(() => {
@@ -105,6 +107,27 @@ describe("o cartão de número que age", () => {
     fireEvent.click(screen.getByRole("button", { name: /vencem em até 48 horas/i }));
 
     expect(aoClicar).toHaveBeenCalledTimes(1);
+  });
+
+  // Revisão do PR #2466: o `button` está na regra base da Caixa alta (ADR
+  // 0080), e o rótulo e o número herdariam a caixa alta e a entreletra dela.
+  // Na mesma fileira o cartão-botão sairia diferente do cartão-link e do
+  // parado. O jsdom não carrega o CSS: o teste confere as classes que devolvem
+  // a caixa e a entreletra normais.
+  it("com aoClicar, o rótulo e o número saem como foram escritos, iguais aos do link", () => {
+    render(
+      <>
+        <CartaoDeNumero rotulo="Prazos vencidos" valor="03" aoClicar={() => {}} />
+        <CartaoDeNumero rotulo="Atas paradas" valor="2" href="/reunioes" />
+      </>,
+    );
+
+    for (const rotulo of ["Prazos vencidos", "Atas paradas"]) {
+      const elemento = cartao(rotulo);
+      expect(elemento.className.split(/\s+/)).toEqual(expect.arrayContaining(["normal-case", "tracking-normal"]));
+      expect(apareceComoFoiEscrito(screen.getByText(rotulo))).toBe(true);
+    }
+    expect(apareceComoFoiEscrito(screen.getByText("03"))).toBe(true);
   });
 
   it("o destacado diz que é o aberto: aria-current no link, aria-pressed no botão", () => {

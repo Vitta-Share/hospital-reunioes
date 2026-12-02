@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AtalhoRapido } from "./AtalhoRapido";
 import { FolhaLateral } from "./FolhaLateral";
+import { MenuDeMaisOpcoes } from "./MenuDeMaisOpcoes";
 
 afterEach(() => {
   cleanup();
@@ -106,6 +107,51 @@ describe("a folha lateral", () => {
     fechar.focus();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(salvar);
+  });
+});
+
+// Revisão do PR #2466: o Esc de um menu aberto dentro da folha fecha só o
+// menu (ele marca o evento com preventDefault e deixa subir), e a folha ouve o
+// teclado no documento, então o Esc e a trava do Tab seguem valendo quando um
+// clique no texto da folha manda o foco para o body.
+describe("a folha lateral com o foco fora dela ou um menu aberto dentro", () => {
+  it("o Esc de um menu aberto dentro da folha fecha só o menu", () => {
+    const aoFechar = vi.fn();
+    render(
+      <FolhaLateral aberta aoFechar={aoFechar} titulo="Detalhe">
+        <MenuDeMaisOpcoes rotulo="Mais opções: Detalhe" itens={[{ rotulo: "Duplicar", aoEscolher: () => {} }]} />
+      </FolhaLateral>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Mais opções: Detalhe" }));
+    const item = screen.getByRole("menuitem", { name: "Duplicar" });
+
+    fireEvent.keyDown(item, { key: "Escape" });
+
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(aoFechar).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).not.toBeNull();
+  });
+
+  it("com o foco no body, o Esc ainda fecha e o Tab volta para dentro da folha", () => {
+    const aoFechar = vi.fn();
+    render(
+      <FolhaLateral aberta aoFechar={aoFechar} titulo="Detalhe" pe={<button type="button">Salvar</button>}>
+        <p>Texto da folha</p>
+      </FolhaLateral>,
+    );
+    (document.activeElement as HTMLElement).blur();
+    expect(document.activeElement).toBe(document.body);
+
+    fireEvent.keyDown(document.body, { key: "Tab" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Fechar" }));
+
+    (document.activeElement as HTMLElement).blur();
+    fireEvent.keyDown(document.body, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Salvar" }));
+
+    (document.activeElement as HTMLElement).blur();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(aoFechar).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -97,8 +97,14 @@ export function CartaoDeNumero({ rotulo, valor, icone, href, aoClicar, destaque 
   );
 }
 
-/** O cartão que age: o ponteiro de clique e o anel do foco; nada se move. */
-const CLASSE_DO_ALVO = `cursor-pointer no-underline ${ANEL_NO_FOCO}`;
+/**
+ * O cartão que age: o ponteiro de clique e o anel do foco; nada se move.
+ * O `button` (e o `a` dentro de um `nav`) está na regra base da Caixa alta
+ * (ADR 0080): sem o `normal-case` e o `tracking-normal`, o rótulo e o número
+ * herdariam a caixa alta e a entreletra dela, e o cartão-botão sairia
+ * diferente do link e do parado na mesma fileira (revisão do PR #2466).
+ */
+const CLASSE_DO_ALVO = `cursor-pointer no-underline normal-case tracking-normal ${ANEL_NO_FOCO}`;
 
 /** O destaque é um contorno de 2 px por dentro: não muda a altura do cartão. */
 const CONTORNO_DO_DESTAQUE = "inset 0 0 0 2px var(--cor-acao)";

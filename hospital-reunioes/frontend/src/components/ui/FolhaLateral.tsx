@@ -6,7 +6,7 @@
 // É um diálogo modal: o foco entra no "Fechar", não sai da folha pelo Tab e
 // volta a quem a abriu. Fecha pelo botão, pelo Esc e ao tocar fora.
 
-import { useEffect, useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 import { ANEL_NO_FOCO } from "./anelDeFoco";
@@ -50,25 +50,38 @@ function FolhaAberta({ aoFechar, titulo, sobre, pe, children }: Omit<FolhaLatera
     return () => antes?.focus?.();
   }, []);
 
-  function aoApertar(evento: KeyboardEvent<HTMLElement>) {
-    if (evento.key === "Escape") {
-      evento.preventDefault();
-      aoFechar();
-      return;
+  // O teclado é ouvido no documento, como nos modais de hoje (`AdminModal`):
+  // um clique no texto da folha manda o foco para o body, e o Esc e a trava
+  // do Tab precisam seguir valendo. O Esc que alguém de dentro já tratou (um
+  // menu aberto na folha marca com `preventDefault`) fecha só aquilo.
+  useEffect(() => {
+    function aoApertar(evento: KeyboardEvent) {
+      if (evento.defaultPrevented) return;
+      if (evento.key === "Escape") {
+        evento.preventDefault();
+        aoFechar();
+        return;
+      }
+      if (evento.key !== "Tab" || !folha.current) return;
+      const focaveis = Array.from(folha.current.querySelectorAll<HTMLElement>(FOCAVEIS));
+      if (focaveis.length === 0) return;
+      const primeiro = focaveis[0];
+      const ultimo = focaveis[focaveis.length - 1];
+      const ativo = document.activeElement;
+      if (!folha.current.contains(ativo)) {
+        evento.preventDefault();
+        (evento.shiftKey ? ultimo : primeiro).focus();
+      } else if (evento.shiftKey && ativo === primeiro) {
+        evento.preventDefault();
+        ultimo.focus();
+      } else if (!evento.shiftKey && ativo === ultimo) {
+        evento.preventDefault();
+        primeiro.focus();
+      }
     }
-    if (evento.key !== "Tab" || !folha.current) return;
-    const focaveis = Array.from(folha.current.querySelectorAll<HTMLElement>(FOCAVEIS));
-    if (focaveis.length === 0) return;
-    const primeiro = focaveis[0];
-    const ultimo = focaveis[focaveis.length - 1];
-    if (evento.shiftKey && document.activeElement === primeiro) {
-      evento.preventDefault();
-      ultimo.focus();
-    } else if (!evento.shiftKey && document.activeElement === ultimo) {
-      evento.preventDefault();
-      primeiro.focus();
-    }
-  }
+    document.addEventListener("keydown", aoApertar);
+    return () => document.removeEventListener("keydown", aoApertar);
+  }, [aoFechar]);
 
   return (
     <div data-folha-lateral="" style={{ position: "fixed", inset: 0, zIndex: 100 }}>
@@ -78,7 +91,6 @@ function FolhaAberta({ aoFechar, titulo, sobre, pe, children }: Omit<FolhaLatera
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}
-        onKeyDown={aoApertar}
         className="max-md:w-full"
         style={FOLHA}
       >
