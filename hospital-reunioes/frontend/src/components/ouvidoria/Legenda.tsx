@@ -13,8 +13,13 @@
 import { useState } from "react";
 import { Info } from "lucide-react";
 
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { COR_DA_GRAVIDADE } from "@/components/ouvidoria/CardDeCaso";
-import { ORDEM_DA_FILA, classeDoStatus, rotuloDoStatus } from "@/lib/ouvidoria/fila";
+import { Botao } from "@/components/ui/Botao";
+import { CabecalhoDeGrupo, type EtapaDoGrupo } from "@/components/ui/CabecalhoDeGrupo";
+import { Etiqueta } from "@/components/ui/Etiqueta";
+import { SeloDeSituacao, type NivelDoPrazo } from "@/components/ui/SeloDeSituacao";
+import { ORDEM_DA_FILA, classeDoStatus, rotuloDoStatus, tomDaGravidade } from "@/lib/ouvidoria/fila";
 import type { StatusManifestacao } from "@/lib/ouvidoria/prazo";
 import { ALTURA_DE_TOQUE } from "@/lib/toque";
 import { AJUDA_GRAVIDADE, GRAVIDADES, LABEL_GRAVIDADE } from "@/lib/ouvidoria/validacao";
@@ -29,7 +34,114 @@ const SIGNIFICADO_DO_ESTADO: Record<StatusManifestacao, string> = {
   encerrado: "Desfecho registrado. O caso saiu do trabalho.",
 };
 
+/**
+ * O que o selo de cada Nível do prazo diz na fila (`PLATAFORMA.md` 4.3),
+ * do mais urgente ao que não tem prazo.
+ */
+const NIVEIS_DA_LEGENDA: { nivel: NivelDoPrazo; rotulo: string; significado: string }[] = [
+  { nivel: 5, rotulo: "Vencido", significado: "O prazo da área já passou." },
+  { nivel: 4, rotulo: "Vence hoje", significado: "Precisa de resposta ainda hoje." },
+  {
+    nivel: 3,
+    rotulo: "Vence logo",
+    significado: "Vence em até 2 dias úteis, ou o caso está parado esperando alguém.",
+  },
+  { nivel: 2, rotulo: "No prazo", significado: "Com folga, em andamento." },
+  { nivel: 1, rotulo: "Encerrado", significado: "Desfecho registrado." },
+  { nivel: 0, rotulo: "Sem prazo", significado: "O caso não vence, como o elogio." },
+];
+
+/** A cor de cada grupo da fila, pela etapa do trabalho (`PLATAFORMA.md` 5.1). */
+const ETAPAS_DA_LEGENDA: { etapa: EtapaDoGrupo; titulo: string; significado: string }[] = [
+  { etapa: "aguarda-comecar", titulo: "Aguarda começar", significado: "Nova ou em classificação na Ouvidoria." },
+  { etapa: "em-andamento", titulo: "Em andamento", significado: "Com a área ou esperando o manifestante." },
+  { etapa: "pronto-para-concluir", titulo: "Pronto para concluir", significado: "A área respondeu; falta encerrar." },
+  { etapa: "encerrado", titulo: "Encerrado", significado: "O caso saiu do trabalho." },
+];
+
+const TITULO_DA_SECAO = {
+  font: "var(--texto-titulo-bloco)",
+  textTransform: "uppercase",
+  letterSpacing: "var(--entreletra-caixa-alta)",
+  color: "var(--cor-texto-secundario)",
+  marginBottom: "var(--espaco-2)",
+} as const;
+
+const SIGNIFICADO = { font: "var(--texto-legenda)", color: "var(--cor-texto-secundario)" } as const;
+
+/**
+ * A legenda no visual novo (issue #2407): o selo de cada Nível do prazo, a
+ * cor de cada etapa dos grupos e a etiqueta de cada gravidade, desenhados
+ * pelos mesmos componentes que pintam a fila.
+ */
+function LegendaNova() {
+  const [aberta, setAberta] = useState(false);
+  return (
+    <div>
+      <Botao variante="texto" aria-expanded={aberta} onClick={() => setAberta((antes) => !antes)}>
+        <Info aria-hidden="true" className="w-4 h-4 shrink-0" />
+        Legenda
+      </Botao>
+      {aberta && (
+        <section
+          aria-label="Legenda das cores e dos estados"
+          className="mt-2 grid gap-(--espaco-5) md:grid-cols-3 p-(--espaco-4)"
+          style={{
+            border: "var(--espessura-borda) solid var(--cor-borda)",
+            borderRadius: "var(--raio)",
+            background: "var(--cor-superficie)",
+          }}
+        >
+          <div>
+            <h3 id="legenda-prazo" style={TITULO_DA_SECAO}>
+              Prazo
+            </h3>
+            <ul aria-labelledby="legenda-prazo" className="flex flex-col gap-(--espaco-2)">
+              {NIVEIS_DA_LEGENDA.map(({ nivel, rotulo, significado }) => (
+                <li key={nivel} className="flex items-center gap-(--espaco-2)">
+                  <SeloDeSituacao nivel={nivel} rotulo={rotulo} largura={120} />
+                  <span style={SIGNIFICADO}>{significado}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 id="legenda-etapa" style={TITULO_DA_SECAO}>
+              Grupo
+            </h3>
+            <ul aria-labelledby="legenda-etapa" className="flex flex-col gap-(--espaco-2)">
+              {ETAPAS_DA_LEGENDA.map(({ etapa, titulo, significado }) => (
+                <li key={etapa} className="flex flex-col gap-(--espaco-1)">
+                  <CabecalhoDeGrupo etapa={etapa} titulo={titulo} contador={1} />
+                  <span style={SIGNIFICADO}>{significado}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 id="legenda-gravidade" style={TITULO_DA_SECAO}>
+              Gravidade
+            </h3>
+            <ul aria-labelledby="legenda-gravidade" className="flex flex-col gap-(--espaco-2)">
+              {GRAVIDADES.map((nivel) => (
+                <li key={nivel} className="flex items-start gap-(--espaco-2)">
+                  <Etiqueta tom={tomDaGravidade(nivel)}>{LABEL_GRAVIDADE[nivel]}</Etiqueta>
+                  <span style={SIGNIFICADO}>{AJUDA_GRAVIDADE[nivel]}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
 export function Legenda() {
+  return useVisualNovo() ? <LegendaNova /> : <LegendaDeHoje />;
+}
+
+function LegendaDeHoje() {
   const [aberta, setAberta] = useState(false);
   return (
     <div>
@@ -55,7 +167,7 @@ export function Legenda() {
               {GRAVIDADES.map((nivel) => (
                 <li key={nivel} className="flex items-start gap-2">
                   <span
-                    data-cor
+                    data-cor={nivel}
                     aria-hidden="true"
                     className={`inline-block w-2.5 h-2.5 mt-1.5 shrink-0 rounded-full ${COR_DA_GRAVIDADE[nivel]}`}
                   />

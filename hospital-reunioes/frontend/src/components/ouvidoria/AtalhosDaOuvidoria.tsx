@@ -27,7 +27,33 @@ import {
 } from "lucide-react";
 
 import { useFecharFlutuante } from "@/hooks/useFecharFlutuante";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { atalhosDoPerfil, type ChaveDeAtalho } from "@/lib/ouvidoria/atalhos";
+
+/**
+ * A pintura da pílula e do menu, no visual de hoje e no novo (issue #2407).
+ * O novo troca só cor, peso e canto, nos tokens do design system: a medida
+ * fica a mesma, porque é ela que cabe no orçamento de largura da barra.
+ */
+const PINTURA = {
+  antigo: {
+    pilula:
+      "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium normal-case tracking-normal whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors",
+    gatilho:
+      "inline-flex items-center gap-1.5 px-3 rounded-full text-sm font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors",
+    painel: "absolute left-0 top-12 z-20 min-w-[15rem] py-1 rounded-xl border border-border bg-white shadow-premium",
+    item: "flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50",
+  },
+  novo: {
+    pilula:
+      "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-(--raio) text-sm normal-case tracking-normal whitespace-nowrap bg-(--cor-superficie-rebaixada) text-(--cor-texto) hover:bg-(--cor-acao-suave-hover) transition-colors",
+    gatilho:
+      "inline-flex items-center gap-1.5 px-3 rounded-(--raio) text-sm whitespace-nowrap bg-(--cor-superficie-rebaixada) text-(--cor-texto) hover:bg-(--cor-acao-suave-hover) transition-colors",
+    painel:
+      "absolute left-0 top-12 z-20 min-w-[15rem] py-1 rounded-(--raio) border border-(--cor-borda) bg-(--cor-superficie) shadow-premium",
+    item: "flex items-center gap-2 px-3 py-2 text-sm text-(--cor-texto) hover:bg-(--cor-superficie-rebaixada)",
+  },
+} as const;
 /**
  * O piso de toque desta barra, que vale até o `xl` (era o `lg` até a issue
  * #1626, quando a sexta porta empurrou a barra para cima) e não até o `md` do
@@ -61,6 +87,7 @@ const ICONE_DO_ATALHO: Record<ChaveDeAtalho, typeof MapPin> = {
 
 export function AtalhosDaOuvidoria({ perfil }: { perfil: string | null | undefined }) {
   const atalhos = atalhosDoPerfil(perfil);
+  const pintura = PINTURA[useVisualNovo() ? "novo" : "antigo"];
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   useFecharFlutuante(aberto, caixa, () => setAberto(false));
@@ -98,7 +125,7 @@ export function AtalhosDaOuvidoria({ perfil }: { perfil: string | null | undefin
               // O rótulo curto é o que se lê; o nome inteiro é o que se ouve.
               aria-label={atalho.nome}
               title={atalho.nome}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium normal-case tracking-normal whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
+              className={pintura.pilula}
             >
               <Icone className="w-4 h-4 shrink-0" />
               {atalho.rotulo}
@@ -113,7 +140,7 @@ export function AtalhosDaOuvidoria({ perfil }: { perfil: string | null | undefin
           aria-haspopup="true"
           aria-expanded={aberto}
           onClick={() => setAberto((antes) => !antes)}
-          className={`inline-flex items-center gap-1.5 px-3 rounded-full text-sm font-medium whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors ${ALTURA_DE_TOQUE_DA_BARRA}`}
+          className={`${pintura.gatilho} ${ALTURA_DE_TOQUE_DA_BARRA}`}
         >
           <Menu className="w-4 h-4 shrink-0" />
           Atalhos
@@ -124,7 +151,7 @@ export function AtalhosDaOuvidoria({ perfil }: { perfil: string | null | undefin
           // que estas portas são de verdade, links.
           <div
             aria-label="Atalhos da Ouvidoria"
-            className="absolute left-0 top-12 z-20 min-w-[15rem] py-1 rounded-xl border border-border bg-white shadow-premium"
+            className={pintura.painel}
           >
             {atalhos.map((atalho) => {
               const Icone = ICONE_DO_ATALHO[atalho.chave];
@@ -133,7 +160,7 @@ export function AtalhosDaOuvidoria({ perfil }: { perfil: string | null | undefin
                   key={atalho.chave}
                   href={atalho.href}
                   onClick={() => setAberto(false)}
-                  className={`flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 ${ALTURA_DE_TOQUE_DA_BARRA}`}
+                  className={`${pintura.item} ${ALTURA_DE_TOQUE_DA_BARRA}`}
                 >
                   <Icone className="w-4 h-4 shrink-0" />
                   {atalho.nome}
