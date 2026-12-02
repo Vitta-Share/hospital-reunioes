@@ -991,8 +991,7 @@
     ],
     "src/components/seguranca-do-paciente/FilaDeTriagem.tsx": [
       "font-semibold",
-      "font-bold",
-      "rounded-full"
+      "font-bold"
     ],
     "src/components/seguranca-do-paciente/FormularioDeNotificacao.tsx": [
       "font-semibold",
@@ -1008,8 +1007,7 @@
     ],
     "src/components/seguranca-do-paciente/NotificacoesDoNucleo.tsx": [
       "font-semibold",
-      "font-bold",
-      "rounded-full"
+      "font-bold"
     ],
     "src/components/seguranca-do-paciente/PautaDaReuniao.tsx": [
       "font-semibold",

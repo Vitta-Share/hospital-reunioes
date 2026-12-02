@@ -3,11 +3,10 @@
 import { useRouter } from "next/navigation";
 
 import { type EtapaDoGrupo } from "@/components/ui/CabecalhoDeGrupo";
-import { Etiqueta } from "@/components/ui/Etiqueta";
 import { ListaDeLinhas, type GrupoDaLista, type ItemDaLista } from "@/components/ui/ListaDeLinhas";
 import type { NivelDoPrazo } from "@/components/ui/SeloDeSituacao";
 
-import { formatarData, ORIGENS, type Caso } from "./NotificacoesDoNucleo";
+import { formatarData, GraveOuMorte, ORIGENS, type Caso } from "./NotificacoesDoNucleo";
 
 /**
  * Os grupos da fila, na ordem em que aparecem, cada um com a etapa que dá a
@@ -57,7 +56,7 @@ export function ListaDasNotificacoes({ casos }: { casos: readonly Caso[] }) {
       situacao: (caso.nivel_do_prazo === nivel && caso.rotulo_do_selo) || "Sem prazo",
       titulo: caso.relato,
       contexto: contextoDoCaso(caso),
-      etiqueta: caso.grave_ou_morte ? <Etiqueta tom="critico">Grave ou houve morte</Etiqueta> : undefined,
+      etiqueta: caso.grave_ou_morte ? <GraveOuMorte /> : undefined,
       acao: { rotulo: "Abrir", aoClicar: () => router.push(`/seguranca-do-paciente/notificacoes/${caso.id}`) },
     };
   };
