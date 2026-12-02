@@ -43,7 +43,7 @@ import { AlertCircle, Loader2, ReceiptText, Upload } from "lucide-react";
 
 import { BarraDeContas } from "@/components/contas-medicas/contas/BarraDeContas";
 import { CampoDaBusca, ResultadosDaBusca } from "@/components/contas-medicas/contas/BuscaDeContas";
-import { BarraDeTempos, CartaoDoEnvio } from "@/components/contas-medicas/contas/CartaoDoEnvio";
+import { BarraDeTempos, CartaoDoEnvio, ListaDosEnvios } from "@/components/contas-medicas/contas/CartaoDoEnvio";
 import { ContasPorCompetencia } from "@/components/contas-medicas/contas/ContasPorCompetencia";
 import { ContinueDeOndeParou } from "@/components/contas-medicas/contas/ContinueDeOndeParou";
 import { Esteira } from "@/components/contas-medicas/contas/Esteira";
@@ -616,19 +616,20 @@ export default function ContasMedicasPage() {
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Carregando a fila
                 </p>
               ) : contas && contas.length > 0 && etapa === "envios" ? (
-                <ul className="space-y-3 p-3">
-                  {contas.map((conta) => (
+                <ListaDosEnvios contas={contas}>
+                  {(conta, larguraDoSelo) => (
                     <CartaoDoEnvio
                       key={conta.id}
                       conta={conta}
+                      larguraDoSelo={larguraDoSelo}
                       onAbrir={() => setPainel(conta.id)}
                       onEnviar={() => seletor.current?.click()}
                       onAnalisarDeNovo={() => analisarContaDeNovo(conta.id)}
                       onAnalisarAssimMesmo={() => analisarContaDeNovo(conta.id, true)}
                       onDescartar={() => descartar(conta)}
                     />
-                  ))}
-                </ul>
+                  )}
+                </ListaDosEnvios>
               ) : contas && contas.length > 0 && (etapa === "concluidas" || etapa === "arquivadas") ? (
                 <ContasPorCompetencia
                   etapa={etapa}

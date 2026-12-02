@@ -775,14 +775,23 @@ describe("o cartão do envio (issue #1336)", () => {
     abrir.mockRestore();
   });
 
-  it("a borda do cartão segue a situação, nas cores da Ouvidoria", async () => {
-    const itens = await cartoes();
-    const borda = (cartao: HTMLElement) => cartao.querySelector("article")?.className ?? "";
+  it("no visual novo cada cartão abre com o selo cinza da situação, sem borda colorida (issue #2411)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    try {
+      const itens = await cartoes();
 
-    expect(borda(itens[0])).toContain("border-l-slate-300");
-    expect(borda(itens[1])).toContain("border-l-amber-500");
-    expect(borda(itens[3])).toContain("border-l-emerald-500");
-    expect(borda(itens[4])).toContain("border-l-red-500");
+      for (const cartao of itens) {
+        const selo = cartao.querySelector("[data-nivel]");
+        expect(selo?.getAttribute("data-nivel")).toBe("0");
+        expect(cartao.querySelector("article")?.className ?? "").not.toMatch(/border-l-/);
+      }
+      expect(itens[4].querySelector("[data-nivel]")?.textContent).toBe("Erro");
+      const larguras = itens.map((cartao) => (cartao.querySelector("[data-nivel]") as HTMLElement).style.width);
+      expect(new Set(larguras).size).toBe(1);
+      expect(larguras[0]).toMatch(/px$/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("no celular os quadrados ficam um embaixo do outro, lado a lado só da tela pequena para cima", async () => {
