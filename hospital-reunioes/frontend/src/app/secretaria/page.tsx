@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { NaBordaDaTela } from "@/components/layout/NaBordaDaTela";
+import { Botao } from "@/components/ui/Botao";
+import { Etiqueta } from "@/components/ui/Etiqueta";
+import { FaixaDoTopo } from "@/components/ui/FaixaDoTopo";
+import { ListaDeLinhas, type ItemDaLista } from "@/components/ui/ListaDeLinhas";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { createClient } from "@/lib/supabase/client";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { useToast } from "@/components/ui/Toast";
@@ -30,6 +38,16 @@ interface ReuniaoCalendario {
   participantes: Array<{ id: string; nome: string; cargo: string }>;
 }
 
+/**
+ * O que o selo da reunião agendada diz no visual novo: o dia e a hora, curtos
+ * ("14/12, 14:00"). A reunião agendada não tem prazo, então o selo é cinza.
+ */
+function quandoNoSelo(r: ReuniaoCalendario): string {
+  const [, m, d] = r.data.split("-");
+  const dia = m && d ? `${d}/${m}` : r.data;
+  return r.hora_inicio ? `${dia}, ${r.hora_inicio.slice(0, 5)}` : dia;
+}
+
 function formatarData(iso: string): string {
   const [y, m, d] = iso.split("-");
   if (!y || !m || !d) return iso;
@@ -39,6 +57,9 @@ function formatarData(iso: string): string {
 export default function SecretariaHome() {
   const { participante } = useCurrentParticipante();
   const { toast: showToast } = useToast();
+  const router = useRouter();
+  const visualNovo = useVisualNovo();
+  const [aCancelar, setACancelar] = useState<ReuniaoCalendario | null>(null);
   const [reunioes, setReunioes] = useState<ReuniaoCalendario[]>([]);
   const [nomePorId, setNomePorId] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -102,6 +123,10 @@ export default function SecretariaHome() {
       "Tem certeza que deseja cancelar essa reunião? Essa ação não pode ser desfeita."
     );
     if (!confirmar) return;
+    await cancelar(id_reuniao);
+  }
+
+  async function cancelar(id_reuniao: string) {
     setRemovingId(id_reuniao);
     try {
       const supabase = createClient();
@@ -131,6 +156,82 @@ export default function SecretariaHome() {
 
   const total = useMemo(() => reunioes.length, [reunioes]);
   const primeiroNome = participante?.nome_completo?.split(" ")[0] || "Secretária";
+
+  if (visualNovo) {
+    const nomeDe = (id?: string | null) => (id ? nomePorId[id] || "-" : null);
+    const itens: ItemDaLista[] = reunioes.map((r) => {
+      const criador = nomeDe(r.criada_por);
+      return {
+        chave: r.id_reuniao,
+        nivel: 0,
+        situacao: quandoNoSelo(r),
+        titulo: r.titulo || "Sem título",
+        contexto: [
+          `Facilitador: ${nomeDe(r.facilitador_id) ?? "-"}`,
+          criador ? `Marcada por: ${r.criada_por === meuId ? "Você" : criador}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        etiqueta: r.tipo ? <Etiqueta>{r.tipo}</Etiqueta> : undefined,
+        acao: { rotulo: "Editar", aoClicar: () => router.push(`/secretaria/nova?edit=${r.id_reuniao}`) },
+        aoAbrirMaisOpcoes: () => setACancelar(r),
+      };
+    });
+    return (
+      <div className="flex flex-col gap-6">
+        <NaBordaDaTela>
+          <FaixaDoTopo
+            modulo="reunioes"
+            titulo="Reuniões agendadas"
+            situacao={
+              loading
+                ? "Carregando as reuniões."
+                : total === 0
+                  ? "Nenhuma reunião agendada no momento."
+                  : `${total} ${total === 1 ? "reunião agendada" : "reuniões agendadas"}. Edite ou cancele antes da transcrição.`
+            }
+            acao={
+              <Botao onClick={() => router.push("/secretaria/nova")} className="max-md:w-full">
+                <CalendarPlus aria-hidden size={18} />
+                Marcar reunião
+              </Botao>
+            }
+          />
+        </NaBordaDaTela>
+        {loading ? (
+          <p className="flex items-center justify-center gap-2 py-16" style={{ color: "var(--cor-texto-secundario)" }}>
+            <Loader2 aria-hidden className="animate-spin" size={20} />
+            Carregando…
+          </p>
+        ) : total === 0 ? (
+          <p className="py-16 text-center" style={{ color: "var(--cor-texto-secundario)" }}>
+            Nenhuma reunião agendada no momento.
+          </p>
+        ) : (
+          <ListaDeLinhas
+            rotulo="Reuniões agendadas"
+            grupos={[{ chave: "proximas", titulo: "Próximas", etapa: "em-andamento", itens }]}
+          />
+        )}
+        <ConfirmDialog
+          open={aCancelar !== null}
+          onClose={() => setACancelar(null)}
+          onConfirm={async () => {
+            if (aCancelar) await cancelar(aCancelar.id_reuniao);
+          }}
+          title="Cancelar reunião"
+          description={
+            aCancelar
+              ? `Cancelar "${aCancelar.titulo || "Sem título"}"? Essa ação não pode ser desfeita.`
+              : undefined
+          }
+          confirmLabel="Cancelar reunião"
+          cancelLabel="Voltar"
+          confirmVariant="danger"
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
