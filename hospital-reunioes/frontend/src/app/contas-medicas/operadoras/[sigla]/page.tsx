@@ -369,7 +369,7 @@ function Cabecalho({ memoria, aoExportar }: { memoria: Memoria; aoExportar: () =
         )}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-700">
-        <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${COR_SITUACAO[memoria.situacao]}`}>
+        <span className={`text-xs font-medium px-2 py-0.5 rounded-pilula ${COR_SITUACAO[memoria.situacao]}`}>
           {LABEL_SITUACAO[memoria.situacao]}
         </span>
         {memoria.versao ? (
@@ -628,7 +628,7 @@ function ContasComRegraNova({
             <span className="font-medium text-slate-900">Atendimento {conta.numero_atendimento}</span>
             {conta.numero_conta && <span className="text-slate-500">conta {conta.numero_conta}</span>}
             <span className="text-slate-600">{ROTULO_SITUACAO[conta.situacao] ?? conta.situacao}</span>
-            <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-novidade-fundo text-novidade-texto">
+            <span className="inline-flex px-2.5 py-0.5 rounded-pilula text-xs font-semibold bg-novidade-fundo text-novidade-texto">
               Regra nova desde a análise
             </span>
             {podeReanalisar && (

@@ -2,7 +2,9 @@
 
 import { useId, type ReactNode } from "react";
 
+import { ALTURA_DO_CARTAO_DE_NUMERO } from "@/components/ui/CartaoDeNumero";
 import { Dica } from "@/components/ui/Dica";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 /**
  * A faixa única dos números da semana no topo do Painel (issue #1953), no
@@ -10,6 +12,16 @@ import { Dica } from "@/components/ui/Dica";
  * estreita ela quebra em duas colunas, sem rolagem lateral.
  */
 export function FaixaDosNumeros({ children }: { children: ReactNode }) {
+  const visualNovo = useVisualNovo();
+  if (visualNovo) {
+    // Cartões de número do design system (issue #2411, `PLATAFORMA.md` 4.16):
+    // quatro por linha no computador, dois no celular, sem rolagem lateral.
+    return (
+      <section aria-label="Números da semana" className="grid grid-cols-2 gap-(--espaco-4) lg:grid-cols-4">
+        {children}
+      </section>
+    );
+  }
   return (
     <section
       aria-label="Números da semana"
@@ -32,6 +44,29 @@ export function FaixaDosNumeros({ children }: { children: ReactNode }) {
  */
 export function NumeroDaFaixa({ titulo, dica, children }: { titulo: string; dica: string; children: ReactNode }) {
   const id = useId();
+  const visualNovo = useVisualNovo();
+  if (visualNovo) {
+    // O cartão de número (`PLATAFORMA.md` 4.16): 104 px no mínimo, o nome em
+    // cima com a dica de hoje, o número embaixo e a sombra elevada.
+    return (
+      <div
+        role="group"
+        aria-labelledby={id}
+        data-cartao-de-numero=""
+        className="min-w-0 rounded-(--raio) bg-(--cor-superficie) p-(--espaco-4) shadow-(--sombra-elevada) [&:nth-child(even)_[role=tooltip]]:left-auto [&:nth-child(even)_[role=tooltip]]:right-0"
+        style={{ minHeight: ALTURA_DO_CARTAO_DE_NUMERO }}
+      >
+        <h3 id={id} className="relative text-xs text-(--cor-texto-secundario) [&>span]:static">
+          <Dica texto={dica}>
+            <span tabIndex={0} className="cursor-help underline decoration-dotted underline-offset-4">
+              {titulo}
+            </span>
+          </Dica>
+        </h3>
+        <div className="mt-1">{children}</div>
+      </div>
+    );
+  }
   return (
     <div
       role="group"

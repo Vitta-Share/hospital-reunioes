@@ -307,7 +307,7 @@ export function CartaoDoEnvio({
           </button>
           <span
             data-tom={conta.demorando ? "ambar" : tomDaSituacao(conta.situacao)}
-            className={`etiqueta rounded-full px-2.5 py-0.5 text-xs font-medium ${corDaPilula(conta)}`}
+            className={`etiqueta rounded-pilula px-2.5 py-0.5 text-xs font-medium ${corDaPilula(conta)}`}
           >
             {rotuloDaSituacao(conta)}
           </span>

@@ -53,7 +53,7 @@ interface Props {
 }
 
 export const ETIQUETA =
-  "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.04em]";
+  "inline-flex items-center px-2 py-0.5 rounded-pilula text-[11px] font-semibold uppercase tracking-[0.04em]";
 
 export const ESTADO_MARCADO: Record<string, { rotulo: string; cor: string }> = {
   FEITO: { rotulo: "Feito", cor: "bg-sucesso-fundo text-sucesso-texto" },
@@ -110,7 +110,9 @@ export function ItemDaVez({ linha, posicao, total, grupo, concluida, ocupado, on
           <span className={`${ETIQUETA} ${COR_DO_REENVIO[linha.reenvio]}`}>{ROTULO_REENVIO[linha.reenvio]}</span>
         )}
         {linha.nivel_evidencia === "PRESCRITO_SN" && (
-          <span className={`${ETIQUETA} bg-aviso-fundo text-aviso-texto`}>{ETIQUETA_SE_NECESSARIO}</span>
+          <span data-tom="aviso" className={`${ETIQUETA} bg-aviso-fundo text-aviso-texto`}>
+            {ETIQUETA_SE_NECESSARIO}
+          </span>
         )}
         {decidida && !validar && (
           <span className={`${ETIQUETA} bg-aviso-fundo text-aviso-texto`}>Decidida na validação</span>

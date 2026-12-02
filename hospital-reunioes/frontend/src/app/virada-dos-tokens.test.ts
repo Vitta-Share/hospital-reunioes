@@ -176,6 +176,8 @@ describe("com a chave ligada, o raio segue a altura", () => {
     ["--radius-xl", "12px"],
     ["--radius-2xl", "12px"],
     ["--radius-3xl", "12px"],
+    ["--radius-pilula", "8px"],
+    ["--radius-pilula-baixa", "4px"],
   ])("o %s vale %s", (token, raio) => {
     expect(SOB_A_CHAVE.has(token), `${token} não é redefinido sob o atributo`).toBe(true);
     expect(comAChaveLigada(token)).toBe(raio);
@@ -190,6 +192,8 @@ describe("com a chave ligada, o raio segue a altura", () => {
   it("com a chave desligada, o raio de hoje continua", () => {
     expect(TEMA.get("--radius-lg")).toBe("4px");
     expect(TEMA.get("--radius-3xl")).toBe("12px");
+    expect(TEMA.get("--radius-pilula")).toBe("9999px");
+    expect(TEMA.get("--radius-pilula-baixa")).toBe("9999px");
   });
 });
 

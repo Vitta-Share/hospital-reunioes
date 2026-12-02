@@ -48,6 +48,7 @@ import { ContasPorCompetencia } from "@/components/contas-medicas/contas/ContasP
 import { ContinueDeOndeParou } from "@/components/contas-medicas/contas/ContinueDeOndeParou";
 import { Esteira } from "@/components/contas-medicas/contas/Esteira";
 import { FiltroTodasMinhas, useRecorte } from "@/components/contas-medicas/contas/FiltroTodasMinhas";
+import { FiltrosAtrasDoBotao } from "@/components/contas-medicas/contas/FiltrosAtrasDoBotao";
 import { ListaDeContas } from "@/components/contas-medicas/contas/ListaDeContas";
 import { PainelDoProcessamento } from "@/components/contas-medicas/PainelDoProcessamento";
 import { Dica } from "@/components/ui/Dica";
@@ -484,8 +485,12 @@ export default function ContasMedicasPage() {
       )}
 
       <BarraDeContas>
-        {pode?.analisar && <CampoDaBusca texto={busca} onMudar={setBusca} />}
-        {pode?.analisar && <FiltroTodasMinhas valor={recorte} onMudar={setRecorte} />}
+        {pode?.analisar && (
+          <FiltrosAtrasDoBotao>
+            <CampoDaBusca texto={busca} onMudar={setBusca} />
+            <FiltroTodasMinhas valor={recorte} onMudar={setRecorte} />
+          </FiltrosAtrasDoBotao>
+        )}
         {pode?.enviar && (
           <div className="flex max-w-xs flex-col items-end text-right">
             <Dica texto={DICA_DO_ENVIAR} abrePara="esquerda">

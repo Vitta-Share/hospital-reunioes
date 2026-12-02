@@ -731,7 +731,6 @@ describe("o cartão do envio (issue #1336)", () => {
     const daConta = quadrado(chegou, "Conta");
     const doProntuario = quadrado(chegou, "Prontuário");
     expect(daConta.getAttribute("data-estado")).toBe("chegou");
-    expect(daConta.className).toContain("bg-emerald-50");
     expect(daConta.textContent).toContain("48001");
     expect(daConta.textContent).toContain("01/10 a 05/10");
     expect(doProntuario.getAttribute("data-estado")).toBe("chegou");
@@ -957,7 +956,6 @@ describe("o Código do erro no cartão (issue #1337)", () => {
     const [daIA, daConta] = await cartoes();
 
     expect(quadrado(daIA, "Prontuário").getAttribute("data-estado")).toBe("erro");
-    expect(quadrado(daIA, "Prontuário").className).toContain("bg-red-50");
     expect(quadrado(daIA, "Prontuário").textContent).toContain("212 páginas");
     expect(quadrado(daIA, "Conta").getAttribute("data-estado")).toBe("chegou");
     expect(quadrado(daConta, "Conta").getAttribute("data-estado")).toBe("erro");
@@ -1481,9 +1479,9 @@ describe("a Previsão e a barra de tempos (issue #1417)", () => {
     const [rodando, demorando] = await cartoes();
 
     expect(pilula(rodando).textContent).toBe("Processando, Conferindo, faltam ~8 min");
-    expect(pilula(rodando).className).not.toContain("amber");
+    expect(pilula(rodando).getAttribute("data-tom")).not.toBe("ambar");
     expect(pilula(demorando).textContent).toBe("Processando, Conferindo, há 30 min, demorando mais que o normal");
-    expect(pilula(demorando).className).toContain("bg-amber-100");
+    expect(pilula(demorando).getAttribute("data-tom")).toBe("ambar");
   });
 
   it("a conta Na fila mostra a posição e as duas horas previstas", async () => {

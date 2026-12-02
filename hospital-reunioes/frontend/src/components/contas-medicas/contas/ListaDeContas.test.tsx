@@ -101,8 +101,7 @@ describe("a lista de contas no visual novo (issue #2411)", () => {
     const { container } = render(<ListaDeContas contas={CONTAS} abreAlheias={false} />);
 
     const pegar = within(screen.getAllByRole("listitem")[0]).getByRole("link", { name: "Pegar" });
-    expect(pegar.className).toContain("border-(--cor-acao)");
-    expect(pegar.className).not.toMatch(/bg-primary/);
+    expect(pegar.getAttribute("data-variante")).toBe("contorno");
     expect(container.innerHTML).not.toMatch(/rounded-full/);
   });
 
@@ -143,6 +142,6 @@ describe("Concluídas e Arquivadas por mês no visual novo (issue #2411)", () =>
 
     const botoes = screen.getAllByRole("button", { name: "Arquivar o mês" });
     expect(botoes).toHaveLength(2);
-    expect(botoes[0].className).toContain("border-[color:var(--cor-acao)]");
+    expect(botoes[0].getAttribute("data-variante")).toBe("contorno");
   });
 });

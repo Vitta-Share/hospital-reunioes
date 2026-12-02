@@ -298,7 +298,7 @@ describe("Contratos no design system (issue #2411)", () => {
     const item = await linha("ASSIM");
 
     const botao = within(item).getByRole("button", { name: "Enviar contrato ou aditivo" });
-    expect(botao.className).toContain("border-[color:var(--cor-acao)]");
+    expect(botao.getAttribute("data-variante")).toBe("contorno");
     expect(item.innerHTML).not.toMatch(/rounded-full/);
   });
 });

@@ -102,9 +102,13 @@ function verboDaConta(conta: ItemDaFila, abreAlheias: boolean): string | null {
   return conta.minha && emAnalise ? "Continuar" : "Abrir";
 }
 
-function classeDoVerbo(forma: FormaDaAcao, antiga: string): { className: string; style?: CSSProperties } {
+function classeDoVerbo(
+  forma: FormaDaAcao,
+  antiga: string,
+): { className: string; style?: CSSProperties; "data-variante"?: "contorno" } {
   if (!forma.visualNovo) return { className: antiga };
   return {
+    "data-variante": "contorno",
     className: VERBO_DO_VISUAL_NOVO,
     style: { width: forma.largura === undefined ? "100%" : `${forma.largura}px` },
   };
@@ -212,7 +216,7 @@ function LinhaDaConta({
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <span
           data-tom={tomDaSituacao(conta.situacao)}
-          className={`etiqueta rounded-full px-2.5 py-0.5 text-xs font-medium ${COR_DO_TOM[tomDaSituacao(conta.situacao)]}`}
+          className={`etiqueta rounded-pilula px-2.5 py-0.5 text-xs font-medium ${COR_DO_TOM[tomDaSituacao(conta.situacao)]}`}
         >
           {rotuloDaSituacao(conta)}
         </span>

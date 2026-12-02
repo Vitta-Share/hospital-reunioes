@@ -344,7 +344,7 @@ function CartaoDoContrato({
         ) : (
           <>
             {linha.dias !== null && <span className="text-sm text-slate-700">{quantoFalta(linha.dias)}</span>}
-            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${COR_DA_ETIQUETA[linha.situacao]}`}>
+            <span className={`text-xs font-medium px-2 py-0.5 rounded-pilula ${COR_DA_ETIQUETA[linha.situacao]}`}>
               {LABEL_SITUACAO[linha.situacao]}
             </span>
           </>
