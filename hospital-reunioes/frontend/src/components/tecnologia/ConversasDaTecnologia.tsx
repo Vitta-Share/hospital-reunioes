@@ -43,7 +43,7 @@ import { CabecalhoDaDemanda, DocumentoDoCard, SeloDoPlanoValidado } from "./Docu
 import { useProjetosDoFiltro } from "./useProjetosDoFiltro";
 import { QuadroDaTecnologia } from "./QuadroDaTecnologia";
 import { SeloDeEtapa } from "./SeloDeEtapa";
-import { ListaDaTecnologia } from "./visualNovo";
+import { ListaDaTecnologia, MarcaDaTecnologia, TOM_DA_ORIGEM } from "./visualNovo";
 import {
   BASE_TECNOLOGIA,
   CLASSIFICACAO_CLASSE,
@@ -210,9 +210,12 @@ function ClassificacaoNaLista({ demanda }: { demanda: Demanda }) {
 function OrigemNaLista({ demanda }: { demanda: Demanda }) {
   if (!demanda.origem) return null;
   return (
-    <span className={`px-2 py-0.5 rounded text-xs font-medium ${ORIGEM_CLASSE[demanda.origem]}`}>
+    <MarcaDaTecnologia
+      tom={TOM_DA_ORIGEM[demanda.origem]}
+      classeDeHoje={`px-2 py-0.5 rounded text-xs font-medium ${ORIGEM_CLASSE[demanda.origem]}`}
+    >
       {ORIGEM_ROTULO[demanda.origem]}
-    </span>
+    </MarcaDaTecnologia>
   );
 }
 

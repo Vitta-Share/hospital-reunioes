@@ -25,6 +25,7 @@ import {
   partesDoCard,
   Projeto,
   rotuloDoProjeto,
+  SituacaoDaImplantacao,
   temSelo,
   textoDaAbertura,
 } from "./demandas";
@@ -43,6 +44,28 @@ export const ETAPA_DO_GRUPO: Record<EtapaDemanda, EtapaDoGrupo> = {
   entregue: "pronto-para-concluir",
   em_producao: "encerrado",
   nao_sera_feita: "encerrado",
+};
+
+/**
+ * O tom da etiqueta da Etapa de uma parte, no Documento do card: a mesma
+ * família do cabeçalho de grupo da etapa, no tom claro.
+ */
+const TOM_DA_ETAPA_DO_GRUPO: Record<EtapaDoGrupo, TomDaEtiqueta> = {
+  neutro: "neutro",
+  "aguarda-comecar": "atencao",
+  "em-andamento": "informacao",
+  "pronto-para-concluir": "sucesso",
+  encerrado: "neutro",
+};
+
+export function tomDaEtapa(etapa: EtapaDemanda): TomDaEtiqueta {
+  return TOM_DA_ETAPA_DO_GRUPO[ETAPA_DO_GRUPO[etapa]];
+}
+
+export const TOM_DA_IMPLANTACAO: Record<SituacaoDaImplantacao, TomDaEtiqueta> = {
+  feito: "sucesso",
+  esperando: "atencao",
+  aberto: "neutro",
 };
 
 /** O tom da etiqueta de Bug e Melhoria. O vermelho fica para o erro de verdade (`PLATAFORMA.md` 9.3, item 9). */

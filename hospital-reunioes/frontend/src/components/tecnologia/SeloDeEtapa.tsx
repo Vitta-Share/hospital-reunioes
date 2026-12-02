@@ -10,10 +10,19 @@
  * chama não precisa repetir a condição, e por isso não pode esquecê-la.
  */
 
-import { Demanda, ETAPA_CLASSE, EtapaDemanda, temSelo, textoDoSelo } from "./demandas";
+import { SeloDeSituacao } from "@/components/ui/SeloDeSituacao";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+
+import { Demanda, ETAPA_CLASSE, ETAPA_ROTULO, EtapaDemanda, temSelo, textoDoSelo } from "./demandas";
 
 export function SeloDeEtapa({ demanda }: { demanda: Demanda }) {
+  const visualNovo = useVisualNovo();
   if (!temSelo(demanda)) return null;
+
+  // No visual novo, o selo de situação do design system (issue #2414): diz
+  // só a Etapa, em até 20 letras, e fica cinza, porque a Demanda não tem
+  // prazo. As partes e a versão ficam no Documento do card.
+  if (visualNovo) return <SeloDeSituacao nivel={0} rotulo={ETAPA_ROTULO[demanda.etapa as EtapaDemanda]} />;
 
   return (
     <span

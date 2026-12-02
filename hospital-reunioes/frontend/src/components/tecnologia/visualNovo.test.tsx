@@ -16,12 +16,23 @@
  */
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cloneElement, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ToastProvider } from "@/components/ui/Toast";
 
 import { ConversasDaTecnologia } from "./ConversasDaTecnologia";
+import { EntregasDaTecnologia } from "./EntregasDaTecnologia";
 import { Demanda } from "./demandas";
+
+vi.mock("recharts", async (importOriginal) => {
+  const real = await importOriginal<typeof import("recharts")>();
+  return {
+    ...real,
+    ResponsiveContainer: ({ children }: { children: ReactElement<{ width?: number; height?: number }> }) =>
+      cloneElement(children, { width: 600, height: 240 }),
+  };
+});
 
 const LISTA = "/api/admin/tecnologia/chat";
 
@@ -167,6 +178,118 @@ describe("a lista da Tecnologia com o visual novo", () => {
     await within(pedidos).findByText("Aviso quando a ata sair");
     expect(pedidos.querySelector("[data-nivel]")).toBeNull();
     expect(pedidos.querySelector("[data-etapa]")).toBeNull();
+  });
+});
+
+/** A etiqueta do design system: sem classe de cor, com a altura do token. */
+function eEtiqueta(elemento: HTMLElement) {
+  return elemento.className === "" && elemento.style.height === "var(--altura-etiqueta)";
+}
+
+describe("o pedido aberto com o visual novo", () => {
+  const COMPLETO = demanda("d-5", "Canal de Conduta para todos", {
+    numero: 45,
+    etapa: "em_desenvolvimento",
+    tem_vinculo: true,
+    origem: "diretor",
+    raiz_url: "https://github.com/exemplo/1",
+    validado_em: "2026-11-16T12:00:00Z",
+    partes: [{ o_que_muda: "A tela nova", situacao: "planejada", numero: 7, onda: 1 }],
+    implantacao: {
+      feitos: 1,
+      total: 1,
+      pedidos: [{ titulo: "Treinar a recepção", destinatario: "Pedro", situacao: "feito", espera: null }],
+    },
+  });
+
+  it("a Etapa é o selo cinza do design system e as marcas viram etiqueta", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1024);
+    montar([COMPLETO]);
+
+    const grupos = await screen.findByRole("group", { name: "Pedidos" });
+    fireEvent.click(within(grupos).getByRole("button", { name: "Abrir" }));
+    const aberto = await screen.findByRole("region", { name: "Acompanhamento do pedido" });
+
+    const selo = aberto.querySelector("[data-nivel]");
+    expect(selo?.getAttribute("data-nivel")).toBe("0");
+    expect(selo?.textContent).toBe("Em desenvolvimento");
+    expect(aberto.querySelectorAll("[data-nivel]")).toHaveLength(1);
+    expect(eEtiqueta(within(aberto).getByText("Pedido do diretor"))).toBe(true);
+    expect(eEtiqueta(within(aberto).getByText(/^Plano validado em/))).toBe(true);
+    expect(eEtiqueta(within(aberto).getByText("Planejada"))).toBe(true);
+    expect(eEtiqueta(within(aberto).getByText("Feito"))).toBe(true);
+  });
+});
+
+describe("as Entregas com o visual novo", () => {
+  function montarEntregas() {
+    const corpo = {
+      topo: {
+        pedidos: { total: 1, anteriores: 0, bugs: 0, melhorias: 1 },
+        entregas: { total: 1, anteriores: 0, g: 0, m: 1, p: 0 },
+      },
+      semanas: [],
+      grupos: [
+        {
+          inicio: "2026-11-09",
+          entregas: [
+            {
+              ...demanda("e-1", "Aviso quando a ata sair", { etapa: "em_producao", tem_vinculo: true }),
+              tamanho: "M",
+              classificacao: "melhoria",
+              projeto: "hospital",
+              versao: "v0.285.0",
+              fechada_em: "2026-11-12T15:00:00Z",
+            },
+          ],
+        },
+      ],
+      responsaveis: [],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, status: 200, json: async () => corpo }) as unknown as Response),
+    );
+    render(<EntregasDaTecnologia token="token-de-teste" />);
+  }
+
+  it("a linha leva as marcas na etiqueta", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    montarEntregas();
+
+    const lista = await screen.findByRole("region", { name: "O que foi entregue" });
+    await within(lista).findByText("Aviso quando a ata sair");
+    for (const marca of ["Melhoria", "Aplicativo do Hospital", "v0.285.0"]) {
+      expect(eEtiqueta(within(lista).getByText(marca))).toBe(true);
+    }
+  });
+
+  it("em 390 px, os filtros ficam atrás do botão Filtros", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(390);
+    montarEntregas();
+    await screen.findByText("Aviso quando a ata sair");
+
+    expect(screen.queryByRole("group", { name: "Tipo" })).toBeNull();
+    const filtros = screen.getByRole("button", { name: "Filtros" });
+    expect(filtros.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(filtros);
+    expect(screen.getByRole("group", { name: "Tipo" })).toBeTruthy();
+  });
+
+  it("com a chave desligada, os filtros ficam à vista e a marca é a de hoje", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    naLargura(390);
+    montarEntregas();
+    const lista = await screen.findByRole("region", { name: "O que foi entregue" });
+    await within(lista).findByText("Aviso quando a ata sair");
+
+    expect(screen.getByRole("group", { name: "Tipo" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Filtros" })).toBeNull();
+    expect(eEtiqueta(within(lista).getByText("Melhoria"))).toBe(false);
   });
 });
 
