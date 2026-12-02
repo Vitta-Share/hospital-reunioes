@@ -34,6 +34,8 @@ type Linha = {
   dias: number | null;
   situacao: string;
   data_aviso: string | null;
+  nivel_do_prazo?: number;
+  rotulo_do_selo?: string;
 };
 
 function contrato(campos: Record<string, unknown>): Record<string, unknown> {
@@ -58,6 +60,8 @@ const LINHAS: Linha[] = [
     dias: 60,
     situacao: "NEGOCIAR",
     data_aviso: "2027-03-02",
+    nivel_do_prazo: 2,
+    rotulo_do_selo: "Vence 01/05/2027",
   },
   {
     sigla: "GAMA",
@@ -66,6 +70,8 @@ const LINHAS: Linha[] = [
     dias: -1,
     situacao: "VENCIDO",
     data_aviso: "2026-12-31",
+    nivel_do_prazo: 5,
+    rotulo_do_selo: "Vencido há 1 dia",
   },
   {
     sigla: "LEVE",
@@ -74,11 +80,23 @@ const LINHAS: Linha[] = [
     dias: 152,
     situacao: "EM_DIA",
     data_aviso: "2027-06-02",
+    nivel_do_prazo: 2,
+    rotulo_do_selo: "Vence 01/08/2027",
   },
-  { sigla: "BETA", nome: "Beta Saúde", contrato: null, dias: null, situacao: "SEM_CONTRATO", data_aviso: null },
+  {
+    sigla: "BETA",
+    nome: "Beta Saúde",
+    contrato: null,
+    dias: null,
+    situacao: "SEM_CONTRATO",
+    data_aviso: null,
+    nivel_do_prazo: 0,
+    rotulo_do_selo: "Sem contrato",
+  },
 ];
 
 let podeEditar: boolean;
+let linhasDoServidor: Linha[];
 let proposta: Record<string, unknown>;
 let chamadas: { url: string; metodo: string; corpo: unknown }[];
 
@@ -88,6 +106,7 @@ function resposta(status: number, corpo: unknown): Response {
 
 beforeEach(() => {
   podeEditar = true;
+  linhasDoServidor = LINHAS;
   chamadas = [];
   proposta = {
     arquivo: "contratos/op-assim/abc.pdf",
@@ -108,7 +127,7 @@ beforeEach(() => {
       const metodo = init?.method ?? "GET";
       const corpo = typeof init?.body === "string" ? JSON.parse(init.body) : init?.body;
       chamadas.push({ url, metodo, corpo });
-      if (url === "/api/contas-medicas/contratos") return resposta(200, { contratos: LINHAS, pode_editar: podeEditar });
+      if (url === "/api/contas-medicas/contratos") return resposta(200, { contratos: linhasDoServidor, pode_editar: podeEditar });
       if (url === "/api/contas-medicas/contratos/ASSIM/arquivo" && metodo === "POST") return resposta(200, proposta);
       if (url === "/api/contas-medicas/contratos/ASSIM" && metodo === "POST") return resposta(200, corpo);
       return resposta(404, { detail: "rota desconhecida" });
@@ -119,6 +138,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 async function linha(sigla: string): Promise<HTMLElement> {
@@ -127,19 +147,19 @@ async function linha(sigla: string): Promise<HTMLElement> {
 }
 
 describe("a tela Contratos", () => {
-  it("mostra uma linha por operadora com a cor de cada situação", async () => {
+  it("mostra uma linha por operadora com a situação e o nível do prazo que o servidor calculou", async () => {
     render(<ContratosPage />);
 
-    const cores = {
-      ASSIM: ["Negociar reajuste", "amber"],
-      GAMA: ["Vencido", "red"],
-      LEVE: ["Em dia", "emerald"],
-      BETA: ["Sem contrato", "slate"],
+    const situacoes = {
+      ASSIM: ["Negociar reajuste", "2"],
+      GAMA: ["Vencido", "5"],
+      LEVE: ["Em dia", "2"],
+      BETA: ["Sem contrato", "0"],
     };
-    for (const [sigla, [rotulo, cor]] of Object.entries(cores)) {
+    for (const [sigla, [rotulo, nivel]] of Object.entries(situacoes)) {
       const item = await screen.findByRole("listitem", { name: sigla });
       expect(within(item).getByText(rotulo)).toBeTruthy();
-      expect(item.className).toContain(`border-${cor}-`);
+      expect(item.getAttribute("data-nivel")).toBe(nivel);
     }
   });
 
@@ -236,6 +256,50 @@ describe("a tela Contratos", () => {
       expect(corpo?.vencimento).toBe("2028-03-31");
       expect(corpo?.vencimento_calculado).toBe(false);
     });
+  });
+});
+
+describe("Contratos no design system (issue #2411)", () => {
+  beforeEach(() => vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1"));
+
+  it("cada linha tem um selo só, à esquerda, pintado pelo nível do prazo do servidor", async () => {
+    render(<ContratosPage />);
+
+    const esperado = {
+      ASSIM: ["2", "Vence 01/05/2027"],
+      GAMA: ["5", "Vencido há 1 dia"],
+      LEVE: ["2", "Vence 01/08/2027"],
+      BETA: ["0", "Sem contrato"],
+    };
+    const larguras = new Set<string>();
+    for (const [sigla, [nivel, rotulo]] of Object.entries(esperado)) {
+      const item = await screen.findByRole("listitem", { name: sigla });
+      const selos = item.querySelectorAll("[data-nivel]");
+      expect(selos).toHaveLength(1);
+      expect(selos[0].getAttribute("data-nivel")).toBe(nivel);
+      expect(selos[0].textContent).toBe(rotulo);
+      larguras.add((selos[0] as HTMLElement).style.width);
+    }
+    expect([...larguras]).toHaveLength(1);
+    expect([...larguras][0]).toMatch(/^\d+px$/);
+  });
+
+  it("o selo fica cinza quando o servidor não manda o nível do prazo", async () => {
+    linhasDoServidor = LINHAS.map(({ nivel_do_prazo: _n, rotulo_do_selo: _r, ...linha }) => linha);
+    render(<ContratosPage />);
+
+    const gama = await screen.findByRole("listitem", { name: "GAMA" });
+    const selo = gama.querySelector("[data-nivel]");
+    expect(selo?.getAttribute("data-nivel")).toBe("0");
+    expect(selo?.textContent).toBe("Vencido");
+  });
+
+  it("os botões da linha são de contorno, sem ponta redonda", async () => {
+    const item = await linha("ASSIM");
+
+    const botao = within(item).getByRole("button", { name: "Enviar contrato ou aditivo" });
+    expect(botao.className).toContain("border-[color:var(--cor-acao)]");
+    expect(item.innerHTML).not.toMatch(/rounded-full/);
   });
 });
 
