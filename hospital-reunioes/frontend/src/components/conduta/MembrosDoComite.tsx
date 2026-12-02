@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Loader2, Plus } from "lucide-react";
 
 import { Avatar } from "@/components/ui/Avatar";
+import { Botao, type VarianteDoBotao } from "@/components/ui/Botao";
 import { Etiqueta, type TomDaEtiqueta } from "@/components/ui/Etiqueta";
 import { Select } from "@/components/ui/Select";
 import { Tabela, type ColunaDaTabela } from "@/components/ui/Tabela";
@@ -312,8 +313,40 @@ function LinhaDoMembro({
   );
 }
 
+interface BotaoDaAcaoProps {
+  variante: VarianteDoBotao;
+  desabilitado?: boolean;
+  onClick: () => void;
+  children: string;
+}
+
+/**
+ * O botão de uma ação do membro. No visual novo é o `Botao` do design
+ * system: 32 px na linha da tabela e, no cartão do celular, 48 px na largura
+ * toda (`PLATAFORMA.md` 4.8; 9.3, item 7). Sem a chave, o botão leve de hoje.
+ */
+function BotaoDaAcao({ variante, desabilitado = false, onClick, children }: BotaoDaAcaoProps) {
+  const visualNovo = useVisualNovo();
+  if (visualNovo) {
+    return (
+      <Botao variante={variante} tamanho="linha" desabilitado={desabilitado} onClick={onClick} className="max-md:w-full">
+        {children}
+      </Botao>
+    );
+  }
+  return (
+    <button type="button" className={BOTAO_LEVE} disabled={desabilitado} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
 /** Encerrar e cuidar do Termo: só para quem cadastra, numa linha ou num cartão. */
 function AcoesDoMembro({ membro, aoEncerrar }: { membro: MembroDoComite; aoEncerrar: () => Promise<void> }) {
+  const visualNovo = useVisualNovo();
+  // No visual novo, os botões do cartão do celular empilham na largura toda.
+  const grupo = visualNovo ? "inline-flex flex-wrap gap-2 max-md:flex-col max-md:w-full" : "inline-flex flex-wrap gap-2";
+  const grupoDoTermo = visualNovo ? `${grupo} mr-2 max-md:mr-0 max-md:mb-2` : `${grupo} mr-2`;
   const [confirmando, setConfirmando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -359,31 +392,31 @@ function AcoesDoMembro({ membro, aoEncerrar }: { membro: MembroDoComite; aoEncer
   return (
     <>
       {cuidaDoTermo && (
-        <span className="inline-flex flex-wrap gap-2 mr-2">
+        <span className={grupoDoTermo}>
           {membro.termo === "aguardando_assinatura" && (
-            <button type="button" className={BOTAO_LEVE} disabled={enviando} onClick={() => cuidarDoTermo("reconsultar")}>
+            <BotaoDaAcao variante="contorno" desabilitado={enviando} onClick={() => cuidarDoTermo("reconsultar")}>
               Reconsultar status
-            </button>
+            </BotaoDaAcao>
           )}
-          <button type="button" className={BOTAO_LEVE} disabled={enviando} onClick={() => cuidarDoTermo("reenviar")}>
+          <BotaoDaAcao variante="contorno" desabilitado={enviando} onClick={() => cuidarDoTermo("reenviar")}>
             Reenviar o Termo
-          </button>
+          </BotaoDaAcao>
         </span>
       )}
       {membro.situacao !== "encerrada" &&
         (confirmando ? (
-          <span className="inline-flex flex-wrap gap-2">
-            <button type="button" className={BOTAO_LEVE} disabled={enviando} onClick={encerrar}>
+          <span className={grupo}>
+            <BotaoDaAcao variante="destrutivo" desabilitado={enviando} onClick={encerrar}>
               {aComecar ? "Confirmar e desfazer" : "Confirmar o encerramento"}
-            </button>
-            <button type="button" className={BOTAO_LEVE} onClick={() => setConfirmando(false)}>
+            </BotaoDaAcao>
+            <BotaoDaAcao variante="texto" onClick={() => setConfirmando(false)}>
               Cancelar
-            </button>
+            </BotaoDaAcao>
           </span>
         ) : (
-          <button type="button" className={BOTAO_LEVE} onClick={() => setConfirmando(true)}>
+          <BotaoDaAcao variante="destrutivo" onClick={() => setConfirmando(true)}>
             {aComecar ? "Desfazer a inclusão" : "Encerrar"}
-          </button>
+          </BotaoDaAcao>
         ))}
       {erro && <p className="text-xs text-red-600 mt-1">{erro}</p>}
       {aviso && <p className="text-xs text-amber-800 mt-1 whitespace-normal">{aviso}</p>}

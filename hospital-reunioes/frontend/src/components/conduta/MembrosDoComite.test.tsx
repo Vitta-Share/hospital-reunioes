@@ -344,4 +344,30 @@ describe("com o visual novo (issue #2410)", () => {
     fireEvent.click(within(cartaoB).getByRole("button", { name: "Confirmar o encerramento" }));
     await waitFor(() => expect(chamadas.some((c) => c.url.endsWith("/part-b/encerrar"))).toBe(true));
   });
+
+  it("no celular, as ações do cartão são o Botao do design system, com 48 px e na largura toda", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(390);
+    podeCadastrar = true;
+    await abrir();
+
+    const cartoes = screen.getByRole("list", { name: "Membros do Comitê de Conduta" });
+    const cartaoB = within(cartoes).getByText("Pessoa B").closest("li")!;
+    const acoes = [
+      within(cartaoB).getByRole("button", { name: "Reconsultar status" }),
+      within(cartaoB).getByRole("button", { name: "Reenviar o Termo" }),
+      within(cartaoB).getByRole("button", { name: "Encerrar" }),
+    ];
+    for (const botao of acoes) {
+      const classes = botao.className.split(/\s+/);
+      expect(classes).toContain("max-md:h-[var(--altura-botao-celular)]");
+      expect(classes).toContain("max-md:w-full");
+      expect(classes).not.toContain("py-1.5");
+    }
+
+    fireEvent.click(acoes[2]);
+    expect(
+      within(cartaoB).getByRole("button", { name: "Cancelar" }).className.split(/\s+/),
+    ).toContain("max-md:h-[var(--altura-botao-celular)]");
+  });
 });

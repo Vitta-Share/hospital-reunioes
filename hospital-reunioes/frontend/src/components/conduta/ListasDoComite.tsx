@@ -7,6 +7,7 @@
 
 import { useRouter } from "next/navigation";
 
+import { Etiqueta } from "@/components/ui/Etiqueta";
 import { ListaDeLinhas, type GrupoDaLista, type ItemDaLista } from "@/components/ui/ListaDeLinhas";
 import type { EtapaDoGrupo } from "@/components/ui/CabecalhoDeGrupo";
 import {
@@ -34,9 +35,10 @@ function seloDaLinha(linha: SeloDoServidor, textoDeReserva: string): Pick<ItemDa
 
 /**
  * MINHA VEZ: a ordem é a do servidor (o que vence antes no topo). O título é
- * o protocolo, o contexto diz a etapa e a ação inteira, e o botão leva o
- * verbo curto. A tela tem o painel "O que fazer agora", então nenhuma linha
- * leva a ação cheia.
+ * a ação inteira, com o marco ("Verificar se houve retaliação (180 dias)"),
+ * porque o título tem duas linhas e o contexto só uma, cortada no celular; o
+ * contexto diz o protocolo e a etapa, e o botão leva o verbo curto. A tela
+ * tem o painel "O que fazer agora", então nenhuma linha leva a ação cheia.
  */
 export function ListaDaMinhaVez({ itens }: { itens: readonly ItemDaMinhaVez[] }) {
   const router = useRouter();
@@ -47,8 +49,8 @@ export function ListaDaMinhaVez({ itens }: { itens: readonly ItemDaMinhaVez[] })
       itens={itens.map((item) => ({
         chave: item.id,
         ...seloDaLinha(item, textoDoPrazo(item.faltam_dias)),
-        titulo: item.protocolo,
-        contexto: `${rotuloDaEtapa(item.etapa)} · ${item.acao}`,
+        titulo: item.acao,
+        contexto: `${item.protocolo} · ${rotuloDaEtapa(item.etapa)}`,
         acao: { rotulo: verboDaAcao(item.acao), aoClicar: () => router.push(enderecoDoCaso(item.id)) },
       }))}
     />
@@ -62,12 +64,27 @@ const GRUPOS: { situacao: Situacao; titulo: string; etapa: EtapaDoGrupo }[] = [
   { situacao: "encerrado", titulo: "Encerrados", etapa: "encerrado" },
 ];
 
-/** Rito e etapa, e o que a linha de hoje dizia à parte: a origem e a guarda vencida. */
+/** Rito, etapa e a origem, curtos, porque o contexto é uma linha só e corta no celular. */
 function contextoDoCaso(caso: CasoDaLista): string {
   const partes = [rotuloDoRito(caso.rito), rotuloDaEtapa(caso.etapa)];
-  if (caso.origem === "ouvidoria") partes.push("Origem: Ouvidoria");
-  if (caso.eliminado_em) partes.push("Guarda vencida: elimine o envelope de papel");
+  if (caso.origem === "ouvidoria") partes.push("Ouvidoria");
   return partes.join(" · ");
+}
+
+/**
+ * A guarda vencida é o que fazer com o caso, então vai no título, que tem
+ * duas linhas, e não no contexto, que corta.
+ */
+function tituloDoCaso(caso: CasoDaLista): string {
+  return caso.eliminado_em ? `${caso.protocolo} · Guarda vencida: elimine o envelope de papel` : caso.protocolo;
+}
+
+/**
+ * O prazo vencido fica registrado para sempre: o selo segue o prazo de agora
+ * (o novo, depois de prorrogar, ou "Concluído"), então a marca é à parte.
+ */
+function marcaDoPrazoVencido(caso: CasoDaLista) {
+  return caso.prazo_vencido ? <Etiqueta tom="critico">Prazo vencido</Etiqueta> : undefined;
 }
 
 /**
@@ -85,8 +102,9 @@ export function ListaDosCasos({ casos }: { casos: readonly CasoDaLista[] }) {
       .map((caso) => ({
         chave: caso.id,
         ...seloDaLinha(caso, textoDoPrazo(caso.faltam_dias, caso.situacao === "encerrado")),
-        titulo: caso.protocolo,
+        titulo: tituloDoCaso(caso),
         contexto: contextoDoCaso(caso),
+        etiqueta: marcaDoPrazoVencido(caso),
         acao: { rotulo: "Abrir caso", aoClicar: () => router.push(enderecoDoCaso(caso.id)) },
       })),
   })).filter((grupo) => grupo.itens.length > 0);
