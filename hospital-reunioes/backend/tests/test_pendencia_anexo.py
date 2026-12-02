@@ -136,6 +136,14 @@ def test_concluir_sem_anexo_funciona(cliente):
     assert estado["bucket"] == {}
 
 
+def test_a_conclusao_devolve_o_selo_verde_de_concluida(cliente):
+    # A Lista e o Kanban trocam a linha pela resposta (issue #2406): sem o
+    # Nível do prazo, a concluída ficaria cinza em vez de verde.
+    client, _estado = cliente
+    corpo = _concluir(client).json()
+    assert (corpo["nivel_do_prazo"], corpo["rotulo_do_selo"]) == (1, "Concluída")
+
+
 @pytest.mark.parametrize("anotacao", ["", "   "])
 def test_concluir_sem_anotacao_e_recusado_mesmo_com_anexo(cliente, anotacao):
     client, estado = cliente

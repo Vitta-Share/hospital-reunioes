@@ -366,8 +366,8 @@ export interface Pendencia {
   repactuada?: boolean;
   /**
    * O Nível do prazo (0 a 5) e o rótulo do selo, calculados pelo servidor
-   * (ADR 0118, issue #2388). Vêm nas listas; a Pendência aberta sozinha não
-   * os traz.
+   * (ADR 0118, issue #2388). Vêm nas listas e na resposta das ações
+   * (issue #2406); o `GET` da Pendência sozinha não os traz.
    */
   nivel_do_prazo?: number | null;
   rotulo_do_selo?: string | null;

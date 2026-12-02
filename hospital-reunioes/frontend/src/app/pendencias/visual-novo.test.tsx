@@ -14,7 +14,7 @@
  * navegação e a largura da tela são dublês.
  */
 
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ToastProvider } from "@/components/ui/Toast";
@@ -118,16 +118,62 @@ const PENDENCIAS: ComNivel[] = [
   },
 ];
 
-function servir() {
+/**
+ * O servidor de mentira: a lista na ordem dada e, quando vier, a Pendência
+ * que a ação devolve (com o histórico que deixa agir nela).
+ */
+function servir(lista: readonly ComNivel[] = PENDENCIAS, respostaDaAcao?: ComNivel) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) => ({
-      ok: true,
-      status: 200,
-      headers: new Headers({ "X-Total-Count": String(PENDENCIAS.length) }),
-      json: async () => (url.startsWith("/api/pendencias?") ? PENDENCIAS : []),
-    })) as unknown as typeof fetch,
+    vi.fn(async (url: string, init?: RequestInit) => {
+      let corpo: unknown = [];
+      if (url.startsWith("/api/pendencias?")) corpo = lista;
+      else if (respostaDaAcao && init?.method === "POST") corpo = respostaDaAcao;
+      else if (respostaDaAcao && url.endsWith("/historico")) corpo = { eventos: [], acoes_permitidas: ["repactuar"] };
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers({ "X-Total-Count": String(lista.length) }),
+        json: async () => corpo,
+      };
+    }) as unknown as typeof fetch,
   );
+}
+
+const PELO_ID = Object.fromEntries(PENDENCIAS.map((p) => [p.id_acao, p]));
+
+/**
+ * Dois cartões a mais na coluna Pendentes, com prazo sem vencer, e a ordem do
+ * servidor com a vencida por último: só a ordem pelo nível a põe no topo.
+ */
+const NA_ORDEM_DO_SERVIDOR: ComNivel[] = [
+  PELO_ID.AC_3,
+  PELO_ID.AC_5,
+  {
+    ...PELO_ID.AC_3,
+    id_acao: "AC_6",
+    descricao_acao: "Atualizar o protocolo de quedas",
+    prazo: "2026-12-20",
+    nivel_do_prazo: 2,
+    rotulo_do_selo: "Vence 20/12",
+  },
+  {
+    ...PELO_ID.AC_3,
+    id_acao: "AC_7",
+    descricao_acao: "Pedir o orçamento das macas",
+    prazo: "2026-12-03",
+    nivel_do_prazo: 3,
+    rotulo_do_selo: "Vence 03/12",
+  },
+  PELO_ID.AC_2,
+  PELO_ID.AC_4,
+  PELO_ID.AC_1,
+];
+
+/** Os títulos dos itens, na ordem da tela. */
+function titulosEmOrdem(itens: readonly HTMLElement[]): string[] {
+  const titulos = NA_ORDEM_DO_SERVIDOR.map((p) => p.descricao_acao);
+  return itens.map((item) => titulos.find((titulo) => item.querySelector(`[title="${titulo}"]`)) ?? "?");
 }
 
 /** A tela com a largura dada: o `matchMedia` que o jsdom não tem, dublado. */
@@ -177,9 +223,9 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-/** O selo de cada pendência, pelo título da linha: o nível que ele pinta. */
+/** O selo de cada pendência, pelo título da linha ou do cartão: o nível que ele pinta. */
 function nivelDoSelo(titulo: string): string | undefined {
-  const linha = screen.getByTitle(titulo).closest("li");
+  const linha = screen.getByTitle(titulo).closest("li, [draggable]");
   return linha?.querySelector<HTMLElement>("[data-nivel]")?.dataset.nivel;
 }
 
@@ -215,14 +261,26 @@ describe("Lista com a chave ligada", () => {
     expect(screen.getByTitle("Vencido há 11 dias")).toBeTruthy();
   });
 
-  it("o vencido vem primeiro no grupo, e o botão da linha abre a pendência", async () => {
+  it("o vencido vem primeiro no grupo, e depois o prazo mais perto, mesmo vindo por último do servidor", async () => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
     naLargura(1440);
+    servir(NA_ORDEM_DO_SERVIDOR);
     await montar(ListaPage);
 
     const aComecar = screen.getByRole("list", { name: "A começar" });
-    const [primeira] = within(aComecar).getAllByRole("listitem");
-    expect(within(primeira).getByTitle("Revisar a escala do plantão")).toBeTruthy();
+    expect(titulosEmOrdem(within(aComecar).getAllByRole("listitem"))).toEqual([
+      "Revisar a escala do plantão",
+      "Pedir o orçamento das macas",
+      "Atualizar o protocolo de quedas",
+      "Combinar o treinamento da equipe",
+      "Pendência aberta sozinha, sem o nível",
+    ]);
+  });
+
+  it("o botão da linha abre a pendência", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    await montar(ListaPage);
 
     const naoVencida = screen.getByTitle("Combinar o treinamento da equipe").closest("li") as HTMLElement;
     const abrir = within(naoVencida).getByRole("button", { name: "Abrir" });
@@ -258,6 +316,36 @@ describe("Kanban com a chave ligada", () => {
     expect(cartao.querySelector<HTMLElement>("[data-nivel]")?.dataset.nivel).toBe("5");
   });
 
+  it("na coluna, o prazo mais perto vem primeiro, mesmo vindo por último do servidor", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    servir(NA_ORDEM_DO_SERVIDOR);
+    const container = await montar(KanbanPage);
+
+    const pendentes = container.querySelector<HTMLElement>('[data-coluna="PENDENTE"]') as HTMLElement;
+    expect(titulosEmOrdem([...pendentes.querySelectorAll<HTMLElement>("[draggable]")])).toEqual([
+      "Pedir o orçamento das macas",
+      "Atualizar o protocolo de quedas",
+      "Combinar o treinamento da equipe",
+      "Pendência aberta sozinha, sem o nível",
+    ]);
+  });
+
+  it("no celular, o grupo da coluna também vem pelo prazo mais perto", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(390);
+    servir(NA_ORDEM_DO_SERVIDOR);
+    await montar(KanbanPage);
+
+    const pendentes = screen.getByRole("list", { name: "Pendentes" });
+    expect(titulosEmOrdem(within(pendentes).getAllByRole("listitem"))).toEqual([
+      "Pedir o orçamento das macas",
+      "Atualizar o protocolo de quedas",
+      "Combinar o treinamento da equipe",
+      "Pendência aberta sozinha, sem o nível",
+    ]);
+  });
+
   it.each([767, 390])("vira lista em %i px, um grupo por coluna com pendência", async (largura) => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
     naLargura(largura);
@@ -269,6 +357,54 @@ describe("Kanban com a chave ligada", () => {
     expect(nivelDoSelo("Pendência aberta sozinha, sem o nível")).toBe("0");
   });
 });
+
+describe.each(TELAS)("$nome com a chave ligada, depois de agir na pendência", ({ Pagina }) => {
+  it("o selo pinta pelo nível que a ação devolveu: a vencida repactuada sai do vermelho", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    servir(PENDENCIAS, {
+      ...PELO_ID.AC_1,
+      prazo: "2026-12-20",
+      situacao: "PENDENTE",
+      atrasada: false,
+      repactuada: true,
+      nivel_do_prazo: 2,
+      rotulo_do_selo: "Vence 20/12",
+    });
+    await montar(Pagina);
+    expect(nivelDoSelo("Revisar a escala do plantão")).toBe("5");
+
+    const vencida = screen.getByTitle("Revisar a escala do plantão").closest("li, [draggable]") as HTMLElement;
+    await act(async () => {
+      fireEvent.click(within(vencida).queryByRole("button", { name: "Abrir" }) ?? vencida);
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Repactuar" }));
+    fireEvent.change(screen.getByLabelText("Anotação (obrigatória)"), { target: { value: "Fornecedor atrasou" } });
+    fireEvent.change(screen.getByLabelText("Prazo novo"), { target: { value: "2026-12-20" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    });
+
+    await waitFor(() => expect(nivelDoSelo("Revisar a escala do plantão")).toBe("2"));
+    expect(screen.getByTitle("Vence 20/12")).toBeTruthy();
+  });
+});
+
+/** O alvo de toque no celular, em px, pela classe de tamanho abaixo de 768 px. */
+function toqueNoCelularEmPx(elemento: HTMLElement): number {
+  const classes = elemento.getAttribute("class")?.split(/\s+/) ?? [];
+  const tamanho = (prefixo: string) => {
+    for (const classe of classes) {
+      if (!classe.startsWith(`${prefixo}size-`) || classe.slice(prefixo.length).includes(":")) continue;
+      const valor = classe.slice(prefixo.length + "size-".length);
+      const px = /^\[(\d+)px\]$/.exec(valor);
+      if (px) return Number(px[1]);
+      if (/^\d+(\.\d+)?$/.test(valor)) return Number(valor) * 4;
+    }
+    return undefined;
+  };
+  return tamanho("max-md:") ?? tamanho("") ?? 0;
+}
 
 /**
  * O que faz a tela rolar de lado em 390 px: a caixa que rola de lado e a
@@ -325,6 +461,19 @@ describe.each(TELAS)("$nome com a chave ligada no celular", ({ Pagina }) => {
     });
 
     expect(container.querySelectorAll(".rounded-full")).toHaveLength(0);
+  });
+
+  it("o botão de tirar o filtro da Reunião tem 44 px de toque", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(390);
+    navegacao.params = new URLSearchParams("reuniao=A1142");
+    await montar(Pagina);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    });
+
+    const tirar = screen.getByRole("button", { name: "Tirar o filtro da Reunião A1142" });
+    expect(toqueNoCelularEmPx(tirar)).toBeGreaterThanOrEqual(44);
   });
 });
 

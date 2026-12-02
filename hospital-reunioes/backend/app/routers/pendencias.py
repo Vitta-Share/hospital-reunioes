@@ -567,8 +567,12 @@ def _gravar(supabase, funcao: str, params: dict) -> None:
 
 
 def _pendencia_atualizada(supabase, id_acao: str) -> dict:
+    """A Pendência depois da ação, com o Nível do prazo: a Lista e o Kanban
+    trocam a linha por esta resposta e pintam o selo por ele (issue #2406)."""
     atualizada = supabase.table("pendencias").select("*").eq("id_acao", id_acao).execute()
-    return _enrich_ciclo(supabase, _enrich_externo_flag(supabase, atualizada.data or []))[0]
+    return _com_nivel_do_prazo(
+        supabase, _enrich_ciclo(supabase, _enrich_externo_flag(supabase, atualizada.data or []))
+    )[0]
 
 
 # ─── Anexo da conclusão (issue #1865) ───────────────────────────────────────
