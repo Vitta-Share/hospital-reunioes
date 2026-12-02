@@ -179,3 +179,55 @@ describe("com a chave desligada", () => {
     expect(container.querySelector("[data-faixa-do-topo]")).toBeNull();
   });
 });
+
+/** O evento do calendário pelo título, no mês ou na semana. */
+function eventoNaGrade(titulo: string): HTMLElement {
+  const link = screen.getByText(titulo).closest("a");
+  if (!link) throw new Error(`sem link para ${titulo}`);
+  return link;
+}
+
+describe("com a chave ligada, no computador", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+  });
+
+  it("abre com a faixa do topo e uma só ação cheia, Agendar reunião", async () => {
+    const { container } = await montar();
+
+    const faixa = container.querySelector("[data-faixa-do-topo]") as HTMLElement;
+    expect(faixa).toBeTruthy();
+    expect(within(faixa).getByRole("heading", { level: 1, name: "Calendário" })).toBeTruthy();
+    const cheios = Array.from(container.querySelectorAll("[data-variante='cheio']"));
+    expect(cheios.map((b) => b.textContent?.trim())).toEqual(["Agendar reunião"]);
+    expect(within(faixa).getByRole("button", { name: /Importar transcrição/ }).getAttribute("data-variante")).toBe(
+      "contorno",
+    );
+  });
+
+  it("no mês, cada evento leva o papel de quem vê", async () => {
+    await montar();
+    await screen.findByText("Comissão de Farmácia");
+
+    expect(eventoNaGrade("Comissão de Farmácia").getAttribute("data-papel")).toBe("conduz");
+    expect(eventoNaGrade("Reunião de Hotelaria").getAttribute("data-papel")).toBe("participa");
+    expect(eventoNaGrade("Comissão de Controle de Infecção").getAttribute("data-papel")).toBe("precisa");
+    expect(eventoNaGrade("Passagem de plantão").getAttribute("data-papel")).toBe("encerrada");
+  });
+
+  it("a legenda mostra os quatro papéis, com o texto de cada um", async () => {
+    await montar();
+
+    const legenda = screen.getByRole("list", { name: "Legenda do calendário" });
+    const papeis = Array.from(legenda.querySelectorAll("[data-papel]")).map((i) => [
+      i.getAttribute("data-papel"),
+      i.closest("li")?.textContent?.trim(),
+    ]);
+    expect(papeis).toEqual([
+      ["conduz", "Você conduz"],
+      ["participa", "Você participa"],
+      ["precisa", "Ata parada"],
+      ["encerrada", "Já aconteceu"],
+    ]);
+  });
+});

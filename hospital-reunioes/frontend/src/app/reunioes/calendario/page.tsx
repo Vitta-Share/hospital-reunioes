@@ -11,6 +11,10 @@ import { MultiSelect } from "@/components/ui/MultiSelect";
 import { Select } from "@/components/ui/Select";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { useFacilitadores } from "@/hooks/useFacilitadores";
+import { useTelaEstreita } from "@/hooks/useTelaEstreita";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { Botao } from "@/components/ui/Botao";
+import { CalendarioNovo, type VisaoDoCalendario } from "@/components/reunioes/CalendarioNovo";
 import {
   ChevronLeft,
   ChevronRight,
@@ -1131,7 +1135,8 @@ export default function CalendarioPage() {
   // Restaura o estado do calendário ao voltar dos detalhes
   const initYear = searchParams.get("year") ? parseInt(searchParams.get("year")!, 10) : today.getFullYear();
   const initMonth = searchParams.get("month") ? parseInt(searchParams.get("month")!, 10) : today.getMonth();
-  const initView = searchParams.get("view") === "week" ? "week" : "month" as "month" | "week";
+  const visaoDaUrl = searchParams.get("view");
+  const initView: VisaoDoCalendario = visaoDaUrl === "week" ? "week" : visaoDaUrl === "list" ? "list" : "month";
   const initWeekAnchor = (() => {
     const w = searchParams.get("week");
     if (w) {
@@ -1143,7 +1148,7 @@ export default function CalendarioPage() {
 
   const [viewYear, setViewYear] = useState(initYear);
   const [viewMonth, setViewMonth] = useState(initMonth);
-  const [viewMode, setViewMode] = useState<"month" | "week">(initView);
+  const [viewMode, setViewMode] = useState<VisaoDoCalendario>(initView);
   const [weekAnchor, setWeekAnchor] = useState(initWeekAnchor);
   const [eventos, setEventos] = useState<EventoCalendario[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1162,7 +1167,8 @@ export default function CalendarioPage() {
 
   // Calcula o range de datas a buscar
   const fetchRange = useCallback(() => {
-    if (viewMode === "month") {
+    // A Lista do visual novo mostra o mês, como a grade.
+    if (viewMode !== "week") {
       const dataInicio = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-01`;
       const ultimoDia = new Date(viewYear, viewMonth + 1, 0).getDate();
       const dataFim = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(ultimoDia).padStart(2, "0")}`;
@@ -1308,6 +1314,90 @@ export default function CalendarioPage() {
     }
     return `${s.getDate()} ${MESES[s.getMonth()]} - ${e.getDate()} ${MESES[e.getMonth()]} ${e.getFullYear()}`;
   })();
+
+  // O visual novo (issue #2413, ADR 0118): o Calendário no design system,
+  // atrás da chave. Os hooks correm sempre, para a ordem deles não depender dela.
+  const visualNovo = useVisualNovo();
+  const telaEstreita = useTelaEstreita();
+  // No celular o calendário abre em Lista (`PLATAFORMA.md` 4.17), uma vez só:
+  // depois disso a escolha é de quem usa. A visão pedida na URL vence.
+  const abriuNoCelular = useRef(false);
+  useEffect(() => {
+    if (!visualNovo || !telaEstreita || abriuNoCelular.current) return;
+    abriuNoCelular.current = true;
+    if (!visaoDaUrl) setViewMode("list");
+  }, [visualNovo, telaEstreita, visaoDaUrl]);
+
+  if (visualNovo) {
+    const semana = formatDateKey(weekAnchor);
+    return (
+      <>
+        {showModal && (
+          <AgendarModal
+            defaultDate={selectedDate}
+            defaultTime={selectedTime}
+            onClose={() => setShowModal(false)}
+            onSuccess={handleAgendarSuccess}
+          />
+        )}
+        {showUploadModal && (
+          <UploadTranscricaoModal onClose={() => setShowUploadModal(false)} onSuccess={handleUploadSuccess} />
+        )}
+        <CalendarioNovo
+          eventos={eventosFiltrados}
+          carregando={loading}
+          idDeQuemVe={currentUser?.id ?? null}
+          hoje={todayKey}
+          visao={viewMode}
+          aoTrocarVisao={setViewMode}
+          periodo={viewMode === "week" ? weekLabel : `${MESES[viewMonth]} de ${viewYear}`}
+          aoVoltar={() => (viewMode === "week" ? navSemana(-1) : navMes(-1))}
+          aoAvancar={() => (viewMode === "week" ? navSemana(1) : navMes(1))}
+          aoIrParaHoje={() => {
+            const agora = new Date();
+            setViewYear(agora.getFullYear());
+            setViewMonth(agora.getMonth());
+            setWeekAnchor(agora);
+          }}
+          gradeDoMes={grid}
+          diasDaSemana={weekDates}
+          linkDaReuniao={(ev) =>
+            viewMode === "week"
+              ? `/reunioes/${ev.id_reuniao}?from=calendario&week=${semana}`
+              : `/reunioes/${ev.id_reuniao}?from=calendario&year=${viewYear}&month=${viewMonth}`
+          }
+          aoAbrirReuniao={(ev) =>
+            router.push(`/reunioes/${ev.id_reuniao}?from=calendario&year=${viewYear}&month=${viewMonth}`)
+          }
+          podeAgendar={perfilPronto}
+          aoAgendar={abrirAgendamento}
+          aoImportar={() => setShowUploadModal(true)}
+          aviso={successMsg}
+          filtrosAtivos={filtroFacilitadores.length > 0}
+          filtros={
+            <>
+              <MultiSelect
+                id="filtro-facilitador-calendario"
+                label="Facilitador"
+                options={facilitadores.map((f) => ({ value: f.id, label: f.nome_completo }))}
+                selected={filtroFacilitadores}
+                onChange={setFiltroFacilitadores}
+                placeholder="Todos os facilitadores"
+                allLabel="Todos os facilitadores"
+              />
+              {filtroFacilitadores.length > 0 && (
+                <Botao variante="texto" data-variante="texto" onClick={() => setFiltroFacilitadores([])}>
+                  Limpar filtros
+                </Botao>
+              )}
+            </>
+          }
+          aoDesmarcar={handleDeleteEvento}
+          aoExcluirSerie={handleDeleteGroup}
+        />
+      </>
+    );
+  }
 
   return (
     <div className="space-y-6 animate-fade-in-up">
