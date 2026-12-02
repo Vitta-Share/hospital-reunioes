@@ -45,6 +45,27 @@ describe("o cartão de número", () => {
     expect(rotulo.style.webkitLineClamp).toBe("2");
   });
 
+  // Revisão do PR #2443: no celular o cartão tem 144 px; com o recheio do
+  // computador (20 + 16 + 40 + 20) sobram 48 px e o "100%" passa por baixo do
+  // ícone. Abaixo de 768 px o recheio encolhe (padding 12, gap 8, ícone 32)
+  // e sobram 80 px para o rótulo e o número. O jsdom não avalia media query,
+  // então o teste confere as classes que a carregam e que o estilo em linha
+  // não as sobrepõe.
+  it("encolhe o recheio abaixo de 768 px para o número caber ao lado do ícone", () => {
+    render(<CartaoDeNumero rotulo="Respondidas no prazo" valor="100%" icone={<svg />} />);
+
+    const elemento = cartao("Respondidas no prazo");
+    const classes = elemento.className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["max-md:p-(--espaco-3)", "max-md:gap-(--espaco-2)"]));
+    expect(elemento.style.padding).toBe("");
+    expect(elemento.style.gap).toBe("");
+
+    const icone = elemento.querySelector("[aria-hidden]") as HTMLElement;
+    expect(icone.className.split(/\s+/)).toContain("max-md:size-(--espaco-7)");
+    expect(icone.style.width).toBe("");
+    expect(icone.style.height).toBe("");
+  });
+
   it("mostra o número com algarismos de mesma largura", () => {
     render(<CartaoDeNumero rotulo="Vencem hoje" valor="12" />);
 

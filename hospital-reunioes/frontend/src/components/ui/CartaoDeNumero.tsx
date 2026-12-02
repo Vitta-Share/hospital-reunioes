@@ -23,13 +23,13 @@ interface CartaoDeNumeroProps {
  */
 export function CartaoDeNumero({ rotulo, valor, icone }: CartaoDeNumeroProps) {
   return (
-    <div data-cartao-de-numero="" style={CARTAO}>
+    <div data-cartao-de-numero="" className={RECHEIO_DO_CARTAO} style={CARTAO}>
       <span style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: "1 1 auto" }}>
         <span style={ROTULO}>{rotulo}</span>
         <span style={VALOR}>{valor}</span>
       </span>
       {icone ? (
-        <span aria-hidden style={ICONE}>
+        <span aria-hidden className={TAMANHO_DO_ICONE} style={ICONE}>
           {icone}
         </span>
       ) : null}
@@ -37,13 +37,22 @@ export function CartaoDeNumero({ rotulo, valor, icone }: CartaoDeNumeroProps) {
   );
 }
 
+/**
+ * O recheio muda com a largura, por isso mora em classe e não no estilo em
+ * linha. No computador: padding 16 e 20, gap 16 e ícone de 40. Abaixo de
+ * 768 px o cartão tem 144 px; com o recheio do computador sobrariam 48 px e o
+ * número passaria por baixo do ícone. Lá vão padding 12, gap 8 e ícone de 32
+ * (o `hsm.css` do pacote do diretor), e sobram 80 px para o rótulo e o número.
+ */
+const RECHEIO_DO_CARTAO =
+  "gap-(--espaco-4) px-(--espaco-5) py-(--espaco-4) max-md:gap-(--espaco-2) max-md:p-(--espaco-3)";
+const TAMANHO_DO_ICONE = "size-(--espaco-8) max-md:size-(--espaco-7)";
+
 const CARTAO: CSSProperties = {
   display: "flex",
   alignItems: "flex-start",
-  gap: "var(--espaco-4)",
   height: ALTURA_DO_CARTAO_DE_NUMERO,
   boxSizing: "border-box",
-  padding: "var(--espaco-4) var(--espaco-5)",
   overflow: "hidden",
   background: "var(--cor-superficie)",
   borderRadius: "var(--raio)",
@@ -75,8 +84,6 @@ const ICONE: CSSProperties = {
   alignItems: "center",
   justifyContent: "center",
   flex: "none",
-  width: "var(--espaco-8)",
-  height: "var(--espaco-8)",
   borderRadius: "var(--raio)",
   background: "var(--cor-superficie-selecionada)",
   color: "var(--cor-acao)",
