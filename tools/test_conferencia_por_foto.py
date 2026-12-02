@@ -314,3 +314,53 @@ def test_o_mesmo_valor_vira_sempre_o_mesmo_ficticio():
     uma = conferencia.Ficticio().trocar({"nome": "Maria Aparecida Souza"})
     outra = conferencia.Ficticio().trocar([{"responsavel": "Maria Aparecida Souza"}])
     assert uma["nome"] == outra[0]["responsavel"]
+
+
+def _logado(sobrenome: str) -> conferencia.Ficticio:
+    """Quem está logado, do jeito que a sessão do Supabase guarda (#2467)."""
+    ficticio = conferencia.Ficticio()
+    ficticio.trocar({
+        "email": f"joao.{sobrenome.lower()}@hospital.com.br",
+        "user_metadata": {"nome": f"João Batista {sobrenome}"},
+    })
+    return ficticio
+
+
+@pytest.mark.parametrize("sobrenome", ["Dias", "Santos", "Rocha"])
+def test_sobrenome_que_e_palavra_comum_nao_mexe_no_resto_da_tela(sobrenome):
+    comum = sobrenome.lower()
+    ficticio = _logado(sobrenome)
+    tela = [f"Próximos 7 {comum}", f"Seus últimos 90 {comum}", f"Nada entregue nos últimos 7 {comum}"]
+
+    # O nome completo e o e-mail, que o app montou fora da API, viram fictícios.
+    nome = ficticio.na_tela(f"João Batista {sobrenome}")
+    assert nome.split()[0] in conferencia.PRIMEIROS and sobrenome not in nome
+    assert ficticio.na_tela(f"joao.{comum}@hospital.com.br").endswith("@exemplo.local")
+    # A palavra comum no resto da tela fica como está, e a foto não é descartada.
+    assert [ficticio.na_tela(t) for t in tela] == tela
+    assert conferencia.vazamentos("\n".join([nome, *tela]), ficticio) == 0
+
+
+def test_a_inicial_do_avatar_sai_do_nome_ficticio():
+    ficticio = _logado("Dias")
+    nome = ficticio.na_tela("João Batista Dias")
+    # A página como o Chrome entrega: cada texto e se ele está numa bolinha.
+    textos = [["João Batista Dias", False], ["J", True], ["JD", True], ["J", False]]
+
+    novos = dict(conferencia.trocas_na_tela(textos, ficticio))
+
+    assert novos[0] == nome
+    assert novos[1] == nome[0]
+    assert novos[2] == nome.split()[0][0] + nome.split()[-1][0]
+    # Fora da bolinha, uma letra solta é só uma letra.
+    assert 3 not in novos
+
+
+def test_a_trava_descarta_a_foto_com_o_valor_original_inteiro(tmp_path):
+    ficticio = _logado("Dias")
+    destino = tmp_path / "inicio_1440.png"
+    # A passada na tela não alcançou o nome (veio numa caixa de texto, por exemplo).
+    tela = "Início\nPróximos 7 dias\njoão batista dias"
+
+    assert conferencia.salvar_foto(b"png", tela, ficticio, destino) >= 1
+    assert not destino.exists()
