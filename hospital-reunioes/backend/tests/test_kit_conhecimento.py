@@ -977,6 +977,8 @@ def test_reunioes_diz_o_inicio_no_visual_novo():
         "o que vence hoje",
         "em dia",
         "cinza",
+        "há quantos dias ele espera",
+        "motivo da contestação",
         "cabeçalho neutro",
         "cartão",
         "nada rola de lado",

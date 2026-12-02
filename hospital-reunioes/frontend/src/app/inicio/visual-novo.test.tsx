@@ -259,7 +259,51 @@ describe("a Minha Fila com a chave ligada", () => {
     expect(selo("Treinar a equipe da noite")).toEqual(["5", "Vencido há 9 dias"]);
     expect(selo("Ronda de higienização das mãos")).toEqual(["4", "Vence hoje"]);
     expect(selo("Agenda regulatória: relatório trimestral")).toEqual(["2", "Vence em 23/11"]);
-    expect(selo("Ata a assinar: Reunião de Enfermagem")).toEqual(["0", "Sem prazo"]);
+    expect(selo("Ata a assinar: Reunião de Enfermagem")).toEqual(["0", "Espera há 2 dias"]);
+  });
+
+  it("a linha traz o andamento que o servidor manda, e o item sem prazo diz há quantos dias espera", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    await abrirOInicio({
+      ...INICIO,
+      itens: [
+        ...INICIO.itens.filter((i) => i.id !== "R2"),
+        item({
+          tipo: "contestacao",
+          id: "C9",
+          titulo: "Contestação: Treinar a equipe da noite",
+          origem: "Bruno Reis contestou este item da Ata de Reunião de Atendimento.",
+          contexto: "Motivo: o treinamento já foi feito em outubro.",
+          area: "Reuniões",
+          grupo: "ate_48_horas",
+          dias_de_atraso: null,
+          nivel_do_prazo: 4,
+          rotulo_do_selo: "Vence hoje",
+        }),
+        item({
+          tipo: "ata_em_validacao",
+          id: "R3",
+          titulo: "Ata em validação: Reunião de Farmácia",
+          origem: "Reunião de Farmácia, de 16/11/2026.",
+          prazo: null,
+          grupo: "sem_prazo",
+          dias_de_atraso: null,
+          dias_esperando: 1,
+          nivel_do_prazo: 0,
+          rotulo_do_selo: "Sem prazo",
+        }),
+      ],
+    });
+
+    expect(linha("Treinar a equipe da noite").textContent).toContain(
+      "Reunião de Atendimento, de 28/10/2026. Em andamento. Aberta em 01/11/2026.",
+    );
+    expect(linha("Contestação: Treinar a equipe da noite").textContent).toContain(
+      "Motivo: o treinamento já foi feito em outubro.",
+    );
+    const espera = linha("Ata em validação: Reunião de Farmácia").querySelector("[data-nivel]");
+    expect([espera?.getAttribute("data-nivel"), espera?.textContent]).toEqual(["0", "Espera há 1 dia"]);
   });
 
   it("os grupos por prazo abrem com o cabeçalho neutro, com a contagem, na ordem do prazo", async () => {

@@ -35,6 +35,27 @@ function nivelDoItem(nivel: number | null | undefined): NivelDoPrazo {
   return nivel != null && Number.isInteger(nivel) && nivel >= 0 && nivel <= 5 ? (nivel as NivelDoPrazo) : 0;
 }
 
+/**
+ * O que o selo diz. O item sem prazo diz há quantos dias espera, como a coluna
+ * "dias esperando" da tela de hoje (a ata a assinar, a ata em validação); o
+ * resto usa o rótulo do servidor.
+ */
+function situacaoDoItem(item: ItemDoInicio): string {
+  if (item.grupo === "sem_prazo" && item.dias_esperando != null) {
+    return `Espera há ${item.dias_esperando} ${item.dias_esperando === 1 ? "dia" : "dias"}`;
+  }
+  return item.nivel_do_prazo == null ? "Sem prazo" : (item.rotulo_do_selo ?? "Sem prazo");
+}
+
+/**
+ * A legenda da linha: de onde o item veio e o andamento que o servidor manda
+ * (o motivo da contestação, o responsável da revisão de 90 dias, a instrução
+ * da Rotina, o andamento da Pendência). A origem já fecha com ponto.
+ */
+function legendaDoItem(item: ItemDoInicio): string {
+  return item.contexto ? `${item.origem} ${item.contexto}` : item.origem;
+}
+
 const ICONE = { size: 20, strokeWidth: 1.75 } as const;
 
 interface Props {
@@ -79,9 +100,9 @@ export function MinhaFilaNoVisualNovo({ inicio, grupos, falhouAoAbrir, aoResolve
     return {
       chave,
       nivel,
-      situacao: item.nivel_do_prazo == null ? "Sem prazo" : (item.rotulo_do_selo ?? "Sem prazo"),
+      situacao: situacaoDoItem(item),
       titulo: item.titulo,
-      contexto: item.origem,
+      contexto: legendaDoItem(item),
       etiqueta: <Etiqueta>{item.area}</Etiqueta>,
       acao: acaoDeUmClique
         ? {
