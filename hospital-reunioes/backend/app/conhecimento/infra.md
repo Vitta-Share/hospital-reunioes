@@ -43,6 +43,7 @@ Endereço novo na internet e mudança de configuração sensível são ato human
 - Nada que o aplicativo mostra ou gera leva travessão, nem o texto escrito pela inteligência artificial, que passa por uma limpeza antes de sair.
 - Na tela, título, item de menu, botão, aba, nome de campo, cabeçalho de coluna e etiqueta de situação aparecem em caixa alta, enquanto frase, texto longo e o que a equipe digita aparecem com maiúscula e minúscula, e nada é gravado em maiúscula no banco.
 - No celular, com o visual novo do hospital ligado, a barra de baixo tem sempre quatro destinos, os mais usados pelo cargo de quem entra, e o item Menu, que abre o menu completo com todo o resto, cada toque com pelo menos 44 px, e enquanto o visual novo não é ligado a barra continua a de antes.
+- No visual novo do hospital, ainda em conferência e desligado no endereço de uso, o menu lateral é azul-escuro com o logotipo branco, só o item da tela aberta fica branco, o clique num grupo leva à primeira tela dele, o menu rola sozinho até o item da tela aberta e, na tela de tablet deitado, fica recolhido só com os ícones.
 - Mudança no banco de dados é aplicada à mão por uma pessoa da Vitta, antes da versão que depende dela.
 - Endereço novo e configuração sensível são feitos à mão e conferidos, separados da subida de versão.
 
