@@ -101,6 +101,7 @@ export default function AceiteInternoPage() {
     <CascaPublica
       classeDeHoje="min-h-screen bg-bg"
       titulo="Aceite da Ata"
+      largura="larga"
       proposito="Agir certo."
       apoio="Leia a ata e registre o seu aceite no final da página."
     >

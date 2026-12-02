@@ -191,6 +191,7 @@ export default function MinhasPendenciasPage() {
     <CascaPublica
       classeDeHoje="min-h-screen bg-bg"
       titulo="Minhas pendências"
+      largura="larga"
       proposito="Crescer juntos."
       apoio="As suas pendências em aberto, pelo link que chegou no seu e-mail."
     >

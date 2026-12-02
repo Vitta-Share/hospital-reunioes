@@ -12,7 +12,7 @@
 import { useState } from "react";
 import { AlertCircle, Loader2, Search, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
-import { CascaPublica, SoNoVisualDeHoje, TituloDaTela } from "@/components/publico/CascaPublica";
+import { CascaPublica, SoNoVisualDeHoje } from "@/components/publico/CascaPublica";
 import {
   PerguntasDeEsclarecimento,
   usePerguntasDeEsclarecimento,

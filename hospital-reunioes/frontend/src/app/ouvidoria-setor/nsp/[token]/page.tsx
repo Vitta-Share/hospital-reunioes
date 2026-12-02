@@ -124,6 +124,7 @@ export default function NucleoPage() {
       <CascaPublica
         classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
         titulo="Manifestação para o NSP"
+        largura="media"
         apoio="A Ouvidoria encaminhou esta manifestação ao Núcleo de Segurança do Paciente."
         classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
       >
@@ -146,6 +147,7 @@ export default function NucleoPage() {
       <CascaPublica
         classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
         titulo="Manifestação para o NSP"
+        largura="media"
         apoio="A Ouvidoria encaminhou esta manifestação ao Núcleo de Segurança do Paciente."
         classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
       >
@@ -167,6 +169,7 @@ export default function NucleoPage() {
     <CascaPublica
       classeDeHoje="min-h-screen bg-slate-50 p-4 flex justify-center"
       titulo="Manifestação para o NSP"
+      largura="media"
       apoio="A Ouvidoria encaminhou esta manifestação ao Núcleo de Segurança do Paciente."
       classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
     >

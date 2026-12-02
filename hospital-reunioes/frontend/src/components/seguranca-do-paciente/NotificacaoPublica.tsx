@@ -1,7 +1,7 @@
 "use client";
 
 import { Logo } from "@/components/ui/Logo";
-import { CascaPublica, SoNoVisualDeHoje, TituloDaTela } from "@/components/publico/CascaPublica";
+import { CascaPublica, SoNoVisualDeHoje } from "@/components/publico/CascaPublica";
 import { FormularioDeNotificacao } from "@/components/seguranca-do-paciente/FormularioDeNotificacao";
 
 /**

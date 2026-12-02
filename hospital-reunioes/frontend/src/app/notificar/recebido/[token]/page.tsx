@@ -110,6 +110,7 @@ export default function RecebidoDoSetorPage() {
       <CascaPublica
         classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
         titulo="Notificação recebida"
+        largura="media"
         apoio="O Núcleo de Segurança do Paciente encaminhou esta notificação ao seu setor."
         classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
       >
@@ -132,6 +133,7 @@ export default function RecebidoDoSetorPage() {
       <CascaPublica
         classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
         titulo="Notificação recebida"
+        largura="media"
         apoio="O Núcleo de Segurança do Paciente encaminhou esta notificação ao seu setor."
         classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
       >
@@ -150,6 +152,7 @@ export default function RecebidoDoSetorPage() {
     <CascaPublica
       classeDeHoje="min-h-screen bg-slate-50 p-4 flex justify-center"
       titulo="Notificação recebida"
+      largura="media"
       apoio="O Núcleo de Segurança do Paciente encaminhou esta notificação ao seu setor."
       classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
     >

@@ -21,6 +21,15 @@ import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 export const NOME_DO_HOSPITAL = "Hospital São Matheus";
 
+/** As colunas de hoje das telas públicas: a de formulário, a de caso e a de ata. */
+export type LarguraDaColuna = "estreita" | "media" | "larga";
+
+const COLUNA: Record<LarguraDaColuna, string> = {
+  estreita: "max-w-lg",
+  media: "max-w-2xl",
+  larga: "max-w-3xl",
+};
+
 export interface CascaPublicaProps {
   /** A classe do `<main>` que a tela tem hoje, usada com a chave desligada. */
   classeDeHoje: string;
@@ -30,8 +39,8 @@ export interface CascaPublicaProps {
   proposito?: string;
   /** Uma linha que liga a frase à ação da tela. */
   apoio?: string;
-  /** Quando a própria tela já tem o h1 (um por passo), o nome na faixa não é título. */
-  semH1?: boolean;
+  /** A largura da coluna da tela, para o texto da faixa alinhar à esquerda com o conteúdo. */
+  largura?: LarguraDaColuna;
   /** A classe do que vem abaixo da faixa, no visual novo (a tela que centraliza um cartão, por exemplo). */
   classeDoConteudo?: string;
   children: ReactNode;
@@ -42,7 +51,7 @@ export function CascaPublica({
   titulo,
   proposito,
   apoio,
-  semH1 = false,
+  largura = "estreita",
   classeDoConteudo = "min-w-0",
   children,
 }: CascaPublicaProps) {
@@ -59,7 +68,7 @@ export function CascaPublica({
       data-tela-publica
       className="min-h-screen min-w-0 overflow-x-clip bg-[var(--cor-fundo-tela)] text-[color:var(--cor-texto)]"
     >
-      <FaixaDeMarca titulo={titulo} proposito={proposito} apoio={apoio} semH1={semH1} />
+      <FaixaDeMarca titulo={titulo} proposito={proposito} apoio={apoio} largura={largura} />
       <div className={classeDoConteudo}>{children}</div>
     </main>
   );
@@ -70,15 +79,14 @@ export function FaixaDeMarca({
   titulo,
   proposito,
   apoio,
-  semH1 = false,
-}: Pick<CascaPublicaProps, "titulo" | "proposito" | "apoio" | "semH1">) {
-  const Titulo = semH1 ? "p" : "h1";
+  largura = "estreita",
+}: Pick<CascaPublicaProps, "titulo" | "proposito" | "apoio" | "largura">) {
   return (
     <header
       data-faixa-de-marca
       className="[background:var(--degrade-marca)] text-[color:var(--cor-texto-sobre-marca)]"
     >
-      <div className="mx-auto w-full max-w-[var(--largura-leitura-max)] px-[var(--grade-margem-celular)] pt-[var(--espaco-7)] pb-[var(--espaco-8)] md:px-[var(--grade-margem-tablet)]">
+      <div className={`mx-auto w-full min-w-0 ${COLUNA[largura]} px-[var(--espaco-4)] pt-[var(--espaco-7)] pb-[var(--espaco-8)]`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/logo-hsm.png"
@@ -87,9 +95,9 @@ export function FaixaDeMarca({
           draggable={false}
           className="block h-[64px] w-auto max-w-full select-none [filter:brightness(0)_invert(1)]"
         />
-        <Titulo className="mt-[var(--espaco-6)] break-words [font:var(--texto-titulo-pagina)] uppercase tracking-[var(--entreletra-caixa-alta)]">
+        <h1 className="mt-[var(--espaco-6)] break-words [font:var(--texto-titulo-pagina)] uppercase tracking-[var(--entreletra-caixa-alta)]">
           {titulo}
-        </Titulo>
+        </h1>
         {proposito && (
           <p className="mt-[var(--espaco-3)] [font:var(--texto-titulo-secao)] text-[color:var(--cor-dourado-claro)]">
             {proposito}
@@ -107,11 +115,11 @@ export function FaixaDeMarca({
 
 /**
  * O cartão branco do formulário de uma tela pública, no fundo claro abaixo da
- * faixa: largura de modal no computador, a largura toda no celular.
+ * faixa, na coluna estreita, alinhado com o texto da faixa.
  */
 export function CartaoPublico({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[var(--largura-modal)] px-[var(--grade-margem-celular)] py-[var(--espaco-7)]">
+    <div className="mx-auto w-full min-w-0 max-w-lg px-[var(--espaco-4)] py-[var(--espaco-7)]">
       <div className="flex min-w-0 flex-col gap-[var(--espaco-5)] rounded-[var(--raio)] border-[length:var(--espessura-borda)] border-solid border-[color:var(--cor-borda-sutil)] bg-[var(--cor-superficie)] p-[var(--espaco-6)] shadow-[var(--sombra-elevada)] max-md:p-[var(--espaco-5)]">
         {children}
       </div>

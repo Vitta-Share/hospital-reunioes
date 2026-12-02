@@ -28,7 +28,7 @@ import {
   Send,
 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
-import { CascaPublica, SoNoVisualDeHoje, TituloDaTela } from "@/components/publico/CascaPublica";
+import { CascaPublica, SoNoVisualDeHoje } from "@/components/publico/CascaPublica";
 import { Select } from "@/components/ui/Select";
 import { useCanalDeCondutaAberto } from "@/hooks/useCanalDeCondutaAberto";
 import { ENDERECO_DO_CANAL } from "@/lib/conduta/publico";

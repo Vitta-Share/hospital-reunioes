@@ -15,7 +15,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CascaPublica, SoNoVisualDeHoje } from "./CascaPublica";
+import { CascaPublica, SoNoVisualDeHoje, TituloDaTela } from "./CascaPublica";
 
 afterEach(() => {
   cleanup();
@@ -73,18 +73,23 @@ describe("a casca das telas públicas com a chave ligada", () => {
     expect(document.title).toBe("Acompanhar manifestação · Hospital São Matheus");
   });
 
-  it("com semH1, o nome da tela não disputa o h1 que a tela já tem", () => {
+  it("o título de cada passo desce a h2, para o nome da tela ser o único h1", () => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
     render(
-      <CascaPublica classeDeHoje="" titulo="Canal de Conduta" proposito="Agir certo." semH1>
-        <h1>Conte o que aconteceu</h1>
+      <CascaPublica classeDeHoje="" titulo="Canal de Conduta" proposito="Agir certo.">
+        <TituloDaTela>Antes de começar</TituloDaTela>
       </CascaPublica>,
     );
 
-    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
-      "Conte o que aconteceu",
-    ]);
-    expect(screen.getByText("Canal de Conduta")).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["Canal de Conduta"]);
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Antes de começar");
+  });
+
+  it("sem a chave, o título do passo continua o h1 de hoje", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    render(<TituloDaTela>Antes de começar</TituloDaTela>);
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Antes de começar");
   });
 
   it("não deixa a tela rolar de lado no celular", () => {

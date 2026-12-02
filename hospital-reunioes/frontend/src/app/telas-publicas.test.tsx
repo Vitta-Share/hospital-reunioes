@@ -80,11 +80,15 @@ interface Tela {
   titulo: string;
 }
 
-const noCanal = (Pagina: () => ReactElement) => () => (
-  <MolduraDoCanal>
-    <Pagina />
-  </MolduraDoCanal>
-);
+function noCanal(Pagina: () => ReactElement) {
+  return function TelaNoCanal() {
+    return (
+      <MolduraDoCanal>
+        <Pagina />
+      </MolduraDoCanal>
+    );
+  };
+}
 
 const TELAS: Tela[] = [
   { rota: "/login", tela: () => <LoginPage />, titulo: "Entrar" },
