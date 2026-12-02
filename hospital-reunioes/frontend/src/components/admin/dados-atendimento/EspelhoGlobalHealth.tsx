@@ -9,7 +9,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { DataTable, type Column } from "@/components/admin/DataTable";
+import { type Column } from "@/components/admin/DataTable";
+import { TabelaDoAdmin } from "@/components/admin/TabelaDoAdmin";
 import { Select } from "@/components/ui/Select";
 
 /**
@@ -299,7 +300,8 @@ export function EspelhoGlobalHealth() {
         />
       )}
 
-      <DataTable
+      <TabelaDoAdmin
+        legenda="Especialidades"
         onRowClick={selecionarEspecialidade}
         data={erro ? [] : linhas}
         loading={loading || authLoading}
@@ -520,7 +522,8 @@ function BlocoDeHorarios(props: {
             />
           )}
 
-          <DataTable
+          <TabelaDoAdmin
+            legenda="Horários livres"
             data={estado.erro ? [] : estado.linhas}
             loading={estado.loading}
             columns={COLUNAS_DE_HORARIO}
@@ -591,7 +594,8 @@ function BlocoDoEspelho<T>(props: {
         <AvisoDeFalha mensagem={estado.erro} resumo={props.resumoDaFalha} />
       )}
 
-      <DataTable
+      <TabelaDoAdmin
+        legenda={props.titulo}
         data={estado.erro ? [] : estado.linhas}
         loading={estado.loading}
         columns={props.columns}

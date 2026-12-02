@@ -54,7 +54,7 @@ const PESSOAS: AdminUsuario[] = [
     email: "joana@example.com",
     cargo: "Secretária",
     setor: "Diretoria",
-    role: "colaborador",
+    role: "gerente",
     ativo: false,
     is_externo: true,
     is_super_admin: true,
