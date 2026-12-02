@@ -1020,3 +1020,27 @@ def test_infra_diz_a_casca_do_visual_novo(assunto, termos):
     assert len(decisoes) == 1, decisoes
     for termo in termos:
         assert termo in decisoes[0], termo
+
+
+def test_reunioes_diz_as_pendencias_no_visual_novo():
+    """As Pendências no design system (issue #2406): o diretor pergunta ao
+    Assistente por que a tabela virou lista e por que o selo mudou de cor, e a
+    resposta tem que estar no que ele le.
+
+    Mutante: apagar a decisao das Pendencias no visual novo do texto de Reunioes.
+    """
+    decisoes = [d for d in _decisoes("reunioes.md") if "Pendências" in d and "visual novo" in d]
+    assert len(decisoes) == 1, decisoes
+    for termo in (
+        "lista",
+        "etapa",
+        "selo",
+        "vencido",
+        "cinza",
+        "Kanban",
+        "colunas",
+        "celular",
+        "Filtros",
+        "rolar de lado",
+    ):
+        assert termo in decisoes[0], termo
