@@ -90,14 +90,13 @@ function FormularioDeAnotacao({
         <div className="flex flex-wrap gap-(--espaco-2)">
           <Botao
             variante="cheio"
-            data-variante="cheio"
             desabilitado={!pronto}
             carregando={enviando}
             onClick={confirmar}
           >
             {enviando ? "Registrando" : "Confirmar"}
           </Botao>
-          <Botao variante="contorno" data-variante="contorno" onClick={aoCancelar}>
+          <Botao variante="contorno" onClick={aoCancelar}>
             Voltar
           </Botao>
         </div>
@@ -221,7 +220,6 @@ function ListaNova({
                     <Botao
                       variante="contorno"
                       tamanho="linha"
-                      data-variante="contorno"
                       className="max-md:w-full"
                       onClick={() => aoTirar(item.id)}
                     >

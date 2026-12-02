@@ -1386,7 +1386,7 @@ export default function CalendarioPage() {
                 allLabel="Todos os facilitadores"
               />
               {filtroFacilitadores.length > 0 && (
-                <Botao variante="texto" data-variante="texto" onClick={() => setFiltroFacilitadores([])}>
+                <Botao variante="texto" onClick={() => setFiltroFacilitadores([])}>
                   Limpar filtros
                 </Botao>
               )}

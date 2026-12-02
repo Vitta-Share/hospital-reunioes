@@ -121,7 +121,6 @@ export function CalendarioNovo(props: CalendarioNovoProps) {
           <>
             <Botao
               variante="cheio"
-              data-variante="cheio"
               desabilitado={!props.podeAgendar}
               onClick={() => props.aoAgendar(new Date())}
               className="max-md:flex-1"
@@ -129,7 +128,7 @@ export function CalendarioNovo(props: CalendarioNovoProps) {
               <Plus aria-hidden="true" className="w-4 h-4 shrink-0" />
               Agendar reunião
             </Botao>
-            <Botao variante="contorno" data-variante="contorno" onClick={props.aoImportar} className="max-md:flex-1">
+            <Botao variante="contorno" onClick={props.aoImportar} className="max-md:flex-1">
               <Upload aria-hidden="true" className="w-4 h-4 shrink-0" />
               Importar transcrição
             </Botao>
@@ -148,7 +147,6 @@ export function CalendarioNovo(props: CalendarioNovoProps) {
           {telaEstreita && (
             <Botao
               variante="contorno"
-              data-variante="contorno"
               aria-expanded={filtrosAbertos}
               aria-controls="filtros-do-calendario"
               onClick={() => setFiltrosAbertos((antes) => !antes)}
@@ -176,13 +174,13 @@ export function CalendarioNovo(props: CalendarioNovoProps) {
         >
           <div className="flex flex-wrap items-center justify-between gap-(--espaco-3) min-w-0">
             <div className="flex items-center gap-(--espaco-2) min-w-0">
-              <Botao variante="contorno" data-variante="contorno" aria-label="Período anterior" onClick={props.aoVoltar}>
+              <Botao variante="contorno" aria-label="Período anterior" onClick={props.aoVoltar}>
                 <ChevronLeft aria-hidden="true" className="w-4 h-4 shrink-0" />
               </Botao>
-              <Botao variante="contorno" data-variante="contorno" onClick={props.aoIrParaHoje}>
+              <Botao variante="contorno" onClick={props.aoIrParaHoje}>
                 Hoje
               </Botao>
-              <Botao variante="contorno" data-variante="contorno" aria-label="Próximo período" onClick={props.aoAvancar}>
+              <Botao variante="contorno" aria-label="Próximo período" onClick={props.aoAvancar}>
                 <ChevronRight aria-hidden="true" className="w-4 h-4 shrink-0" />
               </Botao>
               <h2 style={TITULO_DO_PERIODO}>{props.periodo}</h2>
