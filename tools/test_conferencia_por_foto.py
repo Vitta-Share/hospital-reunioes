@@ -9,6 +9,7 @@ saída) e leem o código dela atrás do que ela promete nunca fazer.
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -74,3 +75,62 @@ RAIZ_PRINCIPAL = conferencia.raiz_do_clone_principal()
 def test_a_tabela_bate_com_o_pacote_baixado():
     pasta = conferencia.pasta_das_capturas(RAIZ_PRINCIPAL)
     assert conferencia.conferir_tabela(conferencia.carregar_tabela(), pasta) == []
+
+
+# Uma resposta da API do jeito que o app recebe, com dado pessoal, texto livre
+# e o que o layout precisa igual (status, datas, números).
+RESPOSTA = {
+    "id": "8f1c2b7e-4a3d-4c1e-9f0a-1b2c3d4e5f60",
+    "nome": "Maria Aparecida Souza",
+    "email": "maria.souza@hospital.com.br",
+    "telefone": "(31) 98765-4321",
+    "cpf": "123.456.789-09",
+    "titulo": "Reunião da UTI sobre a escala de dezembro",
+    "descricao": "Paciente do leito 4 caiu ao levantar sem ajuda.",
+    "o_que_aconteceu": "A acompanhante avisou a enfermagem tarde demais",
+    "contato_alternativo": "31 3333-4444",
+    "status": "em_andamento",
+    "situacao": "Em análise",
+    "criado_em": "2026-11-29T10:00:00-03:00",
+    "prazo": "2026-12-05",
+    "total": 42,
+    "valor": "R$ 1.234,56",
+    "participantes": [{"nome_completo": "João Pedro Lima", "setor": "UTI Adulto"}],
+}
+
+
+def test_nome_email_telefone_documento_e_texto_livre_viram_ficticios():
+    ficticio = conferencia.Ficticio()
+    trocada = ficticio.trocar(RESPOSTA)
+
+    for campo in ("nome", "email", "telefone", "cpf", "titulo", "descricao", "o_que_aconteceu"):
+        assert trocada[campo] != RESPOSTA[campo], campo
+    assert trocada["contato_alternativo"] != "31 3333-4444"
+    assert trocada["participantes"][0]["nome_completo"] != "João Pedro Lima"
+
+    # A forma fica, para o layout sair igual: e-mail continua e-mail, e o
+    # telefone e o documento continuam com a mesma máscara de dígitos.
+    assert trocada["email"].count("@") == 1
+    assert re.sub(r"\d", "0", trocada["telefone"]) == "(00) 00000-0000"
+    assert re.sub(r"\d", "0", trocada["cpf"]) == "000.000.000-00"
+    assert len(trocada["titulo"].split()) >= 3
+
+
+def test_status_datas_e_numeros_ficam_como_vieram():
+    trocada = conferencia.Ficticio().trocar(RESPOSTA)
+
+    assert trocada["id"] == "8f1c2b7e-4a3d-4c1e-9f0a-1b2c3d4e5f60"
+    assert trocada["status"] == "em_andamento"
+    assert trocada["situacao"] == "Em análise"
+    assert trocada["criado_em"] == "2026-11-29T10:00:00-03:00"
+    assert trocada["prazo"] == "2026-12-05"
+    assert trocada["total"] == 42
+    assert trocada["valor"] == "R$ 1.234,56"
+    assert trocada["participantes"][0]["setor"] == "UTI Adulto"
+
+
+def test_o_mesmo_valor_vira_sempre_o_mesmo_ficticio():
+    # A lista e o detalhe mostram a mesma pessoa com o mesmo nome inventado.
+    uma = conferencia.Ficticio().trocar({"nome": "Maria Aparecida Souza"})
+    outra = conferencia.Ficticio().trocar([{"responsavel": "Maria Aparecida Souza"}])
+    assert uma["nome"] == outra[0]["responsavel"]
