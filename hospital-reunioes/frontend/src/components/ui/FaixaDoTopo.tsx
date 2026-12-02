@@ -2,14 +2,13 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { PROPOSITO_DO_MODULO, type ModuloDaFaixa } from "@/lib/design-system/proposito";
 
-import { CartaoDeNumero } from "./CartaoDeNumero";
+import { CartaoDeNumero, type CartaoDeNumeroProps } from "./CartaoDeNumero";
 
-/** Um número do módulo, para a fileira de cartões da faixa. */
-export interface NumeroDoModulo {
-  rotulo: string;
-  valor: ReactNode;
-  icone?: ReactNode;
-}
+/**
+ * Um número do módulo, para a fileira de cartões da faixa: o rótulo, o valor
+ * e o ícone, e (issue #2464) o link ou o clique, o destaque e o tom.
+ */
+export type NumeroDoModulo = CartaoDeNumeroProps;
 
 interface FaixaDoTopoProps {
   /** O módulo da tela: dá a frase do propósito, uma por tela. */
@@ -25,6 +24,13 @@ interface FaixaDoTopoProps {
   cartoes?: readonly NumeroDoModulo[];
   /** A ação principal, uma só: à direita no desktop, em largura total no celular. */
   acao?: ReactNode;
+  /**
+   * A ação de apoio, depois da principal (issue #2464): o `Botao` "vidro",
+   * branco translúcido. Com ela, a faixa tem no máximo duas ações.
+   */
+  acaoDeApoio?: ReactNode;
+  /** A linha do módulo acima do título: "Segurança do Paciente" (issue #2464). */
+  sobre?: string;
   /** O nível do título. A tela usa 1; a vitrine, que já tem o seu, usa 2. */
   nivel?: 1 | 2;
 }
@@ -38,9 +44,19 @@ const MARGEM_DA_GRADE = "px-5 md:px-6 lg:px-8";
  * dela, a frase do propósito do módulo em dourado (5.7). Os cartões de número
  * ficam na passagem do azul para a parte clara, metade sobre cada uma.
  */
-export function FaixaDoTopo({ modulo, titulo, situacao, cartoes, acao, nivel = 1 }: FaixaDoTopoProps) {
+export function FaixaDoTopo({
+  modulo,
+  titulo,
+  situacao,
+  cartoes,
+  acao,
+  acaoDeApoio,
+  sobre,
+  nivel = 1,
+}: FaixaDoTopoProps) {
   const Titulo = nivel === 1 ? "h1" : "h2";
   const comCartoes = Boolean(cartoes?.length);
+  const comAcao = Boolean(acao || acaoDeApoio);
   return (
     <div data-topo-do-modulo="" style={{ minWidth: 0 }}>
       <header
@@ -50,11 +66,28 @@ export function FaixaDoTopo({ modulo, titulo, situacao, cartoes, acao, nivel = 1
       >
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div style={{ minWidth: 0, flex: "1 1 320px" }}>
+            {sobre ? (
+              <p data-sobre="" style={SOBRE}>
+                {sobre}
+              </p>
+            ) : null}
             <Titulo style={TITULO}>{titulo}</Titulo>
             <p style={SITUACAO}>{situacao}</p>
             <p style={PROPOSITO}>{PROPOSITO_DO_MODULO[modulo]}</p>
           </div>
-          {acao ? <div className="flex gap-2 max-md:w-full">{acao}</div> : null}
+          {comAcao ? (
+            <div
+              data-acoes-da-faixa=""
+              className={
+                // Com as duas, no celular uma fica embaixo da outra, cada uma
+                // em largura total; com uma só, a faixa fica como era.
+                acaoDeApoio ? "flex gap-2 max-md:w-full max-md:flex-col max-md:*:w-full" : "flex gap-2 max-md:w-full"
+              }
+            >
+              {acao}
+              {acaoDeApoio}
+            </div>
+          ) : null}
         </div>
       </header>
       {comCartoes ? (
@@ -65,7 +98,7 @@ export function FaixaDoTopo({ modulo, titulo, situacao, cartoes, acao, nivel = 1
         >
           {cartoes?.map((cartao) => (
             <div key={cartao.rotulo} className="min-w-0 max-md:flex-[0_0_40%] max-md:min-w-36">
-              <CartaoDeNumero rotulo={cartao.rotulo} valor={cartao.valor} icone={cartao.icone} />
+              <CartaoDeNumero {...cartao} />
             </div>
           ))}
         </div>
@@ -90,6 +123,15 @@ const FILEIRA: CSSProperties = {
   marginTop: "-40px",
   maxWidth: "100%",
   boxSizing: "border-box",
+};
+
+/** A linha do módulo: rótulo 12/16 em caixa alta, no branco secundário (`hsm.css`, `.cab-modulo .sobre`). */
+const SOBRE: CSSProperties = {
+  margin: "0 0 var(--espaco-1)",
+  font: "var(--texto-rotulo)",
+  textTransform: "uppercase",
+  letterSpacing: "var(--entreletra-caixa-alta)",
+  color: "var(--cor-texto-sobre-marca-secundario)",
 };
 
 const TITULO: CSSProperties = {
