@@ -959,3 +959,29 @@ def test_infra_diz_o_menu_lateral_do_visual_novo():
         "só com os ícones",
     ):
         assert termo in decisoes[0], termo
+
+
+def test_reunioes_diz_o_inicio_no_visual_novo():
+    """O Início no design system (issue #2405): o diretor pergunta ao
+    Assistente o que a cor do selo quer dizer e por que a tabela de quem
+    responde a ele não rola mais de lado no celular, e a resposta tem que
+    estar no que ele lê.
+
+    Mutante: apagar a decisão do Início no visual novo do texto de Reuniões.
+    """
+    decisoes = [d for d in _decisoes("reunioes.md") if "Início" in d and "visual novo" in d]
+    assert len(decisoes) == 1, decisoes
+    for termo in (
+        "selo",
+        "o que venceu",
+        "o que vence hoje",
+        "em dia",
+        "cinza",
+        "cabeçalho neutro",
+        "cartão",
+        "nada rola de lado",
+        "como antes",
+    ):
+        assert termo in decisoes[0], termo
+    secao = _secao(_texto("reunioes.md"), "O Início")
+    assert "visual novo" in secao
