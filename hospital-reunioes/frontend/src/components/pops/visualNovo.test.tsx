@@ -133,4 +133,65 @@ describe("Gestão de POPs no visual novo", () => {
     const segunda = within(linhas[1]).getAllByRole("cell")[0];
     expect(segunda.querySelector("[data-nivel]")?.textContent).toBe("Publicado");
   });
+
+  it("o selo pinta pelo nivel_do_prazo quando o servidor manda", async () => {
+    pops = [pop({ id: "a", nivel_do_prazo: 5 })];
+    montarGestao();
+    const tabela = await screen.findByRole("table", { name: "POPs do meu escopo" });
+    expect(tabela.querySelector("[data-nivel]")?.getAttribute("data-nivel")).toBe("5");
+  });
+
+  it("todos os selos da tela têm a mesma largura", async () => {
+    montarGestao();
+    const tabela = await screen.findByRole("table", { name: "POPs do meu escopo" });
+    const larguras = [...tabela.querySelectorAll<HTMLElement>("[data-nivel]")].map((s) => s.style.width);
+    expect(larguras).toHaveLength(2);
+    expect(larguras[0]).not.toBe("");
+    expect(new Set(larguras).size).toBe(1);
+  });
+
+  it("o botão da linha é de contorno e leva à etapa da pessoa", async () => {
+    montarGestao();
+    const tabela = await screen.findByRole("table", { name: "POPs do meu escopo" });
+    const elaborar = within(tabela).getByRole("button", { name: "Elaborar" });
+    expect(elaborar.className).toContain("border-[color:var(--cor-acao)]");
+    fireEvent.click(elaborar);
+    expect(push).toHaveBeenCalledWith("/pops/a/elaboracao");
+  });
+
+  it("nada tem ponta totalmente redonda", async () => {
+    const { container } = montarGestao();
+    await screen.findByRole("table", { name: "POPs do meu escopo" });
+    expect(container.querySelector(".rounded-full")).toBeNull();
+  });
+
+  it("em 390 px cada POP vira cartão, sem tabela que role de lado, e os filtros ficam atrás do botão Filtros", async () => {
+    naLargura(390);
+    montarGestao();
+    const lista = await screen.findByRole("list", { name: "POPs do meu escopo" });
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(within(lista).getAllByRole("listitem")).toHaveLength(2);
+    expect(lista.querySelector("[data-nivel]")?.getAttribute("data-nivel")).toBe("0");
+
+    expect(screen.queryByRole("group", { name: "Filtrar pela etapa" })).toBeNull();
+    const filtros = screen.getByRole("button", { name: "Filtros" });
+    fireEvent.click(filtros);
+    expect(filtros.getAttribute("aria-expanded")).toBe("true");
+    const grupo = screen.getByRole("group", { name: "Filtrar pela etapa" });
+    fireEvent.click(within(grupo).getByRole("button", { name: "Publicado" }));
+    expect(within(lista).getAllByRole("listitem")).toHaveLength(1);
+  });
+});
+
+describe("Gestão de POPs com a chave desligada", () => {
+  it("fica como hoje: a tabela antiga, os filtros à mostra e nenhum selo", async () => {
+    visualNovo = false;
+    naLargura(390);
+    montarGestao();
+    expect(await screen.findByText("Gestão de acesso MV")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Filtros" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Todos" })).toBeTruthy();
+    expect(document.querySelector("[data-nivel]")).toBeNull();
+    expect(screen.getByRole("table")).toBeTruthy();
+  });
 });
