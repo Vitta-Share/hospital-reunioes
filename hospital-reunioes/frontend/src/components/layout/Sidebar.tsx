@@ -170,11 +170,12 @@ export function Sidebar({
   const navItems = itensDoMenu(participante);
   const ativoDoMenu = visualNovo ? folhaAtivaDoMenu(navItems, pathname) : null;
   // O item ativo sempre à vista (PLATAFORMA.md 3.2): a área que rola desce
-  // ou sobe sozinha até o elemento branco quando a tela muda.
+  // ou sobe sozinha até o elemento branco quando a tela muda. Só ela rola,
+  // nunca a página.
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!visualNovo) return;
-    navRef.current?.querySelector<HTMLElement>("[data-menu-ativo]")?.scrollIntoView?.({ block: "nearest" });
+    if (!visualNovo || !navRef.current) return;
+    rolarOMenuAteOAtivo(navRef.current);
   }, [visualNovo, pathname]);
   const ehAtiva = (item: NavItem, depth: number) =>
     visualNovo ? item.href === ativoDoMenu : folhaAtiva(item, depth, pathname);
@@ -327,9 +328,10 @@ export function Sidebar({
   };
 
   // O grupo do menu do design system (issue #2401, PLATAFORMA.md 3.2): o
-  // clique abre a lista e leva ao primeiro subitem, então o grupo é um link
-  // para ele. Aberto, o clique fecha a lista sem trocar de tela. Fechado com
-  // a tela aberta dentro dele, o grupo inteiro é o elemento branco.
+  // clique abre a lista e leva ao primeiro subitem, aberto ou fechado, porque
+  // um clique sempre muda a tela. Quem só abre ou fecha a lista, sem trocar
+  // de tela, é a seta ao lado. Fechado com a tela aberta dentro dele, o grupo
+  // inteiro é o elemento branco.
   const renderGrupoDoVisualNovo = (item: NavItem, depth: number) => {
     const Icon = item.icon;
     const comAtivo = ativoDoMenu !== null && folhas(item, depth).some(({ item: f }) => f.href === ativoDoMenu);
@@ -337,34 +339,40 @@ export function Sidebar({
     const primeiro = folhas(item, depth)[0]?.item.href ?? item.href;
     return (
       <div key={item.href} className="flex flex-col">
-        <Link
-          href={primeiro}
-          title={item.nomeCompleto}
-          aria-label={item.nomeCompleto}
-          aria-expanded={aberto}
-          data-item-menu={nivel(depth)}
-          data-menu-ativo={comAtivo && !aberto ? "" : undefined}
-          onClick={(evento) => {
-            if (aberto) {
-              evento.preventDefault();
-              setExpandedItems((prev) => ({ ...prev, [item.href]: false }));
-              return;
-            }
-            setExpandedItems((prev) => ({ ...prev, [item.href]: true }));
-            onNavigate?.();
-          }}
-          className="flex items-center justify-between w-full px-3 py-2 rounded-lg text-sm cursor-pointer"
-        >
-          <span className="flex items-center gap-3">
-            <Icon className={depth === 0 ? "w-[18px] h-[18px] shrink-0" : "w-4 h-4 shrink-0"} strokeWidth={1.5} />
-            {item.label}
-          </span>
-          {aberto ? (
-            <ChevronDown className="w-4 h-4 opacity-50 shrink-0" />
-          ) : (
-            <ChevronRight className="w-4 h-4 opacity-50 shrink-0" />
-          )}
-        </Link>
+        <div className="relative">
+          <Link
+            href={primeiro}
+            title={item.nomeCompleto}
+            aria-label={item.nomeCompleto}
+            aria-expanded={aberto}
+            data-item-menu={nivel(depth)}
+            data-menu-ativo={comAtivo && !aberto ? "" : undefined}
+            onClick={() => {
+              setExpandedItems((prev) => ({ ...prev, [item.href]: true }));
+              onNavigate?.();
+            }}
+            className="flex items-center w-full px-3 py-2 pr-10 rounded-lg text-sm cursor-pointer"
+          >
+            <span className="flex items-center gap-3">
+              <Icon className={depth === 0 ? "w-[18px] h-[18px] shrink-0" : "w-4 h-4 shrink-0"} strokeWidth={1.5} />
+              {item.label}
+            </span>
+          </Link>
+          <button
+            type="button"
+            aria-label={`Lista de ${item.nomeCompleto ?? item.label}`}
+            aria-expanded={aberto}
+            data-abre-grupo=""
+            onClick={() => setExpandedItems((prev) => ({ ...prev, [item.href]: !aberto }))}
+            className="absolute inset-y-0 right-1 flex items-center px-2 rounded-lg cursor-pointer"
+          >
+            {aberto ? (
+              <ChevronDown className="w-4 h-4 opacity-50 shrink-0" />
+            ) : (
+              <ChevronRight className="w-4 h-4 opacity-50 shrink-0" />
+            )}
+          </button>
+        </div>
 
         {aberto && (
           <div className="mt-1 ml-4 pl-3 border-l-2 border-border/50 space-y-1">
@@ -672,6 +680,26 @@ export function folhaAtivaDoMenu(itens: NavItem[], pathname: string): string | n
     }
   }
   return ativo;
+}
+
+// O esmaecimento nas pontas da área que rola (globals.css, data-menu-rolagem).
+const ESMAECIMENTO_DO_MENU = 16;
+
+/**
+ * Desce ou sobe a área que rola do menu até o elemento branco caber inteiro,
+ * fora do esmaecimento das pontas. Mexe só no `scrollTop` dela: o
+ * `scrollIntoView` rolaria também a página.
+ */
+function rolarOMenuAteOAtivo(area: HTMLElement) {
+  const ativo = area.querySelector<HTMLElement>("[data-menu-ativo]");
+  if (!ativo) return;
+  const caixa = area.getBoundingClientRect();
+  const alvo = ativo.getBoundingClientRect();
+  if (alvo.top < caixa.top + ESMAECIMENTO_DO_MENU) {
+    area.scrollTop -= caixa.top + ESMAECIMENTO_DO_MENU - alvo.top;
+  } else if (alvo.bottom > caixa.bottom - ESMAECIMENTO_DO_MENU) {
+    area.scrollTop += alvo.bottom - (caixa.bottom - ESMAECIMENTO_DO_MENU);
+  }
 }
 
 // O critério de "ativo" de um link folha: match exato para Dashboard e para

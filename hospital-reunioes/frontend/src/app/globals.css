@@ -544,10 +544,38 @@ main:has([data-guia]) {
   justify-content: flex-start;
 }
 
+/* O menu do computador fica preso à altura da tela enquanto a página rola:
+   sem isso ele cresce com os itens, quem rola é a janela e o item ativo fica
+   abaixo da dobra. Preso, quem rola é a lista dele (data-menu-rolagem). */
+:root[data-visual="hsm"] aside[data-menu-lateral] {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+
 /* Nas duas pontas da área que rola, os itens somem aos poucos em vez de
-   aparecerem cortados ao meio. */
+   aparecerem cortados ao meio. O piso zero deixa o item flex encolher, senão
+   ele cresce com a lista e nunca rola. */
 :root[data-visual="hsm"] [data-menu-rolagem] {
+  min-height: 0;
   mask-image: linear-gradient(to bottom, transparent, black 16px, black calc(100% - 16px), transparent);
+}
+
+/* A seta que abre e fecha a lista do grupo, sem trocar de tela. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-abre-grupo] {
+  color: inherit;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-menu-ativo] + [data-abre-grupo] {
+  color: var(--cor-menu-ativo-texto);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-abre-grupo]:focus-visible {
+  outline: 2px solid var(--cor-foco-sobre-marca);
+  outline-offset: 2px;
 }
 
 :root[data-visual="hsm"] [data-menu-lateral] [data-item-menu] {

@@ -75,6 +75,8 @@ function telaAbaixoDoComputador(abaixo: boolean) {
   })) as unknown as typeof window.matchMedia;
 }
 
+const css = readFileSync(join(__dirname, "../../app/globals.css"), "utf-8");
+
 function brancos(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>("[data-menu-ativo]"));
 }
@@ -149,8 +151,12 @@ describe("Com a chave ligada, um só elemento branco no menu", () => {
     rota.atual = "/seguranca-do-paciente/membros";
     render(<Sidebar />);
 
-    fireEvent.click(screen.getByRole("link", { name: "Núcleo de Segurança do Paciente" }));
+    // Quem fecha a lista sem trocar de tela é a seta ao lado do grupo.
+    fireEvent.click(screen.getByRole("button", { name: "Lista de Núcleo de Segurança do Paciente" }));
 
+    expect(screen.getByRole("link", { name: "Núcleo de Segurança do Paciente" }).getAttribute("aria-expanded")).toBe(
+      "false",
+    );
     expect(brancos()).toHaveLength(1);
     expect(brancos()[0].getAttribute("aria-label")).toBe("Núcleo de Segurança do Paciente");
     expect(screen.queryByRole("link", { name: "Membros" })).toBeNull();
@@ -174,16 +180,64 @@ describe("Clique no grupo e item ativo à vista", () => {
     expect(screen.getByRole("link", { name: "Visão geral" })).toBeTruthy();
   });
 
-  it("o menu rola sozinho até o item da tela aberta", () => {
-    const rolar = vi.fn();
-    Element.prototype.scrollIntoView = rolar;
+  it("um clique no grupo já aberto também leva ao primeiro subitem, sem fechar a lista", () => {
+    sessao.participante = SUPER_ADMIN;
+    rota.atual = "/inicio";
+    render(<Sidebar />);
+
+    // O Reuniões e metas começa aberto em toda tela.
+    const reunioes = screen.getByRole("link", { name: /Reuniões e metas/ });
+    expect(reunioes.getAttribute("aria-expanded")).toBe("true");
+
+    // `fireEvent.click` devolve falso quando o clique foi cancelado: aí o
+    // link não levaria ao Dashboard.
+    expect(fireEvent.click(reunioes)).toBe(true);
+    expect(reunioes.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("link", { name: "Dashboard" })).toBeTruthy();
+  });
+
+  it("o grupo que guarda a tela aberta leva ao primeiro subitem dele", () => {
     sessao.participante = SUPER_ADMIN;
     rota.atual = "/seguranca-do-paciente/membros";
+    render(<Sidebar />);
+
+    const nsp = screen.getByRole("link", { name: "Núcleo de Segurança do Paciente" });
+    expect(nsp.getAttribute("aria-expanded")).toBe("true");
+
+    expect(fireEvent.click(nsp)).toBe(true);
+    expect(nsp.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("o menu rola sozinho até o item da tela aberta, sem rolar a página", () => {
+    // O menu mostra 300 px; o item da tela aberta está em 500 a 532 px, abaixo
+    // da dobra dele. A página não pode rolar junto: o `scrollIntoView` rola
+    // toda caixa acima do item, a janela inclusive.
+    const rolarAPagina = vi.fn();
+    Element.prototype.scrollIntoView = rolarAPagina;
+    const retangulo = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      if (this.tagName === "NAV") return { top: 0, bottom: 300 } as DOMRect;
+      if (this.hasAttribute("data-menu-ativo")) return { top: 500, bottom: 532 } as DOMRect;
+      return { top: 0, bottom: 0 } as DOMRect;
+    });
+    sessao.participante = SUPER_ADMIN;
+    rota.atual = "/seguranca-do-paciente/agenda";
 
     render(<Sidebar />);
 
-    expect(rolar).toHaveBeenCalledWith({ block: "nearest" });
-    expect(rolar.mock.contexts[0]).toBe(screen.getByRole("link", { name: "Membros" }));
+    // Desce o que falta para o item caber, mais os 16 px do esmaecimento.
+    expect(screen.getByRole("navigation").scrollTop).toBe(248);
+    expect(rolarAPagina).not.toHaveBeenCalled();
+    retangulo.mockRestore();
+  });
+
+  it("o menu do computador fica preso à altura da tela, e quem rola é a lista dele", () => {
+    const regraDoMenu = /:root\[data-visual="hsm"\] aside\[data-menu-lateral\]\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(regraDoMenu).toContain("position: sticky");
+    expect(regraDoMenu).toContain("top: 0");
+    expect(regraDoMenu).toContain("height: 100dvh");
+    expect(regraDoMenu).toContain("min-height: 0");
+    // Sem o piso zero, o item flex cresce com a lista e o overflow nunca rola.
+    expect(css).toMatch(/:root\[data-visual="hsm"\] \[data-menu-rolagem\]\s*\{[^}]*min-height: 0/);
   });
 });
 
@@ -214,8 +268,6 @@ describe("Menu recolhido no tablet largo", () => {
 });
 
 describe("O visual do menu fica atrás da chave", () => {
-  const css = readFileSync(join(__dirname, "../../app/globals.css"), "utf-8");
-
   it("todo item do menu leva a marca do nível, item de 40 px ou subitem de 32 px", () => {
     sessao.participante = SUPER_ADMIN;
     rota.atual = "/seguranca-do-paciente/membros";
