@@ -18,6 +18,7 @@ import {
   Demanda,
   ENVIO_FALHOU,
   ETAPA_ROTULO,
+  linkDaDemonstracao,
   EtapaDemanda,
   nomeDoNumero,
   Origem,
@@ -26,6 +27,7 @@ import {
   Projeto,
   rotuloDoProjeto,
   SituacaoDaImplantacao,
+  TEM_DEMONSTRACAO,
   temSelo,
   textoDaAbertura,
 } from "./demandas";
@@ -110,11 +112,21 @@ export function MarcaDaTecnologia({
   return <span className={classeDeHoje}>{children}</span>;
 }
 
-/** Número, partes, Origem, Projeto e abertura: uma linha só, com "·". */
+/**
+ * Desde qual versão o pedido Em produção está no ar (issue #1065), que é o que
+ * o diretor procura: "desde v0.402.0". Fora de Em produção, ou sem a versão,
+ * nulo.
+ */
+export function desdeQualVersao(demanda: Demanda): string | null {
+  return etapaDaDemanda(demanda) === "em_producao" && demanda.versao ? `desde ${demanda.versao}` : null;
+}
+
+/** Número, versão, partes, Origem, Projeto e abertura: uma linha só, com "·". */
 function contextoDaDemanda(demanda: Demanda): string {
   const partes = partesDoCard(demanda);
   return [
     nomeDoNumero(demanda),
+    desdeQualVersao(demanda),
     partes ? `${partes.entregues} de ${partes.total} partes` : null,
     demanda.origem ? ORIGEM_ROTULO[demanda.origem] : null,
     demanda.projeto ? rotuloDoProjeto(demanda.projeto, demanda.projeto_nome) : null,
@@ -125,11 +137,28 @@ function contextoDaDemanda(demanda: Demanda): string {
 }
 
 /** O Envio falhou é a exceção (erro, em vermelho); sem ele, Bug ou Melhoria. */
-function etiquetaDaDemanda(demanda: Demanda): ReactNode {
+function etiquetaDoTipo(demanda: Demanda): ReactNode {
   if (demanda.envio_falhou) return <Etiqueta tom="critico">{ENVIO_FALHOU}</Etiqueta>;
-  if (!demanda.classificacao) return undefined;
+  if (!demanda.classificacao) return null;
   return (
     <Etiqueta tom={TOM_DA_CLASSIFICACAO[demanda.classificacao]}>{CLASSIFICACAO_ROTULO[demanda.classificacao]}</Etiqueta>
+  );
+}
+
+/**
+ * As etiquetas da linha: o tipo (Envio falhou, Bug ou Melhoria) e, quando o
+ * pedido tem vídeo, o Tem demonstração (issue #1559), como o card de hoje.
+ */
+function etiquetaDaDemanda(demanda: Demanda): ReactNode {
+  const tipo = etiquetaDoTipo(demanda);
+  const demonstracao = linkDaDemonstracao(demanda) ? <Etiqueta tom="violeta">{TEM_DEMONSTRACAO}</Etiqueta> : null;
+  if (!tipo && !demonstracao) return undefined;
+  if (!demonstracao) return tipo;
+  return (
+    <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "var(--espaco-2)" }}>
+      {tipo}
+      {demonstracao}
+    </span>
   );
 }
 

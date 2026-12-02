@@ -139,6 +139,36 @@ describe("a lista da Tecnologia com o visual novo", () => {
     expect(within(linhas[2]).getByText("Bug")).toBeTruthy();
   });
 
+  it("a linha Em produção diz desde qual versão e leva a etiqueta Tem demonstração (issues #1065 e #1559)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1024);
+    montar([
+      demanda("d-9", "Ata sai sozinha", {
+        numero: 49,
+        etapa: "em_producao",
+        tem_vinculo: true,
+        classificacao: "melhoria",
+        versao: "v0.402.0",
+        demonstracao_url: "https://exemplo.com/video",
+      }),
+    ]);
+
+    const grupos = await screen.findByRole("group", { name: "Pedidos" });
+    const linha = within(grupos).getByRole("listitem");
+    expect(within(linha).getByText(/desde v0\.402\.0/)).toBeTruthy();
+    expect(eEtiqueta(within(linha).getByText("Tem demonstração"))).toBe(true);
+    expect(eEtiqueta(within(linha).getByText("Melhoria"))).toBe(true);
+  });
+
+  it("a linha sem vídeo não leva a etiqueta Tem demonstração", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1024);
+    montar([EM_ANALISE]);
+
+    const grupos = await screen.findByRole("group", { name: "Pedidos" });
+    expect(within(grupos).queryByText("Tem demonstração")).toBeNull();
+  });
+
   it("o botão da linha abre o pedido", async () => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
     naLargura(1024);
@@ -228,6 +258,19 @@ describe("o pedido aberto com o visual novo", () => {
     expect(eEtiqueta(within(aberto).getByText(/^Plano validado em/))).toBe(true);
     expect(eEtiqueta(within(aberto).getByText("Planejada"))).toBe(true);
     expect(eEtiqueta(within(aberto).getByText("Feito"))).toBe(true);
+  });
+
+  it("o pedido Em produção diz desde qual versão ao lado do selo (issue #1065)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1024);
+    montar([{ ...COMPLETO, etapa: "em_producao", versao: "v0.402.0" }]);
+
+    const grupos = await screen.findByRole("group", { name: "Pedidos" });
+    fireEvent.click(within(grupos).getByRole("button", { name: "Abrir" }));
+    const aberto = await screen.findByRole("region", { name: "Acompanhamento do pedido" });
+
+    expect(aberto.querySelector("[data-nivel]")?.textContent).toBe("Em produção");
+    expect(eEtiqueta(within(aberto).getByText("desde v0.402.0"))).toBe(true);
   });
 });
 
