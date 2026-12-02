@@ -8,6 +8,11 @@ import { Select } from "@/components/ui/Select";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { PERFIL_POP_LABELS, type PerfilPop } from "@/types";
 import type { PopsSetor } from "@/components/pops/SetoresManager";
+import { TabelaDosPops } from "@/components/pops/TabelaDosPops";
+import { Botao } from "@/components/ui/Botao";
+import { Etiqueta } from "@/components/ui/Etiqueta";
+import type { ColunaDaTabela } from "@/components/ui/Tabela";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 type PopsUsuario = {
   id: string;
@@ -28,6 +33,7 @@ const PERFIS: PerfilPop[] = ["superadmin", "gestor_qualidade", "gerente", "coord
 export function UsuariosPopsManager() {
   const { token, loading: authLoading } = useAuth();
   const { toast } = useToast();
+  const visualNovo = useVisualNovo();
 
   const [rows, setRows] = useState<PopsUsuario[]>([]);
   const [loading, setLoading] = useState(true);
@@ -133,8 +139,83 @@ export function UsuariosPopsManager() {
     },
   ];
 
+  // Visual novo (issue #2412): a tabela do design system, que vira cartão no
+  // celular. "Ativo" é atributo, texto simples; só a exceção ("Sem login")
+  // vira etiqueta (`PLATAFORMA.md` 4.3). As ações ficam escritas.
+  const colunasNovas: ColunaDaTabela<PopsUsuario>[] = [
+    {
+      chave: "nome",
+      titulo: "Nome",
+      celula: (r) => (
+        <span className="flex flex-col">
+          <span>{r.nome_completo}</span>
+          <span style={{ font: "var(--texto-legenda)", color: "var(--cor-texto-secundario)" }}>{r.email}</span>
+        </span>
+      ),
+    },
+    {
+      chave: "perfil_pop",
+      titulo: "Perfil POP",
+      celula: (r) => (
+        <Select
+          value={r.perfil_pop ?? ""}
+          onChange={(v) => definirPerfil(r.id, v as PerfilPop, r.email)}
+          options={PERFIS.map((p) => ({ value: p, label: PERFIL_POP_LABELS[p] }))}
+        />
+      ),
+    },
+    {
+      chave: "login",
+      titulo: "Login",
+      tipo: "elementos",
+      celula: (r) => (r.auth_user_id ? "Ativo" : <Etiqueta tom="atencao">Sem login</Etiqueta>),
+    },
+    {
+      chave: "acoes",
+      titulo: "Ações",
+      tipo: "acao",
+      celula: (r) => (
+        <div className="flex flex-wrap items-center justify-end gap-(--espaco-2) max-md:flex-col max-md:items-stretch">
+          <Botao variante="texto" tamanho="linha" onClick={() => setSetoresAlvo(r)}>
+            Setores
+          </Botao>
+          <Botao variante="destrutivo" tamanho="linha" onClick={() => revogar(r)}>
+            Revogar
+          </Botao>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <section className="space-y-4">
+      {visualNovo ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-(--espaco-3)">
+            <div>
+              <h2 style={{ font: "var(--texto-titulo-secao)", color: "var(--cor-texto-titulo)" }}>Acesso ao POPs</h2>
+              <p style={{ font: "var(--texto-legenda)", color: "var(--cor-texto-secundario)" }}>
+                Perfis do contexto POPs e vínculos de Setor. Conceder a quem não loga cria o acesso.
+              </p>
+            </div>
+            <Botao variante="contorno" onClick={() => setShowConceder(true)} className="max-md:w-full">
+              Conceder perfil
+            </Botao>
+          </div>
+          <TabelaDosPops
+            legenda="Acesso ao POPs"
+            colunas={colunasNovas}
+            linhas={rows}
+            chaveDaLinha={(r) => r.id}
+            carregando={loading}
+            vazio={{
+              titulo: "Ninguém tem perfil POP ainda",
+              dica: "Use “Conceder perfil” para dar acesso ao contexto POPs.",
+            }}
+          />
+        </>
+      ) : (
+      <>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Users className="w-5 h-5 text-primary" />
@@ -182,6 +263,8 @@ export function UsuariosPopsManager() {
           </>
         )}
       />
+      </>
+      )}
 
       {showConceder && (
         <ConcederPerfilModal

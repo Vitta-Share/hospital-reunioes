@@ -21,7 +21,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/Toast";
 import type { Pop } from "@/types";
 
+import { BibliotecaPops, type BibliotecaItem } from "./BibliotecaPops";
 import { PopsManager } from "./PopsManager";
+import { SetoresManager } from "./SetoresManager";
+import { UsuariosPopsManager } from "./UsuariosPopsManager";
 
 let visualNovo = true;
 
@@ -68,6 +71,29 @@ function pop(parcial: Partial<Pop> & { id: string }): Pop {
 }
 
 let pops: unknown[] = [];
+let biblioteca: BibliotecaItem[] = [];
+
+function publicado(parcial: Partial<BibliotecaItem> & { pop_id: string }): BibliotecaItem {
+  return {
+    codigo: "HSM_TI-001",
+    nome: "Gestão de acesso MV",
+    setor_id: "s-ti",
+    setor_nome: "Tecnologia da Informação",
+    setor_sigla: "TI",
+    numero_versao: "1.0",
+    criticidade: "ALTA",
+    periodicidade_revisao: "1_ano",
+    elaborador_nome: "Lucas",
+    revisor_nome: "Ana",
+    validador_nome: "Pedro",
+    criado_em: null,
+    elaboracao_concluida_em: null,
+    revisao_aprovada_em: null,
+    validacao_aprovada_em: null,
+    publicado_em: "2026-11-30T12:00:00Z",
+    ...parcial,
+  };
+}
 
 /** A tela com a largura dada: o `matchMedia` que o jsdom não tem, dublado. */
 function naLargura(largura: number) {
@@ -95,10 +121,27 @@ beforeEach(() => {
       versao: { id: "v-b", numero_versao: "2.0", estado: "PUBLICADO" },
     }),
   ];
+  biblioteca = [
+    publicado({ pop_id: "a" }),
+    publicado({ pop_id: "b", codigo: "HSM_FAT-001", nome: "Faturamento", setor_id: "s-fat", setor_nome: "Faturamento", setor_sigla: "FAT" }),
+    publicado({ pop_id: "c", codigo: "HSM_TI-002", nome: "Backup diário" }),
+  ];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
-      const body = url === "/api/pops" ? pops : [];
+      const body =
+        url === "/api/pops"
+          ? pops
+          : url === "/api/pops/biblioteca"
+            ? biblioteca
+            : url === "/api/pops/setores"
+              ? [{ id: "s-ti", nome: "Tecnologia da Informação", sigla: "TI" }]
+              : url.startsWith("/api/pops/admin/usuarios")
+                ? [
+                    { id: "u1", nome_completo: "Ana", email: "ana@hsm.com", perfil_pop: "gerente", auth_user_id: "x", ativo: true },
+                    { id: "u2", nome_completo: "Bia", email: "bia@hsm.com", perfil_pop: "coordenador", auth_user_id: null, ativo: true },
+                  ]
+                : [];
       return { ok: true, status: 200, json: async () => body } as unknown as Response;
     }),
   );
@@ -193,5 +236,92 @@ describe("Gestão de POPs com a chave desligada", () => {
     expect(screen.getByRole("button", { name: "Todos" })).toBeTruthy();
     expect(document.querySelector("[data-nivel]")).toBeNull();
     expect(screen.getByRole("table")).toBeTruthy();
+  });
+});
+
+function montarBiblioteca() {
+  return render(
+    <ToastProvider>
+      <BibliotecaPops />
+    </ToastProvider>,
+  );
+}
+
+describe("Biblioteca no visual novo", () => {
+  it("os grupos por Setor ficam neutros, com o contador de POPs", async () => {
+    montarBiblioteca();
+    await screen.findByRole("table", { name: "Faturamento · FAT" });
+    const cabecalhos = [...document.querySelectorAll<HTMLElement>("[data-etapa]")];
+    expect(cabecalhos.map((c) => c.getAttribute("data-etapa"))).toEqual(["neutro", "neutro"]);
+    expect(cabecalhos.map((c) => c.textContent)).toEqual(["1Faturamento · FAT", "2Tecnologia da Informação · TI"]);
+  });
+
+  it("cada linha começa pelo selo, cinza porque o POP não tem prazo, e todos com a mesma largura", async () => {
+    biblioteca[2] = { ...biblioteca[2], nivel_do_prazo: 1 };
+    montarBiblioteca();
+    const tabela = await screen.findByRole("table", { name: "Tecnologia da Informação · TI" });
+    const linhas = within(tabela).getAllByRole("row").slice(1);
+    const selos = linhas.map((l) => within(l).getAllByRole("cell")[0].querySelector<HTMLElement>("[data-nivel]"));
+    expect(selos.map((s) => s?.getAttribute("data-nivel"))).toEqual(["0", "1"]);
+    expect(selos.map((s) => s?.textContent)).toEqual(["Publicado", "Publicado"]);
+    const larguras = [...document.querySelectorAll<HTMLElement>("[data-nivel]")].map((s) => s.style.width);
+    expect(larguras).toHaveLength(3);
+    expect(new Set(larguras).size).toBe(1);
+  });
+
+  it("a ficha abre pelo botão de contorno da linha", async () => {
+    montarBiblioteca();
+    const tabela = await screen.findByRole("table", { name: "Faturamento · FAT" });
+    const ficha = within(tabela).getByRole("button", { name: "Ficha" });
+    expect(ficha.className).toContain("border-[color:var(--cor-acao)]");
+    fireEvent.click(ficha);
+    expect(await screen.findByText("Datas de cada etapa")).toBeTruthy();
+  });
+
+  it("em 390 px cada POP vira cartão e nada tem ponta totalmente redonda", async () => {
+    naLargura(390);
+    const { container } = montarBiblioteca();
+    await screen.findByRole("list", { name: "Faturamento · FAT" });
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(container.querySelector(".rounded-full")).toBeNull();
+  });
+});
+
+describe("Biblioteca com a chave desligada", () => {
+  it("fica como hoje: o título do Setor e a tabela antiga, sem selo nem cabeçalho de grupo", async () => {
+    visualNovo = false;
+    montarBiblioteca();
+    expect(await screen.findByRole("heading", { name: "Faturamento · FAT" })).toBeTruthy();
+    expect(document.querySelector("[data-etapa]")).toBeNull();
+    expect(document.querySelector("[data-nivel]")).toBeNull();
+  });
+});
+
+describe("Setores e Acesso ao POPs no visual novo", () => {
+  it("em 390 px os Setores viram cartão, com o Editar na largura toda", async () => {
+    naLargura(390);
+    const { container } = render(
+      <ToastProvider>
+        <SetoresManager />
+      </ToastProvider>,
+    );
+    const lista = await screen.findByRole("list", { name: "Setores" });
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(within(lista).getByRole("button", { name: "Editar" })).toBeTruthy();
+    expect(container.querySelector(".rounded-full")).toBeNull();
+  });
+
+  it("no Acesso, quem tem login não ganha marca e só a exceção vira etiqueta", async () => {
+    const { container } = render(
+      <ToastProvider>
+        <UsuariosPopsManager />
+      </ToastProvider>,
+    );
+    const tabela = await screen.findByRole("table", { name: "Acesso ao POPs" });
+    const [ana, bia] = within(tabela).getAllByRole("row").slice(1);
+    expect(within(ana).getByText("Ativo").closest("[data-tom]")).toBeNull();
+    expect(within(bia).getByText("Sem login").closest("[data-tom]")?.getAttribute("data-tom")).toBe("atencao");
+    expect(within(bia).getByRole("button", { name: "Revogar" })).toBeTruthy();
+    expect(container.querySelector(".rounded-full")).toBeNull();
   });
 });
