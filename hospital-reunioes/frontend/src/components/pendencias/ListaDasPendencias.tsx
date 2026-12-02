@@ -60,7 +60,7 @@ export function rotuloDoSelo(p: Pendencia): string {
 }
 
 /** Vencidos no topo: maior nível primeiro, mantendo a ordem do servidor no empate. */
-function peloPrazo(pendencias: readonly Pendencia[]): Pendencia[] {
+export function peloPrazo(pendencias: readonly Pendencia[]): Pendencia[] {
   return pendencias
     .map((p, indice) => ({ p, indice }))
     .sort((a, b) => nivelDaPendencia(b.p) - nivelDaPendencia(a.p) || a.indice - b.indice)

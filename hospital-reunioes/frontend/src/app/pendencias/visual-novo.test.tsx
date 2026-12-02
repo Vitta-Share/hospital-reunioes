@@ -234,6 +234,38 @@ describe("Lista com a chave ligada", () => {
   });
 });
 
+describe("Kanban com a chave ligada", () => {
+  it.each([768, 1440])("mostra as colunas em %i px, com o cabeçalho pela etapa e o selo pelo prazo", async (largura) => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(largura);
+    const container = await montar(KanbanPage);
+
+    expect(container.querySelectorAll("[data-coluna]")).toHaveLength(6);
+    expect(container.querySelector("ul")).toBeNull();
+    expect(etapasDosGrupos(container)).toEqual([
+      "aguarda-comecar",
+      "em-andamento",
+      "neutro",
+      "encerrado",
+      "encerrado",
+      "neutro",
+    ]);
+    const cartao = screen.getByText("Revisar a escala do plantão").closest("[draggable]") as HTMLElement;
+    expect(cartao.querySelector<HTMLElement>("[data-nivel]")?.dataset.nivel).toBe("5");
+  });
+
+  it.each([767, 390])("vira lista em %i px, um grupo por coluna com pendência", async (largura) => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(largura);
+    const container = await montar(KanbanPage);
+
+    expect(container.querySelector("[data-coluna]")).toBeNull();
+    expect(etapasDosGrupos(container)).toEqual(["aguarda-comecar", "em-andamento", "neutro", "encerrado"]);
+    expect(nivelDoSelo("Revisar a escala do plantão")).toBe("5");
+    expect(nivelDoSelo("Pendência aberta sozinha, sem o nível")).toBe("0");
+  });
+});
+
 describe.each(TELAS)("$nome com a chave desligada", ({ Pagina }) => {
   it.each([
     ["no computador", 1440],

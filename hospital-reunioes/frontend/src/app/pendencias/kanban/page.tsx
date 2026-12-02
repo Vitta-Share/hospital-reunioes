@@ -25,6 +25,19 @@ import { PENDENCIA_STATUS_CONFIG } from "@/constants/pendencias";
 import { isSuperAdmin } from "@/lib/auth";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { useFacilitadores } from "@/hooks/useFacilitadores";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { useTelaEstreita } from "@/hooks/useTelaEstreita";
+import { Avatar } from "@/components/ui/Avatar";
+import { CabecalhoDeGrupo } from "@/components/ui/CabecalhoDeGrupo";
+import { Etiqueta } from "@/components/ui/Etiqueta";
+import { SeloDeSituacao } from "@/components/ui/SeloDeSituacao";
+import {
+  GRUPO_DA_COLUNA,
+  ListaDasPendencias,
+  nivelDaPendencia,
+  peloPrazo,
+  rotuloDoSelo,
+} from "@/components/pendencias/ListaDasPendencias";
 
 // ─── Constantes ──────────────────────────────────────────────────────────────
 
@@ -139,6 +152,65 @@ function KanbanCard({
   );
 }
 
+// ─── Cartão no visual novo (issue #2406) ─────────────────────────────────────
+// O selo pinta pelo Nível do prazo do servidor; o avatar é o único redondo.
+
+function CartaoDoKanban({
+  pendencia,
+  onOpenDetail,
+  isDragging,
+}: {
+  pendencia: Pendencia;
+  onOpenDetail: (p: Pendencia) => void;
+  isDragging: boolean;
+}) {
+  return (
+    <div
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData("text/plain", pendencia.id_acao);
+        e.dataTransfer.effectAllowed = "move";
+      }}
+      onClick={() => onOpenDetail(pendencia)}
+      className={`flex flex-col gap-3 p-4 cursor-pointer select-none rounded-(--raio) border border-(--cor-borda) bg-(--cor-superficie) transition-colors duration-(--tempo-hover) motion-reduce:transition-none hover:bg-(--cor-superficie-rebaixada) ${
+        isDragging ? "opacity-50" : ""
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <SeloDeSituacao nivel={nivelDaPendencia(pendencia)} rotulo={rotuloDoSelo(pendencia)} />
+        <span className="text-xs font-mono text-(--cor-texto-secundario)">{pendencia.id_acao}</span>
+      </div>
+
+      <p className="text-sm text-(--cor-texto) line-clamp-2" title={pendencia.descricao_acao}>
+        {pendencia.descricao_acao}
+      </p>
+
+      {pendencia.meta_entregavel && (
+        <p className="text-xs text-(--cor-texto-secundario) line-clamp-1">{pendencia.meta_entregavel}</p>
+      )}
+
+      {pendencia.responsavel_nome ? (
+        <div className="flex items-center gap-2 min-w-0">
+          <Avatar nome={pendencia.responsavel_nome} />
+          <div className="flex flex-col gap-1 min-w-0">
+            <span className="text-xs text-(--cor-texto) break-words normal-case" title={pendencia.responsavel_nome}>
+              {pendencia.responsavel_nome}
+            </span>
+            {pendencia.co_responsavel_nome && (
+              <span className="text-xs text-(--cor-texto-secundario) break-words normal-case">
+                {`Co-responsável: ${pendencia.co_responsavel_nome}`}
+              </span>
+            )}
+          </div>
+          {pendencia.responsavel_is_externo && <Etiqueta tom="atencao">Externo</Etiqueta>}
+        </div>
+      ) : (
+        <span className="text-xs text-(--cor-texto-secundario)">Sem responsável</span>
+      )}
+    </div>
+  );
+}
+
 // ─── Kanban Column ───────────────────────────────────────────────────────────
 
 function KanbanColumn({
@@ -147,16 +219,64 @@ function KanbanColumn({
   onDrop,
   onOpenDetail,
   draggingId,
+  visualNovo = false,
 }: {
   status: SituacaoPendencia;
   pendencias: Pendencia[];
   onDrop: (id_acao: string, newStatus: SituacaoPendencia) => void;
   onOpenDetail: (p: Pendencia) => void;
   draggingId: string | null;
+  visualNovo?: boolean;
 }) {
   const [isOver, setIsOver] = useState(false);
   const cfg = PENDENCIA_STATUS_CONFIG[status];
   const Icon = cfg.icon;
+
+  const soltar = {
+    onDragOver: (e: React.DragEvent) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      setIsOver(true);
+    },
+    onDragLeave: () => setIsOver(false),
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault();
+      setIsOver(false);
+      const id_acao = e.dataTransfer.getData("text/plain");
+      if (id_acao) onDrop(id_acao, status);
+    },
+  };
+
+  // No visual novo (issue #2406): o cabeçalho de grupo pela etapa da coluna e
+  // os cartões com o selo, do mais vencido para o mais distante.
+  if (visualNovo) {
+    const grupo = GRUPO_DA_COLUNA[status];
+    return (
+      <div data-coluna={status} className="flex flex-col gap-1 min-w-[280px] w-[280px]" {...soltar}>
+        <CabecalhoDeGrupo titulo={grupo.titulo} etapa={grupo.etapa} contador={pendencias.length} />
+        <div
+          className={`flex-1 flex flex-col gap-2 p-2 overflow-y-auto max-h-[calc(100vh-250px)] min-h-[120px] rounded-(--raio) border transition-colors ${
+            isOver ? "border-(--cor-acao) bg-(--cor-superficie-selecionada)" : "border-transparent"
+          }`}
+        >
+          {pendencias.length === 0 ? (
+            <div className="flex items-center justify-center h-20 rounded-(--raio) border border-dashed border-(--cor-borda)">
+              <span className="text-xs text-(--cor-texto-secundario)">Solte aqui</span>
+            </div>
+          ) : (
+            peloPrazo(pendencias).map((p) => (
+              <CartaoDoKanban
+                key={p.id_acao}
+                pendencia={p}
+                onOpenDetail={onOpenDetail}
+                isDragging={draggingId === p.id_acao}
+              />
+            ))
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -165,18 +285,7 @@ function KanbanColumn({
           ? `${cfg.borderColor} bg-gradient-to-b ${cfg.bgLight} shadow-lg scale-[1.01]`
           : "border-slate-100 bg-slate-50/50"
       }`}
-      onDragOver={(e) => {
-        e.preventDefault();
-        e.dataTransfer.dropEffect = "move";
-        setIsOver(true);
-      }}
-      onDragLeave={() => setIsOver(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setIsOver(false);
-        const id_acao = e.dataTransfer.getData("text/plain");
-        if (id_acao) onDrop(id_acao, status);
-      }}
+      {...soltar}
     >
       {/* Column Header */}
       <div
@@ -247,6 +356,8 @@ function KanbanContent() {
   const [acaoInicial, setAcaoInicial] = useState<ComandoPendencia | null>(null);
   const [total, setTotal] = useState(0);
   const { toast } = useToast();
+  const visualNovo = useVisualNovo();
+  const telaEstreita = useTelaEstreita();
 
   // Filtros
   const [filtroResponsavel, setFiltroResponsavel] = useState<string[]>(
@@ -597,6 +708,15 @@ function KanbanContent() {
           <Loader2 className="w-5 h-5 animate-spin text-primary/40" />
           Carregando board...
         </div>
+      ) : visualNovo && telaEstreita ? (
+        // Abaixo de 768 px o quadro vira lista, um grupo por coluna (issue #2406).
+        <ListaDasPendencias
+          rotulo="Kanban"
+          pendencias={pendenciasFiltradas}
+          agruparPor="coluna"
+          setorDe={(p) => participantes.find((pt) => pt.id === p.responsavel_id)?.setor || undefined}
+          aoAbrir={handleOpenDetail}
+        />
       ) : (
         <div className="flex gap-4 overflow-x-auto pb-4">
           {COLUMN_ORDER.map((status) => (
@@ -607,6 +727,7 @@ function KanbanContent() {
               onDrop={handleDrop}
               onOpenDetail={handleOpenDetail}
               draggingId={draggingId}
+              visualNovo={visualNovo}
             />
           ))}
         </div>
