@@ -52,6 +52,9 @@ import { copiaDaRecorrencia, falhaDaRecorrencia } from "@/lib/reunioes/copiaDaRe
 import { seloAssinaturas } from "@/lib/reunioes/seloAssinaturas";
 import { getErrorMessage } from "@/lib/errors";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { AcaoDaFaixa, CabecalhoDoCaso, etapasPelaPosicao } from "@/components/ui/CabecalhoDoCaso";
+import { linhaDaReuniao, rotuloDoSeloDaReuniao } from "@/lib/reunioes/etapas";
 import { useBuscaParticipantes } from "@/hooks/useBuscaParticipantes";
 import {
   ParticipanteCombobox,
@@ -667,6 +670,7 @@ export default function ReuniaoDetailPage() {
   const searchParams = useSearchParams();
 
   const { toast } = useToast();
+  const visualNovo = useVisualNovo();
 
   const fromCalendario = searchParams.get("from") === "calendario";
   const backYear = searchParams.get("year");
@@ -1216,6 +1220,15 @@ export default function ReuniaoDetailPage() {
   // A ata do Núcleo (issue #1775) tem dez blocos e validação própria: a tela
   // dela substitui as seções e as ações da ata comum.
   const ataDoNucleo = ata?.modelo === "nsp_dez_blocos";
+  // O cabeçalho do caso no visual novo (issue #2408): o título como foi
+  // escrito, e a linha de etapas da Ata.
+  const tituloDaReuniao = `${reuniao.tipo ?? "Reunião"}, ${
+    mounted
+      ? new Date(reuniao.data + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })
+      : "-"
+  }`;
+  const linhaDaAta = linhaDaReuniao(reuniao.status_ata);
+  const etapasDaReuniao = etapasPelaPosicao(linhaDaAta.rotulos, linhaDaAta.atual);
 
   // ══════════════════════════════════════════
   // PROGRAMADA MODE
@@ -1264,7 +1277,23 @@ export default function ReuniaoDetailPage() {
           </ModalPortal>
         )}
 
-        {/* Header */}
+        {/* Header. No visual novo, o cabeçalho do caso (issue #2408). */}
+        {visualNovo ? (
+          <CabecalhoDoCaso
+            voltar={{ href: backHref, texto: backLabel }}
+            titulo={tituloDaReuniao}
+            tituloEhConteudo
+            selo={{ nivel: 0, rotulo: rotuloDoSeloDaReuniao(reuniao.status_ata) }}
+            detalhe={reuniao.id_reuniao}
+            etapas={etapasDaReuniao}
+            acoes={
+              <AcaoDaFaixa variante="apoio" onClick={handleDesmarcarAttempt}>
+                <Trash2 aria-hidden="true" className="w-4 h-4 shrink-0" />
+                Desmarcar
+              </AcaoDaFaixa>
+            }
+          />
+        ) : (
         <div>
           <Link
             href={backHref}
@@ -1301,6 +1330,7 @@ export default function ReuniaoDetailPage() {
             </div>
           </div>
         </div>
+        )}
 
         {/* 2-col layout */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -1615,7 +1645,34 @@ export default function ReuniaoDetailPage() {
   // ══════════════════════════════════════════
   return (
     <div className="space-y-6 max-w-4xl animate-fade-in-up">
-      {/* Header */}
+      {/* Header. No visual novo, o cabeçalho do caso com a linha de etapas da
+          Ata no lugar da linha do tempo (issue #2408). */}
+      {visualNovo ? (
+        <CabecalhoDoCaso
+          voltar={{ href: backHref, texto: backLabel }}
+          titulo={tituloDaReuniao}
+          tituloEhConteudo
+          selo={{ nivel: 0, rotulo: rotuloDoSeloDaReuniao(reuniao.status_ata) }}
+          detalhe={isGuiada ? `Ata Guiada, ${reuniao.id_reuniao}` : reuniao.id_reuniao}
+          etapas={etapasDaReuniao}
+          acoes={
+            hideAtaSections ? undefined : (
+              <>
+                {reuniao.url_pdf_preliminar && (
+                  <AcaoDaFaixa variante="principal" href={reuniao.url_pdf_preliminar} target="_blank">
+                    <Download aria-hidden="true" className="w-4 h-4 shrink-0" />
+                    Baixar PDF
+                  </AcaoDaFaixa>
+                )}
+                <AcaoDaFaixa variante="apoio" onClick={handleDesmarcarAttempt}>
+                  <Trash2 aria-hidden="true" className="w-4 h-4 shrink-0" />
+                  Desmarcar
+                </AcaoDaFaixa>
+              </>
+            )
+          }
+        />
+      ) : (
       <div>
         <Link
           href={backHref}
@@ -1669,11 +1726,14 @@ export default function ReuniaoDetailPage() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Timeline */}
+      {!visualNovo && (
       <div className="bg-white rounded-2xl border border-border shadow-premium px-6 py-4 overflow-x-auto">
         <StatusTimeline current={reuniao.status_ata} />
       </div>
+      )}
 
       {/* Aviso (#193): envelope ativo, mas o disparo automático dos emails falhou.
           O caminho de recuperação é o Lembrar do card de signatários logo abaixo. */}
