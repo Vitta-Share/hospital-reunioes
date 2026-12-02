@@ -16,6 +16,7 @@ import { ExemploDaTabela } from "./ExemploDaTabela";
 import { ExemploDaLista } from "./ExemploDaLista";
 import { DemonstracaoDoBotao, DemonstracaoDoCampo } from "./BotaoECampo";
 import { ExemploDasAbas } from "./ExemploDasAbas";
+import { ExemploDaFaixa } from "./ExemploDaFaixa";
 import { ValorDoToken } from "./ValorDoToken";
 
 const NOME_DO_TOKEN: CSSProperties = {
@@ -292,6 +293,14 @@ export default function VitrineDosComponentes() {
         <DemonstracaoDoCampo />
       </Secao>
       <AvisoAbasEAvatar />
+      <Secao id="vitrine-faixa-do-topo" titulo="Faixa do topo e cartões de número">
+        <p style={LEGENDA}>
+          Azul, sem foto, com a frase do propósito do módulo em dourado, uma por tela. Os cartões
+          pertencem ao módulo e aparecem iguais em todas as abas, todos de 104 px. No celular, rolam
+          de lado dentro da fileira.
+        </p>
+        <ExemploDaFaixa />
+      </Secao>
     </div>
   );
 }
