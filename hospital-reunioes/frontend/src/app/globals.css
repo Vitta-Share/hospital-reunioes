@@ -515,3 +515,122 @@ main:has([data-guia]) {
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+/* ─── O menu lateral do design system (issue #2401, PLATAFORMA.md 3.2) ────
+   Só sob a chave do visual novo: o Sidebar marca as partes com data-menu-*
+   e data-item-menu apenas quando a chave está ligada, e as regras abaixo só
+   valem sob o data-visual do <html>. Ficam fora de camada para vencer as
+   classes de hoje do componente, que continuam sendo o menu sem a chave. O
+   teste é components/layout/menuDoVisualNovo.test.tsx. */
+:root[data-visual="hsm"] [data-menu-lateral] {
+  background: var(--cor-superficie-marca);
+  border-color: var(--cor-menu-divisoria);
+  color: var(--cor-texto-sobre-marca);
+}
+
+:root[data-visual="hsm"] aside[data-menu-lateral]:not([data-recolhido]) {
+  width: var(--largura-menu);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] :is([data-menu-topo], [data-rodape-do-menu]) {
+  border-color: var(--cor-menu-divisoria);
+}
+
+/* O logotipo branco no topo, com 60 px de altura e a ponta do arco na
+   linha-guia do rótulo dos itens, a 24 px da borda. */
+:root[data-visual="hsm"] [data-menu-topo] {
+  min-height: 60px;
+  padding-inline: 24px;
+  justify-content: flex-start;
+}
+
+/* O menu do computador fica preso à altura da tela enquanto a página rola:
+   sem isso ele cresce com os itens, quem rola é a janela e o item ativo fica
+   abaixo da dobra. Preso, quem rola é a lista dele (data-menu-rolagem). */
+:root[data-visual="hsm"] aside[data-menu-lateral] {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+
+/* Nas duas pontas da área que rola, os itens somem aos poucos em vez de
+   aparecerem cortados ao meio. O piso zero deixa o item flex encolher, senão
+   ele cresce com a lista e nunca rola. */
+:root[data-visual="hsm"] [data-menu-rolagem] {
+  min-height: 0;
+  mask-image: linear-gradient(to bottom, transparent, black 16px, black calc(100% - 16px), transparent);
+}
+
+/* A seta que abre e fecha a lista do grupo, sem trocar de tela. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-abre-grupo] {
+  color: inherit;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-menu-ativo] + [data-abre-grupo] {
+  color: var(--cor-menu-ativo-texto);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-abre-grupo]:focus-visible {
+  outline: 2px solid var(--cor-foco-sobre-marca);
+  outline-offset: 2px;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu] {
+  border-left: 0;
+  border-radius: var(--raio);
+  background-color: transparent;
+  color: var(--cor-texto-sobre-marca);
+  white-space: normal;
+  text-align: left;
+  transition: background-color var(--tempo-hover) var(--curva);
+}
+
+/* Item, grupo e Notificar incidente: 40 px, texto 14/20 que quebra em duas
+   linhas se precisar, nunca cortado. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu="item"] {
+  min-height: var(--altura-item-menu);
+  padding-block: 10px;
+  padding-inline: 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Subitem, Em breve e Manual: 32 px, texto 12/16. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu="subitem"] {
+  min-height: 32px;
+  padding-block: 8px;
+  padding-inline: 12px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu]:hover {
+  background-color: var(--cor-menu-hover);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-em-breve],
+:root[data-visual="hsm"] [data-menu-lateral] [data-em-breve]:hover,
+:root[data-visual="hsm"] [data-menu-lateral] [data-explicacao-do-menu] {
+  background-color: transparent;
+  color: var(--cor-texto-sobre-marca-secundario);
+}
+
+/* Um só elemento branco por vez: o item da tela aberta, ou o grupo fechado
+   que o guarda. O ponteiro em cima não muda o item ativo. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-menu-ativo] {
+  background-color: var(--cor-menu-ativo);
+  color: var(--cor-menu-ativo-texto);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-menu-ativo]:hover {
+  background-color: var(--cor-menu-ativo);
+}
+
+/* O anel azul não dá contraste sobre o azul-escuro: no menu, o foco é branco. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu]:focus-visible {
+  outline: 2px solid var(--cor-foco-sobre-marca);
+  outline-offset: 2px;
+}

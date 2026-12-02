@@ -938,3 +938,24 @@ class TestBarraDeBaixoDoCelularNoKit:
     )
     def test_diz_como_fica_a_barra(self, decisao, termo):
         assert termo in decisao
+
+
+def test_infra_diz_o_menu_lateral_do_visual_novo():
+    """O menu lateral do design system (issue #2401): o diretor pergunta ao
+    Assistente por que o menu ficou azul e por que o clique no grupo trocou de
+    tela, e a resposta tem que estar no que ele le.
+
+    Mutante: apagar a decisao do menu lateral do texto de Infra.
+    """
+    decisoes = [d for d in _decisoes("infra.md") if "menu lateral" in d]
+    assert len(decisoes) == 1, decisoes
+    for termo in (
+        "visual novo",
+        "azul-escuro",
+        "só o item da tela aberta fica branco",
+        "o clique num grupo leva à primeira tela dele",
+        "rola sozinho até o item da tela aberta",
+        "tablet",
+        "só com os ícones",
+    ):
+        assert termo in decisoes[0], termo

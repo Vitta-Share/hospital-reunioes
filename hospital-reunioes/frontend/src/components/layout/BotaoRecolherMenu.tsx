@@ -2,6 +2,8 @@
 
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+
 interface Props {
   recolhido: boolean;
   onAlternar: () => void;
@@ -11,6 +13,7 @@ interface Props {
 export function BotaoRecolherMenu({ recolhido, onAlternar }: Props) {
   const rotulo = recolhido ? "Expandir menu" : "Recolher menu";
   const Icone = recolhido ? PanelLeftOpen : PanelLeftClose;
+  const visualNovo = useVisualNovo();
   return (
     <button
       type="button"
@@ -18,6 +21,7 @@ export function BotaoRecolherMenu({ recolhido, onAlternar }: Props) {
       aria-label={rotulo}
       title={rotulo}
       aria-expanded={!recolhido}
+      data-item-menu={visualNovo ? "subitem" : undefined}
       className={`flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm text-text-secondary hover:bg-primary/5 hover:text-text transition-colors cursor-pointer ${
         recolhido ? "justify-center" : ""
       }`}

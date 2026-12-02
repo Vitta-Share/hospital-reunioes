@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/ui/Logo";
@@ -50,6 +50,8 @@ import { DistintivoDeNovidades } from "@/components/layout/DistintivoDeNovidades
 import { BotaoRecolherMenu } from "@/components/layout/BotaoRecolherMenu";
 import { ItemManual } from "@/components/layout/ItemManual";
 import { useMenuRecolhido } from "@/hooks/useMenuRecolhido";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { useTelaAbaixoDoComputador } from "@/hooks/useTelaAbaixoDoComputador";
 import type { ContagemDeNovidades } from "@/lib/ouvidoria/novidades";
 import { rotaSobOLink } from "@/lib/rota-sob-o-link";
 
@@ -79,6 +81,9 @@ export type NavItem = {
   // Nome por extenso de um rótulo em sigla: vai no `title` (o hover) e no
   // nome acessível do item (o NSP, issue #1918).
   nomeCompleto?: string;
+  // O trecho de endereço que também marca este link no menu do design system
+  // (issue #2401): o módulo cujas telas não têm item próprio no menu.
+  ativoTambemEm?: string;
 };
 
 const HREF_DA_SEGURANCA_DO_PACIENTE = "/seguranca-do-paciente";
@@ -128,16 +133,32 @@ export function Sidebar({
   // Só a barra do computador recolhe (issue #1550); a gaveta do celular
   // ignora a preferência e segue sempre aberta.
   const [preferenciaRecolhido, alternarRecolhido] = useMenuRecolhido();
-  const recolhido = variant === "desktop" && preferenciaRecolhido;
   const isSec = isSecretaria(participante);
+  // O menu do design system (issue #2401) só com a chave do visual novo; sem
+  // ela, o menu é o de hoje, com o critério de ativo de sempre.
+  const visualNovo = useVisualNovo();
+  // No visual novo, o tablet largo (768 a 1039 px) recolhe o menu nos ícones
+  // sozinho (PLATAFORMA.md 2.3); aí o botão de recolher não tem o que fazer.
+  const telaAbaixoDoComputador = useTelaAbaixoDoComputador();
+  const recolhidoPelaLargura = variant === "desktop" && visualNovo && telaAbaixoDoComputador;
+  const recolhido = (variant === "desktop" && preferenciaRecolhido) || recolhidoPelaLargura;
+  // O nível do item no menu novo: dá a altura e o texto pelo CSS sob a chave.
+  const nivel = (depth: number) => (visualNovo ? (depth === 0 ? "item" : "subitem") : undefined);
   const dentroDaSegurancaDoPaciente =
     pathname.startsWith(HREF_DA_SEGURANCA_DO_PACIENTE) || pathname.startsWith(HREF_DE_NOTIFICAR);
-  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({
-    "/reunioes-metas": true,
-    "/pendencias": pathname.startsWith("/pendencias"),
-    [GRUPO_DA_SEGURANCA_DO_PACIENTE]: dentroDaSegurancaDoPaciente,
-    [GRUPO_DO_NUCLEO]: dentroDaSegurancaDoPaciente,
-  });
+  // No menu do design system o grupo com a tela aberta dentro dele começa
+  // aberto pela regra única (issue #2401); só o Reuniões e metas fica aberto
+  // de saída, como hoje.
+  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>((): Record<string, boolean> =>
+    visualNovo
+      ? { "/reunioes-metas": true }
+      : {
+          "/reunioes-metas": true,
+          "/pendencias": pathname.startsWith("/pendencias"),
+          [GRUPO_DA_SEGURANCA_DO_PACIENTE]: dentroDaSegurancaDoPaciente,
+          [GRUPO_DO_NUCLEO]: dentroDaSegurancaDoPaciente,
+        },
+  );
   // A explicação do item "Em breve" aberta no toque (o celular não tem hover).
   const [emBreveAberto, setEmBreveAberto] = useState<string | null>(null);
   const idDoMenu = useId();
@@ -147,6 +168,17 @@ export function Sidebar({
   };
 
   const navItems = itensDoMenu(participante);
+  const ativoDoMenu = visualNovo ? folhaAtivaDoMenu(navItems, pathname) : null;
+  // O item ativo sempre à vista (PLATAFORMA.md 3.2): a área que rola desce
+  // ou sobe sozinha até o elemento branco quando a tela muda. Só ela rola,
+  // nunca a página.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!visualNovo || !navRef.current) return;
+    rolarOMenuAteOAtivo(navRef.current);
+  }, [visualNovo, pathname]);
+  const ehAtiva = (item: NavItem, depth: number) =>
+    visualNovo ? item.href === ativoDoMenu : folhaAtiva(item, depth, pathname);
 
   // Renderiza um nó de navegação. `depth` controla o estilo do submenu:
   // 0 = topo, >= 1 = submenu aninhado (reaproveita a indentação e o border-left
@@ -167,6 +199,8 @@ export function Sidebar({
             aria-expanded={aberto}
             aria-describedby={idDaExplicacao}
             onClick={() => setEmBreveAberto(aberto ? null : item.href)}
+            data-item-menu={nivel(1)}
+            data-em-breve={visualNovo ? "" : undefined}
             className="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm font-medium text-text-secondary/60 cursor-default text-left"
           >
             <Icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
@@ -178,12 +212,17 @@ export function Sidebar({
           <p
             id={idDaExplicacao}
             hidden={!aberto}
+            data-explicacao-do-menu={visualNovo ? "" : undefined}
             className="px-3 pb-2 text-xs leading-relaxed text-text-secondary"
           >
             {item.emBreve}
           </p>
         </div>
       );
+    }
+
+    if (hasSubItems && visualNovo) {
+      return renderGrupoDoVisualNovo(item, depth);
     }
 
     if (hasSubItems) {
@@ -234,7 +273,8 @@ export function Sidebar({
 
     // Item folha (link navegável). No topo (depth 0) usa o estilo cheio; em
     // submenu usa o estilo compacto do antigo Lista/Kanban.
-    const isLeafActive = folhaAtiva(item, depth, pathname);
+    const isLeafActive = ehAtiva(item, depth);
+    const branco = visualNovo && isLeafActive ? "" : undefined;
 
     if (depth === 0) {
       return (
@@ -243,6 +283,8 @@ export function Sidebar({
             href={item.href}
             onClick={onNavigate}
             aria-current={isLeafActive ? "page" : undefined}
+            data-menu-ativo={branco}
+            data-item-menu={nivel(0)}
             className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
               isLeafActive
                 ? "bg-primary/10 text-primary border-l-[3px] border-primary pl-2.5"
@@ -271,6 +313,8 @@ export function Sidebar({
         href={item.href}
         onClick={onNavigate}
         aria-current={isLeafActive ? "page" : undefined}
+        data-menu-ativo={branco}
+        data-item-menu={nivel(depth)}
         className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${
           isLeafActive
             ? "bg-primary/10 text-primary"
@@ -283,11 +327,67 @@ export function Sidebar({
     );
   };
 
+  // O grupo do menu do design system (issue #2401, PLATAFORMA.md 3.2): o
+  // clique abre a lista e leva ao primeiro subitem, aberto ou fechado, porque
+  // um clique sempre muda a tela. Quem só abre ou fecha a lista, sem trocar
+  // de tela, é a seta ao lado. Fechado com a tela aberta dentro dele, o grupo
+  // inteiro é o elemento branco.
+  const renderGrupoDoVisualNovo = (item: NavItem, depth: number) => {
+    const Icon = item.icon;
+    const comAtivo = ativoDoMenu !== null && folhas(item, depth).some(({ item: f }) => f.href === ativoDoMenu);
+    const aberto = expandedItems[item.href] ?? comAtivo;
+    const primeiro = folhas(item, depth)[0]?.item.href ?? item.href;
+    return (
+      <div key={item.href} className="flex flex-col">
+        <div className="relative">
+          <Link
+            href={primeiro}
+            title={item.nomeCompleto}
+            aria-label={item.nomeCompleto}
+            aria-expanded={aberto}
+            data-item-menu={nivel(depth)}
+            data-menu-ativo={comAtivo && !aberto ? "" : undefined}
+            onClick={() => {
+              setExpandedItems((prev) => ({ ...prev, [item.href]: true }));
+              onNavigate?.();
+            }}
+            className="flex items-center w-full px-3 py-2 pr-10 rounded-lg text-sm cursor-pointer"
+          >
+            <span className="flex items-center gap-3">
+              <Icon className={depth === 0 ? "w-[18px] h-[18px] shrink-0" : "w-4 h-4 shrink-0"} strokeWidth={1.5} />
+              {item.label}
+            </span>
+          </Link>
+          <button
+            type="button"
+            aria-label={`Lista de ${item.nomeCompleto ?? item.label}`}
+            aria-expanded={aberto}
+            data-abre-grupo=""
+            onClick={() => setExpandedItems((prev) => ({ ...prev, [item.href]: !aberto }))}
+            className="absolute inset-y-0 right-1 flex items-center px-2 rounded-lg cursor-pointer"
+          >
+            {aberto ? (
+              <ChevronDown className="w-4 h-4 opacity-50 shrink-0" />
+            ) : (
+              <ChevronRight className="w-4 h-4 opacity-50 shrink-0" />
+            )}
+          </button>
+        </div>
+
+        {aberto && (
+          <div className="mt-1 ml-4 pl-3 border-l-2 border-border/50 space-y-1">
+            {item.subItems!.map((sub) => renderItem(sub, depth + 1))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   // Recolhida, a barra mostra só o ícone de cada link folha, sem os grupos:
   // um grupo não navega e o submenu indentado não cabe na largura dos ícones.
   // O nome vai no `title` (o hover) e no texto só para leitor de tela.
   const renderIcone = ({ item, depth }: { item: NavItem; depth: number }) => {
-    const ativo = folhaAtiva(item, depth, pathname);
+    const ativo = ehAtiva(item, depth);
     const Icon = item.icon;
     return (
       <Link
@@ -295,6 +395,8 @@ export function Sidebar({
         href={item.href}
         title={item.label}
         aria-current={ativo ? "page" : undefined}
+        data-item-menu={nivel(0)}
+        data-menu-ativo={visualNovo && ativo ? "" : undefined}
         className={`relative flex items-center justify-center px-3 py-2.5 rounded-xl transition-all duration-200 cursor-pointer ${
           ativo
             ? "bg-primary/10 text-primary"
@@ -316,18 +418,20 @@ export function Sidebar({
   const content = (
     <>
       {!recolhido && (
-        <div className="px-4 py-3 border-b border-border flex justify-center">
+        <div data-menu-topo={visualNovo ? "" : undefined} className="px-4 py-3 border-b border-border flex justify-center">
           <Link
             href={isSec ? "/secretaria" : "/inicio"}
             onClick={onNavigate}
             className="block hover:opacity-80 transition-opacity"
           >
-            <Logo layout="vertical" size="md" />
+            <Logo layout="vertical" size="md" variant={visualNovo ? "white" : "default"} />
           </Link>
         </div>
       )}
 
       <nav
+        ref={navRef}
+        data-menu-rolagem={visualNovo ? "" : undefined}
         className={`flex-1 space-y-1 overflow-y-auto ${recolhido ? "p-2" : "p-4"}`}
       >
         {recolhido
@@ -340,6 +444,8 @@ export function Sidebar({
   if (variant === "desktop") {
     return (
       <aside
+        data-menu-lateral={visualNovo ? "" : undefined}
+        data-recolhido={visualNovo && recolhido ? "" : undefined}
         className={`hidden md:flex ${recolhido ? "w-16" : "w-64"} min-h-screen bg-gradient-to-b from-surface to-bg border-r border-border flex-col`}
       >
         {content}
@@ -348,17 +454,19 @@ export function Sidebar({
           className={`border-t border-border space-y-1 ${recolhido ? "p-2" : "p-4"}`}
         >
           <ItemManual recolhido={recolhido} />
-          <BotaoRecolherMenu
-            recolhido={recolhido}
-            onAlternar={alternarRecolhido}
-          />
+          {!recolhidoPelaLargura && (
+            <BotaoRecolherMenu
+              recolhido={recolhido}
+              onAlternar={alternarRecolhido}
+            />
+          )}
         </div>
       </aside>
     );
   }
 
   return (
-    <div className="flex flex-col h-full bg-gradient-to-b from-surface to-bg">
+    <div data-menu-lateral={visualNovo ? "" : undefined} className="flex flex-col h-full bg-gradient-to-b from-surface to-bg">
       {content}
       <div data-rodape-do-menu className="border-t border-border p-4">
         <ItemManual recolhido={false} onNavigate={onNavigate} />
@@ -468,7 +576,16 @@ export function itensDoMenu(participante: CurrentParticipante | null): NavItem[]
   // no Comitê hoje e para a diretoria executiva. Quem decide é o servidor.
   const comiteDeCondutaItens: NavItem[] = [
     ...(participante?.ve_membros_do_comite
-      ? [{ href: "/comite-de-conduta/membros", label: "Comitê de Conduta", icon: Scale }]
+      ? [
+          {
+            href: "/comite-de-conduta/membros",
+            label: "Comitê de Conduta",
+            icon: Scale,
+            // As telas do Comitê sem item próprio (Minha vez, Casos) marcam
+            // este, no menu do design system (issue #2401).
+            ativoTambemEm: "/comite-de-conduta",
+          },
+        ]
       : []),
     // A Recomendação do Comitê (issue #1835): o Presidente e a diretoria
     // executiva, pelo perfil nominal do módulo. Quem decide é o servidor.
@@ -541,6 +658,48 @@ export function itensDoMenu(participante: CurrentParticipante | null): NavItem[]
           ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
           : []),
       ];
+}
+
+/**
+ * A regra única do item ativo do menu do design system (issue #2401,
+ * PLATAFORMA.md 3.2): entre os links do menu, o de endereço mais longo que
+ * casa com a tela aberta, no endereço inteiro ou num trecho dele que termina
+ * em "/". Por isso a Nova reunião da Secretária vence o Início dela, e nunca
+ * ficam dois marcados. Devolve o endereço do link, ou nulo se nenhum casa.
+ */
+export function folhaAtivaDoMenu(itens: NavItem[], pathname: string): string | null {
+  let ativo: string | null = null;
+  let comprimento = -1;
+  for (const { item } of itens.flatMap((i) => folhas(i, 0))) {
+    for (const prefixo of [item.href, item.ativoTambemEm]) {
+      if (!prefixo || prefixo.length <= comprimento) continue;
+      if (pathname === prefixo || pathname.startsWith(`${prefixo}/`)) {
+        ativo = item.href;
+        comprimento = prefixo.length;
+      }
+    }
+  }
+  return ativo;
+}
+
+// O esmaecimento nas pontas da área que rola (globals.css, data-menu-rolagem).
+const ESMAECIMENTO_DO_MENU = 16;
+
+/**
+ * Desce ou sobe a área que rola do menu até o elemento branco caber inteiro,
+ * fora do esmaecimento das pontas. Mexe só no `scrollTop` dela: o
+ * `scrollIntoView` rolaria também a página.
+ */
+function rolarOMenuAteOAtivo(area: HTMLElement) {
+  const ativo = area.querySelector<HTMLElement>("[data-menu-ativo]");
+  if (!ativo) return;
+  const caixa = area.getBoundingClientRect();
+  const alvo = ativo.getBoundingClientRect();
+  if (alvo.top < caixa.top + ESMAECIMENTO_DO_MENU) {
+    area.scrollTop -= caixa.top + ESMAECIMENTO_DO_MENU - alvo.top;
+  } else if (alvo.bottom > caixa.bottom - ESMAECIMENTO_DO_MENU) {
+    area.scrollTop += alvo.bottom - (caixa.bottom - ESMAECIMENTO_DO_MENU);
+  }
 }
 
 // O critério de "ativo" de um link folha: match exato para Dashboard e para
