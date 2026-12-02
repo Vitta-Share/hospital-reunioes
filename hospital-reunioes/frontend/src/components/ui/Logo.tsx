@@ -7,13 +7,20 @@ interface LogoProps {
   size?: "sm" | "md" | "lg";
 }
 
+/**
+ * O arquivo de cada variante. A branca é um arquivo próprio, com fundo
+ * transparente (issue #2462): o filtro que pintava de branco o logotipo de
+ * fundo branco opaco pintava o retângulo inteiro, e o menu mostrava um
+ * quadrado branco no lugar da marca.
+ */
+const ARQUIVO = { default: "/logo-hsm.png", white: "/logo-hsm-branco.png" } as const;
+
 export function Logo({
   className = "",
   variant = "default",
   layout = "vertical",
   size = "md",
 }: LogoProps) {
-  const isWhite = variant === "white";
   const isHorizontal = layout === "horizontal";
 
   const containerSize = {
@@ -24,14 +31,14 @@ export function Logo({
 
   return (
     <div
+      data-logo={variant}
       className={`flex items-center justify-center ${containerSize} ${className}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/logo-hsm.png"
+        src={ARQUIVO[variant]}
         alt="Hospital São Matheus"
         className="w-full h-auto transition-all duration-300 hover:scale-105 pointer-events-none select-none"
-        style={isWhite ? { filter: "brightness(0) invert(1)" } : undefined}
         draggable={false}
       />
     </div>
