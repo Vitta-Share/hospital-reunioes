@@ -31,7 +31,10 @@ import { isSuperAdmin } from "@/lib/auth";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { useFacilitadores } from "@/hooks/useFacilitadores";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { FiltrosNoCelular } from "@/components/pendencias/FiltrosNoCelular";
 import { ListaDasPendencias } from "@/components/pendencias/ListaDasPendencias";
+import { Botao } from "@/components/ui/Botao";
+import { Etiqueta } from "@/components/ui/Etiqueta";
 
 // ─── Indicador de prazo ───────────────────────────────────────────────────────
 
@@ -556,13 +559,18 @@ function PendenciasContent() {
         </div>
       )}
 
+      <FiltrosNoCelular>
       {/* Barra de Filtros Avançados */}
       <div className="bg-white p-4 rounded-xl border border-border shadow-premium flex flex-col gap-4">
         <div className="flex items-center gap-2 text-slate-700 font-semibold text-sm mb-1">
           <Filter className="w-4 h-4" />
           <span>Filtros Dinâmicos</span>
           {(filtroReuniao || filtroStatus.length > 0 || filtroCriticas || filtroSetores.length > 0 || filtroResponsaveis.length > 0 || filtroFacilitadores.length > 0 || filtroPrazoDe || filtroPrazoAte) && (
-            <span className="ml-1 px-2 py-0.5 bg-primary/10 text-primary text-xs rounded-full font-medium">Ativos</span>
+            visualNovo ? (
+              <Etiqueta tom="informacao">Ativos</Etiqueta>
+            ) : (
+              <span className="ml-1 px-2 py-0.5 bg-primary/10 text-primary text-xs rounded-full font-medium">Ativos</span>
+            )
           )}
         </div>
 
@@ -673,7 +681,13 @@ function PendenciasContent() {
           placeholder={`Todos os status (${pendenciasFiltradas.length})`}
           allLabel={`Todos os status (${pendenciasFiltradas.length})`}
         />
-        {filtroCriticas && (
+        {filtroCriticas && visualNovo && (
+          <Botao variante="contorno" tamanho="linha" onClick={() => setFiltroCriticas(false)}>
+            <AlertCircle aria-hidden className="w-4 h-4" />
+            {`Críticas (${pendenciasVisiveis.length})`}
+          </Botao>
+        )}
+        {filtroCriticas && !visualNovo && (
           <button
             onClick={() => setFiltroCriticas(false)}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all border bg-rose-100 text-rose-600 border-transparent hover:bg-rose-200"
@@ -686,6 +700,7 @@ function PendenciasContent() {
           </button>
         )}
       </div>
+      </FiltrosNoCelular>
 
       {/* No visual novo, a linha de lista em grupos pela etapa (issue #2406). */}
       {visualNovo && !loading && pendenciasVisiveis.length > 0 ? (

@@ -26,6 +26,7 @@ import { isSuperAdmin } from "@/lib/auth";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { useFacilitadores } from "@/hooks/useFacilitadores";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { FiltrosNoCelular } from "@/components/pendencias/FiltrosNoCelular";
 import { useTelaEstreita } from "@/hooks/useTelaEstreita";
 import { Avatar } from "@/components/ui/Avatar";
 import { CabecalhoDeGrupo } from "@/components/ui/CabecalhoDeGrupo";
@@ -611,6 +612,7 @@ function KanbanContent() {
         </div>
       )}
 
+      <FiltrosNoCelular>
       {/* Barra de Filtros Avançados */}
       <div className="bg-white p-4 rounded-xl border border-border shadow-premium flex flex-col gap-4">
         <div className="flex items-center gap-2 text-slate-700 font-semibold text-sm mb-1">
@@ -701,6 +703,7 @@ function KanbanContent() {
           </div>
         </div>
       </div>
+      </FiltrosNoCelular>
 
       {/* Board */}
       {loading ? (

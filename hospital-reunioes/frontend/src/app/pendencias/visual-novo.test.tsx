@@ -231,6 +231,10 @@ describe("Lista com a chave ligada", () => {
       fireEvent.click(abrir);
     });
     expect(await screen.findByText("AC_3")).toBeTruthy();
+    // No detalhe, a situação é a etiqueta do design system, sem ponta redonda.
+    const situacao = screen.getByText("PENDENTE").closest<HTMLElement>("[data-tom]");
+    expect(situacao).not.toBeNull();
+    expect(situacao?.className ?? "").not.toContain("rounded-full");
   });
 });
 
@@ -263,6 +267,76 @@ describe("Kanban com a chave ligada", () => {
     expect(etapasDosGrupos(container)).toEqual(["aguarda-comecar", "em-andamento", "neutro", "encerrado"]);
     expect(nivelDoSelo("Revisar a escala do plantão")).toBe("5");
     expect(nivelDoSelo("Pendência aberta sozinha, sem o nível")).toBe("0");
+  });
+});
+
+/**
+ * O que faz a tela rolar de lado em 390 px: a caixa que rola de lado e a
+ * largura fixa maior que a tela.
+ */
+function rolaDeLado(container: HTMLElement): string[] {
+  const achados: string[] = [];
+  for (const elemento of container.querySelectorAll<HTMLElement>("[class]")) {
+    for (const classe of elemento.getAttribute("class")?.split(/\s+/) ?? []) {
+      if (/^overflow-x-(auto|scroll)$/.test(classe)) achados.push(classe);
+      const largura = /^(?:min-)?w-\[(\d+)px\]$/.exec(classe);
+      if (largura && Number(largura[1]) > 390) achados.push(classe);
+    }
+  }
+  return achados;
+}
+
+describe.each(TELAS)("$nome com a chave ligada no celular", ({ Pagina }) => {
+  it("os filtros ficam atrás do botão Filtros", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(390);
+    await montar(Pagina);
+
+    const filtros = screen.getByRole("button", { name: "Filtros" });
+    expect(filtros.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Limpar Filtros" })).toBeNull();
+    expect(screen.queryByText("Facilitador")).toBeNull();
+
+    await act(async () => {
+      fireEvent.click(filtros);
+    });
+    expect(filtros.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "Limpar Filtros" })).toBeTruthy();
+  });
+
+  it("nada rola de lado em 390 px, nem com os filtros abertos", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(390);
+    const container = await montar(Pagina);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    });
+
+    expect(rolaDeLado(container)).toEqual([]);
+  });
+
+  it("nenhuma ponta totalmente redonda, fora do avatar", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(390);
+    navegacao.params = new URLSearchParams("reuniao=A1142&criticas=true");
+    const container = await montar(Pagina);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    });
+
+    expect(container.querySelectorAll(".rounded-full")).toHaveLength(0);
+  });
+});
+
+describe.each(TELAS)("$nome com a chave ligada no computador", ({ Pagina }) => {
+  it("mostra os filtros abertos, sem o botão Filtros", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    const container = await montar(Pagina);
+
+    expect(screen.queryByRole("button", { name: "Filtros" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Limpar Filtros" })).toBeTruthy();
+    expect(container.querySelectorAll(".rounded-full")).toHaveLength(0);
   });
 });
 
