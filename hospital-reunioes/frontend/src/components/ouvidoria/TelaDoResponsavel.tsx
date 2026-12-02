@@ -28,7 +28,7 @@
  * aparece como leitura.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import {
   AlertCircle,
   CalendarClock,
@@ -92,6 +92,47 @@ const ORIENTACAO_DA_DEVOLUCAO =
 const CONFIRMACAO_DA_DEVOLUCAO =
   "Caso devolvido à Ouvidoria. O ouvidor vai encaminhar para a área certa. " +
   "Você não precisa fazer mais nada.";
+
+/**
+ * A moldura da tela (issue #2404). Pelo link, a tela é pública e ganha a faixa
+ * de marca do visual novo. Pelo app (`peloApp`), ela vive dentro do `AppShell`
+ * do layout da Ouvidoria, que já tem o `<main>` e a marca: fica o `<main>` de
+ * hoje, com a linha de identidade, com a chave ligada ou não.
+ */
+function MolduraDaTela({
+  peloApp,
+  classeDeHoje,
+  children,
+}: {
+  peloApp: boolean;
+  classeDeHoje: string;
+  children: ReactNode;
+}) {
+  if (peloApp) return <main className={classeDeHoje}>{children}</main>;
+  return (
+    <CascaPublica
+      classeDeHoje={classeDeHoje}
+      titulo="Demanda da Ouvidoria"
+      proposito="Cuidar bem."
+      apoio="A Ouvidoria acionou o seu setor. Responda dentro do prazo."
+      classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+    >
+      {children}
+    </CascaPublica>
+  );
+}
+
+/** O logo e a linha de identidade de hoje: saem só onde a faixa de marca entra. */
+function SoForaDaFaixa({ peloApp, children }: { peloApp: boolean; children: ReactNode }) {
+  if (peloApp) return <>{children}</>;
+  return <SoNoVisualDeHoje>{children}</SoNoVisualDeHoje>;
+}
+
+/** O título do estado: h1 pelo app, como hoje; pelo link, desce a h2 sob a faixa. */
+function TituloDoEstado({ peloApp, ...props }: { peloApp: boolean } & ComponentProps<"h1">) {
+  if (peloApp) return <h1 {...props} />;
+  return <TituloDaTela {...props} />;
+}
 
 /** Como a tela fala com o servidor: `fetch` puro no link, com a sessão no app. */
 export type Pedir = (url: string, init?: RequestInit) => Promise<Response>;
@@ -273,36 +314,30 @@ export function TelaDoResponsavel({
 
   if (loading) {
     return (
-      <CascaPublica
+      <MolduraDaTela
+        peloApp={peloApp}
         classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
-        titulo="Demanda da Ouvidoria"
-        proposito="Cuidar bem."
-        apoio="A Ouvidoria acionou o seu setor. Responda dentro do prazo."
-        classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
       >
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
-      </CascaPublica>
+      </MolduraDaTela>
     );
   }
 
   if (erro || !caso) {
     const tela = telaDeErroDoPortal(erro?.status ?? 0, peloApp);
     return (
-      <CascaPublica
+      <MolduraDaTela
+        peloApp={peloApp}
         classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
-        titulo="Demanda da Ouvidoria"
-        proposito="Cuidar bem."
-        apoio="A Ouvidoria acionou o seu setor. Responda dentro do prazo."
-        classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
       >
         <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-premium p-8 text-center">
-          <SoNoVisualDeHoje>
+          <SoForaDaFaixa peloApp={peloApp}>
           <div className="flex justify-center mb-6">
             <Logo />
           </div>
-          </SoNoVisualDeHoje>
+          </SoForaDaFaixa>
           <AlertCircle className="w-10 h-10 text-amber-500 mx-auto mb-4" />
-          <TituloDaTela className="text-lg font-bold text-slate-900">{tela.titulo}</TituloDaTela>
+          <TituloDoEstado peloApp={peloApp} className="text-lg font-bold text-slate-900">{tela.titulo}</TituloDoEstado>
           <p className="text-slate-600 text-sm leading-relaxed mt-3">{erro?.mensagem}</p>
           {tela.podeTentarDeNovo && (
             <button
@@ -315,7 +350,7 @@ export function TelaDoResponsavel({
           )}
           {tela.rodape && <p className="text-slate-400 text-xs leading-relaxed mt-4">{tela.rodape}</p>}
         </div>
-      </CascaPublica>
+      </MolduraDaTela>
     );
   }
 
@@ -334,19 +369,16 @@ export function TelaDoResponsavel({
 
   if (devolvido) {
     return (
-      <CascaPublica
+      <MolduraDaTela
+        peloApp={peloApp}
         classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
-        titulo="Demanda da Ouvidoria"
-        proposito="Cuidar bem."
-        apoio="A Ouvidoria acionou o seu setor. Responda dentro do prazo."
-        classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
       >
         <div className="w-full max-w-lg bg-white rounded-2xl border border-emerald-200 shadow-premium p-8 text-center space-y-4">
-          <SoNoVisualDeHoje>
+          <SoForaDaFaixa peloApp={peloApp}>
           <div className="flex justify-center">
             <Logo />
           </div>
-          </SoNoVisualDeHoje>
+          </SoForaDaFaixa>
           <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
           <div className="space-y-1">
             <p className="text-slate-600 text-sm">Caso devolvido na manifestação</p>
@@ -358,25 +390,22 @@ export function TelaDoResponsavel({
             {CONFIRMACAO_DA_DEVOLUCAO}
           </p>
         </div>
-      </CascaPublica>
+      </MolduraDaTela>
     );
   }
 
   if (recibo) {
     return (
-      <CascaPublica
+      <MolduraDaTela
+        peloApp={peloApp}
         classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
-        titulo="Demanda da Ouvidoria"
-        proposito="Cuidar bem."
-        apoio="A Ouvidoria acionou o seu setor. Responda dentro do prazo."
-        classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
       >
         <div className="w-full max-w-lg bg-white rounded-2xl border border-emerald-200 shadow-premium p-8 text-center space-y-4">
-          <SoNoVisualDeHoje>
+          <SoForaDaFaixa peloApp={peloApp}>
           <div className="flex justify-center">
             <Logo />
           </div>
-          </SoNoVisualDeHoje>
+          </SoForaDaFaixa>
           <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
           <div className="space-y-1">
             <p className="text-slate-600 text-sm">Resposta registrada na manifestação</p>
@@ -400,17 +429,14 @@ export function TelaDoResponsavel({
               : " Este link era de uso único e não abre mais."}
           </p>
         </div>
-      </CascaPublica>
+      </MolduraDaTela>
     );
   }
 
   return (
-    <CascaPublica
+    <MolduraDaTela
+      peloApp={peloApp}
       classeDeHoje="min-h-screen bg-slate-50 py-6 px-4"
-      titulo="Demanda da Ouvidoria"
-      proposito="Cuidar bem."
-      apoio="A Ouvidoria acionou o seu setor. Responda dentro do prazo."
-      classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
     >
       <div className="w-full max-w-lg mx-auto space-y-4">
         {/* 1 a 4 da RN-59: gravidade, prazo, a linha que confirma que o caso é
@@ -436,12 +462,12 @@ export function TelaDoResponsavel({
                 quem recebe o link não tem como saber que a tela é mesmo do
                 hospital. Fica numa linha só, entre a faixa e o prazo, para
                 custar o mínimo de altura no celular. */}
-            <SoNoVisualDeHoje>
+            <SoForaDaFaixa peloApp={peloApp}>
             <div data-testid="identidade-do-hospital" className="flex items-center gap-2 mb-3">
               <Logo />
               <h1 className="text-sm font-bold text-slate-900">Demanda da Ouvidoria</h1>
             </div>
-            </SoNoVisualDeHoje>
+            </SoForaDaFaixa>
 
             <div
               data-testid="prazo-regressivo"
@@ -882,6 +908,6 @@ export function TelaDoResponsavel({
           </div>
         )}
       </div>
-    </CascaPublica>
+    </MolduraDaTela>
   );
 }

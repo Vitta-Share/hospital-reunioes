@@ -19,7 +19,7 @@
  */
 
 import type { Metadata } from "next";
-import type { ReactElement } from "react";
+import { useEffect, type ReactElement } from "react";
 
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -199,5 +199,69 @@ describe("as telas públicas com a chave desligada", () => {
 
     expect(container.querySelector("[data-tela-publica]")).toBeNull();
     expect(container.innerHTML).toMatchSnapshot();
+  });
+});
+
+describe("a moldura do Canal de Conduta com a chave ligada", () => {
+  let montagens = 0;
+
+  function TelaQueConta() {
+    useEffect(() => {
+      montagens += 1;
+    }, []);
+    return <p>Uma tela do canal</p>;
+  }
+
+  function abrirComAAbertura(status: number) {
+    let responder: () => void = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            responder = () => resolve(new Response(JSON.stringify({ aberto: status === 200 }), { status }));
+          }),
+      ),
+    );
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    montagens = 0;
+    const { container } = render(
+      <MolduraDoCanal>
+        <TelaQueConta />
+      </MolduraDoCanal>,
+    );
+    return { container, responder: () => responder() };
+  }
+
+  it("a tela não monta de novo quando a abertura responde, e já abre com a faixa", async () => {
+    const { container, responder } = abrirComAAbertura(200);
+
+    expect(container.querySelector("[data-faixa-de-marca]")).not.toBeNull();
+    expect([...container.querySelectorAll("h1")].map((h) => h.textContent)).toEqual(["Canal de Conduta"]);
+    expect(container.querySelector("footer")).toBeNull();
+
+    await act(async () => {
+      responder();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+
+    expect(montagens).toBe(1);
+    expect(container.querySelector("[data-faixa-de-marca]")).not.toBeNull();
+    expect(container.querySelector("footer")).not.toBeNull();
+  });
+
+  it("com o canal fechado não anuncia nada do canal, sem montar a tela de novo", async () => {
+    const { container, responder } = abrirComAAbertura(404);
+
+    await act(async () => {
+      responder();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+
+    expect(montagens).toBe(1);
+    expect(container.textContent).toContain("Uma tela do canal");
+    expect(container.querySelector("[data-faixa-de-marca]")).toBeNull();
+    expect(container.querySelector('img[alt="Hospital São Matheus"]')).toBeNull();
+    expect(container.querySelector("footer")).toBeNull();
   });
 });
