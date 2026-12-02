@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-01T22:12:56-03:00",
+      "sha": "ff19c21dcaee596972a8cf106506338d62c7cfa1",
+      "app_version": "0.402.0",
+      "subject": "Onda design-onda5: Barra inferior do celular com quatro destinos e o Menu; Menu lateral do design system atrás da chave do visual novo; Faixa do topo e cartões de número do design system; Telas públic",
+      "raw_subject": "chore(deploy): registro da onda design-onda5 (#2444 #2445 #2443 #2446)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 696,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda5: PR #2444 (issue #2403), PR #2445 (issue #2401), PR #2443 (issue #2402), PR #2446 (issue #2404), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 17,
+        "build_s": {
+          "backend": 24,
+          "frontend": 213
+        },
+        "health_s": 20
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
       "at": "2026-12-01T20:42:10-03:00",
       "sha": "35a11d59c27819d29ba703c3f95d5392b4c192e8",
       "app_version": "0.401.0",
