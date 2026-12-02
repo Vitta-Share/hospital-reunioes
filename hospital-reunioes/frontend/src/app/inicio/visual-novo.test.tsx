@@ -189,6 +189,8 @@ function servidor(inicio: InicioDaPessoa = INICIO) {
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       chamadas.push({ url, metodo: init?.method ?? "GET" });
+      // O detalhe da Pendência fica de fora daqui: o pop-up tem os testes dele.
+      if (url.startsWith("/api/pendencias/")) return { ok: false, status: 503, json: async () => ({}) } as Response;
       const corpo = url.endsWith("/meus-numeros") ? NUMEROS : url.endsWith("/quem-responde") ? EQUIPE : inicio;
       return { ok: true, status: 200, json: async () => corpo } as Response;
     }),
@@ -258,5 +260,78 @@ describe("a Minha Fila com a chave ligada", () => {
     expect(selo("Ronda de higienização das mãos")).toEqual(["4", "Vence hoje"]);
     expect(selo("Agenda regulatória: relatório trimestral")).toEqual(["2", "Vence em 23/11"]);
     expect(selo("Ata a assinar: Reunião de Enfermagem")).toEqual(["0", "Sem prazo"]);
+  });
+
+  it("os grupos por prazo abrem com o cabeçalho neutro, com a contagem, na ordem do prazo", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    await abrirOInicio();
+
+    const cabecalhos = [...screen.getByRole("group", { name: "Minha Fila" }).querySelectorAll("[data-etapa]")];
+    expect(cabecalhos.map((c) => [c.getAttribute("data-etapa"), c.textContent])).toEqual([
+      ["neutro", "1Passou do prazo"],
+      ["neutro", "1Vence em até 48 horas"],
+      ["neutro", "1Próximos 7 dias"],
+      ["neutro", "1Sem prazo"],
+    ]);
+    const filaDoPapel = screen.getByRole("region", { name: "Fila do papel" });
+    expect(filaDoPapel.querySelector("[data-etapa]")?.getAttribute("data-etapa")).toBe("neutro");
+  });
+
+  it("o botão da linha leva à tela dona e diz o que abre; só a primeira linha vencida tem a ação cheia", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    await abrirOInicio();
+
+    const vencida = within(linha("Treinar a equipe da noite")).getByRole("link", {
+      name: "Abrir a Pendência: Treinar a equipe da noite",
+    });
+    expect(vencida.getAttribute("href")).toBe("/pendencias/kanban?highlight=A001");
+    expect(vencida.getAttribute("data-acao")).toBe("cheia");
+    const agenda = within(linha("Agenda regulatória: relatório trimestral")).getByRole("link", {
+      name: "Abrir na agenda: Agenda regulatória: relatório trimestral",
+    });
+    expect(agenda.getAttribute("href")).toBe("/seguranca-do-paciente/agenda");
+    expect(agenda.getAttribute("data-acao")).toBe("contorno");
+    expect(document.querySelectorAll('[data-acao="cheia"]')).toHaveLength(1);
+    expect(within(screen.getByRole("region", { name: "Fila do papel" })).getByRole("link", { name: "Abrir a fila" }).getAttribute("href")).toBe(
+      "/ouvidoria",
+    );
+  });
+
+  it("o clique comum na Pendência abre o pop-up; com Ctrl, segue o link para outra aba", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    const { chamadas } = await abrirOInicio();
+    const botao = within(linha("Treinar a equipe da noite")).getByRole("link", { name: /^Abrir a Pendência/ });
+
+    expect(fireEvent.click(botao, { ctrlKey: true })).toBe(true);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(chamadas.some((c) => c.url.startsWith("/api/pendencias/"))).toBe(false);
+
+    expect(fireEvent.click(botao)).toBe(false);
+    expect(await screen.findByText("A Pendência não abriu")).toBeTruthy();
+    expect(chamadas.map((c) => c.url)).toContain("/api/pendencias/A001");
+  });
+
+  it("a ação de um clique chama a rota do servidor e pede o Início de novo; a segunda ação é só texto", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    const { chamadas } = await abrirOInicio();
+    const rotina = linha("Ronda de higienização das mãos");
+
+    const naoRealizada = within(rotina).getByRole("link", { name: "Não realizada: Ronda de higienização das mãos" });
+    expect(naoRealizada.getAttribute("href")).toBe("/rotinas?rotina=R7&nao_realizada=1");
+    expect(naoRealizada.getAttribute("data-acao")).toBeNull();
+
+    const pedidosAntes = chamadas.filter((c) => c.url === "/api/inicio").length;
+    fireEvent.click(within(rotina).getByRole("button", { name: "Realizada: Ronda de higienização das mãos" }));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(chamadas).toContainEqual({ url: "/api/rotinas/R7/realizada", metodo: "POST" });
+    expect(chamadas.filter((c) => c.url === "/api/inicio").length).toBe(pedidosAntes + 1);
   });
 });
