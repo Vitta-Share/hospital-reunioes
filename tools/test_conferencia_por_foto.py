@@ -314,3 +314,28 @@ def test_o_mesmo_valor_vira_sempre_o_mesmo_ficticio():
     uma = conferencia.Ficticio().trocar({"nome": "Maria Aparecida Souza"})
     outra = conferencia.Ficticio().trocar([{"responsavel": "Maria Aparecida Souza"}])
     assert uma["nome"] == outra[0]["responsavel"]
+
+
+def _logado(sobrenome: str) -> conferencia.Ficticio:
+    """Quem está logado, do jeito que a sessão do Supabase guarda (#2467)."""
+    ficticio = conferencia.Ficticio()
+    ficticio.trocar({
+        "email": f"joao.{sobrenome.lower()}@hospital.com.br",
+        "user_metadata": {"nome": f"João Batista {sobrenome}"},
+    })
+    return ficticio
+
+
+@pytest.mark.parametrize("sobrenome", ["Dias", "Santos", "Rocha"])
+def test_sobrenome_que_e_palavra_comum_nao_mexe_no_resto_da_tela(sobrenome):
+    comum = sobrenome.lower()
+    ficticio = _logado(sobrenome)
+    tela = [f"Próximos 7 {comum}", f"Seus últimos 90 {comum}", f"Nada entregue nos últimos 7 {comum}"]
+
+    # O nome completo e o e-mail, que o app montou fora da API, viram fictícios.
+    nome = ficticio.na_tela(f"João Batista {sobrenome}")
+    assert nome.split()[0] in conferencia.PRIMEIROS and sobrenome not in nome
+    assert ficticio.na_tela(f"joao.{comum}@hospital.com.br").endswith("@exemplo.local")
+    # A palavra comum no resto da tela fica como está, e a foto não é descartada.
+    assert [ficticio.na_tela(t) for t in tela] == tela
+    assert conferencia.vazamentos("\n".join([nome, *tela]), ficticio) == 0

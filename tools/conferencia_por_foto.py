@@ -188,8 +188,12 @@ class Ficticio:
     """
 
     def __init__(self) -> None:
+        # Valor original inteiro e o inventado: o que a passada na tela troca.
         self.de_para: dict[str, str] = {}
+        # O que a trava procura: o valor inteiro, e o pedaço de nome só quando
+        # aparece como nome (palavra inteira com maiúscula), nunca a palavra comum.
         self._procurar: set[str] = set()
+        self._pedacos: set[str] = set()
 
     # ---------------------------------------------------------------- troca
     def trocar(self, dados, campo: str = ""):
@@ -278,29 +282,74 @@ class Ficticio:
         self.de_para[limpo] = inventado
         self._procurar.add(limpo)
         if tipo == "pessoa":
-            # A tela mostra pedaço do nome ("Olá, Maria") e do e-mail (só a
-            # parte antes do @: o domínio é o do hospital, que a tela cita).
-            pessoa = limpo.split("@")[0]
-            self._procurar.update(p for p in re.split(r"[\s.@_+-]+", pessoa) if len(p) >= 4)
+            # Sem o nome, o app mostra a parte do e-mail antes do @ inteira (o
+            # domínio é o do hospital, que a tela cita).
+            pessoa, arroba, _ = limpo.partition("@")
+            if arroba and re.search(r"[._+-]", pessoa):
+                self.de_para.setdefault(pessoa, inventado.partition("@")[0])
+                self._procurar.add(pessoa)
+            # A tela mostra pedaço do nome ("Olá, Maria"): a trava procura.
+            self._pedacos.update(
+                p.casefold() for p in re.split(r"[\s.@_+-]+", pessoa) if len(p) >= 4
+            )
         elif tipo == "texto" and len(limpo) > 40:
             # A tela corta texto longo com reticências.
             self._procurar.add(limpo[:40])
         return inventado
 
-    def substituicoes(self) -> dict[str, str]:
-        """Original e inventado, para a tela trocar o que o app montou sozinho
-        (o nome da sessão no topo, por exemplo), antes da foto."""
-        trocas = dict(self.de_para)
-        for original in self.originais():
-            if original not in trocas:
-                trocas[original] = self._nome(original).split()[0]
-        return trocas
+    # ------------------------------------------------------------- na tela
+    def na_tela(self, texto: str, redondo: bool = False) -> str:
+        """O texto que o app desenhou sozinho (o nome da sessão no topo, por
+        exemplo) com cada valor original inteiro trocado pelo inventado.
 
+        Palavra solta nunca é trocada: o sobrenome "Dias" não mexe no "7 dias"
+        da tela. `redondo` diz que o texto está na bolinha do avatar, cuja
+        inicial sai do nome inventado.
+        """
+        if redondo:
+            letras = texto.strip()
+            inicial = self._iniciais().get(letras.casefold())
+            if inicial:
+                return texto.replace(letras, inicial)
+        trocas = {o.casefold(): f for o, f in self.de_para.items() if len(o) >= 3}
+        if not trocas:
+            return texto
+        valores = sorted(trocas, key=len, reverse=True)
+        padrao = re.compile(
+            r"(?<!\w)(?:" + "|".join(map(re.escape, valores)) + r")(?!\w)", re.IGNORECASE
+        )
+        return padrao.sub(lambda m: trocas[m.group().casefold()], texto)
+
+    def _iniciais(self) -> dict[str, str]:
+        """A inicial (e a do primeiro e do último nome) de cada pessoa, original
+        para inventada. O nome da sessão vem antes do resto, e vence."""
+        iniciais: dict[str, str] = {}
+        for original, inventado in self.de_para.items():
+            if "@" in original or not self._parece_pessoa(original, inventado):
+                continue
+            de, para = original.split(), inventado.split()
+            iniciais.setdefault(de[0][0].casefold(), para[0][0].upper())
+            if len(de) > 1:
+                iniciais.setdefault(
+                    (de[0][0] + de[-1][0]).casefold(), (para[0][0] + para[-1][0]).upper()
+                )
+        return iniciais
+
+    @staticmethod
+    def _parece_pessoa(original: str, inventado: str) -> bool:
+        primeiro = inventado.split()[0] if inventado.split() else ""
+        return primeiro in PRIMEIROS and bool(original.split())
+
+    # ----------------------------------------------------------- a trava
     def originais(self) -> set[str]:
-        """O que a trava procura na tela: o valor trocado e os pedaços dele."""
+        """O que a trava procura na tela: o valor original inteiro."""
         return {o for o in self._procurar if len(o) >= 3} - set(PALAVRAS) - {
             "exemplo", "local"
         }
+
+    def pedacos(self) -> set[str]:
+        """Pedaços de nome que a trava procura quando aparecem como nome."""
+        return self._pedacos - set(PALAVRAS) - {"exemplo", "local"}
 
 
 def _normal(texto: str) -> str:
@@ -308,10 +357,23 @@ def _normal(texto: str) -> str:
 
 
 def vazamentos(texto_da_tela: str, ficticio: Ficticio) -> int:
-    """Quantos valores originais (sem repetir) aparecem no texto da tela."""
+    """Quantos valores originais (sem repetir) aparecem no texto da tela.
+
+    O valor inteiro conta em qualquer caixa. O pedaço de nome só conta como
+    nome: palavra inteira começando por maiúscula ("Maria", "MARIA"), para o
+    sobrenome "Dias" não acusar o "7 dias" da tela.
+    """
     tela = _normal(texto_da_tela)
     procurados = {_normal(o) for o in ficticio.originais()}
-    return sum(1 for o in procurados if o and o in tela)
+    inteiros = sum(1 for o in procurados if o and o in tela)
+    como_nome = sum(
+        1
+        for p in ficticio.pedacos()
+        if re.search(
+            rf"(?<!\w){re.escape(p[0].upper())}(?i:{re.escape(p[1:])})(?!\w)", texto_da_tela
+        )
+    )
+    return inteiros + como_nome
 
 
 def salvar_foto(png: bytes, texto_da_tela: str, ficticio: Ficticio, destino: Path) -> int:
@@ -694,17 +756,38 @@ ALTURA_DA_PAGINA = """(() => {
 
 # Troca na tela o que o app montou sem passar pela API (o nome da sessão no
 # topo, por exemplo). Só mexe no texto já desenhado, nunca em campo nem em dado.
-TROCA_NA_TELA = """((trocas) => {
-  const pares = Object.entries(trocas).sort((a, b) => b[0].length - a[0].length)
-    .map(([o, f]) => [new RegExp(o.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'), 'gi'), f]);
+# Em dois passos: a página entrega cada texto (e se ele está numa bolinha, a do
+# avatar), o `Ficticio.na_tela` decide a troca, e a página grava só o que mudou.
+TEXTOS_DESENHADOS = """(() => {
+  const nos = [];
   const andar = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let no = andar.nextNode(); no; no = andar.nextNode()) {
-    let t = no.nodeValue;
-    for (const [re, f] of pares) t = t.replace(re, f);
-    if (t !== no.nodeValue) no.nodeValue = t;
-  }
+  for (let no = andar.nextNode(); no; no = andar.nextNode()) nos.push(no);
+  window.__conferenciaNos = nos;
+  const redondo = (e) => {
+    if (!e) return false;
+    const r = e.getBoundingClientRect();
+    const raio = getComputedStyle(e).borderTopLeftRadius;
+    const metade = raio.endsWith('%') ? parseFloat(raio) >= 50 : parseFloat(raio) >= r.width / 2 - 1;
+    return r.width > 0 && Math.abs(r.width - r.height) <= 2 && metade;
+  };
+  return nos.map((no) => [no.nodeValue, redondo(no.parentElement)]);
+})()"""
+
+GRAVA_NA_TELA = """((novos) => {
+  const nos = window.__conferenciaNos || [];
+  for (const [i, texto] of novos) if (nos[i]) nos[i].nodeValue = texto;
   return 1;
 })(%s)"""
+
+
+def trocas_na_tela(textos: list, ficticio: Ficticio) -> list[list]:
+    """Os textos da página que mudam, como [posição, texto novo]."""
+    novos = []
+    for i, (texto, redondo) in enumerate(textos):
+        trocado = ficticio.na_tela(texto or "", bool(redondo))
+        if trocado != (texto or ""):
+            novos.append([i, trocado])
+    return novos
 
 TEXTO_DA_TELA = """(() => document.body.innerText + '\\n' + [...document.querySelectorAll('input, textarea, select')]
   .map((e) => e.value || '').join('\\n'))()"""
@@ -839,7 +922,8 @@ class _Aba:
         metricas["height"] = int(self._js(ALTURA_DA_PAGINA) or altura)
         self._cmd("Emulation.setDeviceMetricsOverride", metricas)
         self._assentar(limite=8)
-        self._js(TROCA_NA_TELA % json.dumps(self.ficticio.substituicoes(), ensure_ascii=False))
+        novos = trocas_na_tela(self._js(TEXTOS_DESENHADOS) or [], self.ficticio)
+        self._js(GRAVA_NA_TELA % json.dumps(novos, ensure_ascii=False))
         foto_png = self._cmd(
             "Page.captureScreenshot", {"format": "png", "captureBeyondViewport": True}, espera=60
         )
