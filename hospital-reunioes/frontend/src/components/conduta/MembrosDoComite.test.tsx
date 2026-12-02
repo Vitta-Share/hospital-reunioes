@@ -120,6 +120,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 async function abrir() {
@@ -294,5 +295,53 @@ describe("quem cadastra", () => {
     await waitFor(() =>
       expect(chamadas.some((c) => c.url === "/api/comite-de-conduta/membros/part-d/encerrar")).toBe(true)
     );
+  });
+});
+
+/** A tela com a largura dada: o `matchMedia` que o jsdom não tem, dublado. */
+function naLargura(largura: number) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((consulta: string) => {
+      const maximo = /max-width:\s*(\d+)px/.exec(consulta);
+      const minimo = /min-width:\s*(\d+)px/.exec(consulta);
+      const matches =
+        (maximo ? largura <= Number(maximo[1]) : true) && (minimo ? largura >= Number(minimo[1]) : true);
+      return { matches, media: consulta, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    }),
+  );
+}
+
+describe("com o visual novo (issue #2410)", () => {
+  it("cada membro tem o avatar redondo, e situação e Termo viram etiqueta só na exceção", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    await abrir();
+
+    const linhaA = within(tabela()).getByText("Pessoa A").closest("tr")!;
+    expect(within(linhaA).getByRole("img", { name: "Pessoa A" }).textContent).toBe("PA");
+    // Vigente e Assinado são atributo: texto simples, sem etiqueta.
+    expect(linhaA.querySelector("[data-tom]")).toBeNull();
+    expect(within(linhaA).getByText("Vigente")).toBeTruthy();
+    expect(within(linhaA).getByText("Assinado")).toBeTruthy();
+
+    const linhaD = within(tabela()).getByText("Pessoa D").closest("tr")!;
+    expect(within(linhaD).getByText("A começar").getAttribute("data-tom")).toBe("informacao");
+    expect(within(linhaD).getByText("Não enviado").getAttribute("data-tom")).toBe("alerta");
+    expect(tabela().querySelector(".rounded-full")).toBeNull();
+  });
+
+  it("no celular, a tabela vira cartão e as ações de quem cadastra continuam", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(390);
+    podeCadastrar = true;
+    await abrir();
+
+    expect(screen.queryByRole("table")).toBeNull();
+    const cartoes = screen.getByRole("list", { name: "Membros do Comitê de Conduta" });
+    const cartaoB = within(cartoes).getByText("Pessoa B").closest("li")!;
+    fireEvent.click(within(cartaoB).getByRole("button", { name: "Encerrar" }));
+    fireEvent.click(within(cartaoB).getByRole("button", { name: "Confirmar o encerramento" }));
+    await waitFor(() => expect(chamadas.some((c) => c.url.endsWith("/part-b/encerrar"))).toBe(true));
   });
 });

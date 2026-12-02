@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Loader2, Plus } from "lucide-react";
 
+import { Avatar } from "@/components/ui/Avatar";
+import { Etiqueta, type TomDaEtiqueta } from "@/components/ui/Etiqueta";
 import { Select } from "@/components/ui/Select";
+import { Tabela, type ColunaDaTabela } from "@/components/ui/Tabela";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 import {
   CADEIRAS,
@@ -13,6 +17,8 @@ import {
   LABEL_SITUACAO,
   LABEL_TERMO,
   ROTA_DOS_MEMBROS,
+  TOM_SITUACAO,
+  TOM_TERMO,
   chamarConduta,
   formatarDia,
   type Cadeira,
@@ -54,6 +60,7 @@ export function MembrosDoComite() {
   const [data, setData] = useState("");
   const [incluindo, setIncluindo] = useState(false);
   const [avisoDoTermo, setAvisoDoTermo] = useState<string | null>(null);
+  const visualNovo = useVisualNovo();
 
   const carregar = useCallback(async (dia?: string) => {
     try {
@@ -138,6 +145,9 @@ export function MembrosDoComite() {
 
       {lista?.data && <p className="text-sm font-semibold text-slate-700">Composição em {formatarDia(lista.data)}</p>}
 
+      {visualNovo && lista !== null ? (
+        <TabelaDosMembros lista={lista} podeCadastrar={podeCadastrar} aoEncerrar={() => carregar()} />
+      ) : (
       <div className={`${CARTAO} overflow-x-auto`}>
         {lista === null && !erro ? (
           <div className="flex items-center justify-center h-32 gap-2 text-slate-400 text-sm">
@@ -171,6 +181,7 @@ export function MembrosDoComite() {
           </table>
         )}
       </div>
+      )}
 
       {registro.length > 0 && (
         <section className={`${CARTAO} px-4 py-4`}>
@@ -191,6 +202,80 @@ export function MembrosDoComite() {
   );
 }
 
+/** O nome que a linha mostra; o cadastro pode vir sem nome. */
+function nomeDoMembro(membro: MembroDoComite): string {
+  return membro.nome ?? "Pessoa sem nome no cadastro";
+}
+
+/** Situação e Termo: atributo em texto simples, exceção em etiqueta. */
+function Marca({ tom, children }: { tom: TomDaEtiqueta | null; children: string }) {
+  return tom ? <Etiqueta tom={tom}>{children}</Etiqueta> : <>{children}</>;
+}
+
+/**
+ * Os membros no visual novo (issue #2410): a tabela do design system, que vira
+ * cartão no celular e não rola de lado, com o avatar redondo ao lado do nome.
+ */
+function TabelaDosMembros({
+  lista,
+  podeCadastrar,
+  aoEncerrar,
+}: {
+  lista: ListaDeMembros;
+  podeCadastrar: boolean;
+  aoEncerrar: () => Promise<void>;
+}) {
+  if (lista.membros.length === 0) {
+    return (
+      <p className="text-sm text-slate-500">
+        {lista.data ? "Ninguém no Comitê nesta data." : "Ninguém cadastrado no Comitê ainda."}
+      </p>
+    );
+  }
+  const colunas: ColunaDaTabela<MembroDoComite>[] = [
+    {
+      chave: "membro",
+      titulo: COLUNAS[0],
+      celula: (m) => (
+        <span className="inline-flex items-center gap-2">
+          <Avatar nome={nomeDoMembro(m)} />
+          <span>{nomeDoMembro(m)}</span>
+        </span>
+      ),
+    },
+    { chave: "cadeira", titulo: COLUNAS[1], celula: (m) => m.cadeira },
+    { chave: "diretor", titulo: COLUNAS[2], celula: (m) => (m.e_diretor ? "Diretor" : "Não") },
+    {
+      chave: "vigencia",
+      titulo: COLUNAS[3],
+      celula: (m) => `${formatarDia(m.vigencia_inicio)} a ${formatarDia(m.vigencia_fim)}`,
+    },
+    {
+      chave: "situacao",
+      titulo: COLUNAS[4],
+      tipo: "elementos",
+      celula: (m) => <Marca tom={TOM_SITUACAO[m.situacao]}>{LABEL_SITUACAO[m.situacao]}</Marca>,
+    },
+    {
+      chave: "termo",
+      titulo: COLUNAS[5],
+      tipo: "elementos",
+      celula: (m) => <Marca tom={TOM_TERMO[m.termo]}>{LABEL_TERMO[m.termo]}</Marca>,
+    },
+  ];
+  if (podeCadastrar) {
+    colunas.push({
+      chave: "acoes",
+      titulo: "Ações",
+      tipo: "acao",
+      celula: (m) => <AcoesDoMembro membro={m} aoEncerrar={aoEncerrar} />,
+    });
+  }
+  return (
+    <Tabela legenda="Membros do Comitê de Conduta" colunas={colunas} linhas={lista.membros} chaveDaLinha={(m) => m.id} />
+  );
+}
+
 function LinhaDoMembro({
   membro,
   podeEncerrar,
@@ -200,6 +285,35 @@ function LinhaDoMembro({
   podeEncerrar: boolean;
   aoEncerrar: () => Promise<void>;
 }) {
+  return (
+    <tr className="align-top">
+      <td className="px-3 py-2.5 font-medium text-slate-900">{membro.nome ?? "Pessoa sem nome no cadastro"}</td>
+      <td className="px-3 py-2.5 text-slate-700">{membro.cadeira}</td>
+      <td className="px-3 py-2.5 text-slate-700">{membro.e_diretor ? "Diretor" : "Não"}</td>
+      <td className="px-3 py-2.5 text-slate-700 whitespace-nowrap">
+        {`${formatarDia(membro.vigencia_inicio)} a ${formatarDia(membro.vigencia_fim)}`}
+      </td>
+      <td className="px-3 py-2.5">
+        <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${COR_SITUACAO[membro.situacao]}`}>
+          {LABEL_SITUACAO[membro.situacao]}
+        </span>
+      </td>
+      <td className="px-3 py-2.5">
+        <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${COR_TERMO[membro.termo]}`}>
+          {LABEL_TERMO[membro.termo]}
+        </span>
+      </td>
+      {podeEncerrar && (
+        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+          <AcoesDoMembro membro={membro} aoEncerrar={aoEncerrar} />
+        </td>
+      )}
+    </tr>
+  );
+}
+
+/** Encerrar e cuidar do Termo: só para quem cadastra, numa linha ou num cartão. */
+function AcoesDoMembro({ membro, aoEncerrar }: { membro: MembroDoComite; aoEncerrar: () => Promise<void> }) {
   const [confirmando, setConfirmando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -240,60 +354,40 @@ function LinhaDoMembro({
     }
   }
 
-  const cuidaDoTermo = podeEncerrar && membro.situacao !== "encerrada" && membro.termo !== "assinado";
+  const cuidaDoTermo = membro.situacao !== "encerrada" && membro.termo !== "assinado";
 
   return (
-    <tr className="align-top">
-      <td className="px-3 py-2.5 font-medium text-slate-900">{membro.nome ?? "Pessoa sem nome no cadastro"}</td>
-      <td className="px-3 py-2.5 text-slate-700">{membro.cadeira}</td>
-      <td className="px-3 py-2.5 text-slate-700">{membro.e_diretor ? "Diretor" : "Não"}</td>
-      <td className="px-3 py-2.5 text-slate-700 whitespace-nowrap">
-        {`${formatarDia(membro.vigencia_inicio)} a ${formatarDia(membro.vigencia_fim)}`}
-      </td>
-      <td className="px-3 py-2.5">
-        <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${COR_SITUACAO[membro.situacao]}`}>
-          {LABEL_SITUACAO[membro.situacao]}
-        </span>
-      </td>
-      <td className="px-3 py-2.5">
-        <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${COR_TERMO[membro.termo]}`}>
-          {LABEL_TERMO[membro.termo]}
-        </span>
-      </td>
-      {podeEncerrar && (
-        <td className="px-3 py-2.5 text-right whitespace-nowrap">
-          {cuidaDoTermo && (
-            <span className="inline-flex gap-2 mr-2">
-              {membro.termo === "aguardando_assinatura" && (
-                <button type="button" className={BOTAO_LEVE} disabled={enviando} onClick={() => cuidarDoTermo("reconsultar")}>
-                  Reconsultar status
-                </button>
-              )}
-              <button type="button" className={BOTAO_LEVE} disabled={enviando} onClick={() => cuidarDoTermo("reenviar")}>
-                Reenviar o Termo
-              </button>
-            </span>
+    <>
+      {cuidaDoTermo && (
+        <span className="inline-flex flex-wrap gap-2 mr-2">
+          {membro.termo === "aguardando_assinatura" && (
+            <button type="button" className={BOTAO_LEVE} disabled={enviando} onClick={() => cuidarDoTermo("reconsultar")}>
+              Reconsultar status
+            </button>
           )}
-          {membro.situacao !== "encerrada" &&
-            (confirmando ? (
-              <span className="inline-flex gap-2">
-                <button type="button" className={BOTAO_LEVE} disabled={enviando} onClick={encerrar}>
-                  {aComecar ? "Confirmar e desfazer" : "Confirmar o encerramento"}
-                </button>
-                <button type="button" className={BOTAO_LEVE} onClick={() => setConfirmando(false)}>
-                  Cancelar
-                </button>
-              </span>
-            ) : (
-              <button type="button" className={BOTAO_LEVE} onClick={() => setConfirmando(true)}>
-                {aComecar ? "Desfazer a inclusão" : "Encerrar"}
-              </button>
-            ))}
-          {erro && <p className="text-xs text-red-600 mt-1">{erro}</p>}
-          {aviso && <p className="text-xs text-amber-800 mt-1 whitespace-normal">{aviso}</p>}
-        </td>
+          <button type="button" className={BOTAO_LEVE} disabled={enviando} onClick={() => cuidarDoTermo("reenviar")}>
+            Reenviar o Termo
+          </button>
+        </span>
       )}
-    </tr>
+      {membro.situacao !== "encerrada" &&
+        (confirmando ? (
+          <span className="inline-flex flex-wrap gap-2">
+            <button type="button" className={BOTAO_LEVE} disabled={enviando} onClick={encerrar}>
+              {aComecar ? "Confirmar e desfazer" : "Confirmar o encerramento"}
+            </button>
+            <button type="button" className={BOTAO_LEVE} onClick={() => setConfirmando(false)}>
+              Cancelar
+            </button>
+          </span>
+        ) : (
+          <button type="button" className={BOTAO_LEVE} onClick={() => setConfirmando(true)}>
+            {aComecar ? "Desfazer a inclusão" : "Encerrar"}
+          </button>
+        ))}
+      {erro && <p className="text-xs text-red-600 mt-1">{erro}</p>}
+      {aviso && <p className="text-xs text-amber-800 mt-1 whitespace-normal">{aviso}</p>}
+    </>
   );
 }
 
