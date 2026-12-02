@@ -133,3 +133,44 @@ describe("Acertos de setor", () => {
     expect(within(pendencias).getByText(/Nenhuma pendência sem prazo/)).toBeTruthy();
   });
 });
+
+/**
+ * Acertos de setor no design system (issue #2415): com a chave do visual novo
+ * ligada, cada grupo abre com o cabeçalho de grupo pela etapa (os três
+ * aguardam o Super admin começar) e a linha tem o botão de contorno; com a
+ * chave desligada, a tela de hoje.
+ */
+describe("Acertos de setor no visual novo", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("com a chave ligada, os grupos abrem pela etapa e a linha salva pelo botão de contorno", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    const chamadas = montar();
+
+    await screen.findByText("Reunião antiga");
+    const grupos = [...document.querySelectorAll("[data-etapa]")];
+    expect(grupos.map((g) => [g.getAttribute("data-etapa"), g.textContent])).toEqual([
+      ["aguarda-comecar", "1Reuniões sem setor"],
+      ["aguarda-comecar", "1Responsáveis sem setor"],
+      ["aguarda-comecar", "1Pendências sem prazo"],
+    ]);
+    expect(screen.getByRole("region", { name: "Reuniões sem setor" })).toBeTruthy();
+    const linha = screen.getByText("Reunião antiga").closest("li") as HTMLElement;
+    expect(within(linha).getByRole("button", { name: "Salvar" }).className).toContain("--cor-acao");
+
+    await preencher("Reunião antiga", "UTI Adulto");
+    await waitFor(() => expect(screen.queryByText("Reunião antiga")).toBeNull());
+    expect(chamadas.some((c) => c.metodo === "PATCH" && c.corpo?.setor === "UTI Adulto")).toBe(true);
+  });
+
+  it("com a chave desligada, a tela é a de hoje", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    montar();
+
+    await screen.findByText("Reunião antiga");
+    expect(document.querySelector("[data-etapa]")).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "Reuniões sem setor" })).toBeTruthy();
+  });
+});
