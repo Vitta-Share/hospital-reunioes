@@ -35,8 +35,11 @@ interface CabecalhoDoCasoProps {
    * reunião) fica como foi escrito, sem a caixa alta (`PLATAFORMA.md` 4.16).
    */
   tituloEhConteudo?: boolean;
-  /** O selo de situação, pelo Nível do prazo que o servidor calculou. */
-  selo: { nivel: NivelDoPrazo; rotulo: string };
+  /**
+   * O selo de situação, pelo Nível do prazo que o servidor calculou. Fica de
+   * fora só enquanto o caso ainda não chegou (abrindo ou com erro).
+   */
+  selo?: { nivel: NivelDoPrazo; rotulo: string };
   /** Uma linha com a situação do caso, abaixo do título. */
   detalhe?: ReactNode;
   /** Uma `AcaoDaFaixa` principal e, se houver, as de apoio. */
@@ -72,7 +75,7 @@ export function CabecalhoDoCaso({
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4" style={{ marginTop: "var(--espaco-3)" }}>
           <div style={{ minWidth: 0, flex: "1 1 320px" }}>
-            <SeloDeSituacao nivel={selo.nivel} rotulo={selo.rotulo} />
+            {selo ? <SeloDeSituacao nivel={selo.nivel} rotulo={selo.rotulo} /> : null}
             <h1 style={{ ...TITULO, textTransform: tituloEhConteudo ? "none" : "uppercase", letterSpacing: tituloEhConteudo ? 0 : "var(--entreletra-caixa-alta)" }}>
               {titulo}
             </h1>

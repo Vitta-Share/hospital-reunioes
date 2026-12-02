@@ -24,6 +24,9 @@ import { ArrowLeft } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
 import { Dossie } from "@/components/ouvidoria/Dossie";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+
+const VOLTA = { href: "/ouvidoria", texto: "Painel da Ouvidoria" };
 
 export default function PaginaDoCaso() {
   const params = useParams<{ protocolo: string }>();
@@ -35,6 +38,7 @@ export default function PaginaDoCaso() {
   // e o app não tem tela de erro para aparar a queda. Protocolo que não é
   // protocolo tem que virar "não encontrada", não tela quebrada.
   const protocolo = Array.isArray(bruto) ? bruto[0] : (bruto ?? "");
+  const visualNovo = useVisualNovo();
 
   const [token, setToken] = useState<string | null>(null);
   // A sessão só chega depois de uma ida ao Supabase. Sem esta espera, o Dossiê
@@ -54,14 +58,20 @@ export default function PaginaDoCaso() {
     init();
   }, []);
 
+  // No visual novo a volta mora na faixa do cabeçalho do caso (issue #2408),
+  // que ocupa a largura da tela; o Dossiê a desenha.
+  if (visualNovo) {
+    return sessaoResolvida ? <Dossie protocolo={protocolo} token={token} voltar={VOLTA} /> : null;
+  }
+
   return (
     <div className="p-4 md:p-8 max-w-4xl mx-auto">
       <Link
-        href="/ouvidoria"
+        href={VOLTA.href}
         className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 mb-4"
       >
         <ArrowLeft className="w-4 h-4" />
-        Painel da Ouvidoria
+        {VOLTA.texto}
       </Link>
 
       {sessaoResolvida && <Dossie protocolo={protocolo} token={token} />}

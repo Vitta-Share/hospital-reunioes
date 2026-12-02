@@ -24,7 +24,11 @@ import {
   UserRound,
 } from "lucide-react";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { ReasonModal } from "@/components/admin/ReasonModal";
+import { AcaoDaFaixa, CabecalhoDoCaso, etapasPelaPosicao } from "@/components/ui/CabecalhoDoCaso";
+import type { NivelDoPrazo } from "@/components/ui/SeloDeSituacao";
+import { ETAPAS_DA_MANIFESTACAO, posicaoDaManifestacao } from "@/lib/ouvidoria/etapas";
 import { EncerrarModal } from "@/components/ouvidoria/EncerrarModal";
 import { ValidarModal } from "@/components/ouvidoria/ValidarModal";
 import { Select } from "@/components/ui/Select";
@@ -184,6 +188,10 @@ export interface Dossie extends CamposDoPassoAPasso, CamposDoNucleo, CamposDoCan
   // pelo mesmo motivo.
   aviso_encerramento?: AvisoDeEncerramento;
   degradado?: string[];
+  // O selo do cabeçalho do caso (issue #2408): o Nível do prazo da linha da
+  // fila, pela mesma conta no servidor. Opcional pelo mesmo motivo dos marcos.
+  nivel_do_prazo?: NivelDoPrazo;
+  rotulo_do_selo?: string;
 }
 
 /**
@@ -209,7 +217,11 @@ interface DossieProps {
   /** O endereço público do caso, que é o que vem na URL da página (RN-53). */
   protocolo: string;
   token: string | null;
+  /** A volta do cabeçalho do caso no visual novo (issue #2408). */
+  voltar?: { href: string; texto: string };
 }
+
+const VOLTA_AO_PAINEL = { href: "/ouvidoria", texto: "Painel da Ouvidoria" };
 
 /**
  * Os canais que PERGUNTAM o nome do paciente (issue #662).
@@ -234,6 +246,21 @@ const CANAIS_QUE_PERGUNTAM_O_PACIENTE = [
   "reclame_aqui",
   "google",
 ];
+
+/**
+ * O selo do cabeçalho do caso (issue #2408): o nível e o rótulo que o servidor
+ * calculou pela conta da fila. O backend ainda da versão anterior não manda o
+ * nível, e o selo fica cinza com o estado do caso.
+ */
+function seloDoDossie(dossie: Dossie): { nivel: NivelDoPrazo; rotulo: string } {
+  if (dossie.nivel_do_prazo === undefined) return { nivel: 0, rotulo: rotuloDoStatus(dossie.status) };
+  return { nivel: dossie.nivel_do_prazo, rotulo: dossie.rotulo_do_selo ?? rotuloDoStatus(dossie.status) };
+}
+
+/** A linha de situação abaixo do título: o estado do caso e a área dele. */
+function detalheDoDossie(dossie: Dossie): string {
+  return dossie.setor ? `${rotuloDoStatus(dossie.status)}, ${dossie.setor}.` : `${rotuloDoStatus(dossie.status)}.`;
+}
 
 function formatarDataHora(iso: string): string {
   return new Date(iso).toLocaleString("pt-BR", {
@@ -281,7 +308,8 @@ function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
  * no link do email. O modal não tinha URL, e por isso o botão do email de
  * cobrança não tinha para onde apontar.
  */
-export function Dossie({ protocolo, token }: DossieProps) {
+export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossieProps) {
+  const visualNovo = useVisualNovo();
   const [dossie, setDossie] = useState<Dossie | null>(null);
   // O id só existe depois que o caso chega: quem endereça é o protocolo, e é
   // dele que sai o id que as rotas irmãs (anexos, notificações, trilha) pedem.
@@ -951,8 +979,7 @@ export function Dossie({ protocolo, token }: DossieProps) {
   // pela própria marca: uma leitura pode ter dado certo e a outra não.
   const calendarioDaTrilhaConfiavel = calendarioUtilFoiLido(degradadoDaTrilha);
 
-  return (
-    <section className="bg-white rounded-2xl border border-border shadow-premium p-5 md:p-6">
+  const cabecalhoAntigo = (
       <header className="flex flex-wrap items-start justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
         <div className="flex items-start gap-3">
           <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -1014,7 +1041,10 @@ export function Dossie({ protocolo, token }: DossieProps) {
           </div>
         )}
       </header>
+  );
 
+  const corpo = (
+    <>
       <ValidarModal
         manifestacao={validando || redirecionando ? dossie : null}
         token={token}
@@ -2008,6 +2038,74 @@ export function Dossie({ protocolo, token }: DossieProps) {
           )}
         </div>
       ) : null}
+    </>
+  );
+
+  if (visualNovo) {
+    // As mesmas ações do cabeçalho de hoje, agora na faixa (issue #2408). Uma
+    // só cheia: o próximo passo do caso (validar o em classificação, encerrar
+    // o respondido); as outras são de apoio.
+    const acaoPrincipal = dossie
+      ? podeValidar(dossie.status)
+        ? "validar"
+        : dossie.status === "respondido" && podeEncerrar(dossie.status)
+          ? "encerrar"
+          : null
+      : null;
+    const acoesNaFaixa = dossie ? (
+      <>
+        {podeValidar(dossie.status) && (
+          <AcaoDaFaixa variante={acaoPrincipal === "validar" ? "principal" : "apoio"} onClick={() => setValidando(true)}>
+            <Send aria-hidden="true" className="w-4 h-4 shrink-0" />
+            {devolucao ? "Encaminhar para outra área" : "Validar e acionar"}
+          </AcaoDaFaixa>
+        )}
+        {podeRedirecionar(dossie.status) && (
+          <AcaoDaFaixa
+            variante="apoio"
+            onClick={() => {
+              setAvisoDoRedirecionamento(null);
+              setRedirecionando(true);
+            }}
+          >
+            <Replace aria-hidden="true" className="w-4 h-4 shrink-0" />
+            Redirecionar
+          </AcaoDaFaixa>
+        )}
+        {podeEncerrar(dossie.status) && (
+          <AcaoDaFaixa variante={acaoPrincipal === "encerrar" ? "principal" : "apoio"} onClick={() => setEncerrando(true)}>
+            <CheckCircle2 aria-hidden="true" className="w-4 h-4 shrink-0" />
+            Encerrar
+          </AcaoDaFaixa>
+        )}
+      </>
+    ) : undefined;
+
+    return (
+      <div data-pagina-do-caso="" className="min-w-0">
+        <CabecalhoDoCaso
+          voltar={voltar}
+          titulo={`Manifestação ${dossie?.protocolo ?? protocolo}`}
+          selo={dossie ? seloDoDossie(dossie) : undefined}
+          detalhe={dossie ? detalheDoDossie(dossie) : undefined}
+          etapas={dossie ? etapasPelaPosicao(ETAPAS_DA_MANIFESTACAO, posicaoDaManifestacao(dossie.status)) : undefined}
+          acoes={acoesNaFaixa}
+        />
+        <div className="px-5 md:px-6 lg:px-8 py-(--espaco-6) min-w-0">
+          <section
+            className="min-w-0 p-5 md:p-6 rounded-[var(--raio)] border-[length:var(--espessura-borda)] border-solid border-[color:var(--cor-borda-sutil)] bg-[var(--cor-superficie)]"
+          >
+            {corpo}
+          </section>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <section className="bg-white rounded-2xl border border-border shadow-premium p-5 md:p-6">
+      {cabecalhoAntigo}
+      {corpo}
     </section>
   );
 }
