@@ -103,6 +103,18 @@ Os filtros são **Bug** ou **Melhoria**, a Origem (**Pedido do diretor** ou **Vi
 
 A aba é só para acompanhar: nada se move por ali. Ninguém muda a Etapa nem o Responsável pelas Entregas.
 
+## O visual novo do hospital
+
+No visual novo do hospital, ainda em conferência e desligado no endereço de uso, a aba Tecnologia muda assim:
+
+- na lista do celular e do computador pequeno, os pedidos se dividem em grupos pela Etapa (Registrada, Em análise, Planejada, Em desenvolvimento, Entregue, Em produção e Não será feita), cada um com o cabeçalho na cor da etapa. Grupo vazio não aparece;
+- cada linha começa com o selo de situação, todos da mesma largura, que diz a Etapa. O selo fica cinza, porque o pedido não tem prazo. Ao lado vêm o título, uma linha com o número, as partes, a Origem, o Projeto e há quanto tempo o pedido foi aberto, a etiqueta de bug ou melhoria e o botão Abrir;
+- na tela larga, o Quadro continua em colunas pela Etapa, com o cabeçalho de cada coluna na cor da etapa, as iniciais do Responsável num círculo e as marcas do card (bug ou melhoria, Projeto, versão, implantação e envio que falhou) em etiquetas de tom claro;
+- no pedido aberto, a Etapa vira o selo cinza, e a Origem, o Plano validado em, a fase de cada parte e a situação de cada card de implantação viram etiquetas;
+- no celular os filtros ficam atrás do botão Filtros, no Quadro e nas Entregas, para o primeiro pedido aparecer logo;
+- as abas Quadro e Entregas ganham a barra que desliza para a aba escolhida, o botão desligado tem um desenho só, cinza, e fora das iniciais nada tem ponta totalmente redonda;
+- nenhuma tela da Tecnologia rola de lado no celular.
+
 ## O manual
 
 O aplicativo tem um manual, e ele fica dentro do próprio aplicativo. Para abrir, clique em **Manual**, com o ícone de livro, no canto inferior esquerdo da tela, logo acima do Recolher menu. O item está no menu do aplicativo e também no da Administração. No celular, ele fica no fim do menu que abre pelo botão do alto.
