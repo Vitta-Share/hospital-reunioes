@@ -9,7 +9,9 @@ saída) e leem o código dela atrás do que ela promete nunca fazer.
 
 from __future__ import annotations
 
+import ast
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -153,6 +155,158 @@ def test_foto_so_com_valor_ficticio_na_tela_e_salva(tmp_path):
 
     assert conferencia.salvar_foto(b"png", tela, ficticio, destino) == 0
     assert destino.read_bytes() == b"png"
+
+
+class NavegadorDeMentira:
+    """Faz o papel da janela do Chrome: devolve a foto e o texto de cada tela.
+
+    Passa a resposta da API pela troca, como a janela de verdade faz.
+    """
+
+    def __init__(self, vazar_em: str = ""):
+        self.pedidas = []
+        self.vazar_em = vazar_em
+
+    def fotografar(self, foto, ficticio):
+        self.pedidas.append((foto.url, foto.largura, foto.sem_login))
+        trocada = ficticio.trocar(RESPOSTA)
+        texto = f"{trocada['nome']} {trocada['situacao']}"
+        if foto.tela == self.vazar_em:
+            texto += " Maria Aparecida Souza"
+        return b"\x89PNG" + foto.url.encode(), texto
+
+
+def test_um_comando_gera_as_fotos_nas_duas_larguras_e_a_pagina_lado_a_lado(tmp_path):
+    capturas = _pacote(
+        tmp_path / "principal",
+        [
+            "desktop/facilitadora_inicio.png",
+            "desktop/superadmin_inicio.png",
+            "celular/inicio.png",
+            "desktop/superadmin_dashboard.png",
+            "desktop/superadmin_login.png",
+        ],
+    )
+    tabela = {
+        "inicio": {"rota": "/inicio", "capturas": [
+            "desktop/facilitadora_inicio.png", "desktop/superadmin_inicio.png", "celular/inicio.png"]},
+        "dashboard": {"rota": "/dashboard", "capturas": ["desktop/superadmin_dashboard.png"]},
+        "login": {"rota": "/login", "sem_login": True, "capturas": ["desktop/superadmin_login.png"]},
+    }
+    saida = tmp_path / "local/conferencia/2461"
+    navegador = NavegadorDeMentira()
+
+    resumo = conferencia.conferir(
+        tabela, ["inicio", "dashboard", "login"], {}, 3101, navegador, saida, capturas
+    )
+
+    # 1440 em toda tela; 390 só onde há captura de celular.
+    assert sorted(navegador.pedidas) == [
+        ("http://localhost:3101/dashboard", 1440, False),
+        ("http://localhost:3101/inicio", 390, False),
+        ("http://localhost:3101/inicio", 1440, False),
+        ("http://localhost:3101/login", 1440, True),
+    ]
+    assert sorted(p.name for p in (saida / "app").iterdir()) == [
+        "dashboard_1440.png", "inicio_1440.png", "inicio_390.png", "login_1440.png"]
+    pagina = (saida / "comparacao.html").read_text(encoding="utf-8")
+    assert resumo.pagina == saida / "comparacao.html"
+    for captura in ("desktop/facilitadora_inicio.png", "celular/inicio.png",
+                    "desktop/superadmin_dashboard.png"):
+        assert (capturas / captura).as_uri() in pagina
+    for foto in ("app/inicio_1440.png", "app/inicio_390.png", "app/dashboard_1440.png"):
+        assert f'src="{foto}"' in pagina
+    assert "—" not in pagina and "–" not in pagina
+
+
+def test_tela_de_um_registro_usa_o_id_passado_na_hora_e_sem_ele_fica_de_fora(tmp_path):
+    capturas = _pacote(tmp_path, ["desktop/superadmin_comitecaso-12.png"])
+    tabela = {"comitecaso": {"rota": "/comite-de-conduta/casos/{registro}",
+                             "capturas": ["desktop/superadmin_comitecaso-12.png"]}}
+    navegador = NavegadorDeMentira()
+
+    sem = conferencia.conferir(tabela, ["comitecaso"], {}, 3101, navegador, tmp_path / "a", capturas)
+    assert navegador.pedidas == []
+    assert sem.puladas == ["comitecaso: precisa de --registro comitecaso=<id>"]
+
+    conferencia.conferir(
+        tabela, ["comitecaso"], {"comitecaso": "77"}, 3101, navegador, tmp_path / "b", capturas
+    )
+    assert navegador.pedidas == [("http://localhost:3101/comite-de-conduta/casos/77", 1440, False)]
+
+
+def test_foto_que_vazou_fica_fora_da_pasta_e_da_pagina(tmp_path):
+    capturas = _pacote(tmp_path, ["desktop/superadmin_dashboard.png", "desktop/superadmin_perfil.png"])
+    tabela = {
+        "dashboard": {"rota": "/dashboard", "capturas": ["desktop/superadmin_dashboard.png"]},
+        "perfil": {"rota": "/perfil", "capturas": ["desktop/superadmin_perfil.png"]},
+    }
+    saida = tmp_path / "saida"
+
+    resumo = conferencia.conferir(
+        tabela, ["dashboard", "perfil"], {}, 3101, NavegadorDeMentira(vazar_em="perfil"),
+        saida, capturas,
+    )
+
+    assert sorted(p.name for p in (saida / "app").iterdir()) == ["dashboard_1440.png"]
+    assert resumo.descartadas == ["perfil_1440.png"]
+    assert 'src="app/perfil_1440.png"' not in (saida / "comparacao.html").read_text(encoding="utf-8")
+
+
+def test_a_ferramenta_nao_digita_nao_clica_e_nao_grava_no_app():
+    codigo = (Path(conferencia.__file__)).read_text(encoding="utf-8")
+    # Nenhum comando de teclado ou mouse do Chrome, nenhum clique ou envio de
+    # formulário pelo JavaScript da página, nenhuma escrita em cookie ou armazenamento.
+    proibidos = [
+        "Input.", "click(", "submit(", "dispatchEvent", "setCookie", "deleteCookies",
+        "clearBrowserCookies", "setItem", "removeItem", "Storage.", "IndexedDB",
+        "insertText", "focus(", "requestSubmit",
+    ]
+    assert [p for p in proibidos if p in codigo] == []
+
+
+def test_pedido_do_app_que_grava_e_barrado_e_leitura_segue():
+    decidir = conferencia.decidir_pedido
+    assert decidir("GET", "http://localhost:8000/api/pendencias") == "seguir"
+    assert decidir("POST", "https://x.supabase.co/rest/v1/rpc/minhas_pendencias") == "seguir"
+    assert decidir("POST", "https://x.supabase.co/auth/v1/token?grant_type=refresh_token") == "seguir"
+    assert decidir("POST", "http://localhost:8000/api/pendencias/9/concluir") == "bloquear"
+    assert decidir("PATCH", "https://x.supabase.co/rest/v1/pendencias?id=eq.9") == "bloquear"
+    assert decidir("PUT", "http://localhost:8000/api/perfil") == "bloquear"
+    assert decidir("DELETE", "http://localhost:8000/api/reunioes/3") == "bloquear"
+
+
+def test_as_fotos_ficam_em_local_conferencia_fora_do_git(tmp_path):
+    raiz = Path(conferencia.__file__).resolve().parent.parent
+    assert conferencia.pasta_de_saida(raiz, 2461) == raiz / "local/conferencia/2461"
+    ignorado = subprocess.run(
+        ["git", "check-ignore", "-q", "local/conferencia/2461/app/inicio_1440.png"],
+        cwd=raiz,
+        check=False,
+    )
+    assert ignorado.returncode == 0
+
+
+def test_a_ferramenta_so_usa_a_biblioteca_padrao_do_python():
+    # Sem dependência nova: nem no app, nem para rodar a conferência.
+    arvore = ast.parse(Path(conferencia.__file__).read_text(encoding="utf-8"))
+    modulos = {
+        (n.module if isinstance(n, ast.ImportFrom) else a.name).split(".")[0]
+        for n in ast.walk(arvore)
+        if isinstance(n, (ast.Import, ast.ImportFrom))
+        for a in (n.names if isinstance(n, ast.Import) else [n])
+    }
+    assert modulos - set(sys.stdlib_module_names) - {"__future__"} == set()
+
+
+def test_o_passo_a_passo_da_conferencia_esta_no_design_system():
+    raiz = Path(conferencia.__file__).resolve().parent.parent
+    guia = (raiz / "docs/design-system/CONFERENCIA.md").read_text(encoding="utf-8")
+    for passo in (
+        ".env.local", "NEXT_PUBLIC_VISUAL_NOVO=1", "--remote-debugging-port=9333",
+        "tools/conferencia_por_foto.py", "local/conferencia/",
+    ):
+        assert passo in guia, passo
 
 
 def test_o_mesmo_valor_vira_sempre_o_mesmo_ficticio():
