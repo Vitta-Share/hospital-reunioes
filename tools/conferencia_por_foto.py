@@ -193,7 +193,11 @@ class Ficticio:
         # O que a trava procura: o valor inteiro, e o pedaço de nome só quando
         # aparece como nome (palavra inteira com maiúscula), nunca a palavra comum.
         self._procurar: set[str] = set()
-        self._pedacos: set[str] = set()
+        # Pedaço de nome original e o pedaço inventado que o substitui na tela
+        # (primeiro por primeiro, sobrenome por sobrenome). O do nome vence o
+        # da parte do e-mail antes do @, para a tela bater com o nome inteiro.
+        self._pedacos_do_nome: dict[str, str] = {}
+        self._pedacos_do_email: dict[str, str] = {}
 
     # ---------------------------------------------------------------- troca
     def trocar(self, dados, campo: str = ""):
@@ -288,10 +292,16 @@ class Ficticio:
             if arroba and re.search(r"[._+-]", pessoa):
                 self.de_para.setdefault(pessoa, inventado.partition("@")[0])
                 self._procurar.add(pessoa)
-            # A tela mostra pedaço do nome ("Olá, Maria"): a trava procura.
-            self._pedacos.update(
-                p.casefold() for p in re.split(r"[\s.@_+-]+", pessoa) if len(p) >= 4
-            )
+            # A tela mostra pedaço do nome ("Olá, Maria"): a trava procura e a
+            # passada na tela troca pelo pedaço inventado.
+            pedacos = self._pedacos_do_email if arroba else self._pedacos_do_nome
+            de = re.split(r"[\s.@_+-]+", pessoa)
+            para = [f for f in re.split(r"[\s.@_+-]+", inventado.partition("@")[0]) if f]
+            for i, pedaco in enumerate(de):
+                if len(pedaco) < 4 or not para:
+                    continue
+                ficticio = para[-1] if i == len(de) - 1 and i else para[min(i, len(para) - 1)]
+                pedacos.setdefault(pedaco.casefold(), ficticio)
         elif tipo == "texto" and len(limpo) > 40:
             # A tela corta texto longo com reticências.
             self._procurar.add(limpo[:40])
@@ -312,13 +322,29 @@ class Ficticio:
             if inicial:
                 return texto.replace(letras, inicial)
         trocas = {o.casefold(): f for o, f in self.de_para.items() if len(o) >= 3}
-        if not trocas:
+        pedacos = self._mapa_de_pedacos()
+        if not trocas and not pedacos:
             return texto
-        valores = sorted(trocas, key=len, reverse=True)
+        # Uma passada só, o valor inteiro antes do pedaço: o que já virou
+        # inventado não é trocado de novo.
+        inteiros = sorted(trocas, key=len, reverse=True)
         padrao = re.compile(
-            r"(?<!\w)(?:" + "|".join(map(re.escape, valores)) + r")(?!\w)", re.IGNORECASE
+            r"(?<!\w)(?:"
+            + "|".join(
+                ([r"(?i:" + "|".join(map(re.escape, inteiros)) + ")"] if inteiros else [])
+                + ([como_nome(pedacos).pattern] if pedacos else [])
+            )
+            + r")(?!\w)"
         )
-        return padrao.sub(lambda m: trocas[m.group().casefold()], texto)
+
+        def trocar(m: re.Match) -> str:
+            achado = m.group()
+            if achado.casefold() in trocas:
+                return trocas[achado.casefold()]
+            novo = pedacos[achado.casefold()]
+            return novo.upper() if achado.isupper() else novo[:1].upper() + novo[1:]
+
+        return padrao.sub(trocar, texto)
 
     def _iniciais(self) -> dict[str, str]:
         """A inicial (e a do primeiro e do último nome) de cada pessoa, original
@@ -349,7 +375,24 @@ class Ficticio:
 
     def pedacos(self) -> set[str]:
         """Pedaços de nome que a trava procura quando aparecem como nome."""
-        return self._pedacos - set(PALAVRAS) - {"exemplo", "local"}
+        return set(self._mapa_de_pedacos())
+
+    def _mapa_de_pedacos(self) -> dict[str, str]:
+        mapa = {**self._pedacos_do_email, **self._pedacos_do_nome}
+        for fora in (*PALAVRAS, "exemplo", "local"):
+            mapa.pop(fora, None)
+        return mapa
+
+
+def como_nome(pedacos) -> re.Pattern:
+    """A regra do pedaço de nome, a mesma para a troca na tela e para a trava:
+    palavra inteira começando por maiúscula ("Maria", "MARIA"). A palavra comum
+    em minúscula (o "7 dias" quando o sobrenome é "Dias") não casa."""
+    alternativas = (
+        re.escape(p[0].upper()) + "(?i:" + re.escape(p[1:]) + ")"
+        for p in sorted(pedacos, key=len, reverse=True)
+    )
+    return re.compile(r"(?<!\w)(?:" + "|".join(alternativas) + r")(?!\w)")
 
 
 def _normal(texto: str) -> str:
@@ -366,14 +409,13 @@ def vazamentos(texto_da_tela: str, ficticio: Ficticio) -> int:
     tela = _normal(texto_da_tela)
     procurados = {_normal(o) for o in ficticio.originais()}
     inteiros = sum(1 for o in procurados if o and o in tela)
-    como_nome = sum(
-        1
-        for p in ficticio.pedacos()
-        if re.search(
-            rf"(?<!\w){re.escape(p[0].upper())}(?i:{re.escape(p[1:])})(?!\w)", texto_da_tela
-        )
+    pedacos = ficticio.pedacos()
+    achados = (
+        {m.group().casefold() for m in como_nome(pedacos).finditer(texto_da_tela)}
+        if pedacos
+        else set()
     )
-    return inteiros + como_nome
+    return inteiros + len(achados & pedacos)
 
 
 def salvar_foto(png: bytes, texto_da_tela: str, ficticio: Ficticio, destino: Path) -> int:
@@ -789,8 +831,23 @@ def trocas_na_tela(textos: list, ficticio: Ficticio) -> list[list]:
             novos.append([i, trocado])
     return novos
 
-TEXTO_DA_TELA = """(() => document.body.innerText + '\\n' + [...document.querySelectorAll('input, textarea, select')]
-  .map((e) => e.value || '').join('\\n'))()"""
+
+# O texto que a trava lê: o de cada nó como o app escreveu, o mesmo que a troca
+# na tela recebe, e não o `innerText`, que já vem com a caixa alta do CSS (o
+# rótulo "Seus últimos 90 dias" viraria "DIAS", que tem forma de nome). Nó fora
+# da tela (`display: none`) e código da página ficam de fora, como no innerText.
+TEXTO_DA_TELA = """(() => {
+  const partes = [];
+  const andar = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let no = andar.nextNode(); no; no = andar.nextNode()) {
+    const pai = no.parentElement;
+    if (!pai || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(pai.tagName)) continue;
+    if (pai.checkVisibility && !pai.checkVisibility()) continue;
+    partes.push(no.nodeValue);
+  }
+  for (const e of document.querySelectorAll('input, textarea, select')) partes.push(e.value || '');
+  return partes.join('\\n');
+})()"""
 
 
 class _Aba:

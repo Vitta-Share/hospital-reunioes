@@ -364,3 +364,49 @@ def test_a_trava_descarta_a_foto_com_o_valor_original_inteiro(tmp_path):
 
     assert conferencia.salvar_foto(b"png", tela, ficticio, destino) >= 1
     assert not destino.exists()
+
+
+@pytest.mark.parametrize("saudacao", ["Olá, João", "OLÁ, JOÃO", "Bom dia, João!"])
+def test_a_saudacao_com_o_primeiro_nome_mostra_o_ficticio_e_a_foto_e_salva(tmp_path, saudacao):
+    ficticio = _logado("Dias")
+    nome = ficticio.na_tela("João Batista Dias")
+    destino = tmp_path / "inicio_1440.png"
+
+    tela = ficticio.na_tela(saudacao)
+
+    primeiro = nome.split()[0]
+    assert "joão" not in tela.casefold()
+    assert (primeiro.upper() if saudacao.isupper() else primeiro) in tela
+    assert conferencia.salvar_foto(b"png", f"Início\n{tela}\nPróximos 7 dias", ficticio, destino) == 0
+    assert destino.exists()
+
+
+def test_o_sobrenome_em_forma_de_nome_vira_o_sobrenome_ficticio():
+    ficticio = _logado("Dias")
+    nome = ficticio.na_tela("João Batista Dias")
+
+    assert ficticio.na_tela("Responsável: Dias") == f"Responsável: {nome.split()[-1]}"
+    assert ficticio.na_tela("Próximos 7 dias") == "Próximos 7 dias"
+
+
+@pytest.mark.parametrize(
+    "texto",
+    ["Olá, João", "JOÃO", "Dias", "DIAS", "Batista", "Sr. Joao", "Joao-Dias", "joão dias", "7 dias"],
+)
+def test_o_que_a_trava_acusa_a_troca_na_tela_tira(texto):
+    """A troca e a trava usam a mesma regra de pedaço de nome (#2469)."""
+    ficticio = _logado("Dias")
+
+    assert conferencia.vazamentos(ficticio.na_tela(texto), ficticio) == 0
+
+
+def test_a_trava_le_o_texto_como_o_app_escreveu_e_nao_a_caixa_alta_do_css():
+    """O rótulo "Seus últimos 90 dias" aparece em caixa alta pelo CSS. Lido como
+    a tela mostra ("DIAS"), o sobrenome "Dias" seria acusado como nome sem a
+    troca ter como tirá-lo, e o Início era descartado (#2469). A trava lê o
+    mesmo texto que a troca na tela recebe: o que o app escreveu nos nós."""
+    leitura = conferencia.TEXTO_DA_TELA
+
+    assert "innerText" not in leitura and "textContent" not in leitura
+    assert "createTreeWalker" in leitura and "nodeValue" in leitura
+    assert "checkVisibility" in leitura
