@@ -13,18 +13,28 @@ import {
   Megaphone,
   Plus,
   Replace,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
+import { useTelaEstreita } from "@/hooks/useTelaEstreita";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { Aviso } from "@/components/ui/Aviso";
+import { Botao, classeDoBotao } from "@/components/ui/Botao";
+import { CabecalhoDeGrupo, type EtapaDoGrupo } from "@/components/ui/CabecalhoDeGrupo";
+import { FaixaDoTopo } from "@/components/ui/FaixaDoTopo";
+import { useLarguraEnxuta } from "@/components/ui/ListaDeLinhas";
 import { AtalhosDaOuvidoria } from "@/components/ouvidoria/AtalhosDaOuvidoria";
 import { NovaManifestacaoModal } from "@/components/ouvidoria/NovaManifestacaoModal";
 import { ValidarModal } from "@/components/ouvidoria/ValidarModal";
 import { Legenda } from "@/components/ouvidoria/Legenda";
-import { ListaDaFila } from "@/components/ouvidoria/ListaDaFila";
+import { ListaDaFila, rotuloDaAcaoDaLinha } from "@/components/ouvidoria/ListaDaFila";
 import {
   aguardandoSeuEncerramento,
   agruparPorStatus,
   classeDoStatus,
+  etapaDoStatus,
   gruposDoResponsavel,
+  seloDoCaso,
   TITULO_A_RESPONDER,
   TITULO_RESPONDIDOS_PELO_SETOR,
   rotuloDoStatus,
@@ -381,8 +391,22 @@ export default function OuvidoriaPage() {
     ? (() => {
         const { aResponder, respondidos } = gruposDoResponsavel(manifestacoes);
         return [
-          { chave: "a-responder", titulo: TITULO_A_RESPONDER, classe: classeDoStatus("aguardando_area"), itens: aResponder },
-          { chave: "respondidos", titulo: TITULO_RESPONDIDOS_PELO_SETOR, classe: classeDoStatus("respondido"), itens: respondidos },
+          {
+            chave: "a-responder",
+            titulo: TITULO_A_RESPONDER,
+            classe: classeDoStatus("aguardando_area"),
+            // O que precisa dele começa por ele: a etapa que aguarda começar.
+            etapa: "aguarda-comecar" as EtapaDoGrupo,
+            itens: aResponder,
+          },
+          {
+            chave: "respondidos",
+            titulo: TITULO_RESPONDIDOS_PELO_SETOR,
+            classe: classeDoStatus("respondido"),
+            // Para o setor, o que ele respondeu está concluído: só leitura.
+            etapa: "encerrado" as EtapaDoGrupo,
+            itens: respondidos,
+          },
         ].filter((g) => g.itens.length > 0);
       })()
     : agruparPorStatus(manifestacoes)
@@ -391,6 +415,7 @@ export default function OuvidoriaPage() {
           chave: g.status,
           titulo: rotuloDoStatus(g.status),
           classe: classeDoStatus(g.status),
+          etapa: etapaDoStatus(g.status),
           itens: g.itens,
         }));
   // O trabalho do dia do ouvidor, em cima de tudo (issue #486, RN-67): o caso
@@ -424,6 +449,249 @@ export default function OuvidoriaPage() {
   const estourados = hoje
     ? manifestacoes.filter((m) => classificarPrazoDaManifestacao(m, hoje) === "estourado").length
     : 0;
+
+  const modais = (
+    <>
+        <ValidarModal
+          manifestacao={validando}
+          token={token}
+          onClose={() => setValidando(null)}
+          onAcionada={() => {
+            if (token) recarregar(token, arquivados);
+          }}
+        />
+
+        {/* O Redirecionamento (issue #710, ADR 0055). A mesma tela da validação,
+            em modo próprio: área em branco e motivo obrigatório. */}
+        <ValidarModal
+          manifestacao={redirecionando}
+          token={token}
+          modo="redirecionamento"
+          onClose={() => setRedirecionando(null)}
+          onAcionada={(aviso) => {
+            // `aviso` nulo é a falha que pode ter movido o caso: recarrega sem
+            // anunciar sucesso nenhum, porque não houve.
+            setAvisoDoRedirecionamento(aviso ?? null);
+            if (token) recarregar(token, arquivados);
+          }}
+        />
+
+        <EncerrarModal
+          manifestacao={encerrando}
+          token={token}
+          onClose={() => setEncerrando(null)}
+          onEncerrada={() => {
+            if (token) recarregar(token, arquivados);
+          }}
+        />
+
+        <NovaManifestacaoModal
+          aberto={registrando}
+          token={token}
+          onClose={() => setRegistrando(false)}
+          onRegistrada={() => {
+            if (token) recarregar(token, arquivados);
+          }}
+        />
+    </>
+  );
+
+  // O visual novo (issue #2407, ADR 0118): a fila no design system, atrás da
+  // chave. Os hooks correm sempre, com a chave ligada ou não, para a ordem
+  // deles não depender dela.
+  const visualNovo = useVisualNovo();
+  const telaEstreita = useTelaEstreita();
+  const raiz = useRef<HTMLDivElement>(null);
+  // Os filtros no celular ficam atrás do botão "Filtros" (`PLATAFORMA.md`
+  // 5.1), para o primeiro caso aparecer logo.
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  // Todos os selos da tela com a mesma largura, e todos os botões também: a
+  // do rótulo mais longo da fila inteira, e não de cada grupo (`PLATAFORMA.md`
+  // 4.3 e 4.7).
+  const larguraDoSelo = useLarguraEnxuta(
+    manifestacoes.map((m) => seloDoCaso(m).rotulo),
+    raiz
+  );
+  const larguraDoBotao = useLarguraEnxuta(
+    manifestacoes
+      .map((m) => rotuloDaAcaoDaLinha(m, podeAbrirDossie, arquivados))
+      .filter((rotulo): rotulo is string => rotulo !== null),
+    raiz
+  );
+
+  if (visualNovo) {
+    // No visual novo o vencido é o que o servidor diz (nível 5), como o selo.
+    const vencidos = manifestacoes.filter((m) => seloDoCaso(m).nivel === 5).length;
+    const prontaParaMostrar = !loading && !semAcesso && !erroCarga;
+    const situacao = loading
+      ? "Carregando manifestações"
+      : arquivados
+        ? "Os casos encerrados que a Ouvidoria guardou"
+        : `${emAndamento} em andamento · ${vencidos} com prazo vencido`;
+    const comunsDaLista = {
+      hoje,
+      responsaveis,
+      podeAbrirDossie,
+      cobrancas,
+      larguraDoSelo,
+      larguraDoBotao,
+      onValidar: abrirValidacao,
+      onRedirecionar: abrirRedirecionamento,
+      onEncerrar: abrirEncerramento,
+      onCobrar: cobrar,
+      onArquivar: (m: ManifestacaoIndice) => mudarOArquivo(m, "POST"),
+      onDesarquivar: (m: ManifestacaoIndice) => mudarOArquivo(m, "DELETE"),
+    };
+    const filtrosVisiveis = !telaEstreita || filtrosAbertos;
+
+    return (
+      <div ref={raiz} data-fila-da-ouvidoria="" className="min-w-0" style={{ position: "relative" }}>
+        <FaixaDoTopo
+          modulo="ouvidoria"
+          titulo="Ouvidoria"
+          situacao={situacao}
+          acao={
+            prontaParaMostrar && podeAbrirDossie ? (
+              <Botao variante="cheio" onClick={() => setRegistrando(true)} className="max-md:w-full">
+                <Plus aria-hidden="true" className="w-4 h-4 shrink-0" />
+                Nova manifestação
+              </Botao>
+            ) : null
+          }
+        />
+        <div className="px-5 md:px-6 lg:px-8 py-(--espaco-6) flex flex-col gap-(--espaco-4) min-w-0">
+          {prontaParaMostrar && (
+            <div className="flex flex-wrap items-center gap-(--espaco-2) min-w-0">
+              <AtalhosDaOuvidoria perfil={participante?.perfil_ouvidoria} />
+              {podeVerTriagemDeEmail(participante?.perfil_ouvidoria) && (
+                <Link
+                  href="/ouvidoria/triagem-email"
+                  data-variante="texto"
+                  className={classeDoBotao({ variante: "texto" })}
+                >
+                  <Mail aria-hidden="true" className="w-4 h-4 shrink-0" />
+                  Triagem de e-mail
+                </Link>
+              )}
+              <Legenda />
+              {podeAbrirDossie && telaEstreita && (
+                <Botao
+                  variante="contorno"
+                  aria-expanded={filtrosAbertos}
+                  aria-controls="filtros-da-fila"
+                  onClick={() => setFiltrosAbertos((antes) => !antes)}
+                >
+                  <SlidersHorizontal aria-hidden="true" className="w-4 h-4 shrink-0" />
+                  Filtros
+                </Botao>
+              )}
+              {podeAbrirDossie && filtrosVisiveis && (
+                <div id="filtros-da-fila" role="group" aria-label="Filtros da fila" className="flex flex-wrap gap-(--espaco-2)">
+                  <Botao
+                    variante="contorno"
+                    aria-pressed={arquivados}
+                    mostrarEstado={arquivados ? "pressionado" : undefined}
+                    onClick={alternarOFiltro}
+                  >
+                    <Archive aria-hidden="true" className="w-4 h-4 shrink-0" />
+                    Arquivados
+                  </Botao>
+                </div>
+              )}
+            </div>
+          )}
+
+          {prontaParaMostrar &&
+            avisosDeDegradacao(degradado).map((aviso) => (
+              <Aviso key={aviso.leitura} estado="atencao" titulo="Leitura incompleta">
+                {aviso.texto}
+              </Aviso>
+            ))}
+          {erroDoArquivo && (
+            <Aviso estado="critico" titulo="O arquivo não mudou">
+              {erroDoArquivo}
+            </Aviso>
+          )}
+          {resumoDoLote && (
+            <Aviso estado="sucesso" titulo="Arquivo">
+              {resumoDoLote}
+            </Aviso>
+          )}
+          {avisoDoRedirecionamento && (
+            <Aviso estado="sucesso" titulo="Caso redirecionado">
+              {avisoDoRedirecionamento}
+            </Aviso>
+          )}
+          {prontaParaMostrar && !podeAbrirDossie && manifestacoes.length > 0 && (
+            <Aviso estado="informacao" titulo="Índice das manifestações">
+              Você vê o índice das manifestações. O conteúdo completo é restrito ao Ouvidor e à Diretoria Executiva.
+            </Aviso>
+          )}
+
+          {loading ? (
+            <EstadoDaFila titulo="Carregando manifestações" />
+          ) : semAcesso ? (
+            <EstadoDaFila titulo="Acesso restrito a quem tem papel na Ouvidoria" />
+          ) : erroCarga ? (
+            <EstadoDaFila
+              titulo="Não foi possível carregar as manifestações"
+              texto="Recarregue a página para tentar novamente."
+            />
+          ) : manifestacoes.length === 0 ? (
+            arquivados ? (
+              <EstadoDaFila
+                titulo="Nenhuma manifestação arquivada"
+                texto="Os casos encerrados que a ouvidoria guardar aparecem aqui."
+              />
+            ) : doSetor ? (
+              <EstadoDaFila
+                titulo="Nenhum caso para o seu setor"
+                texto="Quando a Ouvidoria acionar o seu setor, o caso aparece aqui."
+              />
+            ) : (
+              <EstadoDaFila
+                titulo="Nenhuma manifestação registrada"
+                texto="As manifestações chegam pelo QR, pelo formulário do site, pela Ana e pelo registro da Ouvidoria. A primeira aparece aqui assim que chegar."
+              />
+            )
+          ) : (
+            <div className="flex flex-col min-w-0" style={{ gap: "var(--espaco-7)" }}>
+              {!arquivados && aguardandoEncerramento.length > 0 && (
+                <section aria-label={TITULO_AGUARDANDO_ENCERRAMENTO} className="flex flex-col gap-(--espaco-1) min-w-0">
+                  <CabecalhoDeGrupo
+                    etapa="pronto-para-concluir"
+                    titulo={TITULO_AGUARDANDO_ENCERRAMENTO}
+                    contador={aguardandoEncerramento.length}
+                  />
+                  <ListaDaFila itens={aguardandoEncerramento} {...comunsDaLista} />
+                </section>
+              )}
+              {grupos.map((grupo) => (
+                <section key={grupo.chave} aria-label={grupo.titulo} className="flex flex-col gap-(--espaco-1) min-w-0">
+                  <CabecalhoDeGrupo etapa={grupo.etapa} titulo={grupo.titulo} contador={grupo.itens.length} />
+                  {!arquivados && podeAbrirDossie && grupo.chave === "encerrado" && (
+                    <div className="flex justify-end">
+                      <Botao
+                        variante="texto"
+                        desabilitado={Boolean(noArquivo) && !loteEmVoo}
+                        carregando={loteEmVoo}
+                        onClick={() => arquivarOsEncerrados(grupo.itens.length)}
+                      >
+                        <Archive aria-hidden="true" className="w-4 h-4 shrink-0" />
+                        {loteEmVoo ? "Arquivando os encerrados" : "Arquivar todos os encerrados"}
+                      </Botao>
+                    </div>
+                  )}
+                  <ListaDaFila itens={grupo.itens} arquivados={arquivados} {...comunsDaLista} />
+                </section>
+              ))}
+            </div>
+          )}
+        </div>
+        {modais}
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 md:p-8 max-w-6xl mx-auto">
@@ -744,47 +1012,32 @@ export default function OuvidoriaPage() {
         )}
       </div>
 
-      <ValidarModal
-        manifestacao={validando}
-        token={token}
-        onClose={() => setValidando(null)}
-        onAcionada={() => {
-          if (token) recarregar(token, arquivados);
-        }}
-      />
+      {modais}
+    </div>
+  );
+}
 
-      {/* O Redirecionamento (issue #710, ADR 0055). A mesma tela da validação,
-          em modo próprio: área em branco e motivo obrigatório. */}
-      <ValidarModal
-        manifestacao={redirecionando}
-        token={token}
-        modo="redirecionamento"
-        onClose={() => setRedirecionando(null)}
-        onAcionada={(aviso) => {
-          // `aviso` nulo é a falha que pode ter movido o caso: recarrega sem
-          // anunciar sucesso nenhum, porque não houve.
-          setAvisoDoRedirecionamento(aviso ?? null);
-          if (token) recarregar(token, arquivados);
-        }}
-      />
-
-      <EncerrarModal
-        manifestacao={encerrando}
-        token={token}
-        onClose={() => setEncerrando(null)}
-        onEncerrada={() => {
-          if (token) recarregar(token, arquivados);
-        }}
-      />
-
-      <NovaManifestacaoModal
-        aberto={registrando}
-        token={token}
-        onClose={() => setRegistrando(false)}
-        onRegistrada={() => {
-          if (token) recarregar(token, arquivados);
-        }}
-      />
+/**
+ * O carregamento, o acesso restrito, o erro e a fila vazia no visual novo
+ * (`PLATAFORMA.md` 4.15): uma frase do que houve e, quando há, do que fazer.
+ */
+function EstadoDaFila({ titulo, texto }: { titulo: string; texto?: string }) {
+  return (
+    <div
+      role="status"
+      className="text-center px-(--espaco-4) py-(--espaco-10)"
+      style={{
+        border: "var(--espessura-borda) solid var(--cor-borda)",
+        borderRadius: "var(--raio)",
+        background: "var(--cor-superficie)",
+      }}
+    >
+      <p style={{ font: "var(--texto-corpo)", color: "var(--cor-texto)" }}>{titulo}</p>
+      {texto && (
+        <p style={{ font: "var(--texto-legenda)", color: "var(--cor-texto-secundario)", marginTop: "var(--espaco-1)" }}>
+          {texto}
+        </p>
+      )}
     </div>
   );
 }

@@ -29,7 +29,12 @@ import {
 } from "lucide-react";
 
 import { useFecharFlutuante } from "@/hooks/useFecharFlutuante";
+import { useTelaEstreita } from "@/hooks/useTelaEstreita";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { Botao, classeDoBotao } from "@/components/ui/Botao";
+import { Etiqueta } from "@/components/ui/Etiqueta";
 import { ModalPortal } from "@/components/ui/ModalPortal";
+import { SeloDeSituacao } from "@/components/ui/SeloDeSituacao";
 import { posicaoDoFlutuante } from "@/lib/flutuante";
 import { ALTURA_DE_TOQUE, ALVO_DE_TOQUE } from "@/lib/toque";
 import {
@@ -44,9 +49,18 @@ import {
   type ResultadoDaCobranca,
 } from "@/lib/ouvidoria/cobranca";
 import { CardDeCaso } from "@/components/ouvidoria/CardDeCaso";
-import { type ManifestacaoIndice } from "@/lib/ouvidoria/fila";
+import {
+  ASSUNTO_NAO_GERADO,
+  MARCA_PRONTO_PARA_ENCERRAR,
+  prontoParaEncerrar,
+  seloDoCaso,
+  tomDaGravidade,
+  type ManifestacaoIndice,
+} from "@/lib/ouvidoria/fila";
+import { estaComONucleo, SELO_DO_NUCLEO } from "@/lib/ouvidoria/nucleo";
+import type { TipoManifestacao } from "@/lib/ouvidoria/taxonomia";
 import { classificarPrazoDaManifestacao, type ClassePrazo } from "@/lib/ouvidoria/prazo";
-import { responsavelDoSetor, type Responsavel } from "@/lib/ouvidoria/validacao";
+import { rotuloDaGravidade, responsavelDoSetor, type Responsavel } from "@/lib/ouvidoria/validacao";
 
 function formatarData(iso: string): string {
   return new Date(`${iso}T12:00:00`).toLocaleDateString("pt-BR");
@@ -228,6 +242,8 @@ function MenuDeAcoes({
   onRedirecionar,
   onArquivar,
   onDesarquivar,
+  visualNovo = false,
+  noCartao = false,
 }: {
   m: ManifestacaoIndice;
   acoes: ChaveDeAcao[];
@@ -237,6 +253,10 @@ function MenuDeAcoes({
   onRedirecionar: (m: ManifestacaoIndice) => void;
   onArquivar: (m: ManifestacaoIndice) => void;
   onDesarquivar: (m: ManifestacaoIndice) => void;
+  /** No visual novo, o gatilho e o painel saem dos tokens do design system. */
+  visualNovo?: boolean;
+  /** No cartão do celular o gatilho tem 48 px; na linha, os 32 px do botão. */
+  noCartao?: boolean;
 }) {
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
@@ -296,7 +316,19 @@ function MenuDeAcoes({
         aria-expanded={aberto}
         aria-label={`Mais ações da manifestação ${m.protocolo}`}
         onClick={alternar}
-        className={`inline-flex items-center justify-center shrink-0 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors ${ALVO_DE_TOQUE} md:w-8 md:h-8`}
+        className={
+          visualNovo
+            ? "inline-flex shrink-0 items-center justify-center rounded-(--raio) text-(--cor-texto-secundario) hover:bg-(--cor-superficie-rebaixada)"
+            : `inline-flex items-center justify-center shrink-0 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors ${ALVO_DE_TOQUE} md:w-8 md:h-8`
+        }
+        style={
+          visualNovo
+            ? {
+                width: noCartao ? "var(--altura-botao-celular)" : "var(--altura-botao-linha)",
+                height: noCartao ? "var(--altura-botao-celular)" : "var(--altura-botao-linha)",
+              }
+            : undefined
+        }
       >
         <MoreHorizontal className="w-4 h-4" />
       </button>
@@ -325,7 +357,11 @@ function MenuDeAcoes({
             // dos modais (`z-[200]`). A conta usa a janela inteira, então numa
             // linha logo acima da barra o painel desce e os últimos itens
             // ficariam atrás dela.
-            className="fixed z-[160] min-w-[13rem] py-1 rounded-xl border border-border bg-white shadow-premium"
+            className={
+              visualNovo
+                ? "fixed z-[160] min-w-[13rem] py-1 rounded-(--raio) border border-(--cor-borda) bg-(--cor-superficie) shadow-premium"
+                : "fixed z-[160] min-w-[13rem] py-1 rounded-xl border border-border bg-white shadow-premium"
+            }
           >
             {acoes.map((chave) => (
               <Acao
@@ -339,7 +375,11 @@ function MenuDeAcoes({
                 onArquivar={onArquivar}
                 onDesarquivar={onDesarquivar}
                 onEscolher={() => setAberto(false)}
-                className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 ${ALTURA_DE_TOQUE}`}
+                className={
+                  visualNovo
+                    ? `flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-(--cor-texto) hover:bg-(--cor-superficie-rebaixada) ${ALTURA_DE_TOQUE}`
+                    : `flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 ${ALTURA_DE_TOQUE}`
+                }
               />
             ))}
           </div>
@@ -466,6 +506,289 @@ function LinhaDaFila({
 }
 
 /**
+ * O rótulo da ação que a linha mostra, para a tela medir a largura enxuta do
+ * botão (`PLATAFORMA.md` 4.7): todos os botões da fila com a largura do mais
+ * longo. Linha sem ação devolve `null`.
+ */
+export function rotuloDaAcaoDaLinha(
+  m: ManifestacaoIndice,
+  podeAbrirDossie: boolean,
+  arquivados = false
+): string | null {
+  if (!podeAbrirDossie) return m.pode_responder ? ROTULO_RESPONDER : null;
+  return ROTULO_ACAO[acaoPrimariaDoStatus(m.status, arquivados)];
+}
+
+const ROTULO_RESPONDER = "Responder";
+
+/** O tom do aviso da cobrança, nos tokens de texto do design system. */
+const COR_DO_TOM_DA_COBRANCA = {
+  ok: "var(--cor-sucesso-texto)",
+  alerta: "var(--cor-alerta-texto)",
+  neutro: "var(--cor-texto-secundario)",
+} as const;
+
+/** A coluna da gravidade: a etiqueta centralizada, na mesma largura em toda a fila. */
+const LARGURA_DA_COLUNA_DA_GRAVIDADE = 128;
+
+/**
+ * A linha da fila no visual novo (issue #2407, `PLATAFORMA.md` 4.7 e 5.1): o
+ * selo de situação à esquerda, pintado pelo Nível do prazo do servidor; o
+ * assunto em até duas linhas e o contexto numa linha com "·"; a gravidade em
+ * etiqueta de tom claro, centralizada na sua coluna; e a ação de contorno com
+ * o "⋯" do resto. Na linha, só o selo leva cor viva. Abaixo de 768 px a linha
+ * vira cartão, com a ação na largura toda.
+ */
+function LinhaDaFilaNova({
+  m,
+  hoje,
+  responsaveis,
+  podeAbrirDossie,
+  arquivados,
+  cobranca,
+  larguraDoSelo,
+  larguraDoBotao,
+  onValidar,
+  onEncerrar,
+  onCobrar,
+  onRedirecionar,
+  onArquivar,
+  onDesarquivar,
+}: {
+  m: ManifestacaoIndice;
+  hoje: string | null;
+  responsaveis: Responsavel[] | null;
+  podeAbrirDossie: boolean;
+  arquivados: boolean;
+  cobranca: ResultadoDaCobranca | undefined;
+  larguraDoSelo?: number;
+  larguraDoBotao?: number;
+  onValidar: (m: ManifestacaoIndice) => void;
+  onEncerrar: (m: ManifestacaoIndice) => void;
+  onCobrar: (m: ManifestacaoIndice) => void;
+  onRedirecionar: (m: ManifestacaoIndice) => void;
+  onArquivar: (m: ManifestacaoIndice) => void;
+  onDesarquivar: (m: ManifestacaoIndice) => void;
+}) {
+  const cartao = useTelaEstreita();
+  const selo = seloDoCaso(m);
+  const cadastroLido = responsaveis !== null && hoje !== null;
+  const responsavel = cadastroLido ? responsavelDoSetor(responsaveis!, m.setor, hoje!) : null;
+  const primaria = acaoPrimariaDoStatus(m.status, arquivados);
+  const secundarias = podeAbrirDossie ? acoesSecundariasDoStatus(m.status, arquivados) : [];
+  const pronto = prontoParaEncerrar({
+    status: m.status,
+    tipo_manifestacao: (m.tipo_manifestacao ?? null) as TipoManifestacao | null,
+  });
+  // Quem está fora da Ouvidoria não recebe o assunto: o título é o setor.
+  const titulo = m.assunto === undefined ? m.setor : m.assunto || ASSUNTO_NAO_GERADO;
+  const prazo = m.prazo_area_em ? formatarDataHora(m.prazo_area_em) : formatarData(m.prazo_resposta);
+
+  const contexto: React.ReactNode[] = [
+    podeAbrirDossie ? (
+      <Link key="protocolo" href={`/ouvidoria/m/${m.protocolo}`} className="underline-offset-2 hover:underline">
+        {m.protocolo}
+      </Link>
+    ) : (
+      <span key="protocolo">{m.protocolo}</span>
+    ),
+  ];
+  if (m.assunto !== undefined) contexto.push(<span key="setor">{m.setor}</span>);
+  contexto.push(<span key="prazo">Prazo {prazo}</span>);
+  if (cadastroLido) contexto.push(<span key="responsavel">{responsavel ? responsavel.nome : "Sem responsável"}</span>);
+  if (m.sigilo_reforcado) {
+    contexto.push(
+      <span key="sigilo" title="Caso sigiloso: não projete nem compartilhe esta tela">
+        Sigiloso
+      </span>
+    );
+  }
+  if (estaComONucleo(m)) contexto.push(<span key="nucleo">{SELO_DO_NUCLEO}</span>);
+  if (pronto) contexto.push(<span key="pronto">{MARCA_PRONTO_PARA_ENCERRAR}</span>);
+  // A novidade é texto, não ponto: cor sozinha não conta a história.
+  if (m.tem_novidade) {
+    contexto.push(
+      <span key="novidade" data-novidade="" style={{ color: "var(--cor-acao)" }}>
+        Movimentação nova
+      </span>
+    );
+  }
+
+  const estiloDaAcao: React.CSSProperties = {
+    font: "var(--texto-rotulo)",
+    letterSpacing: "var(--entreletra-caixa-alta)",
+    width: cartao ? "100%" : larguraDoBotao === undefined ? undefined : `${larguraDoBotao}px`,
+    minWidth: 0,
+    padding: "0 var(--espaco-2)",
+    ...(cartao ? { gridColumn: "1 / -1" } : { flex: "none" }),
+  };
+  const tamanho = cartao ? "celular" : "linha";
+
+  let acao: React.ReactNode = null;
+  if (!podeAbrirDossie) {
+    if (m.pode_responder) {
+      acao = (
+        <Link
+          href={`/ouvidoria/responder/${m.id}`}
+          data-variante="contorno"
+          className={classeDoBotao({ variante: "contorno", tamanho })}
+          style={estiloDaAcao}
+        >
+          {ROTULO_RESPONDER}
+        </Link>
+      );
+    }
+  } else if (primaria === "abrir") {
+    acao = (
+      <Link
+        href={`/ouvidoria/m/${m.protocolo}`}
+        data-variante="contorno"
+        className={classeDoBotao({ variante: "contorno", tamanho })}
+        style={estiloDaAcao}
+      >
+        {ROTULO_ACAO.abrir}
+      </Link>
+    );
+  } else {
+    const acionar = {
+      validar: onValidar,
+      cobrar: onCobrar,
+      redirecionar: onRedirecionar,
+      encerrar: onEncerrar,
+      arquivar: onArquivar,
+      desarquivar: onDesarquivar,
+    }[primaria];
+    acao = (
+      <Botao
+        variante="contorno"
+        tamanho={tamanho}
+        carregando={primaria === "cobrar" && (cobranca?.fase === "enviando" || cobranca?.fase === "reenviada")}
+        onClick={() => acionar(m)}
+        style={estiloDaAcao}
+      >
+        {ROTULO_ACAO[primaria]}
+      </Botao>
+    );
+  }
+
+  return (
+    <li
+      data-protocolo={m.protocolo}
+      data-forma={cartao ? "cartao" : "linha"}
+      className="min-w-0 transition-colors duration-(--tempo-hover) motion-reduce:transition-none hover:bg-(--cor-superficie-rebaixada)"
+      style={cartao ? CARTAO : LINHA}
+    >
+      <span style={cartao ? { gridRow: 1, gridColumn: 1, display: "flex" } : { flex: "none", display: "flex" }}>
+        <SeloDeSituacao nivel={selo.nivel} rotulo={selo.rotulo} largura={larguraDoSelo} />
+      </span>
+      <span style={cartao ? { ...TEXTO, gridColumn: "1 / -1" } : { ...TEXTO, flex: "1 1 200px" }}>
+        <span
+          title={titulo}
+          style={{
+            ...TITULO,
+            ...(m.assunto === null ? { fontStyle: "italic", color: "var(--cor-texto-secundario)" } : {}),
+          }}
+        >
+          {titulo}
+        </span>
+        <span style={CONTEXTO}>
+          {contexto.flatMap((parte, i) =>
+            i === 0 ? [parte] : [<span key={`ponto-${i}`} aria-hidden="true">{" · "}</span>, parte]
+          )}
+        </span>
+      </span>
+      <span
+        data-coluna="gravidade"
+        style={
+          cartao
+            ? { gridRow: 1, gridColumn: 2, display: "flex", justifyContent: "center" }
+            : { flex: "none", width: `${LARGURA_DA_COLUNA_DA_GRAVIDADE}px`, display: "flex", justifyContent: "center" }
+        }
+      >
+        <Etiqueta tom={tomDaGravidade(m.gravidade)}>{rotuloDaGravidade(m.gravidade) ?? "A classificar"}</Etiqueta>
+      </span>
+      {acao}
+      {secundarias.length > 0 ? (
+        <span style={cartao ? { gridRow: 1, gridColumn: 3, display: "flex" } : { flex: "none", display: "flex" }}>
+          <MenuDeAcoes
+            m={m}
+            acoes={secundarias}
+            visualNovo
+            noCartao={cartao}
+            onValidar={onValidar}
+            onEncerrar={onEncerrar}
+            onCobrar={onCobrar}
+            onRedirecionar={onRedirecionar}
+            onArquivar={onArquivar}
+            onDesarquivar={onDesarquivar}
+          />
+        </span>
+      ) : (
+        // Sem "⋯", o lugar dele fica reservado na linha: as ações e a coluna
+        // da gravidade continuam alinhadas de linha a linha.
+        !cartao && <span aria-hidden="true" style={{ flex: "none", width: "var(--altura-botao-linha)" }} />
+      )}
+      {podeAbrirDossie && cobranca && (
+        <p
+          role="status"
+          style={{
+            font: "var(--texto-legenda)",
+            color: COR_DO_TOM_DA_COBRANCA[tomDaCobranca(cobranca)],
+            flexBasis: "100%",
+            ...(cartao ? { gridColumn: "1 / -1" } : {}),
+          }}
+        >
+          {textoDaCobranca(cobranca)}
+        </p>
+      )}
+    </li>
+  );
+}
+
+const LINHA: React.CSSProperties = {
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  columnGap: "var(--espaco-4)",
+  rowGap: "var(--espaco-1)",
+  minHeight: "var(--altura-linha-lista-min)",
+  padding: "var(--espaco-3) var(--espaco-4)",
+  borderRadius: "var(--raio)",
+};
+
+const CARTAO: React.CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "1fr auto auto",
+  alignItems: "center",
+  gap: "var(--espaco-3)",
+  padding: "var(--espaco-4)",
+  border: "var(--espessura-borda) solid var(--cor-borda)",
+  borderRadius: "var(--raio)",
+  background: "var(--cor-superficie)",
+};
+
+const TEXTO: React.CSSProperties = { display: "flex", flexDirection: "column", minWidth: 0 };
+
+/** Corpo 15/24 em até duas linhas; o texto inteiro fica no `title`. */
+const TITULO: React.CSSProperties = {
+  font: "var(--texto-corpo)",
+  color: "var(--cor-texto)",
+  display: "-webkit-box",
+  WebkitLineClamp: 2,
+  WebkitBoxOrient: "vertical",
+  overflow: "hidden",
+  overflowWrap: "anywhere",
+};
+
+/** Uma linha de legenda; o que não cabe vira reticências. */
+const CONTEXTO: React.CSSProperties = {
+  font: "var(--texto-legenda)",
+  color: "var(--cor-texto-secundario)",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+};
+/**
  * A lista de linhas da fila. Sem `overflow-x`: a promessa da RN-73 é que nada
  * importante saia da área visível em nenhuma largura, e um contêiner rolável
  * aqui seria justamente o esconderijo.
@@ -477,6 +800,8 @@ export function ListaDaFila({
   podeAbrirDossie,
   arquivados = false,
   cobrancas,
+  larguraDoSelo,
+  larguraDoBotao,
   onValidar,
   onEncerrar,
   onCobrar,
@@ -492,6 +817,12 @@ export function ListaDaFila({
   // trabalho: quem desenha o arquivo é quem liga o filtro, e não o caso.
   arquivados?: boolean;
   cobrancas: Record<string, ResultadoDaCobranca>;
+  /**
+   * No visual novo, a largura enxuta do selo e do botão, que a tela mede uma
+   * vez para a fila inteira (`PLATAFORMA.md` 4.3): todos iguais na tela.
+   */
+  larguraDoSelo?: number;
+  larguraDoBotao?: number;
   onValidar: (m: ManifestacaoIndice) => void;
   onEncerrar: (m: ManifestacaoIndice) => void;
   onCobrar: (m: ManifestacaoIndice) => void;
@@ -499,6 +830,44 @@ export function ListaDaFila({
   onArquivar: (m: ManifestacaoIndice) => void;
   onDesarquivar: (m: ManifestacaoIndice) => void;
 }) {
+  const visualNovo = useVisualNovo();
+  const cartao = useTelaEstreita();
+  if (visualNovo) {
+    return (
+      <ul
+        className="flex flex-col min-w-0"
+        style={
+          cartao
+            ? { gap: "var(--espaco-3)" }
+            : {
+                border: "var(--espessura-borda) solid var(--cor-borda)",
+                borderRadius: "var(--raio)",
+                background: "var(--cor-superficie)",
+              }
+        }
+      >
+        {itens.map((m) => (
+          <LinhaDaFilaNova
+            key={m.id}
+            m={m}
+            hoje={hoje}
+            responsaveis={responsaveis}
+            podeAbrirDossie={podeAbrirDossie}
+            arquivados={arquivados}
+            cobranca={cobrancas[m.id]}
+            larguraDoSelo={larguraDoSelo}
+            larguraDoBotao={larguraDoBotao}
+            onValidar={onValidar}
+            onEncerrar={onEncerrar}
+            onCobrar={onCobrar}
+            onRedirecionar={onRedirecionar}
+            onArquivar={onArquivar}
+            onDesarquivar={onDesarquivar}
+          />
+        ))}
+      </ul>
+    );
+  }
   return (
     <ul className="divide-y divide-slate-50">
       {itens.map((m) => (

@@ -157,6 +157,64 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** A linha do protocolo no grupo do estado (o bloco do encerramento repete o respondido). */
+async function linhaDe(protocolo: string): Promise<HTMLElement> {
+  await screen.findAllByText(protocolo);
+  const linhas = document.querySelectorAll<HTMLElement>(`[data-protocolo="${protocolo}"]`);
+  if (linhas.length === 0) throw new Error(`sem linha para o protocolo ${protocolo}`);
+  return linhas[linhas.length - 1];
+}
+
+/** O selo de situação da linha: o primeiro `data-nivel` dentro dela. */
+function seloDe(linha: HTMLElement): HTMLElement {
+  const selos = linha.querySelectorAll<HTMLElement>("[data-nivel]");
+  expect(selos).toHaveLength(1);
+  return selos[0];
+}
+
+describe("com a chave ligada, o selo pinta pelo Nível do prazo do servidor", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+  });
+
+  it("cada linha tem um selo só, com o nível e o rótulo que o servidor mandou", async () => {
+    montar();
+    const esperado: Record<string, [string, string]> = {
+      "2026-0001": ["2", "Vence 30/09"],
+      "2026-0002": ["4", "Vence hoje"],
+      "2026-0003": ["5", "Vencido há 1 dia"],
+      "2026-0004": ["3", "Vence 26/08"],
+      "2026-0005": ["3", "Aguarda manifestante"],
+      "2026-0006": ["3", "Aguarda Ouvidoria"],
+      "2026-0007": ["1", "Encerrado"],
+      "2026-0008": ["0", "Sem prazo"],
+    };
+    for (const [protocolo, [nivel, rotulo]] of Object.entries(esperado)) {
+      const selo = seloDe(await linhaDe(protocolo));
+      expect(selo.dataset.nivel, protocolo).toBe(nivel);
+      expect(selo.textContent, protocolo).toBe(rotulo);
+    }
+  });
+
+  it("caso sem nível do servidor fica no selo cinza, sem prazo", async () => {
+    const semNivel = caso(9, "aguardando_area", { prazo_estourado: true, rotulo_prazo: "vencido há 3 dias úteis" });
+    montar([semNivel]);
+    const selo = seloDe(await linhaDe("2026-0009"));
+    expect(selo.dataset.nivel).toBe("0");
+    expect(selo.textContent).toBe("Sem prazo");
+  });
+
+  it("todos os selos da tela têm a mesma largura", async () => {
+    montar();
+    await linhaDe("2026-0008");
+    const larguras = new Set(
+      Array.from(document.querySelectorAll<HTMLElement>("[data-protocolo] [data-nivel]")).map((s) => s.style.width)
+    );
+    expect(larguras.size).toBe(1);
+    expect([...larguras][0]).toMatch(/^\d+px$/);
+  });
+});
+
 describe("com a chave desligada, a fila fica como hoje", () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
