@@ -131,6 +131,33 @@ describe("a lista da Tecnologia com o visual novo", () => {
     expect(new URLSearchParams(window.location.search).get("demanda")).toBe("d-1");
   });
 
+  it("em 390 px, a linha vira cartão e os filtros ficam atrás do botão Filtros", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(390);
+    montar([EM_ANALISE]);
+
+    const grupos = await screen.findByRole("group", { name: "Pedidos" });
+    expect(within(grupos).getByRole("listitem").getAttribute("data-forma")).toBe("cartao");
+
+    expect(screen.queryByRole("searchbox", { name: "Buscar pelo título" })).toBeNull();
+    const filtros = screen.getByRole("button", { name: "Filtros" });
+    expect(filtros.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(filtros);
+    expect(filtros.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("searchbox", { name: "Buscar pelo título" })).toBeTruthy();
+  });
+
+  it("no computador, os filtros ficam à vista, sem o botão", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1024);
+    montar([EM_ANALISE]);
+    await screen.findByRole("group", { name: "Pedidos" });
+
+    expect(screen.getByRole("searchbox", { name: "Buscar pelo título" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Filtros" })).toBeNull();
+  });
+
   it("com a chave desligada, a lista fica como hoje, sem selo nem cabeçalho de grupo", async () => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
     naLargura(1024);
