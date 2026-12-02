@@ -16,7 +16,7 @@
  * qualquer mudança.
  */
 
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ToastProvider } from "@/components/ui/Toast";
@@ -159,6 +159,7 @@ describe("com a chave desligada", () => {
   it("o mês fica como hoje", async () => {
     const { container } = await montar();
     await screen.findByText("Comissão de Farmácia");
+    await waitFor(() => expect(screen.queryByText("Carregando eventos...")).toBeNull());
 
     expect(container.innerHTML).toMatchSnapshot();
   });
@@ -167,6 +168,8 @@ describe("com a chave desligada", () => {
     const { container } = await montar();
     fireEvent.click(screen.getByRole("button", { name: /Semanal/ }));
     await screen.findByText("Comissão de Farmácia");
+    // A troca de visão busca de novo: o retrato é o da tela já carregada.
+    await waitFor(() => expect(screen.queryByText("Carregando eventos...")).toBeNull());
 
     expect(container.innerHTML).toMatchSnapshot();
   });
@@ -229,5 +232,176 @@ describe("com a chave ligada, no computador", () => {
       ["precisa", "Ata parada"],
       ["encerrada", "Já aconteceu"],
     ]);
+  });
+});
+
+describe("com a chave ligada, a Semana e a Lista", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+  });
+
+  function abrir(visao: "Mês" | "Semana" | "Lista") {
+    fireEvent.click(screen.getByRole("tab", { name: visao }));
+  }
+
+  it("a Semana tem a coluna das horas, das 07:00 às 19:00, e o evento na hora dele", async () => {
+    await montar();
+    abrir("Semana");
+
+    const semana = await screen.findByRole("grid", { name: "Semana" });
+    const horas = within(semana)
+      .getAllByRole("rowheader")
+      .map((h) => h.textContent);
+    expect(horas[0]).toBe("07:00");
+    expect(horas.at(-1)).toBe("19:00");
+    expect(horas).toHaveLength(13);
+    const slot = await screen.findByTestId("slot-2026-11-12-14:00");
+    expect(within(slot).getByText("Comissão de Farmácia").closest("a")?.getAttribute("data-papel")).toBe("conduz");
+  });
+
+  it("a Lista agrupa pela etapa da ata, cada grupo com o seu data-etapa", async () => {
+    await montar();
+    abrir("Lista");
+
+    const cabecalhos = Array.from(document.querySelectorAll("[data-etapa]")).map((c) => [
+      c.getAttribute("data-etapa"),
+      c.textContent,
+    ]);
+    expect(cabecalhos).toEqual([
+      ["aguarda-comecar", "1Atas por fechar"],
+      ["em-andamento", "2Próximas"],
+      ["encerrado", "1Já aconteceram"],
+    ]);
+  });
+
+  it("sem prazo do servidor, o selo de cada linha fica cinza e diz o estado da ata", async () => {
+    await montar();
+    abrir("Lista");
+
+    const linhas = screen.getAllByRole("listitem").filter((li) => li.querySelector("[data-nivel]"));
+    expect(linhas).toHaveLength(4);
+    const selos = linhas.map((li) => li.querySelector("[data-nivel]") as HTMLElement);
+    expect(selos.map((s) => s.getAttribute("data-nivel"))).toEqual(["0", "0", "0", "0"]);
+    expect(selos.map((s) => s.textContent)).toEqual(["Aguarda assinatura", "Programada", "Programada", "Assinada"]);
+    // Um selo por linha, todos com a mesma largura.
+    expect(linhas.every((li) => li.querySelectorAll("[data-nivel]").length === 1)).toBe(true);
+    expect(new Set(selos.map((s) => s.style.width)).size).toBe(1);
+  });
+
+  it("com o Nível do prazo do servidor, o selo pinta por ele e diz o rótulo dele", async () => {
+    await montar([
+      evento("VENCIDA", {
+        data: "2026-11-05",
+        status_ata: "AGUARDANDO_VALIDACAO",
+        facilitador_id: "P_EU",
+        titulo: "Ata vencida",
+        nivel_do_prazo: 5,
+        rotulo_do_selo: "Vencida há 3 dias",
+      }),
+      evento("FORA", { titulo: "Nível fora da escala", nivel_do_prazo: 9, rotulo_do_selo: "Inventado" }),
+    ]);
+    abrir("Lista");
+
+    const selo = (titulo: string) =>
+      screen.getByText(titulo).closest("li")?.querySelector("[data-nivel]") as HTMLElement;
+    expect(selo("Ata vencida").getAttribute("data-nivel")).toBe("5");
+    expect(selo("Ata vencida").textContent).toBe("Vencida há 3 dias");
+    expect(selo("Nível fora da escala").getAttribute("data-nivel")).toBe("0");
+    expect(selo("Nível fora da escala").textContent).toBe("Programada");
+  });
+
+  it("a linha diz quando, quem conduz e quantas pessoas, e o botão de contorno abre a reunião", async () => {
+    await montar();
+    abrir("Lista");
+
+    const linha = screen.getByText("Reunião de Hotelaria").closest("li") as HTMLElement;
+    expect(within(linha).getByText("13/11, 09:30 · Conduz: Fernanda Lima · 2 pessoas")).toBeTruthy();
+    const abrirReuniao = within(linha).getByRole("button", { name: "Abrir" });
+    expect(abrirReuniao.getAttribute("data-acao")).toBe("contorno");
+
+    fireEvent.click(abrirReuniao);
+
+    expect(navegacao.empurrou).toEqual(["/reunioes/PARTICIPA?from=calendario&year=2026&month=10"]);
+  });
+});
+
+describe("com a chave ligada, no celular", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(390);
+  });
+
+  it("abre em Lista, com as linhas em cartão", async () => {
+    await montar();
+
+    expect(screen.getByRole("tab", { name: "Lista" }).getAttribute("aria-selected")).toBe("true");
+    const linha = (await screen.findByText("Reunião de Hotelaria")).closest("li") as HTMLElement;
+    expect(linha.getAttribute("data-forma")).toBe("cartao");
+  });
+
+  it("os filtros ficam atrás do botão Filtros", async () => {
+    await montar();
+
+    expect(screen.queryByRole("group", { name: "Filtros do calendário" })).toBeNull();
+    const botao = screen.getByRole("button", { name: "Filtros" });
+    expect(botao.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(botao);
+
+    expect(screen.getByRole("group", { name: "Filtros do calendário" })).toBeTruthy();
+    expect(botao.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("o mês no celular mostra só a marca do evento, com o título para o leitor de tela", async () => {
+    await montar();
+    fireEvent.click(screen.getByRole("tab", { name: "Mês" }));
+
+    const marca = await screen.findByRole("link", { name: "14:00 Comissão de Farmácia" });
+    expect(marca.getAttribute("data-papel")).toBe("conduz");
+    expect(marca.textContent).toBe("");
+  });
+
+  it("nada da tela tem largura fixa maior que 390 px nem rolagem lateral", async () => {
+    const { container } = await montar();
+    for (const visao of ["Lista", "Mês", "Semana"] as const) {
+      fireEvent.click(screen.getByRole("tab", { name: visao }));
+      const elementos = Array.from(container.querySelectorAll<HTMLElement>("*"));
+      const largos = elementos.filter((el) => {
+        const largura = /^(\d+)px$/.exec(el.style.width || el.style.minWidth || "");
+        return largura !== null && Number(largura[1]) > 390;
+      });
+      expect(largos).toEqual([]);
+      const comRolagemLateral = elementos.filter(
+        (el) =>
+          el.style.overflowX === "auto" ||
+          el.style.overflowX === "scroll" ||
+          /overflow-x-(auto|scroll)/.test(el.getAttribute("class") ?? ""),
+      );
+      // Só o controle encaixado das visões, que cabe inteiro em 390 px.
+      expect(comRolagemLateral.map((el) => el.getAttribute("role"))).toEqual(["tablist"]);
+    }
+  });
+});
+
+describe("o visual novo sem as classes do visual antigo", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+  });
+
+  it("nenhum negrito, rounded-full nem cor da paleta antiga nas três visões", async () => {
+    const { container } = await montar();
+    for (const visao of ["Mês", "Semana", "Lista"] as const) {
+      fireEvent.click(screen.getByRole("tab", { name: visao }));
+      const calendario = container.querySelector("[data-calendario-de-reunioes]") as HTMLElement;
+      // O filtro de facilitador é o MultiSelect da casa, que fica como está.
+      const filtros = calendario.querySelector("#filtros-do-calendario");
+      const classes = Array.from(calendario.querySelectorAll<HTMLElement>("[class]"))
+        .filter((el) => !filtros?.contains(el))
+        .map((el) => el.getAttribute("class") ?? "")
+        .join(" ");
+      expect(classes).not.toMatch(
+        /font-(medium|semibold|bold)|rounded-full|(bg|text|border)-(slate|indigo|emerald|amber|sky|blue|red|green|orange)-/,
+      );
+    }
   });
 });
