@@ -620,7 +620,7 @@ function LinhaDaFilaNova({
     width: cartao ? "100%" : larguraDoBotao === undefined ? undefined : `${larguraDoBotao}px`,
     minWidth: 0,
     padding: "0 var(--espaco-2)",
-    ...(cartao ? { gridColumn: "1 / -1" } : { flex: "none" }),
+    flex: "none",
   };
   const tamanho = cartao ? "celular" : "linha";
 
@@ -662,7 +662,10 @@ function LinhaDaFilaNova({
       <Botao
         variante="contorno"
         tamanho={tamanho}
-        carregando={primaria === "cobrar" && (cobranca?.fase === "enviando" || cobranca?.fase === "reenviada")}
+        // Gira só enquanto envia (`PLATAFORMA.md` 4.1); reenviada, o aviso
+        // embaixo é o visto e o botão fica desabilitado, como no visual de hoje.
+        carregando={primaria === "cobrar" && cobranca?.fase === "enviando"}
+        desabilitado={primaria === "cobrar" && cobranca?.fase === "reenviada"}
         onClick={() => acionar(m)}
         style={estiloDaAcao}
       >
@@ -678,7 +681,9 @@ function LinhaDaFilaNova({
       className="min-w-0 transition-colors duration-(--tempo-hover) motion-reduce:transition-none hover:bg-(--cor-superficie-rebaixada)"
       style={cartao ? CARTAO : LINHA}
     >
-      <span style={cartao ? { gridRow: 1, gridColumn: 1, display: "flex" } : { flex: "none", display: "flex" }}>
+      <span
+        style={cartao ? { gridRow: 1, gridColumn: 1, display: "flex", minWidth: 0 } : { flex: "none", display: "flex" }}
+      >
         <SeloDeSituacao nivel={selo.nivel} rotulo={selo.rotulo} largura={larguraDoSelo} />
       </span>
       <span style={cartao ? { ...TEXTO, gridColumn: "1 / -1" } : { ...TEXTO, flex: "1 1 200px" }}>
@@ -700,16 +705,36 @@ function LinhaDaFilaNova({
       <span
         data-coluna="gravidade"
         style={
+          // No cartão a gravidade desce para a fileira dela, logo abaixo do
+          // texto: em 390 px o selo, a etiqueta e o "⋯" não cabem lado a lado.
           cartao
-            ? { gridRow: 1, gridColumn: 2, display: "flex", justifyContent: "center" }
+            ? { gridColumn: "1 / -1", display: "flex", justifyContent: "flex-start" }
             : { flex: "none", width: `${LARGURA_DA_COLUNA_DA_GRAVIDADE}px`, display: "flex", justifyContent: "center" }
         }
       >
         <Etiqueta tom={tomDaGravidade(m.gravidade)}>{rotuloDaGravidade(m.gravidade) ?? "A classificar"}</Etiqueta>
       </span>
-      {acao}
+      {cartao ? (
+        acao && <span style={{ gridColumn: "1 / -1", display: "flex" }}>{acao}</span>
+      ) : (
+        // Na linha, o lugar da ação tem sempre a largura máxima do botão, com
+        // ou sem ação: o título é o único que estica, e a coluna da gravidade
+        // fica no mesmo lugar em todo perfil e em todo grupo.
+        <span
+          data-coluna="acao"
+          style={{ flex: "none", width: "var(--largura-botao-linha)", display: "flex", justifyContent: "flex-end" }}
+        >
+          {acao}
+        </span>
+      )}
       {secundarias.length > 0 ? (
-        <span style={cartao ? { gridRow: 1, gridColumn: 3, display: "flex" } : { flex: "none", display: "flex" }}>
+        <span
+          style={
+            cartao
+              ? { gridRow: 1, gridColumn: 2, display: "flex" }
+              : { flex: "none", width: "var(--altura-botao-linha)", display: "flex" }
+          }
+        >
           <MenuDeAcoes
             m={m}
             acoes={secundarias}
@@ -724,8 +749,7 @@ function LinhaDaFilaNova({
           />
         </span>
       ) : (
-        // Sem "⋯", o lugar dele fica reservado na linha: as ações e a coluna
-        // da gravidade continuam alinhadas de linha a linha.
+        // Sem "⋯", o lugar dele também fica reservado na linha.
         !cartao && <span aria-hidden="true" style={{ flex: "none", width: "var(--altura-botao-linha)" }} />
       )}
       {podeAbrirDossie && cobranca && (
@@ -758,7 +782,9 @@ const LINHA: React.CSSProperties = {
 
 const CARTAO: React.CSSProperties = {
   display: "grid",
-  gridTemplateColumns: "1fr auto auto",
+  // Primeira fileira: o selo e o "⋯". O resto (texto, gravidade, ação e aviso)
+  // ocupa a largura toda, uma fileira cada, na ordem do documento.
+  gridTemplateColumns: "minmax(0, 1fr) auto",
   alignItems: "center",
   gap: "var(--espaco-3)",
   padding: "var(--espaco-4)",

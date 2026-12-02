@@ -13,7 +13,7 @@
  * tirado antes desta fatia.
  */
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import OuvidoriaPage from "./page";
@@ -136,6 +136,9 @@ function montar(protocolos: unknown[] = FILA) {
     vi.fn(async (url: string) => {
       if (String(url).includes("/responsaveis")) {
         return { ok: true, status: 200, json: async () => ({ responsaveis: RESPONSAVEIS }) } as Response;
+      }
+      if (String(url).includes("/cobrar-setor")) {
+        return { ok: true, status: 200, json: async () => ({ destinatario: "Carlos Titular", entregue: true }) } as Response;
       }
       return { ok: true, status: 200, json: async () => ({ protocolos }) } as Response;
     })
@@ -311,7 +314,48 @@ describe("com a chave ligada, a gravidade é etiqueta em tom claro, no mesmo lug
     }
     expect(new Set(posicoes).size).toBe(1);
   });
+
+  it("à direita da gravidade só há lugares de largura fixa, iguais para todo perfil e com ou sem ação", async () => {
+    const direitas: Record<string, string[]> = {};
+    const perfis: [string, string | null, string | null][] = [
+      ["ouvidor", "ouvidor", null],
+      ["setor", null, "responsavel"],
+      ["índice", null, null],
+    ];
+    for (const [nome, perfil, papel] of perfis) {
+      sessao.perfilOuvidoria = perfil;
+      sessao.papelOuvidoria = papel;
+      montar([
+        caso(3, "aguardando_area", { gravidade: "alto", pode_responder: papel === "responsavel" }),
+        caso(6, "respondido", { gravidade: "alto" }),
+      ]);
+      direitas[`${nome} a responder`] = larguraADireitaDaGravidade(await linhaDe("2026-0003"));
+      direitas[`${nome} respondido`] = larguraADireitaDaGravidade(await linhaDe("2026-0006"));
+      cleanup();
+    }
+    const valores = Object.values(direitas);
+    // Toda peça à direita tem largura escrita: nenhuma depende do rótulo.
+    for (const [onde, larguras] of Object.entries(direitas)) {
+      expect(larguras.length, onde).toBeGreaterThan(0);
+      expect(larguras.every((l) => l !== ""), onde).toBe(true);
+    }
+    expect(new Set(valores.map((v) => v.join("|"))).size, JSON.stringify(direitas)).toBe(1);
+  });
 });
+
+/**
+ * A largura de cada peça à direita da coluna da gravidade, na ordem. Como o
+ * título é o único que estica, a coluna fica no mesmo lugar quando essa lista
+ * é a mesma. O aviso da cobrança vai para a fileira de baixo e não conta.
+ */
+function larguraADireitaDaGravidade(linha: HTMLElement): string[] {
+  const filhos = Array.from(linha.children) as HTMLElement[];
+  const coluna = filhos.findIndex((f) => f.dataset.coluna === "gravidade");
+  return filhos
+    .slice(coluna + 1)
+    .filter((f) => f.getAttribute("role") !== "status")
+    .map((f) => f.style.width);
+}
 
 describe("com a chave ligada, a linha segue a lista de revisão do design system", () => {
   beforeEach(() => {
@@ -350,6 +394,39 @@ describe("com a chave ligada, a linha segue a lista de revisão do design system
     fireEvent.click(filtros);
     expect(filtros.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByRole("button", { name: /Arquivados/ })).toBeTruthy();
+  });
+
+  it("no cartão, a primeira fileira leva só o selo e o ⋯, e a gravidade desce para a largura toda", async () => {
+    // A caixa do cartão em 390 px tem 284 px: selo de 152, vão de 12 e "⋯" de
+    // 48 cabem; com a etiqueta da gravidade e mais um vão, não.
+    telaDoCelular();
+    montar();
+    for (const protocolo of ["2026-0001", "2026-0002", "2026-0003"]) {
+      const linha = await linhaDe(protocolo);
+      expect(linha.style.gridTemplateColumns, protocolo).toBe("minmax(0, 1fr) auto");
+      const filhos = Array.from(linha.children) as HTMLElement[];
+      const naPrimeira = filhos.filter((f) => f.style.gridRow === "1");
+      // O selo, e o "⋯" quando o caso tem mais ações.
+      expect(naPrimeira.length, protocolo).toBeGreaterThanOrEqual(1);
+      expect(naPrimeira.length, protocolo).toBeLessThanOrEqual(2);
+      expect(naPrimeira[0].querySelector("[data-nivel]"), protocolo).toBeTruthy();
+      if (naPrimeira[1]) expect(naPrimeira[1].querySelector("button[aria-haspopup]"), protocolo).toBeTruthy();
+      const gravidade = linha.querySelector<HTMLElement>('[data-coluna="gravidade"]')!;
+      expect(gravidade.style.gridColumn, protocolo).toBe("1 / -1");
+      expect(gravidade.style.gridRow, protocolo).not.toBe("1");
+    }
+  });
+
+  it("depois de cobrar, o Cobrar para de girar e fica desabilitado, com o aviso embaixo", async () => {
+    montar();
+    const linha = await linhaDe("2026-0003");
+    fireEvent.click(within(linha).getByRole("button", { name: "Cobrar" }));
+    await within(linha).findByRole("status");
+    await vi.waitFor(() => expect(within(linha).getByRole("status").textContent).toMatch(/Carlos Titular/));
+    const cobrar = within(linha).getByRole("button", { name: "Cobrar" });
+    expect(cobrar.getAttribute("aria-busy")).toBeNull();
+    expect(cobrar.querySelector("[data-giro]")).toBeNull();
+    expect(cobrar.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("no computador os filtros ficam à vista, sem o botão Filtros", async () => {
