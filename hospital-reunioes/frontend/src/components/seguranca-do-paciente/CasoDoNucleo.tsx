@@ -6,7 +6,16 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
 import { CHEGOU_AO_PACIENTE, TURNOS } from "@/lib/seguranca-do-paciente/notificacao";
 import type { NotificacaoExterna, PrazoDoCaso } from "@/lib/seguranca-do-paciente/prazos";
-import { ESTADOS, formatarData, ORIGENS, QuemNotificou, type Caso } from "./NotificacoesDoNucleo";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import {
+  AnexosDoCaso,
+  EstadoDoCaso,
+  formatarData,
+  GraveOuMorte,
+  ORIGENS,
+  QuemNotificou,
+  type Caso,
+} from "./NotificacoesDoNucleo";
 import { PrazosDoCaso } from "./PrazosDoCaso";
 import { SeloDaOuvidoria } from "./SeloDaOuvidoria";
 
@@ -36,6 +45,7 @@ function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode
 export function CasoDoNucleo({ id }: { id: string }) {
   const [caso, setCaso] = useState<CasoAberto | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const visualNovo = useVisualNovo();
 
   useEffect(() => {
     let vivo = true;
@@ -66,19 +76,13 @@ export function CasoDoNucleo({ id }: { id: string }) {
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-bold text-slate-900 tabular-nums">{caso.protocolo}</h2>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
-            {ESTADOS[caso.estado] ?? caso.estado}
-          </span>
+          <EstadoDoCaso estado={caso.estado} />
           {caso.origem === "ouvidoria" ? (
             <SeloDaOuvidoria estado={caso.ouvidoria?.estado ?? null} />
           ) : (
             <span className="text-xs text-slate-500">{ORIGENS[caso.origem] ?? caso.origem}</span>
           )}
-          {caso.grave_ou_morte && (
-            <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
-              Grave ou houve morte
-            </span>
-          )}
+          {caso.grave_ou_morte && <GraveOuMorte />}
         </div>
         <p className="text-sm text-slate-600">
           <span>{caso.setor ?? "Setor não informado"}</span>
@@ -87,6 +91,8 @@ export function CasoDoNucleo({ id }: { id: string }) {
           {chegou ? `. ${chegou}.` : "."}
         </p>
         <QuemNotificou caso={caso} />
+        {/* Com o visual novo, os anexos saem da lista e ficam aqui (issue #2409). */}
+        {visualNovo && <AnexosDoCaso caso={caso} />}
       </header>
 
       <PrazosDoCaso prazos={caso.prazos ?? []} notificacaoExterna={caso.notificacao_externa ?? null} />
