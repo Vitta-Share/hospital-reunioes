@@ -23,6 +23,7 @@ import {
   Origem,
   ORIGEM_ROTULO,
   partesDoCard,
+  Projeto,
   rotuloDoProjeto,
   temSelo,
   textoDaAbertura,
@@ -55,6 +56,13 @@ export const TOM_DA_ORIGEM: Record<Origem, TomDaEtiqueta> = {
   vitta: "azul",
   relato: "amarelo",
 };
+
+/** O tom da etiqueta do Projeto: os dois conhecidos têm o seu; o projeto novo da Vitta fica neutro. */
+export function tomDoProjeto(projeto: Projeto): TomDaEtiqueta {
+  if (projeto === "hospital") return "turquesa";
+  if (projeto === "ana") return "amarelo";
+  return "neutro";
+}
 
 /** A Etapa da Demanda para a tela: a conversa sem card, ou a Etapa que o backend não mandou, é Registrada. */
 function etapaDaDemanda(demanda: Demanda): EtapaDemanda {

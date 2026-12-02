@@ -169,3 +169,57 @@ describe("a lista da Tecnologia com o visual novo", () => {
     expect(pedidos.querySelector("[data-etapa]")).toBeNull();
   });
 });
+
+describe("o Quadro da Tecnologia com o visual novo", () => {
+  const ENTREGUE = demanda("d-4", "Ouvidoria no celular", {
+    numero: 44,
+    etapa: "em_producao",
+    tem_vinculo: true,
+    versao: "v0.300.0",
+    em_producao_em: new Date().toISOString(),
+    classificacao: "melhoria",
+    responsavel: "Ana Souza",
+    envio_falhou: true,
+  });
+
+  it("continua em colunas, com o cabeçalho de cada coluna pela etapa", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    montar([REGISTRADA, EM_DESENVOLVIMENTO, ENTREGUE]);
+
+    const quadro = await screen.findByRole("region", { name: "Quadro" });
+    const cabecalhos = [...quadro.querySelectorAll("[data-etapa]")];
+    expect(cabecalhos.map((c) => [c.getAttribute("data-etapa"), c.textContent])).toEqual([
+      ["neutro", "1Registrada"],
+      ["aguarda-comecar", "0Em análise"],
+      ["aguarda-comecar", "0Planejada"],
+      ["em-andamento", "1Em desenvolvimento"],
+      ["pronto-para-concluir", "1Entregue"],
+    ]);
+  });
+
+  it("o card leva o avatar do responsável e as marcas na etiqueta, sem o mapa de cor do módulo", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    montar([ENTREGUE]);
+
+    const quadro = await screen.findByRole("region", { name: "Quadro" });
+    const entregue = within(quadro).getByRole("region", { name: "Entregue" });
+    expect(within(entregue).getByRole("img", { name: "Ana Souza" })).toBeTruthy();
+    for (const marca of ["Melhoria", "v0.300.0", "Envio falhou"]) {
+      const etiqueta = within(entregue).getByText(marca);
+      expect(etiqueta.className).toBe("");
+      expect(etiqueta.style.height).toBe("var(--altura-etiqueta)");
+    }
+  });
+
+  it("com a chave desligada, o Quadro fica como hoje, sem cabeçalho de grupo", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    naLargura(1440);
+    montar([ENTREGUE]);
+
+    const quadro = await screen.findByRole("region", { name: "Quadro" });
+    expect(quadro.querySelector("[data-etapa]")).toBeNull();
+    expect(within(quadro).queryByRole("img", { name: "Ana Souza" })).toBeNull();
+  });
+});
