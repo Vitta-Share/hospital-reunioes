@@ -17,7 +17,7 @@
  * o participante.
  */
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CurrentParticipante } from "@/hooks/useCurrentParticipante";
@@ -275,3 +275,189 @@ describe("BottomNav com o contador de novidades", () => {
     expect(within(barra).getAllByRole("status")).toHaveLength(1);
   });
 });
+
+/**
+ * A barra inferior do design system (issue #2403, PRD #2342, PLATAFORMA.md
+ * 3.3), atrás da chave do visual novo.
+ *
+ * Com a chave ligada, a barra tem sempre quatro destinos do cargo e o "Menu",
+ * que abre o menu completo (a gaveta). Sem a chave, a barra é a de hoje: os
+ * testes de cima rodam sem a variável e são o retrato dela.
+ */
+describe("BottomNav com o visual novo", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  function ligarVisualNovo() {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+  }
+
+  function barra(): HTMLElement {
+    return screen.getByRole("navigation", { name: "Navegação principal" });
+  }
+
+  it("o facilitador tem Início, Reuniões, Pendências e Perfil, e o Menu", () => {
+    ligarVisualNovo();
+    sessao.participante = participante();
+
+    render(<BottomNav />);
+
+    expect(rotulos()).toEqual(["Início", "Reuniões", "Pendências", "Perfil"]);
+    expect(within(barra()).getByRole("button", { name: "Menu" })).toBeTruthy();
+  });
+
+  // Os quatro mais usados de cada cargo (PLATAFORMA.md 3.3); o resto fica no
+  // Menu. O Admin, que hoje disputa a quinta vaga, passa a morar no Menu.
+  it.each<[string, Partial<CurrentParticipante> | null, string[]]>([
+    ["o facilitador", {}, ["Início", "Reuniões", "Pendências", "Perfil"]],
+    [
+      "o super admin",
+      { access_profile: "super_admin" },
+      ["Início", "Reuniões", "Pendências", "Perfil"],
+    ],
+    [
+      "o Perfil da Ouvidoria",
+      { perfil_ouvidoria: "ouvidor" },
+      ["Início", "Reuniões", "Pendências", "Ouvidoria"],
+    ],
+    [
+      "o responsável do setor",
+      { papel_ouvidoria: "responsavel" },
+      ["Início", "Reuniões", "Pendências", "Ouvidoria"],
+    ],
+    [
+      "a secretária",
+      { access_profile: "secretaria" },
+      ["Início", "Nova reunião", "Calendário", "Perfil"],
+    ],
+    [
+      "a secretária da Ouvidoria",
+      { access_profile: "secretaria", perfil_ouvidoria: "ouvidor" },
+      ["Início", "Nova reunião", "Calendário", "Ouvidoria"],
+    ],
+    [
+      "quem só tem POPs",
+      { access_profile: null, perfil_pop: "coordenador" },
+      ["Início", "POPs", "Biblioteca", "Perfil"],
+    ],
+    [
+      "quem só tem POPs e a Ouvidoria",
+      { access_profile: null, perfil_pop: "coordenador", perfil_ouvidoria: "ouvidor" },
+      ["Início", "POPs", "Ouvidoria", "Biblioteca"],
+    ],
+    ["a sessão ainda sem participante", null, ["Início", "Reuniões", "Pendências", "Perfil"]],
+  ])("%s tem quatro destinos e o Menu", (_quem, perfil, esperado) => {
+    ligarVisualNovo();
+    sessao.participante = perfil === null ? null : participante(perfil);
+
+    render(<BottomNav />);
+
+    expect(rotulos()).toEqual(esperado);
+    const botoes = within(barra()).getAllByRole("button");
+    expect(botoes.map((b) => b.textContent?.trim())).toEqual(["Menu"]);
+  });
+
+  it("a secretária vê o Início dela, que leva à tela da secretária", () => {
+    ligarVisualNovo();
+    sessao.participante = participante({ access_profile: "secretaria" });
+    rota.atual = "/secretaria/nova";
+
+    render(<BottomNav />);
+
+    const inicio = within(barra()).getByRole("link", { name: "Início" });
+    expect(inicio.getAttribute("href")).toBe("/secretaria");
+    // Só um item acende: Nova reunião, que é a rota exata.
+    expect(inicio.getAttribute("aria-current")).toBeNull();
+    expect(
+      within(barra()).getByRole("link", { name: "Nova reunião" }).getAttribute("aria-current")
+    ).toBe("page");
+  });
+
+  it("quem só tem POPs, na Biblioteca, vê só a Biblioteca acesa, não os POPs", () => {
+    ligarVisualNovo();
+    sessao.participante = participante({ access_profile: null, perfil_pop: "coordenador" });
+    rota.atual = "/pops/biblioteca";
+
+    render(<BottomNav />);
+
+    const biblioteca = within(barra()).getByRole("link", { name: "Biblioteca" });
+    expect(biblioteca.getAttribute("href")).toBe("/pops/biblioteca");
+    expect(biblioteca.getAttribute("aria-current")).toBe("page");
+    expect(
+      within(barra()).getByRole("link", { name: "POPs" }).getAttribute("aria-current")
+    ).toBeNull();
+  });
+
+  it("o Menu abre o menu completo", () => {
+    ligarVisualNovo();
+    sessao.participante = participante();
+    const abrirMenu = vi.fn();
+
+    render(<BottomNav onAbrirMenu={abrirMenu} />);
+    fireEvent.click(within(barra()).getByRole("button", { name: "Menu" }));
+
+    expect(abrirMenu).toHaveBeenCalledTimes(1);
+  });
+
+  it("o item ativo segue a regra do menu lateral: a área inteira acende", () => {
+    ligarVisualNovo();
+    sessao.participante = participante();
+    rota.atual = "/pendencias/kanban";
+
+    render(<BottomNav />);
+
+    const ativos = within(barra())
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page");
+    expect(ativos.map((link) => link.textContent?.trim())).toEqual(["Pendências"]);
+  });
+
+  /**
+   * Alvo de toque de 44 px ou mais (PLATAFORMA.md). O jsdom não mede layout,
+   * então a prova lê a altura e a largura mínimas que o alvo declara, na
+   * escala do Tailwind (cada passo vale 4 px), e confere a conta contra 44.
+   */
+  it("todo alvo da barra tem 44 px ou mais de altura e de largura", () => {
+    ligarVisualNovo();
+    sessao.participante = participante({ perfil_ouvidoria: "ouvidor" });
+
+    render(<BottomNav />);
+
+    const alvos = [
+      ...within(barra()).getAllByRole("link"),
+      ...within(barra()).getAllByRole("button"),
+    ];
+    expect(alvos).toHaveLength(5);
+    for (const alvo of alvos) {
+      const nome = alvo.textContent?.trim();
+      expect({ nome, altura: pxMinimo(alvo, "h") }).toEqual({
+        nome,
+        altura: expect.toSatisfy((px: number) => px >= 44),
+      });
+      expect({ nome, largura: pxMinimo(alvo, "w") }).toEqual({
+        nome,
+        largura: expect.toSatisfy((px: number) => px >= 44),
+      });
+    }
+  });
+
+  it("com a chave desligada, a barra é a de hoje: sem Menu e com o Admin na vaga", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    sessao.participante = participante({ access_profile: "super_admin" });
+
+    render(<BottomNav onAbrirMenu={() => {}} />);
+
+    expect(rotulos()).toEqual(["Início", "Reuniões", "Pendências", "Perfil", "Admin"]);
+    expect(within(barra()).queryByRole("button")).toBeNull();
+  });
+});
+
+/** A medida mínima em px que o elemento declara (`min-h-11` vale 44 px). */
+function pxMinimo(elemento: HTMLElement, eixo: "h" | "w"): number {
+  const classe = elemento.className
+    .split(/\s+/)
+    .find((c) => c.startsWith(`min-${eixo}-`));
+  const passos = classe ? Number(classe.slice(`min-${eixo}-`.length)) : NaN;
+  return Number.isFinite(passos) ? passos * 4 : 0;
+}

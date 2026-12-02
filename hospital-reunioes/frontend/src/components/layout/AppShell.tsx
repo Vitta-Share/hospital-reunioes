@@ -74,7 +74,11 @@ export function AppShell({
           {children}
           <Footer />
         </main>
-        <BottomNav novidadesOuvidoria={novidadesOuvidoria} />
+        {/* O "Menu" da barra do visual novo abre a gaveta (issue #2403). */}
+        <BottomNav
+          novidadesOuvidoria={novidadesOuvidoria}
+          onAbrirMenu={openDrawer}
+        />
       </div>
       {/* O robô do Assistente do app, em toda área logada (issue #2267). */}
       <AssistenteDoApp />

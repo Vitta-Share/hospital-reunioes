@@ -51,6 +51,7 @@ import { BotaoRecolherMenu } from "@/components/layout/BotaoRecolherMenu";
 import { ItemManual } from "@/components/layout/ItemManual";
 import { useMenuRecolhido } from "@/hooks/useMenuRecolhido";
 import type { ContagemDeNovidades } from "@/lib/ouvidoria/novidades";
+import { rotaSobOLink } from "@/lib/rota-sob-o-link";
 
 interface SidebarProps {
   variant?: "desktop" | "drawer";
@@ -563,8 +564,7 @@ function folhas(item: NavItem, depth: number): { item: NavItem; depth: number }[
 // para Dashboard, prefixo para os demais.
 function subtreeMatchesPath(item: NavItem, pathname: string): boolean {
   if (!item.subItems || item.subItems.length === 0) {
-    if (item.href === "/dashboard") return pathname === "/dashboard";
-    return pathname === item.href || pathname.startsWith(`${item.href}/`);
+    return rotaSobOLink(item.href, pathname);
   }
   return item.subItems.some((sub) => subtreeMatchesPath(sub, pathname));
 }
