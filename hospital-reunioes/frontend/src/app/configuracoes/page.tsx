@@ -4,6 +4,10 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { isSuperAdmin } from "@/lib/auth";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { NaBordaDaTela } from "@/components/layout/NaBordaDaTela";
+import { Abas } from "@/components/ui/Abas";
+import { FaixaDoTopo } from "@/components/ui/FaixaDoTopo";
 import {
   Shield,
   Bell,
@@ -63,6 +67,7 @@ export default function ConfiguracoesPage() {
   const { token, loading: authLoading } = useAuth();
   const { participante, loading: loadingMe } = useCurrentParticipante();
   const [activeSection, setActiveSection] = useState<SectionId>("seguranca");
+  const visualNovo = useVisualNovo();
 
   // Admin = super admin (flag dedicada em participantes.is_super_admin).
   // Diretores/presidentes sem a flag NAO tem acesso administrativo.
@@ -105,6 +110,37 @@ export default function ConfiguracoesPage() {
   }
 
   // ─── Render ───────────────────────────────────────────────────────────────
+
+  if (visualNovo) {
+    // Sai o seletor de tema, que não faz nada, e as seções viram abas sob a
+    // faixa do topo, sem a coluna lateral que espreme o celular (issue #2415).
+    const secoes = [
+      ...PERSONAL_SECTIONS.filter((s) => s.id !== "aparencia"),
+      ...(isAdmin ? ADMIN_SECTIONS : []),
+    ];
+    const ativa = secoes.some((s) => s.id === activeSection) ? activeSection : "seguranca";
+    return (
+      <div className="flex flex-col gap-6">
+        <NaBordaDaTela>
+          <FaixaDoTopo
+            modulo="inicio"
+            titulo="Configurações"
+            situacao="Suas preferências de acesso, de aviso e de email."
+          />
+        </NaBordaDaTela>
+        <Abas
+          rotulo="Seções das configurações"
+          abas={secoes.map((s) => ({ id: s.id, rotulo: s.label }))}
+          ativa={ativa}
+          aoTrocar={(id) => setActiveSection(id as SectionId)}
+          idDoPainel="painel-das-configuracoes"
+        />
+        <div id="painel-das-configuracoes" role="tabpanel" className="min-w-0">
+          {renderSection()}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="animate-fade-in-up">
