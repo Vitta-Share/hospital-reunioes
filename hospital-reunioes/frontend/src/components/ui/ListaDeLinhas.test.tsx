@@ -269,3 +269,24 @@ describe("a ação cheia", () => {
     expect(acaoDoNivel(5)).toEqual(["contorno"]);
   });
 });
+
+describe("a linha que se marca para agir em lote (issue #2409)", () => {
+  it("tem a caixa de marcar antes do selo, com o nome da linha, e a linha marcada fica selecionada", () => {
+    const alternar = vi.fn();
+    const marcavel: ItemDaLista = {
+      ...item("a", 0, "Há 3 dias", "Triar"),
+      marcacao: { rotulo: "Marcar NSP-2026-0001 para confirmar em lote", marcada: true, aoAlternar: alternar },
+    };
+    render(<ListaDeLinhas rotulo="Fila" itens={[marcavel, item("b", 0, "Há 1 dia", "Triar")]} />);
+
+    const caixa = screen.getByRole("checkbox", { name: "Marcar NSP-2026-0001 para confirmar em lote" });
+    expect((caixa as HTMLInputElement).checked).toBe(true);
+    const [linhaMarcada, linhaSolta] = selos().map(linhaDoSelo);
+    expect(within(linhaMarcada).getByRole("checkbox")).toBe(caixa);
+    expect(linhaMarcada.style.background).toBe("var(--cor-superficie-selecionada)");
+    expect(within(linhaSolta).queryByRole("checkbox")).toBeNull();
+
+    caixa.click();
+    expect(alternar).toHaveBeenCalledTimes(1);
+  });
+});
