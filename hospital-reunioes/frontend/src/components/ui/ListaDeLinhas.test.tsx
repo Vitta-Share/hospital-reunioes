@@ -192,6 +192,31 @@ describe("a linha nas três larguras", () => {
     }
     expect(screen.getByRole("list", { name: "Fila" })).toBeTruthy();
   });
+
+  // Em 390 px sobram 324 px dentro do cartão: o selo de 152 px e uma
+  // etiqueta de 160 px, lado a lado com as lacunas, passam disso e o cartão
+  // rolaria de lado. A etiqueta desce para uma faixa própria, que quebra.
+  it("no cartão, a etiqueta desce para uma faixa própria na largura toda e o selo fica sozinho com o ⋯", () => {
+    naLargura(390);
+    const comEtiqueta: ItemDaLista = {
+      ...item("a", 5, "Vencido há 12 dias"),
+      etiqueta: <span data-teste="etiqueta">Grave ou houve morte</span>,
+      aoAbrirMaisOpcoes: () => {},
+    };
+    render(<ListaDeLinhas rotulo="Fila" itens={[comEtiqueta]} />);
+
+    const cartao = linhaDoSelo(selos()[0]);
+    const faixaDaEtiqueta = (cartao.querySelector("[data-teste='etiqueta']") as HTMLElement).parentElement as HTMLElement;
+    expect(faixaDaEtiqueta.parentElement).toBe(cartao);
+    expect(faixaDaEtiqueta.style.gridColumn).toBe("1 / -1");
+    expect(faixaDaEtiqueta.style.gridRow).not.toBe("1");
+    expect(faixaDaEtiqueta.style.flexWrap).toBe("wrap");
+
+    const naPrimeiraLinha = Array.from(cartao.children).filter((filho) => (filho as HTMLElement).style.gridRow === "1");
+    expect(naPrimeiraLinha).toHaveLength(2);
+    expect(naPrimeiraLinha[0].contains(selos()[0])).toBe(true);
+    expect(naPrimeiraLinha[1].getAttribute("aria-label")).toMatch(/mais ações/i);
+  });
 });
 
 describe("a ação cheia", () => {

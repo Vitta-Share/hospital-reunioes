@@ -29,6 +29,20 @@ function nivelDoCaso(caso: Caso): NivelDoPrazo {
   return NIVEIS.find((nivel) => nivel === caso.nivel_do_prazo) ?? 0;
 }
 
+/** O instante em que vence o prazo mais próximo; sem prazo, fica no fim do nível. */
+function venceEm(caso: Caso): number {
+  const instante = caso.prazo_mais_proximo ? Date.parse(caso.prazo_mais_proximo.vence_em) : Number.NaN;
+  return Number.isNaN(instante) ? Number.POSITIVE_INFINITY : instante;
+}
+
+/**
+ * A ordem por prazo (`PLATAFORMA.md` 5.1): o nível mais alto no topo (os
+ * vencidos primeiro) e, no mesmo nível, o prazo que venceu ou vence antes.
+ */
+function porPrazo(a: Caso, b: Caso): number {
+  return nivelDoCaso(b) - nivelDoCaso(a) || venceEm(a) - venceEm(b);
+}
+
 function contextoDoCaso(caso: Caso): string {
   const origem =
     caso.origem === "ouvidoria"
@@ -68,11 +82,11 @@ export function ListaDasNotificacoes({ casos }: { casos: readonly Caso[] }) {
     chave: grupo.chave,
     titulo: grupo.titulo,
     etapa: grupo.etapa,
-    // Vencidos sempre no topo (`PLATAFORMA.md` 5.1); no mesmo nível, a ordem do servidor.
+    // Vencidos sempre no topo e, no mesmo nível, o mais atrasado (`PLATAFORMA.md` 5.1).
     itens: casos
       .filter((caso) => grupoDoCaso(caso) === grupo.chave)
-      .map(itemDoCaso)
-      .sort((a, b) => b.nivel - a.nivel),
+      .sort(porPrazo)
+      .map(itemDoCaso),
   })).filter((grupo) => grupo.itens.length > 0);
 
   return <ListaDeLinhas rotulo="Notificações" grupos={grupos} />;

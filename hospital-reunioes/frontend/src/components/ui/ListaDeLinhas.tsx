@@ -192,9 +192,7 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
         </span>
         {item.contexto && <span style={CONTEXTO}>{item.contexto}</span>}
       </span>
-      {item.etiqueta && (
-        <span style={cartao ? { gridRow: 1, gridColumn: 2 } : { flex: "none" }}>{item.etiqueta}</span>
-      )}
+      {item.etiqueta && <span style={cartao ? ETIQUETA_NO_CARTAO : { flex: "none" }}>{item.etiqueta}</span>}
       <Botao
         variante={acaoCheia ? "cheio" : "contorno"}
         tamanho={cartao ? "celular" : "linha"}
@@ -251,6 +249,21 @@ const CARTAO: CSSProperties = {
 };
 
 const TEXTO: CSSProperties = { display: "flex", flexDirection: "column", minWidth: 0 };
+
+/**
+ * No cartão, a etiqueta tem uma faixa própria, abaixo do texto e na largura
+ * toda, e quebra linha: ao lado do selo de 152 px, uma etiqueta longa ("Grave
+ * ou houve morte") passaria dos 324 px que o cartão tem em 390 px e a tela
+ * rolaria de lado.
+ */
+const ETIQUETA_NO_CARTAO: CSSProperties = {
+  gridColumn: "1 / -1",
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: "var(--espaco-2)",
+  minWidth: 0,
+};
 
 /** O selo, com a caixa de marcar à esquerda quando a linha entra no lote. */
 const SELO_COM_CAIXA: CSSProperties = { display: "flex", alignItems: "center", gap: "var(--espaco-1)" };

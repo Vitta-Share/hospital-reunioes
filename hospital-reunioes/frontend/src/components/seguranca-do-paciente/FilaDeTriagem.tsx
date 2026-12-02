@@ -93,7 +93,8 @@ function FilaDoVisualNovo({
       .filter(Boolean)
       .join(" · "),
     etiqueta: (
-      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--espaco-2)" }}>
+      // Quebra linha: a letra e "Grave ou houve morte" não empurram o cartão de lado no celular.
+      <span style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: "var(--espaco-2)" }}>
         <SeloDaFaixa faixa={item.faixa} />
         {item.grave_ou_morte && <GraveOuMorte />}
       </span>

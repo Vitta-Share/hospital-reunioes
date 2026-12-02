@@ -148,6 +148,21 @@ describe("com a chave do visual novo ligada, no celular (390 px)", () => {
     const formas = Array.from(document.querySelectorAll("li[data-forma]")).map((li) => li.getAttribute("data-forma"));
     expect(formas).toEqual(["cartao", "cartao", "cartao"]);
   });
+
+  it("a gravidade e a etiqueta Grave ou houve morte descem para uma faixa própria, que quebra linha", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(390);
+    corpo = { fila: FILA, lote_ligado: false };
+    render(<FilaDeTriagem />);
+
+    const cartao = (await screen.findByText("Queda com óbito")).closest("li") as HTMLElement;
+    const etiquetas = within(cartao).getByText("Grave ou houve morte").parentElement as HTMLElement;
+    expect(etiquetas.contains(within(cartao).getByRole("img", { name: "Gravidade A" }))).toBe(true);
+    expect(etiquetas.style.flexWrap).toBe("wrap");
+    const faixa = etiquetas.parentElement as HTMLElement;
+    expect(faixa.parentElement).toBe(cartao);
+    expect(faixa.style.gridColumn).toBe("1 / -1");
+  });
 });
 
 describe("com a chave do visual novo desligada", () => {

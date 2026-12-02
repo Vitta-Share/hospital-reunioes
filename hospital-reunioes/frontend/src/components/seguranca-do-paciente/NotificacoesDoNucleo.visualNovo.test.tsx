@@ -143,6 +143,28 @@ describe("com a chave do visual novo ligada, no computador (1440 px)", () => {
     ]);
   });
 
+  it("no mesmo nível, o mais atrasado vem primeiro, mesmo que o servidor mande o mais novo antes", async () => {
+    const prazo = (vence_em: string) => ({ prazo_mais_proximo: { marco: "analise", rotulo: "Análise", vence_em } });
+    corpo = {
+      // A ordem do servidor: do caso criado por último ao primeiro.
+      notificacoes: [
+        caso("1", "classificada", 5, "Vencido há 1 dia", prazo("2026-11-29T12:00:00+00:00")),
+        caso("2", "classificada", 2, "Vence 05/12, 16:00", prazo("2026-12-05T16:00:00+00:00")),
+        caso("3", "classificada", 5, "Vencido há 10 dias", prazo("2026-11-20T12:00:00+00:00")),
+        caso("4", "classificada", 2, "Vence 03/12, 16:00", prazo("2026-12-03T16:00:00+00:00")),
+      ],
+    };
+    render(<NotificacoesDoNucleo />);
+
+    await screen.findByRole("group", { name: "Notificações" });
+    expect(selos().map((selo) => selo.rotulo)).toEqual([
+      "Vencido há 10 dias",
+      "Vencido há 1 dia",
+      "Vence 03/12, 16:00",
+      "Vence 05/12, 16:00",
+    ]);
+  });
+
   it("deixa o selo cinza, Sem prazo, quando o caso não traz o nível", async () => {
     corpo = { notificacoes: [caso("1", "recebida", undefined, undefined)] };
     render(<NotificacoesDoNucleo />);
@@ -180,6 +202,19 @@ describe("com a chave do visual novo ligada, no celular (390 px)", () => {
     await screen.findByRole("group", { name: "Notificações" });
     const formas = Array.from(document.querySelectorAll("li[data-forma]")).map((li) => li.getAttribute("data-forma"));
     expect(formas).toEqual(["cartao", "cartao"]);
+  });
+
+  it("o caso grave com o selo mais largo leva a etiqueta numa faixa própria, longe do selo", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(390);
+    corpo = { notificacoes: [caso("1", "em_analise_agregada", 5, "Vencido há 12 dias", { grave_ou_morte: true })] };
+    render(<NotificacoesDoNucleo />);
+
+    const cartao = (await screen.findByText("Relato do caso 1")).closest("li") as HTMLElement;
+    const faixa = within(cartao).getByText("Grave ou houve morte").parentElement as HTMLElement;
+    expect(faixa.parentElement).toBe(cartao);
+    expect(faixa.style.gridColumn).toBe("1 / -1");
+    expect(faixa.style.flexWrap).toBe("wrap");
   });
 });
 

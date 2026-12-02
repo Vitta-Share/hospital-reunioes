@@ -62,6 +62,8 @@ export interface Caso {
   nivel_do_prazo?: number | null;
   /** O que o selo diz, também do servidor ("Vencido há 2 dias"). */
   rotulo_do_selo?: string | null;
+  /** O prazo mais próximo do caso, nulo antes da triagem: dá a ordem da fila. */
+  prazo_mais_proximo?: { marco: string; rotulo: string; vence_em: string } | null;
 }
 
 interface Anexo {
