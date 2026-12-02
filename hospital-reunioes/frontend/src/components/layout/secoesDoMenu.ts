@@ -14,7 +14,6 @@ import {
   Inbox,
   MessageSquare,
   MessageSquareText,
-  Palette,
   RefreshCw,
   Scale,
   ScrollText,
@@ -211,9 +210,9 @@ export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoM
               icon: Target,
               ativoTambemEm: "/admin/central-de-comando",
             },
+            // O catálogo de componentes (/admin/componentes) fica fora do menu
+            // de propósito: segue só pelo endereço, atrás da chave.
             { href: "/admin/tecnologia", label: "Tecnologia", icon: Code },
-            // O design system não existe na referência: último da seção.
-            { href: "/admin/componentes", label: "Componentes", icon: Palette },
           ]
         : [],
     },

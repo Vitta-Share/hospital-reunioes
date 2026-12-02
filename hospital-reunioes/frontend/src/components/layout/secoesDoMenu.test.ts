@@ -89,7 +89,7 @@ describe("As seções de cada perfil, na ordem da referência", () => {
       ],
       [
         "Administração",
-        ["Usuários e acessos", "Cadastros", "Dados do atendimento", "Central de Comando", "Tecnologia", "Componentes"],
+        ["Usuários e acessos", "Cadastros", "Dados do atendimento", "Central de Comando", "Tecnologia"],
       ],
     ]);
   });
@@ -177,6 +177,12 @@ describe("Sem ganhar nem perder acesso em relação a itensDoMenu", () => {
     const modulo = (href: string) => href.split("/")[1];
     const modulosDeHoje = new Set(hoje.map(modulo));
     expect(novo.filter((href) => !modulosDeHoje.has(modulo(href)))).toEqual([]);
+  });
+
+  it("a seção Administração não lista o catálogo de componentes, que segue só pelo endereço", () => {
+    const administracao = secoesDoMenu(SUPER_ADMIN).find((secao) => secao.chave === "administracao");
+    expect(administracao).toBeDefined();
+    expect(enderecos(administracao!.itens)).not.toContain("/admin/componentes");
   });
 
   it("quem não é Super admin não ganha as telas internas de Contas médicas no menu", () => {
