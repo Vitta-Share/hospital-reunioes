@@ -294,10 +294,11 @@ function Entrada({ aoComecar }: { aoComecar: () => void }) {
   return (
     <div className="space-y-6 text-center">
       <div className="space-y-2">
+        {/* No visual novo, o nome do canal e "Agir certo." estão na faixa de marca. */}
         <SoNoVisualDeHoje>
           <h1 className="text-2xl font-bold text-slate-900">Canal de Conduta</h1>
+          <p className="text-base text-slate-700">AGIR CERTO é um dos nossos propósitos. Este canal existe para isso.</p>
         </SoNoVisualDeHoje>
-        <p className="text-base text-slate-700">AGIR CERTO é um dos nossos propósitos. Este canal existe para isso.</p>
         <p className="text-base font-semibold text-slate-900">Você pode relatar sem dizer quem é.</p>
       </div>
       <ul aria-label="O que o canal garante" className="flex flex-wrap justify-center gap-2">

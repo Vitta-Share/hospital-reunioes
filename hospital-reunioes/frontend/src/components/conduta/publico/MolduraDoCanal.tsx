@@ -43,7 +43,7 @@ export function MolduraDoCanal({ children }: { children: React.ReactNode }) {
         classeDeHoje=""
         titulo="Canal de Conduta"
         proposito="Agir certo."
-        apoio="Você pode relatar sem dizer quem é."
+        apoio="Este canal existe para isso."
       >
         <div className="max-w-lg mx-auto px-4 py-8 space-y-5">{children}</div>
         <RodapeDoCanal />
