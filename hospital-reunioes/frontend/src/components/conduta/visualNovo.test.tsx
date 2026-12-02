@@ -16,6 +16,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { CasosDoComite } from "./CasosDoComite";
 import { MinhaVez } from "./MinhaVez";
 
 vi.mock("@/lib/supabase/client", () => ({
@@ -116,5 +117,94 @@ describe("MINHA VEZ com o visual novo", () => {
     const lista = await screen.findByRole("list", { name: "O que depende de você" });
     expect(lista.querySelector("[data-nivel]")).toBeNull();
     expect(within(lista).getByRole("link", { name: /CC-AB12-CD34/ })).toBeTruthy();
+  });
+});
+
+/** A tela com a largura dada: o `matchMedia` que o jsdom não tem, dublado. */
+function naLargura(largura: number) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((consulta: string) => {
+      const maximo = /max-width:\s*(\d+)px/.exec(consulta);
+      const minimo = /min-width:\s*(\d+)px/.exec(consulta);
+      const matches =
+        (maximo ? largura <= Number(maximo[1]) : true) && (minimo ? largura >= Number(minimo[1]) : true);
+      return { matches, media: consulta, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    }),
+  );
+}
+
+const CASO = {
+  id: "c1",
+  protocolo: "CC-AB12-CD34",
+  etapa: "apuracao",
+  rito: "rapido",
+  categoria: "A",
+  situacao: "em_andamento",
+  prazo_em: "2026-11-01",
+  prazo_vencido: true,
+  faltam_dias: -3,
+  nivel_do_prazo: 5,
+  rotulo_do_selo: "Vencido há 3 dias",
+};
+
+describe("Casos com o visual novo", () => {
+  it("agrupa por situação, com o cabeçalho pela etapa e o selo pelo nível do servidor", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    respostas = {
+      "/casos": {
+        casos: [
+          CASO,
+          { ...CASO, id: "c2", protocolo: "CC-TRIA-0001", etapa: "triagem", rito: null, situacao: "em_triagem", prazo_em: null, prazo_vencido: false, faltam_dias: null, nivel_do_prazo: 0, rotulo_do_selo: "Sem prazo", origem: "ouvidoria" },
+          { ...CASO, id: "c3", protocolo: "CC-FIM0-0001", etapa: "encerrado", situacao: "encerrado", prazo_vencido: false, nivel_do_prazo: 1, rotulo_do_selo: "Concluído" },
+        ],
+      },
+    };
+    render(<CasosDoComite />);
+
+    const grupos = await screen.findByRole("group", { name: "Casos" });
+    const cabecalhos = [...grupos.querySelectorAll("[data-etapa]")];
+    expect(cabecalhos.map((c) => [c.getAttribute("data-etapa"), c.textContent])).toEqual([
+      ["aguarda-comecar", "1Em triagem"],
+      ["em-andamento", "1Em andamento"],
+      ["encerrado", "1Encerrados"],
+    ]);
+
+    const linhas = within(grupos).getAllByRole("listitem");
+    expect(linhas.map((l) => l.querySelector("[data-nivel]")?.getAttribute("data-nivel"))).toEqual(["0", "5", "1"]);
+    expect(within(linhas[0]).getByText("Rito ainda não definido · Triagem · Origem: Ouvidoria")).toBeTruthy();
+    expect(within(linhas[1]).getByText("Vencido há 3 dias")).toBeTruthy();
+    expect(within(linhas[1]).getByText("Rápido · Apuração")).toBeTruthy();
+
+    fireEvent.click(within(linhas[1]).getByRole("button", { name: "Abrir caso" }));
+    expect(push).toHaveBeenCalledWith("/comite-de-conduta/casos/c1");
+  });
+
+  it("no celular, os filtros ficam atrás do botão Filtros", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(390);
+    respostas = { "/casos": { casos: [CASO] } };
+    render(<CasosDoComite />);
+    await screen.findByText("CC-AB12-CD34");
+
+    expect(screen.queryByRole("combobox", { name: "Situação" })).toBeNull();
+    const filtros = screen.getByRole("button", { name: "Filtros" });
+    expect(filtros.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(filtros);
+    expect(filtros.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("combobox", { name: "Situação" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Rito" })).toBeTruthy();
+  });
+
+  it("no computador, os filtros ficam à vista, sem o botão", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    respostas = { "/casos": { casos: [CASO] } };
+    render(<CasosDoComite />);
+    await screen.findByText("CC-AB12-CD34");
+
+    expect(screen.getByRole("combobox", { name: "Situação" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Filtros" })).toBeNull();
   });
 });
