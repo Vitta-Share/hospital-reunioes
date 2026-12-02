@@ -13,7 +13,7 @@ import {
   CalendarPlus,
   CalendarDays,
   BookOpenCheck,
-  Siren,
+  Library,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -208,12 +208,12 @@ const calendario: Destino = {
   icon: CalendarDays,
 };
 const pops: Destino = { href: "/pops", label: "POPs", icon: BookOpenCheck };
-// Todo usuário logado notifica incidente (issue #1987): é o destino que
-// completa a barra de quem só tem POPs.
-const notificarIncidente: Destino = {
-  href: "/notificar/modulo",
-  label: "Notificar incidente",
-  icon: Siren,
+// A Biblioteca dos POPs publicados (issue #87) completa a barra de quem só tem
+// POPs. O botão do NSP não entra aqui: mora só no menu (Ajuste do plano #2045).
+const biblioteca: Destino = {
+  href: "/pops/biblioteca",
+  label: "Biblioteca",
+  icon: Library,
 };
 
 /**
@@ -240,7 +240,7 @@ export function destinosDaBarra(
     !temAcessoReunioes(participante);
 
   const candidatos: Destino[] = soPops
-    ? [inicio, pops, ...filaDaOuvidoria, notificarIncidente, perfil]
+    ? [inicio, pops, ...filaDaOuvidoria, biblioteca, perfil]
     : isSecretaria(participante)
     ? [inicioDaSecretaria, novaReuniao, calendario, ...filaDaOuvidoria, perfil]
     : [inicio, reunioes, pendencias, ...filaDaOuvidoria, perfil];

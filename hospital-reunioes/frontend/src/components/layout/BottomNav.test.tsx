@@ -339,12 +339,12 @@ describe("BottomNav com o visual novo", () => {
     [
       "quem só tem POPs",
       { access_profile: null, perfil_pop: "coordenador" },
-      ["Início", "POPs", "Notificar incidente", "Perfil"],
+      ["Início", "POPs", "Biblioteca", "Perfil"],
     ],
     [
       "quem só tem POPs e a Ouvidoria",
       { access_profile: null, perfil_pop: "coordenador", perfil_ouvidoria: "ouvidor" },
-      ["Início", "POPs", "Ouvidoria", "Notificar incidente"],
+      ["Início", "POPs", "Ouvidoria", "Biblioteca"],
     ],
     ["a sessão ainda sem participante", null, ["Início", "Reuniões", "Pendências", "Perfil"]],
   ])("%s tem quatro destinos e o Menu", (_quem, perfil, esperado) => {
@@ -372,6 +372,21 @@ describe("BottomNav com o visual novo", () => {
     expect(
       within(barra()).getByRole("link", { name: "Nova reunião" }).getAttribute("aria-current")
     ).toBe("page");
+  });
+
+  it("quem só tem POPs, na Biblioteca, vê só a Biblioteca acesa, não os POPs", () => {
+    ligarVisualNovo();
+    sessao.participante = participante({ access_profile: null, perfil_pop: "coordenador" });
+    rota.atual = "/pops/biblioteca";
+
+    render(<BottomNav />);
+
+    const biblioteca = within(barra()).getByRole("link", { name: "Biblioteca" });
+    expect(biblioteca.getAttribute("href")).toBe("/pops/biblioteca");
+    expect(biblioteca.getAttribute("aria-current")).toBe("page");
+    expect(
+      within(barra()).getByRole("link", { name: "POPs" }).getAttribute("aria-current")
+    ).toBeNull();
   });
 
   it("o Menu abre o menu completo", () => {
