@@ -168,37 +168,53 @@ export function MenuDoVisualNovo({ variant = "desktop", onNavigate, contadores, 
     );
   };
 
-  // O grupo do site de referência: o botão abre e fecha a lista; com a tela
-  // aberta dentro dele, fechado, o grupo inteiro é o elemento branco.
+  // O grupo (PLATAFORMA.md 3.2): o clique abre a lista e leva ao primeiro
+  // subitem, porque um clique sempre muda a tela; quem só abre ou fecha a
+  // lista é a seta ao lado. Com a tela aberta dentro dele, fechado, o grupo
+  // inteiro é o elemento branco; aberto, só o rótulo fica claro.
   const grupo = (item: NavItem) => {
     const Icone = item.icon;
-    const comAtivo = ativo !== null && folhas(item, 0).some(({ item: f }) => f.href === ativo);
+    const filhos = folhas(item, 0);
+    const comAtivo = ativo !== null && filhos.some(({ item: f }) => f.href === ativo);
     const aberto = gruposAbertos[item.href] ?? comAtivo;
+    const nome = item.nomeCompleto ?? item.label;
     return (
       <li key={item.href}>
-        <button
-          type="button"
-          aria-expanded={aberto}
-          aria-label={item.nomeCompleto}
-          title={item.nomeCompleto}
-          data-item-menu="item"
-          data-grupo-do-menu=""
-          data-grupo-com-ativo={comAtivo ? "" : undefined}
-          data-menu-ativo={comAtivo && !aberto ? "" : undefined}
-          onClick={() => setGruposAbertos((antes) => ({ ...antes, [item.href]: !aberto }))}
-          className="flex w-full items-center gap-3 text-left"
-        >
-          <Icone className="w-[18px] h-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-          <span className="flex min-w-0 flex-1 items-center gap-1.5">
-            {item.label}
+        <div className="relative">
+          <Link
+            href={filhos[0]?.item.href ?? item.href}
+            aria-expanded={aberto}
+            aria-label={item.nomeCompleto}
+            title={item.nomeCompleto}
+            data-item-menu="item"
+            data-grupo-do-menu=""
+            data-grupo-com-ativo={comAtivo ? "" : undefined}
+            data-menu-ativo={comAtivo && !aberto ? "" : undefined}
+            onClick={() => {
+              setGruposAbertos((antes) => ({ ...antes, [item.href]: true }));
+              onNavigate?.();
+            }}
+            className="flex w-full items-center gap-3 pr-10"
+          >
+            <Icone className="w-[18px] h-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <span className="min-w-0 flex-1">{item.label}</span>
+            {item.contador && <ContadorDoMenu chave={item.contador} contadores={contadores} />}
+          </Link>
+          <button
+            type="button"
+            aria-label={`Lista de ${nome}`}
+            aria-expanded={aberto}
+            data-abre-grupo=""
+            onClick={() => setGruposAbertos((antes) => ({ ...antes, [item.href]: !aberto }))}
+            className="absolute inset-y-0 right-1 flex items-center px-2 cursor-pointer"
+          >
             {aberto ? (
               <ChevronDown className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
             ) : (
               <ChevronRight className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
             )}
-          </span>
-          {item.contador && <ContadorDoMenu chave={item.contador} contadores={contadores} />}
-        </button>
+          </button>
+        </div>
         {aberto && (
           <ul data-subitens-do-menu="" className="flex flex-col gap-1">
             {item.subItems!.map((sub) => (sub.emBreve ? emBreve(sub) : link(sub, 1)))}

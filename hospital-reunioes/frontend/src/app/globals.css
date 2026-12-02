@@ -607,6 +607,8 @@ main:has([data-guia]) {
   color: var(--cor-texto-sobre-marca-secundario);
   white-space: normal;
   text-align: left;
+  text-transform: uppercase;
+  letter-spacing: var(--entreletra-caixa-alta);
   cursor: pointer;
   transition: background-color var(--tempo-hover) var(--curva);
 }
@@ -677,6 +679,15 @@ main:has([data-guia]) {
   justify-content: center;
   gap: 0;
   padding-inline: 0;
+}
+
+/* A seta que abre e fecha a lista do grupo, sem trocar de tela. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-abre-grupo] {
+  color: inherit;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-menu-ativo] + [data-abre-grupo] {
+  color: var(--cor-menu-ativo-texto);
 }
 
 /* Os subitens do grupo: um fio à esquerda, 20 px para dentro. */
@@ -779,6 +790,17 @@ main:has([data-guia]) {
 :root[data-visual="hsm"] [data-menu-lateral] :is([data-titulo-do-resultado], [data-dica-da-busca], [data-origem-do-resultado]) {
   font: var(--texto-rotulo);
   color: var(--cor-texto-sobre-marca-secundario);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-titulo-do-resultado] {
+  text-transform: uppercase;
+  letter-spacing: var(--entreletra-caixa-alta);
+}
+
+/* O título do item da fila é o que a equipe digitou: maiúsculas e minúsculas. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-busca-do-menu] [data-item-menu]:has([data-origem-do-resultado]) {
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 :root[data-visual="hsm"] [data-menu-lateral] :is([data-titulo-do-resultado], [data-dica-da-busca], [data-busca-sem-resultado]) {

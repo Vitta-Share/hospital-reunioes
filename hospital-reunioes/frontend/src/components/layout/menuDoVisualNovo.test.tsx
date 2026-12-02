@@ -181,13 +181,28 @@ describe("Um só elemento branco no menu", () => {
     rota.atual = "/seguranca-do-paciente/membros";
     render(<Sidebar />);
 
-    const nsp = screen.getByRole("button", { name: "Núcleo de Segurança do Paciente" });
+    const nsp = screen.getByRole("link", { name: "Núcleo de Segurança do Paciente" });
     expect(nsp.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(nsp);
+    // Quem fecha a lista sem trocar de tela é a seta ao lado do grupo.
+    fireEvent.click(screen.getByRole("button", { name: "Lista de Núcleo de Segurança do Paciente" }));
 
     expect(nsp.getAttribute("aria-expanded")).toBe("false");
     expect(brancos()).toEqual([nsp]);
     expect(screen.queryByRole("link", { name: "Núcleo" })).toBeNull();
+  });
+
+  it("o clique no grupo abre a lista e leva ao primeiro subitem (PLATAFORMA.md 3.2)", () => {
+    sessao.participante = SUPER_ADMIN;
+    rota.atual = "/inicio";
+    render(<Sidebar />);
+
+    const nsp = screen.getByRole("link", { name: "Núcleo de Segurança do Paciente" });
+    expect(nsp.getAttribute("href")).toBe("/seguranca-do-paciente");
+    expect(nsp.getAttribute("aria-expanded")).toBe("false");
+
+    expect(fireEvent.click(nsp)).toBe(true);
+    expect(nsp.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("link", { name: "Visão geral" })).toBeTruthy();
   });
 
   it("o menu rola sozinho até o item da tela aberta, sem rolar a página", () => {
@@ -225,7 +240,7 @@ describe("Os contadores ao lado dos itens", () => {
     ]);
     // O do NSP fica no item do grupo; zero não aparece (POPs).
     expect(
-      within(screen.getByRole("button", { name: "Núcleo de Segurança do Paciente" })).getByLabelText("1 esperando você"),
+      within(screen.getByRole("link", { name: "Núcleo de Segurança do Paciente" })).getByLabelText("1 esperando você"),
     ).toBeTruthy();
   });
 
