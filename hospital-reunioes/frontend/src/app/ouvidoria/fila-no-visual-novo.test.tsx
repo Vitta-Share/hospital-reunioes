@@ -1,0 +1,182 @@
+/**
+ * @vitest-environment jsdom
+ */
+
+/**
+ * A fila da Ouvidoria no design system (issue #2407, PRD #2342, ADR 0118).
+ *
+ * Com a chave do visual novo ligada, cada linha abre com o selo de situação,
+ * pintado pelo Nível do prazo que o servidor calculou; a gravidade vira
+ * etiqueta em tom claro, na mesma coluna para todo perfil; cada grupo abre
+ * com o cabeçalho da etapa; e no celular os filtros ficam atrás de um botão.
+ * Com a chave desligada, a fila fica como hoje: o retrato de cada perfil foi
+ * tirado antes desta fatia.
+ */
+
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import OuvidoriaPage from "./page";
+
+const FUSO_DO_PROCESSO = process.env.TZ;
+process.env.TZ = "UTC";
+afterAll(() => {
+  if (FUSO_DO_PROCESSO === undefined) delete process.env.TZ;
+  else process.env.TZ = FUSO_DO_PROCESSO;
+});
+
+/** Uma terça qualquer, às 10h de Brasília. */
+const AGORA = new Date("2026-08-25T13:00:00Z");
+
+const sessao = vi.hoisted(() => ({
+  perfilOuvidoria: "ouvidor" as string | null,
+  papelOuvidoria: null as string | null,
+}));
+
+vi.mock("@/lib/supabase/client", () => ({
+  createClient: () => ({
+    auth: {
+      getSession: async () => ({ data: { session: { access_token: "token-de-teste" } } }),
+    },
+  }),
+}));
+
+vi.mock("@/hooks/useCurrentParticipante", () => ({
+  useCurrentParticipante: () => ({
+    participante: {
+      id: "p1",
+      nome_completo: "Marta Ouvidora",
+      email: "marta@hsm",
+      perfil_ouvidoria: sessao.perfilOuvidoria,
+      papel_ouvidoria: sessao.papelOuvidoria,
+    },
+    loading: false,
+  }),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/ouvidoria",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const BASE = {
+  data_abertura: "2026-08-20",
+  prazo_resposta: "2026-09-30",
+  tipo_manifestacao: "reclamacao",
+  sigilo_reforcado: false,
+  categoria: "Atendimento",
+  setor: "Recepção",
+  resumo: "Paciente relata espera acima de duas horas.",
+  assunto: "Espera longa na recepção",
+  conversa_id: "",
+  gravidade: "medio",
+  prazo_area_em: null,
+  prazo_estourado: false,
+  rotulo_prazo: "",
+  minutos_uteis_restantes: null,
+  tem_novidade: false,
+};
+
+function caso(numero: number, status: string, extra: Record<string, unknown> = {}) {
+  return {
+    ...BASE,
+    id: `uuid-${numero}`,
+    numero,
+    protocolo: `2026-${String(numero).padStart(4, "0")}`,
+    status,
+    ...extra,
+  };
+}
+
+/** Uma fila com todos os estados, todas as gravidades e os selos de prazo do servidor. */
+const FILA = [
+  caso(1, "novo", { gravidade: null, nivel_do_prazo: 2, rotulo_do_selo: "Vence 30/09" }),
+  caso(2, "em_classificacao", { gravidade: "critico", tem_novidade: true, nivel_do_prazo: 4, rotulo_do_selo: "Vence hoje" }),
+  caso(3, "aguardando_area", {
+    gravidade: "alto",
+    prazo_area_em: "2026-08-24T20:00:00+00:00",
+    prazo_estourado: true,
+    rotulo_prazo: "vencido há 1 dia útil",
+    minutos_uteis_restantes: 0,
+    nivel_do_prazo: 5,
+    rotulo_do_selo: "Vencido há 1 dia",
+  }),
+  caso(4, "aguardando_area", {
+    gravidade: "baixo",
+    sigilo_reforcado: true,
+    prazo_area_em: "2026-08-26T20:00:00+00:00",
+    rotulo_prazo: "vence em 1 dia útil",
+    minutos_uteis_restantes: 540,
+    nivel_do_prazo: 3,
+    rotulo_do_selo: "Vence 26/08",
+  }),
+  caso(5, "aguardando_manifestante", { nivel_do_prazo: 3, rotulo_do_selo: "Aguarda manifestante" }),
+  caso(6, "respondido", { tem_novidade: true, nivel_do_prazo: 3, rotulo_do_selo: "Aguarda Ouvidoria" }),
+  caso(7, "encerrado", { nivel_do_prazo: 1, rotulo_do_selo: "Encerrado" }),
+  // Elogio não vence: o servidor manda nível 0.
+  caso(8, "aguardando_area", { tipo_manifestacao: "elogio", gravidade: "baixo", nivel_do_prazo: 0, rotulo_do_selo: "Sem prazo" }),
+];
+
+const RESPONSAVEIS = [
+  {
+    id: "r1",
+    setor: "Recepção",
+    papel: "titular",
+    nome: "Carlos Titular",
+    email: "carlos@hsm.br",
+    vigencia_inicio: "2020-01-01",
+    vigencia_fim: null,
+  },
+];
+
+function montar(protocolos: unknown[] = FILA) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (String(url).includes("/responsaveis")) {
+        return { ok: true, status: 200, json: async () => ({ responsaveis: RESPONSAVEIS }) } as Response;
+      }
+      return { ok: true, status: 200, json: async () => ({ protocolos }) } as Response;
+    })
+  );
+  return render(<OuvidoriaPage />);
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(AGORA);
+  sessao.perfilOuvidoria = "ouvidor";
+  sessao.papelOuvidoria = null;
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
+
+describe("com a chave desligada, a fila fica como hoje", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+  });
+
+  it("retrato da fila do ouvidor", async () => {
+    const { container } = montar();
+    await screen.findByText("2026-0008");
+    await screen.findAllByText("Carlos Titular");
+    expect(container.innerHTML).toMatchSnapshot();
+  });
+
+  it("retrato da fila de quem responde pelo setor", async () => {
+    sessao.perfilOuvidoria = null;
+    sessao.papelOuvidoria = "responsavel";
+    const { container } = montar([
+      caso(3, "aguardando_area", { pode_responder: true, nivel_do_prazo: 5, rotulo_do_selo: "Vencido há 1 dia" }),
+      caso(6, "respondido", { nivel_do_prazo: 3, rotulo_do_selo: "Aguarda Ouvidoria" }),
+    ]);
+    await screen.findByText("2026-0006");
+    expect(container.innerHTML).toMatchSnapshot();
+  });
+});
