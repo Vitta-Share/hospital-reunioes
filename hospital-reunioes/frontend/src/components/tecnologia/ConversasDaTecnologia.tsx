@@ -35,11 +35,13 @@ import { ArrowLeft, Loader2, Maximize2, Search, X } from "lucide-react";
 
 import { Select } from "@/components/ui/Select";
 import { useTelaLarga } from "@/hooks/useTelaLarga";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 import { CabecalhoDaDemanda, DocumentoDoCard, SeloDoPlanoValidado } from "./DocumentoDoCard";
 import { useProjetosDoFiltro } from "./useProjetosDoFiltro";
 import { QuadroDaTecnologia } from "./QuadroDaTecnologia";
 import { SeloDeEtapa } from "./SeloDeEtapa";
+import { ListaDaTecnologia } from "./visualNovo";
 import {
   BASE_TECNOLOGIA,
   CLASSIFICACAO_CLASSE,
@@ -447,6 +449,7 @@ export function ConversasDaTecnologia({
 }) {
   /** A partir de 1280px a aba é o Quadro, e a Demanda abre na largura toda (issue #1642, ADR 0090). */
   const largo = useTelaLarga();
+  const visualNovo = useVisualNovo();
   const [demandas, setDemandas] = useState<Demanda[] | null>(null);
   const [erroDaLista, setErroDaLista] = useState<string | null>(null);
   /** A Demanda clicada, aberta no Documento do card. */
@@ -810,7 +813,10 @@ export function ConversasDaTecnologia({
               {demandas !== null && demandas.length === 0 && (
                 <p className="px-1 text-sm text-text-secondary">{LISTA_VAZIA}</p>
               )}
-              {demandas !== null && demandas.length > 0 && (
+              {demandas !== null && demandas.length > 0 && visualNovo && (
+                <ListaDaTecnologia demandas={demandas} destacada={destacada} onAbrir={(demanda) => abrir(demanda)} />
+              )}
+              {demandas !== null && demandas.length > 0 && !visualNovo && (
                 <ul className="space-y-3">
                   {demandas.map((demanda) => (
                     <li key={demanda.id}>

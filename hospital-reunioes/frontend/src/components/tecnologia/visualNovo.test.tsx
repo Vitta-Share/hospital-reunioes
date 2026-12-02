@@ -1,0 +1,144 @@
+/**
+ * @vitest-environment jsdom
+ */
+
+/**
+ * A Tecnologia no design system (issue #2414, PRD #2342, ADR 0118).
+ *
+ * Com a chave do visual novo ligada, a lista do Quadro (embaixo de 1280 px)
+ * vira a linha de lista do design system, agrupada pela Etapa: o selo à
+ * esquerda fica cinza, porque a Demanda não tem prazo, e o botão da linha
+ * abre o pedido. O Quadro, a partir de 1280 px, continua em colunas (ADR
+ * 0090), com o cabeçalho de grupo pela Etapa. Com a chave desligada, as telas
+ * ficam como hoje (o retrato de hoje segue em `ConversasDaTecnologia.test.tsx`).
+ *
+ * O teste afirma `data-nivel` e `data-etapa`, nunca a classe de cor.
+ */
+
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ToastProvider } from "@/components/ui/Toast";
+
+import { ConversasDaTecnologia } from "./ConversasDaTecnologia";
+import { Demanda } from "./demandas";
+
+const LISTA = "/api/admin/tecnologia/chat";
+
+beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+function demanda(id: string, titulo: string, extra: Partial<Demanda> = {}): Demanda {
+  return {
+    id,
+    titulo,
+    criado_em: "2026-11-01T10:00:00Z",
+    etapa: "registrada",
+    tem_vinculo: false,
+    o_que_muda: null,
+    partes: [],
+    ...extra,
+  };
+}
+
+/** A tela com a largura dada: o `matchMedia` que o jsdom não tem, dublado. */
+function naLargura(largura: number) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((consulta: string) => {
+      const maximo = /max-width:\s*(\d+(?:\.\d+)?)px/.exec(consulta);
+      const minimo = /min-width:\s*(\d+(?:\.\d+)?)px/.exec(consulta);
+      const matches =
+        (maximo ? largura <= Number(maximo[1]) : true) && (minimo ? largura >= Number(minimo[1]) : true);
+      return { matches, media: consulta, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    }),
+  );
+}
+
+/** Monta a aba com a lista dada; o resto do servidor responde 404. */
+function montar(demandas: Demanda[]) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      const achou = url.startsWith(LISTA);
+      return {
+        ok: achou,
+        status: achou ? 200 : 404,
+        json: async () => (achou ? demandas : {}),
+      } as unknown as Response;
+    }),
+  );
+  render(
+    <ToastProvider>
+      <ConversasDaTecnologia token="token-de-teste" />
+    </ToastProvider>,
+  );
+}
+
+const EM_ANALISE = demanda("d-1", "Aviso quando a ata sair", {
+  numero: 42,
+  etapa: "em_analise",
+  tem_vinculo: true,
+  classificacao: "melhoria",
+});
+const EM_DESENVOLVIMENTO = demanda("d-2", "Botão de responder some na Ouvidoria", {
+  numero: 43,
+  etapa: "em_desenvolvimento",
+  tem_vinculo: true,
+  classificacao: "bug",
+});
+const REGISTRADA = demanda("d-3", "Pedido ainda sem card");
+
+describe("a lista da Tecnologia com o visual novo", () => {
+  it("agrupa pela Etapa, com o cabeçalho pela etapa e o selo cinza, porque a Demanda não tem prazo", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1024);
+    montar([EM_DESENVOLVIMENTO, REGISTRADA, EM_ANALISE]);
+
+    const grupos = await screen.findByRole("group", { name: "Pedidos" });
+    const cabecalhos = [...grupos.querySelectorAll("[data-etapa]")];
+    expect(cabecalhos.map((c) => [c.getAttribute("data-etapa"), c.textContent])).toEqual([
+      ["neutro", "1Registrada"],
+      ["aguarda-comecar", "1Em análise"],
+      ["em-andamento", "1Em desenvolvimento"],
+    ]);
+
+    const linhas = within(grupos).getAllByRole("listitem");
+    expect(linhas.map((l) => l.querySelector("[data-nivel]")?.getAttribute("data-nivel"))).toEqual(["0", "0", "0"]);
+    expect(within(linhas[2]).getByText("Em desenvolvimento", { selector: "[data-nivel] span" })).toBeTruthy();
+    expect(within(linhas[2]).getByTitle("Botão de responder some na Ouvidoria")).toBeTruthy();
+    expect(within(linhas[2]).getByText(/^Demanda 43/)).toBeTruthy();
+    expect(within(linhas[2]).getByText("Bug")).toBeTruthy();
+  });
+
+  it("o botão da linha abre o pedido", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1024);
+    montar([EM_ANALISE]);
+
+    const grupos = await screen.findByRole("group", { name: "Pedidos" });
+    fireEvent.click(within(grupos).getByRole("button", { name: "Abrir" }));
+
+    expect(await screen.findByRole("region", { name: "Acompanhamento do pedido" })).toBeTruthy();
+    expect(new URLSearchParams(window.location.search).get("demanda")).toBe("d-1");
+  });
+
+  it("com a chave desligada, a lista fica como hoje, sem selo nem cabeçalho de grupo", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    naLargura(1024);
+    montar([EM_ANALISE]);
+
+    const pedidos = await screen.findByRole("navigation", { name: "Pedidos" });
+    await within(pedidos).findByText("Aviso quando a ata sair");
+    expect(pedidos.querySelector("[data-nivel]")).toBeNull();
+    expect(pedidos.querySelector("[data-etapa]")).toBeNull();
+  });
+});
