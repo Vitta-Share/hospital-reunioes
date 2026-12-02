@@ -831,8 +831,23 @@ def trocas_na_tela(textos: list, ficticio: Ficticio) -> list[list]:
             novos.append([i, trocado])
     return novos
 
-TEXTO_DA_TELA = """(() => document.body.innerText + '\\n' + [...document.querySelectorAll('input, textarea, select')]
-  .map((e) => e.value || '').join('\\n'))()"""
+
+# O texto que a trava lê: o de cada nó como o app escreveu, o mesmo que a troca
+# na tela recebe, e não o `innerText`, que já vem com a caixa alta do CSS (o
+# rótulo "Seus últimos 90 dias" viraria "DIAS", que tem forma de nome). Nó fora
+# da tela (`display: none`) e código da página ficam de fora, como no innerText.
+TEXTO_DA_TELA = """(() => {
+  const partes = [];
+  const andar = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let no = andar.nextNode(); no; no = andar.nextNode()) {
+    const pai = no.parentElement;
+    if (!pai || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(pai.tagName)) continue;
+    if (pai.checkVisibility && !pai.checkVisibility()) continue;
+    partes.push(no.nodeValue);
+  }
+  for (const e of document.querySelectorAll('input, textarea, select')) partes.push(e.value || '');
+  return partes.join('\\n');
+})()"""
 
 
 class _Aba:

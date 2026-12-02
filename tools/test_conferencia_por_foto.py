@@ -398,3 +398,15 @@ def test_o_que_a_trava_acusa_a_troca_na_tela_tira(texto):
     ficticio = _logado("Dias")
 
     assert conferencia.vazamentos(ficticio.na_tela(texto), ficticio) == 0
+
+
+def test_a_trava_le_o_texto_como_o_app_escreveu_e_nao_a_caixa_alta_do_css():
+    """O rótulo "Seus últimos 90 dias" aparece em caixa alta pelo CSS. Lido como
+    a tela mostra ("DIAS"), o sobrenome "Dias" seria acusado como nome sem a
+    troca ter como tirá-lo, e o Início era descartado (#2469). A trava lê o
+    mesmo texto que a troca na tela recebe: o que o app escreveu nos nós."""
+    leitura = conferencia.TEXTO_DA_TELA
+
+    assert "innerText" not in leitura and "textContent" not in leitura
+    assert "createTreeWalker" in leitura and "nodeValue" in leitura
+    assert "checkVisibility" in leitura
