@@ -149,12 +149,16 @@ export function Sidebar({
   // No menu do design system o grupo com a tela aberta dentro dele começa
   // aberto pela regra única (issue #2401); só o Reuniões e metas fica aberto
   // de saída, como hoje.
-  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>(() => visualNovo ? { "/reunioes-metas": true } : {
-    "/reunioes-metas": true,
-    "/pendencias": pathname.startsWith("/pendencias"),
-    [GRUPO_DA_SEGURANCA_DO_PACIENTE]: dentroDaSegurancaDoPaciente,
-    [GRUPO_DO_NUCLEO]: dentroDaSegurancaDoPaciente,
-  });
+  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>((): Record<string, boolean> =>
+    visualNovo
+      ? { "/reunioes-metas": true }
+      : {
+          "/reunioes-metas": true,
+          "/pendencias": pathname.startsWith("/pendencias"),
+          [GRUPO_DA_SEGURANCA_DO_PACIENTE]: dentroDaSegurancaDoPaciente,
+          [GRUPO_DO_NUCLEO]: dentroDaSegurancaDoPaciente,
+        },
+  );
   // A explicação do item "Em breve" aberta no toque (o celular não tem hover).
   const [emBreveAberto, setEmBreveAberto] = useState<string | null>(null);
   const idDoMenu = useId();
