@@ -244,8 +244,10 @@ class Ficticio:
         self.de_para[limpo] = inventado
         self._procurar.add(limpo)
         if tipo == "pessoa":
-            # A tela mostra pedaço do nome ("Olá, Maria") e do e-mail.
-            self._procurar.update(p for p in re.split(r"[\s.@_+-]+", limpo) if len(p) >= 4)
+            # A tela mostra pedaço do nome ("Olá, Maria") e do e-mail (só a
+            # parte antes do @: o domínio é o do hospital, que a tela cita).
+            pessoa = limpo.split("@")[0]
+            self._procurar.update(p for p in re.split(r"[\s.@_+-]+", pessoa) if len(p) >= 4)
         elif tipo == "texto" and len(limpo) > 40:
             # A tela corta texto longo com reticências.
             self._procurar.add(limpo[:40])
@@ -256,3 +258,32 @@ class Ficticio:
         return {o for o in self._procurar if len(o) >= 3} - set(PALAVRAS) - {
             "exemplo", "local"
         }
+
+
+def _normal(texto: str) -> str:
+    return " ".join(texto.split()).casefold()
+
+
+def vazamentos(texto_da_tela: str, ficticio: Ficticio) -> int:
+    """Quantos valores originais (sem repetir) aparecem no texto da tela."""
+    tela = _normal(texto_da_tela)
+    procurados = {_normal(o) for o in ficticio.originais()}
+    return sum(1 for o in procurados if o and o in tela)
+
+
+def salvar_foto(png: bytes, texto_da_tela: str, ficticio: Ficticio, destino: Path) -> int:
+    """Grava a foto só se nenhum valor original aparece na tela.
+
+    Devolve quantos vazaram. O aviso diz quantos, nunca quais: quem lê o
+    terminal não vê o dado que a ferramenta existe para esconder.
+    """
+    vazaram = vazamentos(texto_da_tela, ficticio)
+    if vazaram:
+        print(
+            f"  {destino.name}: {vazaram} valores originais apareceram na tela; "
+            "foto descartada"
+        )
+        return vazaram
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_bytes(png)
+    return 0

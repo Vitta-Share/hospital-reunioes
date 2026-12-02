@@ -129,6 +129,32 @@ def test_status_datas_e_numeros_ficam_como_vieram():
     assert trocada["participantes"][0]["setor"] == "UTI Adulto"
 
 
+def test_foto_com_valor_original_na_tela_e_descartada_sem_dizer_qual(tmp_path, capsys):
+    ficticio = conferencia.Ficticio()
+    ficticio.trocar(RESPOSTA)
+    destino = tmp_path / "inicio_1440.png"
+    # O app montou "Olá, Maria" a partir de algo que não passou pela troca.
+    tela = "Início\nOlá, MARIA\nLirian Valemar\nEm análise 42 itens\n31 3333-4444"
+
+    vazaram = conferencia.salvar_foto(b"png", tela, ficticio, destino)
+
+    assert vazaram == 2
+    assert not destino.exists()
+    aviso = capsys.readouterr().out
+    assert "2 valores originais" in aviso
+    assert "Maria" not in aviso and "MARIA" not in aviso and "3333" not in aviso
+
+
+def test_foto_so_com_valor_ficticio_na_tela_e_salva(tmp_path):
+    ficticio = conferencia.Ficticio()
+    trocada = ficticio.trocar(RESPOSTA)
+    destino = tmp_path / "inicio_1440.png"
+    tela = f"Início\n{trocada['nome']}\n{trocada['titulo']}\nEm análise\n42\n2026-12-05"
+
+    assert conferencia.salvar_foto(b"png", tela, ficticio, destino) == 0
+    assert destino.read_bytes() == b"png"
+
+
 def test_o_mesmo_valor_vira_sempre_o_mesmo_ficticio():
     # A lista e o detalhe mostram a mesma pessoa com o mesmo nome inventado.
     uma = conferencia.Ficticio().trocar({"nome": "Maria Aparecida Souza"})
