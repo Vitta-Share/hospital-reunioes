@@ -7,7 +7,9 @@ import { AlertCircle, FileText, Image as IconeDeFoto, Inbox, Loader2 } from "luc
 import { tamanhoLegivel } from "@/lib/seguranca-do-paciente/anexos";
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
 import { createClient } from "@/lib/supabase/client";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { CHEGOU_AO_PACIENTE, TURNOS } from "@/lib/seguranca-do-paciente/notificacao";
+import { ListaDasNotificacoes } from "./ListaDasNotificacoes";
 import { SeloDaOuvidoria } from "./SeloDaOuvidoria";
 
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
@@ -32,6 +34,10 @@ export interface Caso {
   ouvidoria?: { estado: string | null };
   /** Os arquivos que vieram com a notificação (issue #1988), sem o nome original. */
   anexos?: Anexo[];
+  /** O Nível do prazo do prazo mais próximo, calculado pelo servidor (issue #2389). */
+  nivel_do_prazo?: number | null;
+  /** O que o selo diz, também do servidor ("Vencido há 2 dias"). */
+  rotulo_do_selo?: string | null;
 }
 
 interface Anexo {
@@ -160,6 +166,7 @@ export function AnexosDoCaso({ caso }: { caso: Caso }) {
 export function NotificacoesDoNucleo() {
   const [casos, setCasos] = useState<Caso[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const visualNovo = useVisualNovo();
 
   useEffect(() => {
     let vivo = true;
@@ -190,6 +197,8 @@ export function NotificacoesDoNucleo() {
       </div>
     );
   }
+
+  if (visualNovo) return <ListaDasNotificacoes casos={casos} />;
 
   return (
     <ul className="space-y-3">
