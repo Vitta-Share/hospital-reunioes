@@ -2,6 +2,7 @@ import { ApresentacaoDoComite } from "@/components/conduta/ApresentacaoDoComite"
 import { AppShell } from "@/components/layout/AppShell";
 import { requireConfiguracoesDoCanalAccess } from "@/lib/conduta/guard";
 import { precisaDaApresentacao } from "@/lib/conduta/guia";
+import { ModuloDaConduta } from "@/components/conduta/ModuloDaConduta";
 
 /**
  * Layout da tela Configurações do Canal de Conduta (issue #1826): AppShell e
@@ -18,7 +19,7 @@ export default async function ConfiguracoesDoCanalLayout({ children }: { childre
 
   return (
     <AppShell userName={nome} userEmail={user.email}>
-      {children}
+      <ModuloDaConduta>{children}</ModuloDaConduta>
       {precisaDaApresentacao(user) && <ApresentacaoDoComite pessoa={user.id} />}
     </AppShell>
   );

@@ -13,11 +13,15 @@
  *
  * O teste afirma `data-nivel` e `data-etapa`, nunca a classe de cor.
  */
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CasosDoComite } from "./CasosDoComite";
 import { MinhaVez } from "./MinhaVez";
+import { OQueFazerAgora } from "./OQueFazerAgora";
 
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
@@ -207,4 +211,70 @@ describe("Casos com o visual novo", () => {
     expect(screen.getByRole("combobox", { name: "Situação" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Filtros" })).toBeNull();
   });
+});
+
+describe("o botão bloqueado do Comitê", () => {
+  const BLOQUEADA = {
+    frase: "Confirme a triagem.",
+    botao: "CONFIRMAR TRIAGEM",
+    como_fazer: ["Leia", "Confira", "Confirme"],
+    acao: "confirmar_triagem",
+    bloqueio: "Só a coordenação confirma a triagem.",
+  };
+
+  it("com o visual novo, é o desabilitado do design system: marcado, fica no Tab e não age", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    const aoAgir = vi.fn();
+    render(<OQueFazerAgora caixa={BLOQUEADA} aoAgir={aoAgir} />);
+
+    const botao = screen.getByRole("button", { name: "CONFIRMAR TRIAGEM" });
+    expect(botao.getAttribute("aria-disabled")).toBe("true");
+    expect(botao.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(botao);
+    expect(aoAgir).not.toHaveBeenCalled();
+    expect(screen.getByText("Só a coordenação confirma a triagem.")).toBeTruthy();
+  });
+
+  it("com a chave desligada, segue o botão de hoje, desabilitado no HTML", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    render(<OQueFazerAgora caixa={BLOQUEADA} aoAgir={vi.fn()} />);
+
+    const botao = screen.getByRole("button", { name: "CONFIRMAR TRIAGEM" });
+    expect(botao.hasAttribute("disabled")).toBe(true);
+    expect(botao.hasAttribute("aria-disabled")).toBe(false);
+  });
+});
+
+describe("as regras do módulo no globals.css", () => {
+  const SRC = resolve(process.cwd(), "src");
+  const CSS = readFileSync(join(SRC, "app/globals.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+
+  /** O corpo da regra cujo seletor contém o trecho pedido. */
+  function regra(trecho: string): string {
+    const inicio = CSS.indexOf(trecho);
+    expect(inicio, `sem a regra ${trecho}`).toBeGreaterThan(-1);
+    const seletor = CSS.slice(CSS.lastIndexOf("}", inicio) + 1, CSS.indexOf("{", inicio));
+    expect(seletor).toContain(':root[data-visual="hsm"]');
+    return CSS.slice(CSS.indexOf("{", inicio), CSS.indexOf("}", inicio));
+  }
+
+  it("todo botão desabilitado do módulo tem o desenho só do design system", () => {
+    const corpo = regra('[data-modulo="conduta"] button:disabled');
+    expect(corpo).toContain("var(--cor-acao-desabilitado)");
+    expect(corpo).toContain("var(--cor-texto-sobre-desabilitado)");
+    expect(corpo).toMatch(/opacity:\s*1/);
+  });
+
+  it("fora do avatar, nada no módulo tem ponta totalmente redonda", () => {
+    const corpo = regra('[data-modulo="conduta"] .rounded-full:not([role="img"])');
+    expect(corpo).toContain("var(--raio-pequeno)");
+  });
+
+  it.each(["(comite)", "configuracoes", "guia", "membros", "recomendacoes"])(
+    "a tela %s do Comitê leva a marca do módulo",
+    (pasta) => {
+      const layout = readFileSync(join(SRC, "app/comite-de-conduta", pasta, "layout.tsx"), "utf8");
+      expect(layout).toMatch(/<ModuloDaConduta>\s*\{children\}/);
+    },
+  );
 });
