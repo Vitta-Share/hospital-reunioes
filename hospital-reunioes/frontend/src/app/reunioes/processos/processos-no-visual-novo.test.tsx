@@ -70,3 +70,54 @@ describe("com a chave desligada", () => {
     expect(container.innerHTML).toMatchSnapshot();
   });
 });
+
+describe("com a chave ligada", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+  });
+
+  it("abre com a faixa do topo e o título da tela", async () => {
+    const { container } = render(<DefinicoesDeProcessoPage />);
+
+    const faixa = container.querySelector("[data-faixa-do-topo]") as HTMLElement;
+    expect(faixa).toBeTruthy();
+    expect(within(faixa).getByRole("heading", { level: 1, name: "Definições de processo" })).toBeTruthy();
+  });
+
+  it("cada setor abre com o cabeçalho de grupo neutro e o contador", async () => {
+    const { container } = render(<DefinicoesDeProcessoPage />);
+    await screen.findByRole("list", { name: "Definições de processo de Enfermagem" });
+
+    const cabecalhos = Array.from(container.querySelectorAll("[data-etapa]")).map((c) => [
+      c.getAttribute("data-etapa"),
+      c.textContent,
+    ]);
+    expect(cabecalhos).toEqual([
+      ["neutro", "1Enfermagem"],
+      ["neutro", "1Reunião sem setor"],
+    ]);
+  });
+
+  it("Tirar da lista é o botão de contorno, e o formulário confirma com o botão cheio", async () => {
+    render(<DefinicoesDeProcessoPage />);
+    const tirar = await screen.findByRole("button", { name: "Tirar da lista" });
+    expect(tirar.getAttribute("data-variante")).toBe("contorno");
+
+    fireEvent.click(tirar);
+
+    expect(screen.getByRole("button", { name: "Confirmar" }).getAttribute("data-variante")).toBe("cheio");
+    expect(screen.getByRole("button", { name: "Voltar" }).getAttribute("data-variante")).toBe("contorno");
+  });
+
+  it("nenhum negrito, rounded-full nem cor da paleta antiga", async () => {
+    const { container } = render(<DefinicoesDeProcessoPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Tirar da lista" }));
+
+    const classes = Array.from(container.querySelectorAll("[class]"))
+      .map((el) => el.getAttribute("class") ?? "")
+      .join(" ");
+    expect(classes).not.toMatch(
+      /font-(medium|semibold|bold)|rounded-full|(bg|text|border)-(slate|indigo|emerald|amber|sky|blue|red|green|orange)-/,
+    );
+  });
+});

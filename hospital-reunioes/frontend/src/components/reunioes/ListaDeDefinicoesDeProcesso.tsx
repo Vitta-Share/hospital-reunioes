@@ -1,8 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { Loader2 } from "lucide-react";
 
+import { Aviso } from "@/components/ui/Aviso";
+import { Botao } from "@/components/ui/Botao";
+import { CabecalhoDeGrupo } from "@/components/ui/CabecalhoDeGrupo";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { createClient } from "@/lib/supabase/client";
 
 /**
@@ -53,9 +57,11 @@ function agrupar(itens: DefinicaoDeProcesso[]): [string, DefinicaoDeProcesso[]][
 function FormularioDeAnotacao({
   aoConfirmar,
   aoCancelar,
+  visualNovo,
 }: {
   aoConfirmar: (anotacao: string) => Promise<void>;
   aoCancelar: () => void;
+  visualNovo: boolean;
 }) {
   const [anotacao, setAnotacao] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -66,6 +72,37 @@ function FormularioDeAnotacao({
     setEnviando(true);
     await aoConfirmar(anotacao.trim());
     setEnviando(false);
+  }
+
+  if (visualNovo) {
+    return (
+      <div className="mt-(--espaco-2) flex flex-col gap-(--espaco-3)" style={FORMULARIO}>
+        <label className="flex flex-col gap-(--espaco-1)">
+          <span style={{ font: "var(--texto-rotulo)", color: "var(--cor-texto)" }}>Anotação (obrigatória)</span>
+          <textarea
+            value={anotacao}
+            onChange={(e) => setAnotacao(e.target.value)}
+            placeholder="Diga por que o item sai da lista: repetido ou deixou de valer."
+            className="w-full outline-none focus-visible:border-(--cor-acao)"
+            style={CAIXA_DE_TEXTO}
+          />
+        </label>
+        <div className="flex flex-wrap gap-(--espaco-2)">
+          <Botao
+            variante="cheio"
+            data-variante="cheio"
+            desabilitado={!pronto}
+            carregando={enviando}
+            onClick={confirmar}
+          >
+            {enviando ? "Registrando" : "Confirmar"}
+          </Botao>
+          <Botao variante="contorno" data-variante="contorno" onClick={aoCancelar}>
+            Voltar
+          </Botao>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -100,7 +137,116 @@ function FormularioDeAnotacao({
   );
 }
 
+const FORMULARIO: CSSProperties = {
+  padding: "var(--espaco-3)",
+  border: "var(--espessura-borda) solid var(--cor-borda)",
+  borderRadius: "var(--raio)",
+  background: "var(--cor-superficie-rebaixada)",
+};
+
+const CAIXA_DE_TEXTO: CSSProperties = {
+  minHeight: "72px",
+  padding: "var(--espaco-2) var(--espaco-3)",
+  border: "var(--espessura-borda) solid var(--cor-borda)",
+  borderRadius: "var(--raio)",
+  background: "var(--cor-superficie)",
+  font: "var(--texto-corpo)",
+  color: "var(--cor-texto)",
+};
+
+const LEGENDA: CSSProperties = { font: "var(--texto-legenda)", color: "var(--cor-texto-secundario)" };
+
+/**
+ * A lista no design system (issue #2413): cada setor abre com o cabeçalho de
+ * grupo neutro, porque setor não é etapa, e o Tirar da lista é o botão de
+ * contorno da linha.
+ */
+function ListaNova({
+  itens,
+  erro,
+  tirando,
+  aoTirar,
+  aoRetirar,
+}: {
+  itens: DefinicaoDeProcesso[] | null;
+  erro: string | null;
+  tirando: string | null;
+  aoTirar: (id: string | null) => void;
+  aoRetirar: (id: string, anotacao: string) => Promise<void>;
+}) {
+  if (itens === null) return <p style={LEGENDA}>Carregando as definições de processo</p>;
+
+  if (itens.length === 0) {
+    return (
+      <p style={{ font: "var(--texto-corpo)", color: "var(--cor-texto-secundario)" }}>
+        Nenhuma definição de processo nos setores das reuniões que você conduz. Elas chegam aqui quando a ata é
+        enviada com uma linha do tipo Processo.
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col min-w-0" style={{ gap: "var(--espaco-7)" }}>
+      {erro && (
+        <Aviso estado="critico" titulo="O item não saiu da lista">
+          {erro}
+        </Aviso>
+      )}
+      {agrupar(itens).map(([setor, doSetor]) => (
+        <section key={setor} aria-label={setor} className="flex flex-col gap-(--espaco-1) min-w-0">
+          <CabecalhoDeGrupo titulo={setor} contador={doSetor.length} />
+          <ul
+            aria-label={`Definições de processo de ${setor}`}
+            className="flex flex-col"
+            style={{
+              border: "var(--espessura-borda) solid var(--cor-borda)",
+              borderRadius: "var(--raio)",
+              background: "var(--cor-superficie)",
+            }}
+          >
+            {doSetor.map((item) => (
+              <li key={item.id} style={{ padding: "var(--espaco-3) var(--espaco-4)" }}>
+                <div className="flex flex-wrap items-start justify-between gap-(--espaco-3)">
+                  <div className="min-w-0 flex-1" style={{ flexBasis: "240px" }}>
+                    <p className="break-words" style={{ font: "var(--texto-corpo)", color: "var(--cor-texto)" }}>
+                      {item.trecho}
+                    </p>
+                    {item.objetivo && <p style={LEGENDA}>Para quê: {item.objetivo}</p>}
+                    <p style={LEGENDA}>
+                      Da ata de {item.reuniao_titulo || "reunião sem título"}
+                      {item.reuniao_data ? `, ${dataBr(item.reuniao_data)}` : ""}.
+                    </p>
+                  </div>
+                  {item.pode_retirar && (
+                    <Botao
+                      variante="contorno"
+                      tamanho="linha"
+                      data-variante="contorno"
+                      className="max-md:w-full"
+                      onClick={() => aoTirar(item.id)}
+                    >
+                      Tirar da lista
+                    </Botao>
+                  )}
+                </div>
+                {tirando === item.id && (
+                  <FormularioDeAnotacao
+                    visualNovo
+                    aoConfirmar={(anotacao) => aoRetirar(item.id, anotacao)}
+                    aoCancelar={() => aoTirar(null)}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export function ListaDeDefinicoesDeProcesso() {
+  const visualNovo = useVisualNovo();
   const [itens, setItens] = useState<DefinicaoDeProcesso[] | null>(null);
   const [tirando, setTirando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -132,6 +278,18 @@ export function ListaDeDefinicoesDeProcesso() {
     } catch {
       setErro("Sem conexão. Tente de novo.");
     }
+  }
+
+  if (visualNovo) {
+    return (
+      <ListaNova
+        itens={itens}
+        erro={erro}
+        tirando={tirando}
+        aoTirar={setTirando}
+        aoRetirar={retirar}
+      />
+    );
   }
 
   if (itens === null) {
@@ -185,6 +343,7 @@ export function ListaDeDefinicoesDeProcesso() {
                 </div>
                 {tirando === item.id && (
                   <FormularioDeAnotacao
+                    visualNovo={false}
                     aoConfirmar={(anotacao) => retirar(item.id, anotacao)}
                     aoCancelar={() => setTirando(null)}
                   />
