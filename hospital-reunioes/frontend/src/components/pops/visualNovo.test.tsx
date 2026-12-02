@@ -15,6 +15,9 @@
  * mídia dublada, e "não rola de lado" é não sobrar tabela larga na árvore.
  * A cor é conferida pelo `data-nivel` e pelo `data-etapa`, nunca pela classe.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -22,6 +25,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import type { Pop } from "@/types";
 
 import { BibliotecaPops, type BibliotecaItem } from "./BibliotecaPops";
+import { ModuloDosPops } from "./ModuloDosPops";
 import { PopsManager } from "./PopsManager";
 import { SetoresManager } from "./SetoresManager";
 import { UsuariosPopsManager } from "./UsuariosPopsManager";
@@ -323,5 +327,30 @@ describe("Setores e Acesso ao POPs no visual novo", () => {
     expect(within(bia).getByText("Sem login").closest("[data-tom]")?.getAttribute("data-tom")).toBe("atencao");
     expect(within(bia).getByRole("button", { name: "Revogar" })).toBeTruthy();
     expect(container.querySelector(".rounded-full")).toBeNull();
+  });
+});
+
+describe("Ponta redonda nas telas de elaboração e de leitura da Versão", () => {
+  const CSS = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
+
+  /** O corpo da regra com o seletor dado, ou nulo. */
+  function regra(seletor: string): string | null {
+    const i = CSS.indexOf(`${seletor} {`);
+    if (i < 0) return null;
+    return CSS.slice(i, CSS.indexOf("}", i));
+  }
+
+  it("as telas do módulo levam a marca dos POPs", () => {
+    const { container } = render(
+      <ModuloDosPops>
+        <span className="rounded-full">Em revisão</span>
+      </ModuloDosPops>,
+    );
+    expect(container.querySelector('[data-modulo="pops"] .rounded-full')).toBeTruthy();
+  });
+
+  it("com a chave ligada, o rounded-full do módulo ganha o raio de 8 px, menos o avatar", () => {
+    const corpo = regra(':root[data-visual="hsm"] [data-modulo="pops"] .rounded-full:not([role="img"])');
+    expect(corpo).toContain("border-radius: var(--raio-pequeno)");
   });
 });
