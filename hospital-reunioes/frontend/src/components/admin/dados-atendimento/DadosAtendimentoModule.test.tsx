@@ -88,7 +88,55 @@ describe("com a chave do visual novo ligada", () => {
     expect(abas).toContain("Consultas particulares");
     expect(abas).toContain("Espelho da Global Health");
     const editar = await screen.findByRole("button", { name: "Editar" });
-    expect(editar.className).toContain("--cor-acao");
+    expect(editar.getAttribute("data-variante")).toBe("contorno");
+  });
+
+  it("cada registro tem um selo cinza com a situação, no lugar da coluna Status de cor própria", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    await abrir();
+
+    await screen.findByRole("button", { name: "Editar" });
+    const linhas = [...document.querySelectorAll("tbody tr")] as HTMLElement[];
+    expect(linhas.map((l) => [...l.querySelectorAll("[data-nivel]")].map((s) => [s.textContent, s.getAttribute("data-nivel")]))).toEqual([
+      [["Ativo", "0"]],
+    ]);
+    const titulos = [...document.querySelectorAll("thead th")].map((th) => th.textContent);
+    expect(titulos).toContain("Situação");
+    expect(titulos).not.toContain("Status");
+  });
+
+  it("no Espelho, cada especialidade tem um selo cinza com a situação, sem a coluna de cor própria", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    await abrir();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              data: [
+                { id: 7, nome: "Cardiologia", bloqueado: false },
+                { id: 8, nome: "Ortopedia", bloqueado: true },
+              ],
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("tab", { name: "Espelho da Global Health" }));
+    });
+
+    await screen.findByText("Ortopedia");
+    const linhas = [...document.querySelectorAll("tbody tr")] as HTMLElement[];
+    expect(linhas.map((l) => [...l.querySelectorAll("[data-nivel]")].map((s) => [s.textContent, s.getAttribute("data-nivel")]))).toEqual([
+      [["Publicada", "0"]],
+      [["Bloqueada", "0"]],
+    ]);
+    const titulos = [...document.querySelectorAll("thead th")].map((th) => th.textContent);
+    expect(titulos.filter((t) => t === "Situação")).toHaveLength(1);
   });
 
   it("no celular, os filtros ficam atrás do botão Filtros", async () => {

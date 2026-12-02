@@ -15,6 +15,8 @@ import { NaBordaDaTela } from "@/components/layout/NaBordaDaTela";
 import { Botao } from "@/components/ui/Botao";
 import { CabecalhoDeGrupo } from "@/components/ui/CabecalhoDeGrupo";
 import { FaixaDoTopo } from "@/components/ui/FaixaDoTopo";
+import { larguraEnxuta } from "@/components/ui/ListaDeLinhas";
+import { SeloDeSituacao } from "@/components/ui/SeloDeSituacao";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 interface ReuniaoSemSetor {
@@ -49,6 +51,22 @@ function dataCurta(iso: string): string {
   return ano && mes && dia ? `${dia}/${mes}/${ano}` : iso;
 }
 
+/**
+ * O selo de situação da linha no visual novo (issue #2415): o que falta
+ * acertar. Nenhum acerto tem prazo, então todo selo é cinza (nível 0). A
+ * largura é a mesma na tela inteira, a do rótulo mais longo, estimada em 8 px
+ * por letra e 4 por espaço (`PLATAFORMA.md` 4.3).
+ */
+const SEM_SETOR = "Sem setor";
+const SEM_PRAZO = "Sem prazo";
+const LARGURA_DO_SELO = larguraEnxuta(
+  Math.max(...[SEM_SETOR, SEM_PRAZO].map((r) => [...r].reduce((soma, letra) => soma + (letra === " " ? 4 : 8), 0))),
+);
+
+function SeloDoAcerto({ rotulo }: { rotulo: string }) {
+  return <SeloDeSituacao nivel={0} rotulo={rotulo} largura={LARGURA_DO_SELO} />;
+}
+
 function LinhaDeAcerto({
   titulo,
   detalhe,
@@ -76,6 +94,7 @@ function LinhaDeAcerto({
 
   return (
     <li className="flex flex-col md:flex-row md:items-center gap-3 px-4 py-3">
+      {visualNovo ? <SeloDoAcerto rotulo={SEM_SETOR} /> : null}
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-text truncate normal-case">{titulo}</p>
         {detalhe && <p className="text-xs text-text-secondary truncate">{detalhe}</p>}
@@ -282,6 +301,7 @@ export default function AcertosDeSetorPage() {
           >
             {(acertos.pendencias_sem_prazo ?? []).map((p) => (
               <li key={p.id_acao} className="flex flex-col md:flex-row md:items-center gap-3 px-4 py-3">
+                {visualNovo ? <SeloDoAcerto rotulo={SEM_PRAZO} /> : null}
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-text break-words normal-case">{p.descricao_acao}</p>
                   <p className="text-xs text-text-secondary truncate">

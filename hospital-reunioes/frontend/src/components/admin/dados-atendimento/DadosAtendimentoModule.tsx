@@ -244,6 +244,10 @@ export function DadosAtendimentoModule() {
     },
   ];
 
+  // No visual novo, a situação sai da coluna de cor própria para o selo da
+  // linha, à esquerda, pintado pelo nível do prazo (issue #2415).
+  const colunas = visualNovo ? columns.filter((c) => c.key !== "ativo") : columns;
+
   const novoRegistro = `${spec.artigo === "a" ? "Nova" : "Novo"} ${spec.itemNoun}`;
 
   function trocarDeTabela(t: TabelaSpec) {
@@ -363,8 +367,9 @@ export function DadosAtendimentoModule() {
           legenda={spec.titulo}
           data={visiveis}
           loading={loading || authLoading}
-          columns={columns}
+          columns={colunas}
           getRowKey={(r) => r.id}
+          situacao={(r) => ({ rotulo: r.ativo ? "Ativo" : "Desativado" })}
           emptyState={{
             title: `Nenhum registro de ${spec.titulo.toLowerCase()} encontrado`,
             hint: podeEditar

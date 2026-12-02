@@ -81,7 +81,7 @@ describe("com a chave do visual novo ligada", () => {
       ["Ativo", "0"],
       ["Arquivado", "0"],
     ]);
-    expect(within(linhas[0]).getByRole("button", { name: "Editar" }).className).toContain("--cor-acao");
+    expect(within(linhas[0]).getByRole("button", { name: "Editar" }).getAttribute("data-variante")).toBe("contorno");
     expect(within(linhas[0]).getByTitle("Arquivar")).toBeTruthy();
     expect(within(linhas[1]).getByTitle("Reativar")).toBeTruthy();
   });

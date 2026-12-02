@@ -118,7 +118,7 @@ describe("com a chave do visual novo ligada", () => {
 
     const linha = screen.getByText("Joana Prado").closest("tr") as HTMLElement;
     const editar = within(linha).getByRole("button", { name: "Editar" });
-    expect(editar.className).toContain("--cor-acao");
+    expect(editar.getAttribute("data-variante")).toBe("contorno");
     for (const titulo of ["Resolver externo (mesclar ou promover)", "Resetar senha", "Revogar super admin", "Deletar"]) {
       expect(within(linha).getByTitle(titulo)).toBeTruthy();
     }
