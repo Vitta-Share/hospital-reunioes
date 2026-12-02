@@ -339,3 +339,28 @@ def test_sobrenome_que_e_palavra_comum_nao_mexe_no_resto_da_tela(sobrenome):
     # A palavra comum no resto da tela fica como está, e a foto não é descartada.
     assert [ficticio.na_tela(t) for t in tela] == tela
     assert conferencia.vazamentos("\n".join([nome, *tela]), ficticio) == 0
+
+
+def test_a_inicial_do_avatar_sai_do_nome_ficticio():
+    ficticio = _logado("Dias")
+    nome = ficticio.na_tela("João Batista Dias")
+    # A página como o Chrome entrega: cada texto e se ele está numa bolinha.
+    textos = [["João Batista Dias", False], ["J", True], ["JD", True], ["J", False]]
+
+    novos = dict(conferencia.trocas_na_tela(textos, ficticio))
+
+    assert novos[0] == nome
+    assert novos[1] == nome[0]
+    assert novos[2] == nome.split()[0][0] + nome.split()[-1][0]
+    # Fora da bolinha, uma letra solta é só uma letra.
+    assert 3 not in novos
+
+
+def test_a_trava_descarta_a_foto_com_o_valor_original_inteiro(tmp_path):
+    ficticio = _logado("Dias")
+    destino = tmp_path / "inicio_1440.png"
+    # A passada na tela não alcançou o nome (veio numa caixa de texto, por exemplo).
+    tela = "Início\nPróximos 7 dias\njoão batista dias"
+
+    assert conferencia.salvar_foto(b"png", tela, ficticio, destino) >= 1
+    assert not destino.exists()
