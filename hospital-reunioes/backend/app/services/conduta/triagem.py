@@ -169,6 +169,12 @@ class _Selo:
         return {"nivel_do_prazo": selo.nivel, "rotulo_do_selo": selo.rotulo}
 
 
+def selo_do_caso(supabase, caso: dict, hoje: date) -> dict:
+    """O Nível do prazo de um caso aberto (issue #2408): o selo do cabeçalho
+    da página do caso, pela mesma conta da linha da lista de Casos."""
+    return _Selo(supabase, hoje)(caso.get("prazo_em"), situacao(caso))
+
+
 def _no_dia(hoje: date, caso: dict) -> dict:
     prazo = caso.get("prazo_em")
     faltam = (date.fromisoformat(str(prazo)[:10]) - hoje).days if prazo else None

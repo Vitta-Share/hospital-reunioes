@@ -587,6 +587,9 @@ async def caso_do_nucleo(
             # Os vencimentos congelados na confirmação da triagem (issue #1993).
             caso["prazos"] = prazos.do_caso(supabase, str(caso_id))
             caso["notificacao_externa"] = prazos.notificacao_externa_do_caso(supabase, str(caso_id))
+            # O selo do cabeçalho do caso (issue #2408), pela mesma conta da
+            # lista: o prazo mais próximo, o nível e o rótulo.
+            prazos.com_o_nivel_do_prazo(supabase, [caso], agora_utc())
     except (APIError, httpx.HTTPError) as erro:
         logger.error("Falha ao abrir o caso do Núcleo: %s", type(erro).__name__)
         raise HTTPException(

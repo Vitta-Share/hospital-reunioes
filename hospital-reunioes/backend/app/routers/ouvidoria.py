@@ -727,6 +727,10 @@ def dossie_completo(supabase, row: dict, agora: dt.datetime) -> dict:
         # O estado do caso no Núcleo, numa palavra, ao lado do selo Em análise
         # pelo NSP (issue #1997).
         | {"nsp_estado": ouvidoria_nucleo.estado_no_nucleo(supabase, row)}
+        # O selo do cabeçalho do caso (issue #2408): o mesmo Nível do prazo
+        # da linha da fila, pela mesma conta, para a página e a fila não
+        # dizerem coisas diferentes do mesmo caso.
+        | _nivel_na_fila(row, _projetar_prazo(row, agora, feriados), agora, feriados)
     )
 
 
