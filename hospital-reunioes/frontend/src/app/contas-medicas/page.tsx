@@ -90,10 +90,12 @@ import {
   ETAPAS_DO_RECORTE,
   LEGENDA_DO_ENVIAR,
   LEGENDA_DO_ENVIO,
+  NOME_DA_ETAPA,
   SOLTE_PARA_ENVIAR,
   VAZIO_DA_ETAPA,
   type Etapa,
 } from "@/lib/contas-medicas/textos";
+import { ETAPA_DO_GRUPO } from "@/lib/contas-medicas/selo";
 import { createClient } from "@/lib/supabase/client";
 
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
@@ -633,7 +635,11 @@ export default function ContasMedicasPage() {
                   onArquivarOMes={arquivarOMes}
                 />
               ) : contas && contas.length > 0 ? (
-                <ListaDeContas contas={contas} abreAlheias={fila.todas} />
+                <ListaDeContas
+                  contas={contas}
+                  abreAlheias={fila.todas}
+                  grupo={{ titulo: NOME_DA_ETAPA[etapa], etapa: ETAPA_DO_GRUPO[etapa] }}
+                />
               ) : (
                 <div className="p-10 text-center">
                   <ReceiptText className="w-8 h-8 text-slate-300 mx-auto mb-3" aria-hidden="true" />
