@@ -135,7 +135,7 @@ function InicioB({ avisar }: { avisar: (t: string) => void }) {
         <span style={LEGENDA}>3 pedidos</span>
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
-        <article className="p-4 space-y-3 flex flex-col" style={{ ...CARTAO, borderTop: "4px solid var(--cor-alerta-solido)" }}>
+        <article className="p-4 space-y-3 flex flex-col" style={CARTAO}>
           <p className="flex items-center gap-2" style={ROTULO}>
             <Stethoscope size={16} /> Revisão médica · até amanhã
           </p>
@@ -166,7 +166,7 @@ function InicioB({ avisar }: { avisar: (t: string) => void }) {
             )}
           </div>
         </article>
-        <article className="p-4 space-y-3 flex flex-col" style={{ ...CARTAO, borderTop: "4px solid var(--cor-informacao-solido)" }}>
+        <article className="p-4 space-y-3 flex flex-col" style={CARTAO}>
           <p className="flex items-center gap-2" style={ROTULO}>
             <Clapperboard size={16} /> Tarefa de gravação · até 08/01
           </p>
@@ -183,7 +183,7 @@ function InicioB({ avisar }: { avisar: (t: string) => void }) {
             </Botao>
           </div>
         </article>
-        <article className="p-4 space-y-3 flex flex-col" style={{ ...CARTAO, borderTop: "4px solid var(--cor-informacao-solido)" }}>
+        <article className="p-4 space-y-3 flex flex-col" style={CARTAO}>
           <p className="flex items-center gap-2" style={ROTULO}>
             <PenLine size={16} /> Instrução · {INSTRUCAO.quando}
           </p>

@@ -566,10 +566,17 @@ function VarianteC({ fila }: { fila: Fila }) {
                       borderRadius: "var(--raio)",
                       cursor: "pointer",
                       background: ativo ? "var(--cor-superficie-selecionada)" : "transparent",
-                      borderLeft: `4px solid ${selo.nivel >= 4 ? "var(--cor-critico-solido)" : "var(--cor-atencao-solido)"}`,
                     }}
                   >
-                    <span style={{ ...LEGENDA, display: "block" }}>
+                    <span className="flex items-center gap-1.5" style={LEGENDA}>
+                      <span
+                        aria-hidden
+                        className="inline-block h-2 w-2 flex-none"
+                        style={{
+                          borderRadius: "2px",
+                          background: selo.nivel >= 4 ? "var(--cor-critico-solido)" : "var(--cor-atencao-solido)",
+                        }}
+                      />
                       {dataCurta(p.data)} · {selo.rotulo}
                     </span>
                     <span style={{ ...CORPO, display: "block" }}>{p.titulo}</span>
