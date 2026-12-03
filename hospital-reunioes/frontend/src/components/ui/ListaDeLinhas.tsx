@@ -121,7 +121,7 @@ function medirTextoMaisLongo(dentro: HTMLElement, rotulos: readonly string[]): n
  * a fonte carregar, passa à medida na tela (`PLATAFORMA.md` 6, item 11). Sem
  * layout (o jsdom mede zero), fica a estimativa.
  */
-function useLarguraEnxuta(rotulos: readonly string[], raiz: RefObject<HTMLElement | null>): number {
+export function useLarguraEnxuta(rotulos: readonly string[], raiz: RefObject<HTMLElement | null>): number {
   const estimada = larguraEnxuta(Math.max(0, ...rotulos.map(estimarLarguraDoRotulo)));
   const [medida, setMedida] = useState<number | null>(null);
   const chave = rotulos.join("\n");

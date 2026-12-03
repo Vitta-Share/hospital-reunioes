@@ -148,7 +148,7 @@ export function ConversaDaConta({ contaId, token, dias, iniciais, escolha, abert
         <div key={apontamento.id} className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             {apontamento.origem === "AGENTE" && (
-              <span className="etiqueta inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-realce-suave text-primary">
+              <span className="etiqueta inline-flex px-2 py-0.5 rounded-pilula text-[11px] font-semibold bg-realce-suave text-primary">
                 Achado pelo agente
               </span>
             )}
@@ -162,7 +162,7 @@ export function ConversaDaConta({ contaId, token, dias, iniciais, escolha, abert
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold text-primary">Auditor</span>
                 {apontamento.classificacao && (
-                  <span className="etiqueta inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white text-primary">
+                  <span className="etiqueta inline-flex px-2 py-0.5 rounded-pilula text-[11px] font-semibold bg-white text-primary">
                     {ROTULO_DA_ORIGEM[apontamento.classificacao]}
                   </span>
                 )}

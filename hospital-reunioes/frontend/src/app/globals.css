@@ -163,6 +163,10 @@
   --radius-xl: var(--raio);
   --radius-2xl: var(--raio);
   --radius-3xl: var(--raio);
+  /* A pílula de hoje (etiqueta, ponto, interruptor) deixa de ser redonda
+     (issue #2411): 8 px na etiqueta e 4 px no que tem menos de 24 px. */
+  --radius-pilula: var(--raio-pequeno);
+  --radius-pilula-baixa: var(--raio-caixa-selecao);
 
   /* A escala de texto do pacote (PLATAFORMA.md 2.1), em px: rótulo, botão,
      corpo, leitura, título de seção, título de página, saudação e número de
@@ -271,6 +275,9 @@
   --radius-xl: 6px;
   --radius-2xl: 8px;
   --radius-3xl: 12px;
+  /* A pílula de hoje, redonda; com a chave ligada, o raio da altura. */
+  --radius-pilula: 9999px;
+  --radius-pilula-baixa: 9999px;
 
   /* Pontos de quebra (ADR 0118, issue #2386): o lugar único. O código lê o
      espelho em `lib/pontosDeQuebra.ts`, travado igual a este bloco pelo teste.
