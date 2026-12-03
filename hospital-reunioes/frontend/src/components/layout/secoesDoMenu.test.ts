@@ -1,8 +1,9 @@
 /**
  * O menu em seções do visual novo (issue #2462, PLATAFORMA.md 3.2): cada
- * perfil vê as seções e os itens de `SECOES_POR_PERFIL` do site de
- * referência, e o corte de acesso continua o de `itensDoMenu`. Muda o
- * agrupamento e a ordem, não o acesso.
+ * acesso vê as seções e os itens do "Ver como" (`SECOES_POR_PERFIL`) do site
+ * de referência, e o corte de acesso continua o de `itensDoMenu`. Muda o
+ * agrupamento e a ordem, não o acesso: o que sai do menu do Colaborador sai
+ * só do menu, e a rota segue aberta.
  */
 
 import { describe, expect, it } from "vitest";
@@ -33,6 +34,7 @@ const FACILITADOR: CurrentParticipante = {
   perfil_pop: "gerente",
   perfil_ouvidoria: "ouvidor",
   recursos_nsp: ["ver_modulo"],
+  conduz_reunioes: true,
 };
 
 const COLABORADOR: CurrentParticipante = {
@@ -41,6 +43,14 @@ const COLABORADOR: CurrentParticipante = {
   email: "paulo@hsm",
   access_profile: "regular",
   perfil_pop: "coordenador",
+  conduz_reunioes: false,
+};
+
+/** O Colaborador que tem papel na Ouvidoria e entra no NSP: no menu, só POPs. */
+const COLABORADOR_COM_OUVIDORIA_E_NSP: CurrentParticipante = {
+  ...COLABORADOR,
+  perfil_ouvidoria: "ouvidor",
+  recursos_nsp: ["ver_modulo"],
 };
 
 const SECRETARIA: CurrentParticipante = {
@@ -58,6 +68,31 @@ const FATURISTA: CurrentParticipante = {
   access_profile: null,
   perfil_pop: "coordenador",
   perfil_contas_medicas: "faturista",
+};
+
+/** Os acessos restritos com papéis que dariam Gestão e mais Qualidade e segurança. */
+const SECRETARIA_COM_OUTROS_PAPEIS: CurrentParticipante = {
+  ...SECRETARIA,
+  perfil_pop: "coordenador",
+  recursos_nsp: ["ver_modulo"],
+  perfil_contas_medicas: "faturista",
+  ve_membros_do_comite: true,
+  perfil_conduta: "diretoria_executiva",
+};
+
+const FATURISTA_COM_OUTROS_PAPEIS: CurrentParticipante = {
+  ...FATURISTA,
+  perfil_ouvidoria: "ouvidor",
+  recursos_nsp: ["ver_modulo"],
+  ve_membros_do_comite: true,
+  perfil_conduta: "presidente",
+};
+
+const FACILITADOR_COM_GESTAO: CurrentParticipante = {
+  ...FACILITADOR,
+  perfil_contas_medicas: "faturista",
+  ve_membros_do_comite: true,
+  perfil_conduta: "presidente",
 };
 
 /** As seções como o menu as mostra: o título e os rótulos, subitens entre colchetes. */
@@ -101,26 +136,49 @@ describe("As seções de cada perfil, na ordem da referência", () => {
     ]);
   });
 
-  it("o Facilitador vê as três primeiras seções", () => {
-    expect(desenho(FACILITADOR).map(([titulo]) => titulo)).toEqual([
-      "",
-      "Meu trabalho",
-      "Reuniões e metas",
+  const DESENHO_DO_FACILITADOR = [
+    ["", ["Início"]],
+    ["Meu trabalho", ["Pendências", "Rotinas", "Calendário"]],
+    ["Reuniões e metas", ["Reuniões", "Dashboard", "Definições de processo"]],
+    [
       "Qualidade e segurança",
-    ]);
+      [
+        "POPs",
+        "Ouvidoria",
+        "NSP [Visão geral, Reuniões do Núcleo, Núcleo, Auditorias de adesão, Gestão de riscos, Comissões]",
+      ],
+    ],
+  ];
+
+  it("o Facilitador vê Início, Meu trabalho, Reuniões e metas e Qualidade e segurança", () => {
+    expect(desenho(FACILITADOR)).toEqual(DESENHO_DO_FACILITADOR);
   });
 
-  // A referência dá ao Colaborador só Início, Meu trabalho e POPs, mas o app
-  // não separa o Colaborador do Facilitador (os dois têm o perfil `regular`)
-  // e o menu de hoje já dá a ele o Dashboard e as Definições de processo:
-  // tirar a seção seria perder acesso. A diferença vai listada no PR.
-  it("o Colaborador vê Início, Meu trabalho, Reuniões e metas e os POPs", () => {
+  it("sem a resposta do servidor sobre conduzir Reuniões, fica o desenho do Facilitador", () => {
+    expect(desenho({ ...FACILITADOR, conduz_reunioes: null })).toEqual(DESENHO_DO_FACILITADOR);
+    expect(desenho({ ...FACILITADOR, conduz_reunioes: undefined })).toEqual(DESENHO_DO_FACILITADOR);
+  });
+
+  // Decisão do Lucas na #2462: o Colaborador segue o "Ver como" da
+  // referência, sem Reuniões e metas e só com os POPs em Qualidade.
+  it("o Colaborador vê Início, Meu trabalho e, em Qualidade e segurança, só os POPs", () => {
     expect(desenho(COLABORADOR)).toEqual([
       ["", ["Início"]],
       ["Meu trabalho", ["Pendências", "Rotinas", "Calendário"]],
-      ["Reuniões e metas", ["Reuniões", "Dashboard", "Definições de processo"]],
       ["Qualidade e segurança", ["POPs"]],
     ]);
+  });
+
+  it("o Colaborador com papel na Ouvidoria e no NSP também vê só os POPs em Qualidade e segurança", () => {
+    expect(desenho(COLABORADOR_COM_OUVIDORIA_E_NSP)).toEqual([
+      ["", ["Início"]],
+      ["Meu trabalho", ["Pendências", "Rotinas", "Calendário"]],
+      ["Qualidade e segurança", ["POPs"]],
+    ]);
+  });
+
+  it("o Super admin vê o menu inteiro mesmo sem conduzir Reunião", () => {
+    expect(desenho({ ...SUPER_ADMIN, conduz_reunioes: false })).toEqual(desenho(SUPER_ADMIN));
   });
 
   it("a Secretária vê a Agenda das Reuniões, a seção Agenda e a Ouvidoria", () => {
@@ -134,9 +192,23 @@ describe("As seções de cada perfil, na ordem da referência", () => {
   it("a Faturista vê Contas médicas como seção, entre o Início e os POPs", () => {
     expect(desenho(FATURISTA)).toEqual([
       ["", ["Início"]],
-      ["Contas médicas", ["Esteira das contas"]],
+      ["Contas médicas", ["Painel", "Esteira das contas", "Contratos", "Operadoras", "Habilitação"]],
       ["Qualidade e segurança", ["POPs"]],
     ]);
+  });
+
+  // Decisão do Lucas na #2462: só o Super admin vê tudo. Os outros acessos
+  // ficam com o "Ver como" da referência mesmo quando têm outro papel.
+  it("a Secretária com POPs, NSP, Contas médicas e Comitê segue sem Gestão e, em Qualidade, só com a Ouvidoria", () => {
+    expect(desenho(SECRETARIA_COM_OUTROS_PAPEIS)).toEqual(desenho(SECRETARIA));
+  });
+
+  it("a Faturista com Ouvidoria, NSP e Comitê segue sem Gestão e, em Qualidade, só com os POPs", () => {
+    expect(desenho(FATURISTA_COM_OUTROS_PAPEIS)).toEqual(desenho(FATURISTA));
+  });
+
+  it("o Facilitador com Contas médicas e Comitê não ganha a Gestão", () => {
+    expect(desenho(FACILITADOR_COM_GESTAO)).toEqual(DESENHO_DO_FACILITADOR);
   });
 
   it("os contadores ficam em Pendências, Rotinas, POPs, Ouvidoria e no grupo do NSP", () => {
@@ -186,22 +258,63 @@ function enderecosDeHoje(participante: CurrentParticipante): string[] {
   return enderecos(itensDoMenu(participante)).flatMap((href) => (href === "/admin" ? telasDoAdmin : [href]));
 }
 
+/**
+ * As telas que o menu do Colaborador deixa de mostrar pela decisão do Lucas
+ * na #2462 (o "Ver como" da referência): saem só do menu, a rota segue.
+ */
+const FORA_DO_MENU_DO_COLABORADOR = new Set([
+  "/dashboard",
+  "/reunioes/processos",
+  "/ouvidoria",
+  "/seguranca-do-paciente",
+  "/seguranca-do-paciente/reunioes",
+  "/seguranca-do-paciente/membros",
+  "/seguranca-do-paciente/documentos",
+  "/seguranca-do-paciente/capacitacoes",
+  "/seguranca-do-paciente/agenda",
+]);
+
+/** As telas da Gestão, que só o menu do Super admin mostra (decisão do Lucas na #2462). */
+const TELAS_DA_GESTAO = ["/contas-medicas", "/comite-de-conduta/membros", "/comite-de-conduta/recomendacoes"];
+const TELAS_DO_NSP = [...FORA_DO_MENU_DO_COLABORADOR].filter((href) => href.startsWith("/seguranca-do-paciente"));
+
+const FORA_DO_MENU_DA_SECRETARIA = new Set(["/pops", ...TELAS_DO_NSP, ...TELAS_DA_GESTAO]);
+const FORA_DO_MENU_DA_FATURISTA = new Set(["/ouvidoria", ...TELAS_DO_NSP, ...TELAS_DA_GESTAO.slice(1)]);
+const FORA_DO_MENU_DO_FACILITADOR = new Set(TELAS_DA_GESTAO);
+
 describe("Sem ganhar nem perder acesso em relação a itensDoMenu", () => {
   it.each([
-    ["Super admin", SUPER_ADMIN],
-    ["Facilitador", FACILITADOR],
-    ["Colaborador", COLABORADOR],
-    ["Secretária", SECRETARIA],
-    ["Faturista", FATURISTA],
-  ])("%s: todo endereço de hoje continua no menu, e nenhum módulo novo entra", (_perfil, participante) => {
+    ["Super admin", SUPER_ADMIN, new Set<string>()],
+    ["Facilitador", FACILITADOR, new Set<string>()],
+    ["Colaborador", COLABORADOR, FORA_DO_MENU_DO_COLABORADOR],
+    ["Colaborador com Ouvidoria e NSP", COLABORADOR_COM_OUVIDORIA_E_NSP, FORA_DO_MENU_DO_COLABORADOR],
+    ["Secretária", SECRETARIA, new Set<string>()],
+    ["Faturista", FATURISTA, new Set<string>()],
+    ["Facilitador com Contas médicas e Comitê", FACILITADOR_COM_GESTAO, FORA_DO_MENU_DO_FACILITADOR],
+    ["Secretária com outros papéis", SECRETARIA_COM_OUTROS_PAPEIS, FORA_DO_MENU_DA_SECRETARIA],
+    ["Faturista com outros papéis", FATURISTA_COM_OUTROS_PAPEIS, FORA_DO_MENU_DA_FATURISTA],
+  ])("%s: todo endereço de hoje continua no menu, e nenhum módulo novo entra", (_perfil, participante, foraDoMenu) => {
     const hoje = enderecosDeHoje(participante);
     const novo = enderecos(secoesDoMenu(participante).flatMap((secao) => secao.itens));
 
-    expect(hoje.filter((href) => !TROCADOS.has(href) && !novo.includes(href))).toEqual([]);
+    expect(
+      hoje.filter((href) => !TROCADOS.has(href) && !foraDoMenu.has(href) && !novo.includes(href)),
+    ).toEqual([]);
     // Cada endereço novo mora dentro de um módulo que a pessoa já abria hoje.
     const modulo = (href: string) => href.split("/")[1];
     const modulosDeHoje = new Set(hoje.map(modulo));
     expect(novo.filter((href) => !modulosDeHoje.has(modulo(href)))).toEqual([]);
+  });
+
+  it("o que sai do menu do Colaborador sai só do menu: o acesso de itensDoMenu não muda", () => {
+    expect(enderecosDeHoje(COLABORADOR)).toEqual(enderecosDeHoje({ ...COLABORADOR, conduz_reunioes: true }));
+    expect(enderecosDeHoje(COLABORADOR)).toEqual(expect.arrayContaining(["/dashboard", "/reunioes/processos"]));
+    const menu = enderecos(secoesDoMenu(COLABORADOR_COM_OUVIDORIA_E_NSP).flatMap((secao) => secao.itens));
+    const saem = enderecosDeHoje(COLABORADOR_COM_OUVIDORIA_E_NSP).filter(
+      (href) => !TROCADOS.has(href) && !menu.includes(href),
+    );
+    expect(saem.length).toBeGreaterThan(0);
+    expect(saem.every((href) => FORA_DO_MENU_DO_COLABORADOR.has(href))).toBe(true);
   });
 
   it("a seção Administração não lista o catálogo de componentes, que segue só pelo endereço", () => {
@@ -210,11 +323,33 @@ describe("Sem ganhar nem perder acesso em relação a itensDoMenu", () => {
     expect(enderecos(administracao!.itens)).not.toContain("/admin/componentes");
   });
 
-  it("quem não é Super admin não ganha as telas internas de Contas médicas no menu", () => {
-    const contas = enderecos(secoesDoMenu(FATURISTA).flatMap((secao) => secao.itens)).filter((href) =>
-      href.startsWith("/contas-medicas"),
-    );
-    expect(contas).toEqual(["/contas-medicas"]);
+  it("a Faturista tem as cinco telas de Contas médicas da referência, as mesmas da Gestão do Super admin", () => {
+    const contas = (participante: CurrentParticipante) =>
+      enderecos(secoesDoMenu(participante).flatMap((secao) => secao.itens)).filter((href) =>
+        href.startsWith("/contas-medicas"),
+      );
+    expect(contas(FATURISTA)).toEqual([
+      "/contas-medicas/painel",
+      "/contas-medicas",
+      "/contas-medicas/contratos",
+      "/contas-medicas/operadoras",
+      "/contas-medicas/habilitacao",
+    ]);
+    expect(contas(FATURISTA)).toEqual(contas(SUPER_ADMIN));
+  });
+
+  it("só o Super admin tem as seções Gestão e Administração", () => {
+    const chaves = (participante: CurrentParticipante) => secoesDoMenu(participante).map((secao) => secao.chave);
+    expect(chaves(SUPER_ADMIN)).toEqual(expect.arrayContaining(["gestao", "administracao"]));
+    for (const participante of [
+      FACILITADOR_COM_GESTAO,
+      COLABORADOR_COM_OUVIDORIA_E_NSP,
+      SECRETARIA_COM_OUTROS_PAPEIS,
+      FATURISTA_COM_OUTROS_PAPEIS,
+    ]) {
+      expect(chaves(participante)).not.toContain("gestao");
+      expect(chaves(participante)).not.toContain("administracao");
+    }
   });
 });
 
@@ -246,6 +381,25 @@ describe("A busca e o nome da tela saem das mesmas seções", () => {
     ["/comite-de-conduta/recomendacoes/7", "Recomendações"],
   ])("em %s o topo diz %s", (caminho, nome) => {
     expect(nomeDaTela(secoesDoMenu(SUPER_ADMIN), caminho)).toBe(nome);
+  });
+
+  it.each([
+    ["/dashboard", "Dashboard"],
+    ["/reunioes/processos", "Definições de processo"],
+    ["/reunioes/42", "Reuniões"],
+    ["/reunioes/calendario", "Calendário"],
+    ["/pendencias", "Pendências"],
+  ])("o Colaborador que abre %s pelo endereço vê %s no topo", (caminho, nome) => {
+    expect(nomeDaTela(secoesDoMenu(COLABORADOR), caminho)).toBe(nome);
+  });
+
+  it.each([
+    ["/pops", "POPs"],
+    ["/contas-medicas/contratos", "Contas médicas"],
+    ["/comite-de-conduta/membros", "Comitê de Conduta"],
+    ["/seguranca-do-paciente", "NSP"],
+  ])("a Secretária com outros papéis que abre %s pelo endereço vê %s no topo", (caminho, nome) => {
+    expect(nomeDaTela(secoesDoMenu(SECRETARIA_COM_OUTROS_PAPEIS), caminho)).toBe(nome);
   });
 
   it.each(["/comite-de-conduta", "/comite-de-conduta/casos/12"])(

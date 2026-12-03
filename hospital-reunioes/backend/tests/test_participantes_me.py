@@ -247,3 +247,52 @@ class TestPapelNaOuvidoria:
 
     def test_quem_nao_responde_por_setor_vem_sem_papel(self):
         assert self._me([])["papel_ouvidoria"] == "nenhum"
+
+
+class _ReunioesQuery(_ParticipantesQuery):
+    """As Reuniões, com o filtro de apagada (`deleted_at IS NULL`)."""
+
+    def is_(self, col, value):
+        assert value == "null"
+        self._filters[col] = None
+        return self
+
+
+class TestConduzReunioes:
+    """O `/me` diz se a pessoa conduz alguma Reunião viva (issue #2462): é por
+    aqui que o menu do visual novo separa o Facilitador do Colaborador."""
+
+    def _me(self, reunioes: list | None) -> dict:
+        row = _participante_row()
+        row["access_profile"] = "regular"
+        _, sb, client = _make_app(
+            [row],
+            current_user={"id": "auth-1", "email": "alice@ex.com", "metadata": {}},
+        )
+        tabela_original = sb.table
+
+        def table(name: str):
+            if name == "reunioes":
+                if reunioes is None:
+                    raise RuntimeError("banco fora do ar")
+                return _ReunioesQuery(reunioes)
+            return tabela_original(name)
+
+        sb.table = table  # type: ignore[method-assign]
+        r = client.get("/api/participantes/me")
+        assert r.status_code == 200
+        return r.json()
+
+    def test_quem_conduz_uma_reuniao_viva_e_facilitador(self):
+        reunioes = [{"id": "R1", "facilitador_id": "P1", "deleted_at": None}]
+        assert self._me(reunioes)["conduz_reunioes"] is True
+
+    def test_quem_so_conduziu_reuniao_apagada_nao_e_facilitador(self):
+        reunioes = [
+            {"id": "R1", "facilitador_id": "P1", "deleted_at": "2026-11-01T10:00:00Z"},
+            {"id": "R2", "facilitador_id": "P9", "deleted_at": None},
+        ]
+        assert self._me(reunioes)["conduz_reunioes"] is False
+
+    def test_falha_ao_ler_as_reunioes_vem_nula(self):
+        assert self._me(None)["conduz_reunioes"] is None

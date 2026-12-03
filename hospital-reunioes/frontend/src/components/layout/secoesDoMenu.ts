@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 
 import type { CurrentParticipante } from "@/hooks/useCurrentParticipante";
-import { isSuperAdmin } from "@/lib/auth";
+import { isRegular, isSuperAdmin } from "@/lib/auth";
 import {
   HREF_DA_OUVIDORIA,
   HREF_DA_SEGURANCA_DO_PACIENTE,
@@ -62,7 +62,11 @@ export const ITEM_DO_MANUAL: NavItem = { href: "/manual", label: "Manual", icon:
 
 const NSP = HREF_DA_SEGURANCA_DO_PACIENTE;
 
-/** As telas de Contas médicas no menu, só para o Super admin (ver `contasMedicas`). */
+/**
+ * As telas de Contas médicas no menu: na Gestão do Super admin e na seção da
+ * Faturista, as cinco do "Ver como" da referência. Cada aba ainda abre pela
+ * permissão que o servidor decide: sem ela, a tela responde que não há acesso.
+ */
 const TELAS_DE_CONTAS: NavItem[] = [
   { href: "/contas-medicas/painel", label: "Painel", icon: House },
   { href: "/contas-medicas", label: "Esteira das contas", icon: ClipboardCheck },
@@ -72,11 +76,13 @@ const TELAS_DE_CONTAS: NavItem[] = [
 ];
 
 /**
- * As seções do menu de cada pessoa, na ordem do site de referência. Quem vê
- * cada item continua decidido por `itensDoMenu` e `lib/auth`: daqui sai só o
- * agrupamento e a ordem. As telas novas no menu moram dentro de um módulo que
- * a pessoa já abria (Reuniões ao lado do Calendário, as telas da
- * Administração no lugar do "Admin").
+ * As seções do menu de cada pessoa, iguais ao "Ver como" (`SECOES_POR_PERFIL`)
+ * do site de referência para cada acesso: Facilitador, Colaborador,
+ * Secretária, Faturista e Super admin. Quem abre cada tela continua decidido
+ * por `itensDoMenu` e `lib/auth`: o menu só mostra menos que isso, nunca
+ * mais, e o que ele não mostra segue aberto pelo endereço. As telas novas no
+ * menu moram dentro de um módulo que a pessoa já abria (Reuniões ao lado do
+ * Calendário, as telas da Administração no lugar do "Admin").
  */
 export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoMenu[] {
   const enderecos = new Set(
@@ -91,10 +97,21 @@ export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoM
   // Quem não tem Reuniões (a Faturista, quem só tem POPs) não tem o grupo
   // Reuniões e metas de hoje, que é por onde o Dashboard entra.
   const comReunioes = tem("/dashboard");
+  // O Colaborador (perfil regular que não conduz Reunião) tem o menu do "Ver
+  // como" da referência: Início, Meu trabalho e, em Qualidade, só os POPs
+  // (decisão do Lucas na #2462). As telas que saem dele saem só do menu: a
+  // rota de cada uma segue aberta como hoje. Sem a resposta do servidor
+  // (`conduz_reunioes` nulo), fica o desenho do Facilitador.
+  const colaborador = isRegular(participante) && participante?.conduz_reunioes === false;
+  // Só o Super admin vê tudo: Gestão e Administração são dele (decisão do
+  // Lucas na #2462). Quem tem uma tela de Gestão por outro papel abre pelo
+  // endereço, como o Colaborador.
+  const superAdmin = isSuperAdmin(participante);
 
-  const contas = contasMedicas(participante, tem("/contas-medicas"));
-  // A Faturista vê Contas médicas como seção própria, logo depois do Início.
-  const contasComoSecao = !comReunioes && !daSecretaria && contas.length > 0;
+  const contas = tem("/contas-medicas") ? TELAS_DE_CONTAS : [];
+  // A Faturista vê Contas médicas como seção própria, logo depois do Início,
+  // e em Qualidade e segurança só os POPs.
+  const faturista = !comReunioes && !daSecretaria && contas.length > 0;
 
   const secoes: SecaoDoMenu[] = [
     {
@@ -132,7 +149,7 @@ export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoM
     {
       chave: "metas",
       titulo: "Reuniões e metas",
-      itens: comReunioes
+      itens: comReunioes && !colaborador
         ? [
             ...se(tem("/reunioes/calendario"), { href: "/reunioes", label: "Reuniões", icon: Users }),
             { href: "/dashboard", label: "Dashboard", icon: ChartNoAxesColumn },
@@ -144,19 +161,21 @@ export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoM
           ]
         : [],
     },
-    { chave: "contas", titulo: "Contas médicas", itens: contasComoSecao ? contas : [] },
+    { chave: "contas", titulo: "Contas médicas", itens: faturista ? contas : [] },
     {
       chave: "qualidade",
       titulo: "Qualidade e segurança",
+      // A Secretária só com a Ouvidoria; o Colaborador e a Faturista só com
+      // os POPs (o "Ver como" da referência).
       itens: [
-        ...se(tem("/pops"), { href: "/pops", label: "POPs", icon: BookOpen, contador: "pops" }),
-        ...se(tem(HREF_DA_OUVIDORIA), {
+        ...se(!daSecretaria && tem("/pops"), { href: "/pops", label: "POPs", icon: BookOpen, contador: "pops" }),
+        ...se(!colaborador && !faturista && tem(HREF_DA_OUVIDORIA), {
           href: HREF_DA_OUVIDORIA,
           label: "Ouvidoria",
           icon: MessageSquare,
           contador: "ouvidoria",
         }),
-        ...se(tem(NSP), {
+        ...se(!colaborador && !faturista && !daSecretaria && tem(NSP), {
           href: "grupo:nsp",
           label: "NSP",
           nomeCompleto: NOME_DO_NSP,
@@ -188,19 +207,22 @@ export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoM
     {
       chave: "gestao",
       titulo: "Gestão",
-      itens: [
-        ...(contasComoSecao || contas.length === 0
-          ? []
-          : contas.length === 1
-            ? [{ ...contas[0], label: "Contas médicas", icon: Banknote }]
-            : [{ href: "grupo:contas", label: "Contas médicas", icon: Banknote, subItems: contas }]),
-        ...comiteDeConduta(tem),
-      ],
+      itens: superAdmin
+        ? [
+            ...se(contas.length > 0, {
+              href: "grupo:contas",
+              label: "Contas médicas",
+              icon: Banknote,
+              subItems: contas,
+            }),
+            ...comiteDeConduta(tem),
+          ]
+        : [],
     },
     {
       chave: "administracao",
       titulo: "Administração",
-      itens: tem("/admin")
+      itens: superAdmin && tem("/admin")
         ? [
             { href: "/admin/usuarios", label: "Usuários e acessos", icon: Users, ativoTambemEm: "/admin" },
             // Cadastros e Central de Comando são grupos: as telas deles não
@@ -237,16 +259,6 @@ export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoM
     },
   ];
   return secoes.filter((secao) => secao.itens.length > 0);
-}
-
-/**
- * As telas de Contas médicas no menu. Cada aba do módulo abre por uma
- * permissão que só o servidor conhece; o Super admin tem todas. Para os
- * outros, o menu leva à Esteira e as abas do módulo levam ao resto, como hoje.
- */
-function contasMedicas(participante: CurrentParticipante | null, temModulo: boolean): NavItem[] {
-  if (!temModulo) return [];
-  return isSuperAdmin(participante) ? TELAS_DE_CONTAS : [TELAS_DE_CONTAS[1]];
 }
 
 /**
@@ -308,6 +320,22 @@ const NOME_SEM_ITEM: [prefixo: string, nome: string, exato?: "exato"][] = [
   ["/secretaria", "Agenda das Reuniões"],
 ];
 
+/**
+ * O nome das telas que a pessoa abre pelo endereço sem ter o item no menu
+ * dela: as que o menu do acesso dela deixa de mostrar (a rota segue aberta).
+ * Só vale quando nenhum item do menu casa com a tela.
+ */
+const NOME_FORA_DO_MENU: [prefixo: string, nome: string][] = [
+  ["/dashboard", "Dashboard"],
+  ["/reunioes/processos", "Definições de processo"],
+  ["/reunioes", "Reuniões"],
+  ["/pops", "POPs"],
+  [HREF_DA_OUVIDORIA, "Ouvidoria"],
+  [NSP, "NSP"],
+  ["/contas-medicas", "Contas médicas"],
+  ["/comite-de-conduta", "Comitê de Conduta"],
+];
+
 /** O nome da tela no topo e na aba do navegador (issue #2462). */
 export function nomeDaTela(secoes: SecaoDoMenu[], pathname: string): string {
   const semItem = NOME_SEM_ITEM.find(
@@ -315,6 +343,9 @@ export function nomeDaTela(secoes: SecaoDoMenu[], pathname: string): string {
   );
   if (semItem) return semItem[1];
   const ativo = ativoDasSecoes(secoes, pathname);
-  if (!ativo) return "";
+  if (!ativo) {
+    const fora = NOME_FORA_DO_MENU.find(([prefixo]) => pathname === prefixo || pathname.startsWith(`${prefixo}/`));
+    return fora?.[1] ?? "";
+  }
   return telasDaBusca(secoes).find((item) => item.href === ativo)?.label ?? "";
 }
