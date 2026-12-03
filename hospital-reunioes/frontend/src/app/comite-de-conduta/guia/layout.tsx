@@ -2,6 +2,7 @@ import { ApresentacaoDoComite } from "@/components/conduta/ApresentacaoDoComite"
 import { AppShell } from "@/components/layout/AppShell";
 import { requireGuiaDoRitoAccess } from "@/lib/conduta/guard";
 import { precisaDaApresentacao } from "@/lib/conduta/guia";
+import { ModuloDaConduta } from "@/components/conduta/ModuloDaConduta";
 
 /**
  * Layout do Guia do rito do Comitê de Conduta (issue #1842): AppShell e o
@@ -16,7 +17,7 @@ export default async function GuiaDoRitoLayout({ children }: { children: React.R
 
   return (
     <AppShell userName={nome} userEmail={user.email}>
-      {children}
+      <ModuloDaConduta>{children}</ModuloDaConduta>
       {precisaDaApresentacao(user) && <ApresentacaoDoComite pessoa={user.id} />}
     </AppShell>
   );

@@ -26,6 +26,15 @@ As telas do Comitê, em Comitê de Conduta:
 - Casos: todos os casos a que a pessoa tem acesso, com filtro por situação (em triagem, em andamento, encerrado) e por rito. As duas listas não mostram nome nem trecho de relato;
 - a tela do caso: o trilho do rito no topo (Triagem, Apuração, Voto, Ata, Medida, Acompanhamento), o prazo sempre visível, a triagem, o relato original e a caixa "O QUE FAZER AGORA", com uma frase, um botão e o "Como fazer" em três linhas que abrem ao toque. Quando o botão está bloqueado, a caixa diz o motivo numa linha, como "Só a coordenação confirma a triagem." ou "Falta o segundo leitor conferir a triagem.".
 
+No visual novo do hospital, ainda em conferência e desligado no endereço de uso, as telas do Comitê mudam assim:
+
+- em MINHA VEZ e em Casos, cada linha começa com o selo de situação, todos da mesma largura, e a cor do selo diz o que venceu, o que vence hoje e o que está em dia, pelo prazo que o servidor calcula. O selo fica cinza quando o caso não tem prazo;
+- o botão de cada linha leva um verbo curto, como "Verificar" ou "Confirmar", e a ação inteira ("Verificar se houve retaliação (60 dias)") fica escrita na própria linha;
+- Casos se divide em grupos pela situação (Em triagem, Em andamento, Encerrados), cada um com o cabeçalho na cor da etapa, e no celular os filtros ficam atrás do botão Filtros;
+- em Membros, cada pessoa aparece com o avatar redondo com as iniciais, e a situação e o Termo só viram etiqueta quando fogem do normal (vigente e assinado ficam em texto simples). No celular, a tabela vira cartões;
+- o botão bloqueado tem um desenho só, cinza, com o motivo logo abaixo, e fora do avatar nada tem ponta totalmente redonda;
+- nenhuma tela do Comitê rola de lado no celular.
+
 O Guia do rito e o primeiro acesso:
 
 - o Guia do rito é uma página com os quatro ritos (Encaminhamento, Rápido, Completo e Rota Especial): quando cada um vale, o prazo e o que cada pessoa faz nele. O botão "Guia do rito" aparece em toda tela do Comitê: MINHA VEZ, Casos, a tela do caso, Membros e Configurações;
