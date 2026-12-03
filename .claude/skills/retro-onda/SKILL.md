@@ -26,7 +26,7 @@ Sem argumento: a medição mais recente em `~/.claude/onda-enxuta/medicoes/`. Co
 
 ## Passos
 
-1. Identifique a onda e leia a medição. Liste os **atritos**: baixa, rollback, conflito na subida, CI vermelho, corretor em `effort: max`, revisão com must-fix, busca longa, contexto alto. Sem atrito, diga que a onda não ensina e pare.
+1. Identifique a onda e leia a medição. Liste os **atritos**: baixa, rollback, conflito na subida, CI vermelho, segunda falha de CI na mesma fatia, revisão com must-fix, busca longa, contexto alto. Sem atrito, diga que a onda não ensina e pare.
 2. Para cada atrito, ache o **momento**: PR, issue, arquivo, trecho do JSONL. Candidata que não aponta para um momento é descartada: conselho genérico para preencher categoria não entra.
 3. Classifique e dê a casa:
 
