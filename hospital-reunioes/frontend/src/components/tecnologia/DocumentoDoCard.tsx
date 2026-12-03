@@ -50,6 +50,7 @@ import {
   SITUACAO_DA_IMPLANTACAO_ROTULO,
   temSelo,
 } from "./demandas";
+import { MarcaDaTecnologia, TOM_DA_IMPLANTACAO, tomDaEtapa } from "./visualNovo";
 
 export const TITULO_DOCUMENTO = "Documento do card";
 export const TITULO_EM_UMA_FRASE = "Em uma frase";
@@ -144,11 +145,12 @@ function SeloDaSituacao({ situacao }: { situacao: EtapaDemanda | null }) {
   if (!rotulo) return null;
 
   return (
-    <span
-      className={`shrink-0 px-2 py-0.5 rounded text-xs font-medium ${ETAPA_CLASSE[situacao as EtapaDemanda]}`}
+    <MarcaDaTecnologia
+      tom={tomDaEtapa(situacao as EtapaDemanda)}
+      classeDeHoje={`shrink-0 px-2 py-0.5 rounded text-xs font-medium ${ETAPA_CLASSE[situacao as EtapaDemanda]}`}
     >
       {rotulo}
-    </span>
+    </MarcaDaTecnologia>
   );
 }
 
@@ -213,9 +215,9 @@ export function SeloDoPlanoValidado({ demanda }: { demanda: Demanda }) {
   const dia = diaDoHospital(demanda.validado_em);
   if (!dia) return null;
   return (
-    <span className="px-2 py-0.5 rounded font-medium bg-emerald-50 text-emerald-700">
+    <MarcaDaTecnologia tom="sucesso" classeDeHoje="px-2 py-0.5 rounded font-medium bg-emerald-50 text-emerald-700">
       {PLANO_VALIDADO_EM} {dia}
-    </span>
+    </MarcaDaTecnologia>
   );
 }
 
@@ -433,11 +435,12 @@ function Implantacao({ implantacao }: { implantacao: ImplantacaoDaDemanda | null
         {implantacao.pedidos.map((pedido, i) => (
           // Pela posição: o servidor manda os Pedidos sem id, na ordem em que nasceram.
           <li key={i} className="flex items-start gap-2">
-            <span
-              className={`shrink-0 px-2 py-0.5 rounded text-xs font-medium ${SITUACAO_DA_IMPLANTACAO_CLASSE[pedido.situacao]}`}
+            <MarcaDaTecnologia
+              tom={TOM_DA_IMPLANTACAO[pedido.situacao]}
+              classeDeHoje={`shrink-0 px-2 py-0.5 rounded text-xs font-medium ${SITUACAO_DA_IMPLANTACAO_CLASSE[pedido.situacao]}`}
             >
               {SITUACAO_DA_IMPLANTACAO_ROTULO[pedido.situacao]}
-            </span>
+            </MarcaDaTecnologia>
             <div className="min-w-0 flex-1 space-y-0.5">
               <p>{pedido.titulo}</p>
               {pedido.destinatario && <p className="text-xs text-text-secondary">Com {pedido.destinatario}</p>}

@@ -24,7 +24,12 @@
 import { Check, Play, Presentation } from "lucide-react";
 import { useId } from "react";
 
+import { Avatar } from "@/components/ui/Avatar";
+import { CabecalhoDeGrupo } from "@/components/ui/CabecalhoDeGrupo";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+
 import { ASSISTIR_A_DEMONSTRACAO, VER_O_PLANO } from "./DocumentoDoCard";
+import { ETAPA_DO_GRUPO, MarcaDaTecnologia, TOM_DA_CLASSIFICACAO, tomDoProjeto } from "./visualNovo";
 
 import {
   CLASSIFICACAO_CLASSE,
@@ -148,6 +153,7 @@ function CardDoQuadro({
   onAbrir: () => void;
 }) {
   const idDosDetalhes = useId();
+  const visualNovo = useVisualNovo();
   const numero = nomeDoNumero(demanda);
   const classificacao = demanda.classificacao;
   const versao = demanda.etapa === "em_producao" ? demanda.versao : null;
@@ -170,7 +176,8 @@ function CardDoQuadro({
           <span className="normal-case text-[11px] font-medium text-text-secondary">
             {numero}
           </span>
-          {demanda.responsavel && (
+          {demanda.responsavel && visualNovo && <Avatar nome={demanda.responsavel} />}
+          {demanda.responsavel && !visualNovo && (
             <span
               aria-hidden="true"
               title={demanda.responsavel}
@@ -189,33 +196,44 @@ function CardDoQuadro({
           className={`flex flex-wrap items-center gap-1 ${espacoDosBotoes}`}
         >
           {classificacao && (
-            <span
-              className={`px-1.5 py-0.5 rounded text-[11px] font-medium ${CLASSIFICACAO_CLASSE[classificacao]}`}
+            <MarcaDaTecnologia
+              tom={TOM_DA_CLASSIFICACAO[classificacao]}
+              classeDeHoje={`px-1.5 py-0.5 rounded text-[11px] font-medium ${CLASSIFICACAO_CLASSE[classificacao]}`}
             >
               {CLASSIFICACAO_ROTULO[classificacao]}
-            </span>
+            </MarcaDaTecnologia>
           )}
           {demanda.projeto && (
-            <span
-              className={`px-1.5 py-0.5 rounded text-[11px] font-medium ${classeDoProjeto(demanda.projeto)}`}
+            <MarcaDaTecnologia
+              tom={tomDoProjeto(demanda.projeto)}
+              classeDeHoje={`px-1.5 py-0.5 rounded text-[11px] font-medium ${classeDoProjeto(demanda.projeto)}`}
             >
               {rotuloDoProjeto(demanda.projeto, demanda.projeto_nome)}
-            </span>
+            </MarcaDaTecnologia>
           )}
           {versao && (
-            <span className="normal-case px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-100 text-emerald-800">
+            <MarcaDaTecnologia
+              tom="verde"
+              classeDeHoje="normal-case px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-100 text-emerald-800"
+            >
               {versao}
-            </span>
+            </MarcaDaTecnologia>
           )}
           {implantacao && (
-            <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800">
+            <MarcaDaTecnologia
+              tom="amarelo"
+              classeDeHoje="px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800"
+            >
               {implantacao}
-            </span>
+            </MarcaDaTecnologia>
           )}
           {demanda.envio_falhou && (
-            <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700">
+            <MarcaDaTecnologia
+              tom="critico"
+              classeDeHoje="px-1.5 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700"
+            >
               {ENVIO_FALHOU}
-            </span>
+            </MarcaDaTecnologia>
           )}
           {demanda.responsavel && (
             <span className="sr-only">Responsável: {demanda.responsavel}</span>
@@ -241,14 +259,21 @@ function ColunaDoQuadroNaTela({
   onAbrir: (demanda: Demanda) => void;
   onVerEntregas?: () => void;
 }) {
+  const visualNovo = useVisualNovo();
   return (
     <section aria-label={coluna.rotulo} className="min-w-0 flex flex-col gap-2">
-      <h3 className="sticky top-0 z-10 flex items-center justify-between gap-2 py-2 bg-bg text-xs font-semibold text-text-secondary">
-        <span>{coluna.rotulo}</span>
-        <span className="min-w-6 px-2 py-0.5 rounded-full bg-slate-200 text-center text-text-primary">
-          {coluna.contagem}
-        </span>
-      </h3>
+      {visualNovo ? (
+        <h3 className="sticky top-0 z-10 py-2 bg-bg">
+          <CabecalhoDeGrupo titulo={coluna.rotulo} contador={coluna.contagem} etapa={ETAPA_DO_GRUPO[coluna.etapa]} />
+        </h3>
+      ) : (
+        <h3 className="sticky top-0 z-10 flex items-center justify-between gap-2 py-2 bg-bg text-xs font-semibold text-text-secondary">
+          <span>{coluna.rotulo}</span>
+          <span className="min-w-6 px-2 py-0.5 rounded-full bg-slate-200 text-center text-text-primary">
+            {coluna.contagem}
+          </span>
+        </h3>
+      )}
       {coluna.cards.length === 0 ? (
         <p className="px-1 text-xs text-slate-400">{COLUNA_VAZIA}</p>
       ) : (
