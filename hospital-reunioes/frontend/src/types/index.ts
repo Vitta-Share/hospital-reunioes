@@ -115,6 +115,11 @@ export interface Pop {
   criado_por: string | null;
   created_at: string | null;
   versao: PopVersao | null;
+  /**
+   * O Nível do prazo, se o servidor um dia mandar (ADR 0118). O módulo não dá
+   * prazo às etapas, então hoje não vem e o selo fica cinza.
+   */
+  nivel_do_prazo?: number | null;
 }
 
 export interface PopDesignavel {
