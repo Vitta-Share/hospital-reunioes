@@ -17,6 +17,10 @@ import {
   CalendarRange,
   Camera,
   ChartLine,
+  ClipboardCheck,
+  ExternalLink,
+  NotebookPen,
+  PenLine,
   Cpu,
   HeartPulse,
   LayoutDashboard,
@@ -26,7 +30,8 @@ import {
   Target,
 } from "lucide-react";
 
-type Item = { href: string; label: string; icon: LucideIcon };
+// PROTÓTIPO (#2480): `externo` abre fora do app, numa aba nova (o atalho Blog).
+type Item = { href: string; label: string; icon: LucideIcon; externo?: boolean };
 type Section = {
   label: string;
   items: Item[];
@@ -96,6 +101,23 @@ const SECTIONS: Section[] = [
         href: "/admin/central-de-comando/instagram",
         label: "Instagram",
         icon: Camera,
+      },
+      // PROTÓTIPO (#2480, #2481): as telas da agência e o atalho para o Sanity.
+      {
+        href: "/admin/central-de-comando/fila-de-aprovacao",
+        label: "Fila de aprovação",
+        icon: ClipboardCheck,
+      },
+      {
+        href: "/admin/central-de-comando/pauta-do-mes",
+        label: "Pauta do mês",
+        icon: NotebookPen,
+      },
+      {
+        href: "https://site-do-hospital.com.br/studio",
+        label: "Blog",
+        icon: PenLine,
+        externo: true,
       },
     ],
   },
@@ -174,6 +196,8 @@ export function AdminSidebar({
                 <Link
                   key={item.href}
                   href={item.href}
+                  target={item.externo ? "_blank" : undefined}
+                  rel={item.externo ? "noreferrer" : undefined}
                   onClick={onNavigate}
                   title={recolhido ? item.label : undefined}
                   aria-current={isActive ? "page" : undefined}
@@ -194,6 +218,9 @@ export function AdminSidebar({
                   <span className={recolhido ? "sr-only" : undefined}>
                     {item.label}
                   </span>
+                  {item.externo && !recolhido && (
+                    <ExternalLink className="w-3.5 h-3.5 ml-auto" strokeWidth={1.5} aria-label="abre fora do app" />
+                  )}
                 </Link>
               );
             })}

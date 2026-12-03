@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
 import { MeusNumeros } from "@/components/inicio/MeusNumeros";
 import { MinhaFila } from "@/components/inicio/MinhaFila";
 import { QuemRespondeAVoce } from "@/components/inicio/QuemRespondeAVoce";
+import { MinhaFilaDaAgenciaPrototipo } from "@/components/inicio/prototipo-agencia/MinhaFilaPrototipo";
 
 /**
  * O Início de cada pessoa (issue #1934, ADR 0104). Nesta etapa a tela já está
@@ -21,6 +22,10 @@ export default function InicioPage() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
+      {/* PROTÓTIPO (#2481, branch prototype/2477-agencia): os pedidos da Agência digital. */}
+      <Suspense>
+        <MinhaFilaDaAgenciaPrototipo />
+      </Suspense>
       <MinhaFila aoCarregar={(inicio) => setEmDia(inicio.em_dia ?? false)} />
       <MeusNumeros emDia={emDia} />
       <QuemRespondeAVoce />
