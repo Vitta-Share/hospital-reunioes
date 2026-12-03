@@ -1,6 +1,7 @@
 ---
 status: accepted
 amends: 0082, 0088, 0095
+amended_by: 0119
 ---
 
 # Canal de Conduta: fundação, sigilo do conteúdo e exceções de IA
