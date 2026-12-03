@@ -959,3 +959,27 @@ def test_infra_diz_o_menu_lateral_do_visual_novo():
         "só com os ícones",
     ):
         assert termo in decisoes[0], termo
+
+
+def test_infra_diz_o_admin_a_secretaria_e_o_perfil_do_visual_novo():
+    """Admin, Secretaria e Perfil no design system (issue #2415): o diretor
+    pergunta ao Assistente por que a tela de Usuarios mudou de nome, por que o
+    tema sumiu de Configuracoes ou o que quer dizer a cor do selo, e a resposta
+    tem que estar no texto de Infra.
+
+    Mutante: apagar a decisao do Admin, da Secretaria e do Perfil do texto.
+    """
+    decisoes = [d for d in _decisoes("infra.md") if "Usuários e acessos" in d]
+    assert len(decisoes) == 1, decisoes
+    for termo in (
+        "visual novo",
+        "Admin, a Secretaria e o Perfil",
+        "o menu e a tela dizem o mesmo nome",
+        "seletor de tema",
+        "um selo de situação",
+        "cinza",
+        "Filtros",
+        "nada rola de lado",
+        "continuam como antes",
+    ):
+        assert termo in decisoes[0], termo

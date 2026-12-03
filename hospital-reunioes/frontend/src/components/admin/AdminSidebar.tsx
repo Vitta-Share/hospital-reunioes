@@ -113,7 +113,19 @@ const SECTIONS: Section[] = [
 export function secoesDoMenuAdmin(participante: AuthUser | null): Section[] {
   if (!isSuperAdmin(participante)) return [];
   const ligado = visualNovoLigado();
-  return SECTIONS.filter((secao) => ligado || !secao.soComVisualNovo);
+  return SECTIONS.filter((secao) => ligado || !secao.soComVisualNovo).map((secao) =>
+    ligado ? { ...secao, items: secao.items.map(nomeNoVisualNovo) } : secao,
+  );
+}
+
+/**
+ * O nome de Usuários no visual novo (issue #2415): o menu e a tela dizem o
+ * mesmo, "Usuários e acessos", porque a tela também dá e tira os acessos.
+ */
+export const NOME_DE_USUARIOS_NO_VISUAL_NOVO = "Usuários e acessos";
+
+function nomeNoVisualNovo(item: Item): Item {
+  return item.href === "/admin/usuarios" ? { ...item, label: NOME_DE_USUARIOS_NO_VISUAL_NOVO } : item;
 }
 
 interface AdminSidebarProps {
