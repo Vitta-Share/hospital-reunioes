@@ -385,32 +385,64 @@ A pessoa que responde pelo hospital perante a vigilância sanitária, hoje o Dir
 _Evitar_: confundir com o [Acesso pleno ao NSP], que é permissão de ver e editar e não assina nada; mandar documento do Núcleo para a Diretoria Executiva.
 
 **Notificação de incidente**:
-O relato de um incidente relacionado à assistência, feito por um profissional, com ou sem login, ou vindo de um caso da Ouvidoria. Quem notifica conta o que aconteceu e não classifica.
+O relato de um incidente relacionado à assistência, feito por quem trabalha no hospital (assistencial ou não, a maioria da enfermagem), com ou sem login, ou vindo de um caso da Ouvidoria. Paciente e família não notificam direto: chegam pela Ouvidoria. Quem notifica toca no que aconteceu e conta com as suas palavras, pela [Trilha de notificação]; a gravidade e a classificação são do Núcleo.
 _Evitar_: "notificação" sozinha (confunde com a [Notificação da Ouvidoria], que é o registro de um e-mail); "denúncia"; nome de paciente no relato.
 
+**Dados mínimos (da notificação)**:
+Os cinco dados sem os quais a Presidência não tria nem designa uma [Notificação de incidente]: o que aconteceu, o setor da ocorrência, a data e o plantão, o paciente identificável (ou "não envolveu paciente") e até onde chegou, com a gravidade. No QR e no link são obrigatórios. No caso da Ouvidoria, o ouvidor os vê preenchidos com o que a manifestação tem ao confirmar o envio, completa o que souber e marca "o manifestante não informou" no que faltar; o envio nunca trava.
+_Evitar_: preencher em silêncio o dado que falta (a data de abertura no lugar da data do ocorrido); travar o envio ao Núcleo por dado que ninguém tem.
+
+**Paciente da notificação**:
+O paciente envolvido numa [Notificação de incidente], identificado por pelo menos um entre nome, leito ou atendimento, num campo próprio fora do relato, depois da pergunta obrigatória "O incidente envolveu um paciente?" (Sim, Não envolveu, Não sei). Veem a Presidência, quem investiga o caso e o [Acesso pleno ao NSP]. Nunca vai ao agente nem ao Notivisa. Vale também na notificação anônima: o anonimato protege quem notifica, e o paciente é outra pessoa. No caso da Ouvidoria, vem do [Paciente do caso].
+_Evitar_: nome do paciente dentro do relato; esconder o paciente na notificação anônima; confundir com o [Paciente do caso], que é da Ouvidoria.
+
 **Triagem (do Núcleo)**:
-A confirmação, pela Presidência, da classificação que o agente sugere para cada [Notificação de incidente]. O agente sempre sugere e a Presidência sempre confirma, ajusta ou encaminha.
-_Evitar_: confundir com a [Triagem de e-mail] e com o [Agente de triagem] da Ouvidoria; tratar a sugestão como decisão.
+A confirmação, pela Presidência, da classificação que o agente sugere para cada [Notificação de incidente]. O agente sempre sugere e a Presidência sempre confirma, ajusta ou encaminha. A classificação fala só a língua do Notivisa: o tipo de incidente entre os 22 do formulário do Núcleo, a sublista com as opções exatas, o grau de dano e o sistema de destino (Notivisa do Núcleo, VigiMed, Notivisa antigo ou CCIH). Não existe categoria própria do hospital ao lado.
+_Evitar_: confundir com a [Triagem de e-mail] e com o [Agente de triagem] da Ouvidoria; tratar a sugestão como decisão; classificar numa taxonomia própria que depois precise ser traduzida para o Notivisa.
 
 **Faixa (A a E)**:
 A prioridade de um caso do Núcleo, da mais grave para a mais leve: A (óbito ou evento que nunca deveria ocorrer), B (dano grave), C (dano moderado), D (dano leve ou sem dano), E (quase erro ou circunstância de risco). Na dúvida entre duas, vale a mais alta.
 _Evitar_: "never event" e "near miss" fora de parênteses; rebaixar caso grave.
 
 **Pergunta de esclarecimento**:
-Uma das até duas perguntas que o agente faz a quem notificou, depois do registro, quando a resposta pode mudar a classificação. Nunca bloqueia o envio e pode ficar sem resposta.
-_Evitar_: perguntar antes de registrar; pergunta que não muda a classificação.
+Uma das até duas perguntas que o agente faz, depois do envio, quando a resposta pode mudar a classificação. Vai sempre para quem investiga, no topo do [Retorno da investigação], venha o caso do QR ou da Ouvidoria. Nunca vai a quem notificou: ninguém volta para responder, sobretudo no anonimato.
+_Evitar_: perguntar a quem notificou; chamar o agente durante o registro; pergunta que não muda a classificação.
+
+**Trilha de notificação**:
+O caminho fixo, sem agente, de quem notifica pelo QR ou pelo link, em cerca de dois minutos e quase tudo em toques: o que aconteceu (botões do dia a dia, cada um ligado a um tipo do Notivisa ou a um destino), de duas a três perguntas de detalhe só daquele botão com as opções do Notivisa e "Não sei", o relato curto, o [Paciente da notificação], onde e quando (data, plantão e hora já preenchidos, setor escolhido na lista), até onde chegou com o que foi feito na hora, e a identificação. Guarda o que só existe no momento (estava sozinho, grade levantada). Opção que já é never event acende o alerta das 72 horas no envio. A tabela que liga botões e opções ao texto do Notivisa muda quando a Anvisa muda o formulário; as telas não. O QR é um só para o hospital inteiro, divulgado nas telas de todos os computadores assistenciais, sem cartaz por setor.
+_Evitar_: pedir a quem notifica grau de dano, natureza ou never event; detalhe obrigatório; esperar o agente para concluir o registro.
 
 **Registro rápido**:
 A [Notificação de incidente] lançada pela Presidência ou por um [Membro do Núcleo] a partir de busca ativa, ronda, reunião rápida de segurança ou auditoria, com relato, setor, data e origem numa tela só.
 _Evitar_: usar o registro rápido para notificação espontânea de outra pessoa.
 
+**Mesmo incidente**:
+O vínculo, feito pela Presidência na triagem, entre notificações que relatam o mesmo incidente (por exemplo a técnica pelo QR e a família pela Ouvidoria). O app aponta as parecidas: mesmo paciente ou leito, mesmo setor, data com um dia para mais ou para menos, mesmo tipo. Fica um caso principal, com uma investigação, uma notificação externa e uma contagem nos indicadores; os relatos das outras somam para quem investiga. Cada notificação mantém o próprio protocolo, e a Ouvidoria segue respondendo ao manifestante.
+_Evitar_: vincular sem a Presidência; encerrar a repetida como fora de escopo; contar o mesmo incidente duas vezes no Notivisa ou nos indicadores.
+
 **Encaminhamento (do Núcleo)**:
 O envio de uma [Notificação de incidente] a outro canal (Ouvidoria, Canal de Conduta, Segurança do Trabalho, queixa técnica) ou o encerramento como fora de escopo, com destino e motivo de uma frase, depois da confirmação da Presidência. O protocolo do Núcleo é preservado. Um caso pode ter o Núcleo e outro destino ao mesmo tempo. Ao Canal de Conduta nenhum conteúdo é transferido.
-_Evitar_: "transferir" ao Canal de Conduta; encaminhar só pela sugestão do agente.
+_Evitar_: "transferir" ao Canal de Conduta; encaminhar só pela sugestão do agente; confundir com o [Encaminhamento da notificação externa], em que o caso continua no Núcleo e só a notificação sai para outro setor.
+
+**Designação da investigação**:
+A escolha, pela Presidência na triagem, de quem investiga uma [Notificação de incidente], conforme a [Faixa (A a E)]. Nas faixas C, D e E, o app sugere o titular vigente do setor da ocorrência no cadastro de [Responsável do setor] (sem titular, o gestor; titular citado no caso, o substituto); a Presidência confirma ou troca para o responsável do setor onde a falha nasceu. Nas faixas A e B, investiga uma pessoa só, sem time, escolhida pela Presidência entre ela mesma, a diretora médica e o diretor técnico; quem foi citado no caso ou é chefia direta dos citados fica de fora, e o titular do setor entra como colaborador obrigatório, trazendo prontuário, cronologia e fatores, sem concluir. Quem investiga nunca vê quem notificou. A designação só sai com o setor, a data (mesmo aproximada) e o [Paciente da notificação] identificado, ou "não envolveu paciente"; o que faltar a Presidência completa na triagem ou pede ao ouvidor. Quem investiga recebe numa tela só o relato integral sem quem notificou, o setor, a data e o plantão, o paciente, a gravidade com o prazo, o tipo do Notivisa confirmado e as perguntas em aberto. Investigação só com login: o e-mail avisa e o conteúdo fica no app, onde quem investiga vê só as investigações designadas a ele; quem ainda não tem login recebe acesso antes da designação. Vencido o prazo interno, a cobrança sobe na escada da Ouvidoria: titular, substituto, gestor e por fim Presidência e Diretoria Executiva; a Presidência vê as vencidas no painel desde o primeiro dia. A notificação externa das 72 horas não espera a investigação: sai com as seções 1 a 4 da triagem, e a investigação completa as seções 5 a 10 dentro dos 60 dias.
+_Evitar_: "apuração" como etapa separada (é a mesma investigação); cadastro de investigadores paralelo ao de responsáveis; link sem senha para a investigação; confundir com o [Encaminhamento (do Núcleo)], que manda o caso a outro canal.
 
 **Prazo legal**:
-O prazo que a norma impõe ao hospital: 72 horas corridas para notificar óbito e evento que nunca deveria ocorrer, o 15º dia útil do mês seguinte para os demais incidentes e 60 dias corridos para a complementação. Ninguém o altera pela tela e o relógio dele nunca para.
+O prazo que a norma impõe ao hospital: 72 horas corridas para notificar óbito e evento que nunca deveria ocorrer, o 15º dia útil do mês seguinte para os demais incidentes e 60 dias corridos para a complementação. Ninguém o altera pela tela e o relógio dele nunca para. O evento que nunca deveria ocorrer marcado como possível também conta as 72 horas, provisoriamente, até a Presidência confirmar ou descartar com motivo; descartado, o caso volta ao prazo comum.
 _Evitar_: editar ou pausar prazo legal; prazo interno mais frouxo que o legal.
+
+**Retorno da investigação**:
+O que quem investiga devolve ao Núcleo, em camadas. Em todo caso: os dados do paciente tirados do prontuário (sexo, nascimento, raça/cor, data da internação, motivo), a confirmação do tipo e da sublista do Notivisa já preenchidos pela triagem, o bloco do tipo (de duas a quatro perguntas só daquele tipo, como escala de risco de queda, Braden e estágio, grau de flebite) e os fatores contribuintes com a ação imediata. Na faixa A, e quando a Presidência pede, também o restante das seções 5 a 10 do Notivisa e o plano de ação anexado. Detecção, serviço e unidade vêm preenchidos pela origem e pelo setor.
+_Evitar_: pedir as dez seções em todo caso; pedir a quem notifica o que só o prontuário responde.
+
+**Roteiro da investigação**:
+O que o agente entrega a quem investiga quando a investigação é designada, a partir do caso triado e pelas etapas do Protocolo de Londres: o que apurar (ações ou omissões concretas daquele caso), o que reunir (com pedido e recebido), a primeira versão da cronologia, os fatores contribuintes a investigar com o trecho que levanta cada hipótese e as [Pergunta de esclarecimento] em aberto.
+_Evitar_: roteiro genérico que serve a qualquer caso; hipótese sem trecho do caso.
+
+**Revisão da investigação**:
+A leitura obrigatória que o agente faz quando quem investiga toca em Concluir. Confere o [Roteiro da investigação] respondido e o plano de ação pelo Protocolo de Londres e pela hierarquia de efetividade, com critérios escritos: ponto do roteiro sem resposta, característica vaga, fator sem trecho que o sustente, dano moderado ou maior sem ação forte ou intermediária, ação dirigida a uma pessoa. Achando insuficiente, pergunta se a pessoa quer corrigir; ela corrige ou conclui assim mesmo, e o aviso fica registrado. A Presidência vê os apontamentos não atendidos e pode devolver uma vez, com motivo, sem parar o prazo legal. Agente fora do ar não trava: conclui com a marca "revisão do agente indisponível".
+_Evitar_: revisão opcional; travar a conclusão; o agente decidir ou recomendar punição.
 
 **Prazo interno**:
 Os demais prazos do Regimento (confirmação a quem notificou, comunicação à Direção, triagem, investigação, reunião de análise), editáveis pela Presidência e pelo [Acesso pleno ao NSP], com histórico. A mudança não retroage. Só o prazo da investigação aceita parar o relógio, com motivo.
@@ -425,8 +457,16 @@ A confirmação de várias triagens das faixas D e E num gesto só, que nasce de
 _Evitar_: lote ligado por padrão; lote com caso de faixa C ou mais grave.
 
 **Notificação externa**:
-A comunicação de um incidente à vigilância sanitária, com prazo legal. O app prepara o texto e guarda o protocolo; quem envia é a Presidência, no sistema da ANVISA.
+A comunicação de um incidente à vigilância sanitária, com prazo legal. O app prepara a [Ficha do Notivisa] e guarda o número da notificação; quem envia é a Presidência, no formulário do Núcleo no Notivisa. Medicamento, infecção e transfusão não vão por aqui: o caso é investigado pelo Núcleo como qualquer outro, e a notificação sai pelo [Encaminhamento da notificação externa].
 _Evitar_: confundir com a [Notificação de incidente]; "parar o relógio" de prazo legal.
+
+**Encaminhamento da notificação externa**:
+O envio, pela Presidência, da notificação externa que não cabe no formulário do Núcleo ao setor que a faz: medicamento à Farmácia (VigiMed), infecção à CCIH, transfusão à Agência Transfusional. Ao finalizar, o titular vigente do setor recebe o e-mail na hora, abre o caso com login e dá o ok de que notificou, com o número que o sistema de destino deu. Sem o ok, a cobrança sobe na escada da Ouvidoria. A fila da Presidência mostra "Aguardando <setor>" até o ok e depois o número e a data.
+_Evitar_: a Presidência notificar fora do formulário do Núcleo; ok sem número; link sem senha.
+
+**Ficha do Notivisa**:
+A tela de cada caso da fila "A notificar na Anvisa" (ordenada pelo prazo legal que vence primeiro) com as seções e perguntas do formulário do Núcleo no Notivisa, na mesma ordem e com as mesmas palavras. Pergunta de lista mostra a opção exata a escolher, pergunta de marcar mostra o que marcar, texto e data têm Copiar. O breve relato vem redigido sem nome de paciente, de profissional ou do hospital, em até 2.000 caracteres. Campo que ainda falta aparece marcado, com quem deve trazê-lo. A Presidência cola o número do Notivisa e o caso sai da fila; na faixa A ele volta com as seções 5 a 10 quando o [Retorno da investigação] chega. Caso de outro destino mostra só o destino, o relato e o link.
+_Evitar_: tela campo a campo para sistema que não é o formulário do Núcleo; descobrir a falta de um campo só dentro do Notivisa.
 
 ## Canal de Conduta
 
@@ -435,6 +475,10 @@ O módulo em que quem trabalha no hospital relata conduta grave e o [Comitê de 
 **Canal de Conduta**:
 O canal próprio, sem login, em que quem trabalha no hospital, com qualquer vínculo, relata conduta grave (assédio, discriminação, violência, fraude, desvio) e acompanha o caso por protocolo e código. Pode relatar sem dizer quem é.
 _Evitar_: "o Canal" solto em texto que também fala da Ouvidoria (o [Canal aberto] é dela); "denúncia"; tratar aqui salário, escala ou atendimento a paciente.
+
+**Alerta de conduta (da Ouvidoria)**:
+A sugestão do agente de triagem da Ouvidoria de sinalizar uma manifestação ao [Canal de Conduta]. Régua rígida, o inverso da triagem do próprio Canal: só aponta com fato concreto, profissional do hospital identificável pela função e conduta de uma lista fechada (assédio ou importunação sexual; violência física ou ameaça explícita; discriminação explícita; furto ou desvio com indício de profissional; pedido de vantagem; fraude ou falsificação de propósito; exposição intencional do paciente; profissional sob efeito de álcool ou droga, ou falso profissional; ocultação de erro ou retaliação a quem reclamou), sempre com o trecho literal. Na dúvida, não aponta. Assédio sexual e violência física contra paciente geram também o alerta do Núcleo. A decisão é do ouvidor, que confirma ou descarta com motivo; o botão manual continua. Só existe com o Canal aberto. Descarte acima de um em cada três pede recalibração.
+_Evitar_: apontar grosseria, demora, discordância de conduta médica, erro assistencial sem ocultação, cobrança sem dolo ou palavra forte sem fato; aplicar aqui a regra "na dúvida, dentro" do Canal.
 
 **Comitê de Conduta**:
 O [Colegiado] que trata os casos do [Canal de Conduta]: três membros votantes e um ou dois suplentes, cada um com [Participação] vigente e termo assinado. Quem nomeia e retira os membros é a [Diretoria executiva (do Canal)].
