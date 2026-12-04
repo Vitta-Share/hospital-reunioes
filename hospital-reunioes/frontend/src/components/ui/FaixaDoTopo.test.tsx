@@ -182,3 +182,35 @@ describe("a faixa do topo do kit", () => {
     expect(screen.getByRole("button", { name: /vencem hoje/i })).not.toBeNull();
   });
 });
+
+/**
+ * O Início (issue #2405): o título é a saudação, em maiúsculas e minúsculas,
+ * e a caixa de apoio (a próxima Reunião) fica à direita do texto.
+ */
+describe("a faixa do topo do Início", () => {
+  it("em saudação, o título fica sem caixa alta e a caixa de apoio vem depois do texto", () => {
+    render(
+      <FaixaDoTopo
+        modulo="inicio"
+        titulo="Bom dia, Aurora!"
+        saudacao
+        situacao="Nada atrasado."
+        apoio={<section aria-label="Próxima Reunião">Reunião de Diretoria</section>}
+      />,
+    );
+
+    const titulo = screen.getByRole("heading", { level: 1, name: "Bom dia, Aurora!" });
+    expect(titulo.style.textTransform).toBe("none");
+    expect(titulo.style.font).toBe("var(--texto-saudacao)");
+    const apoio = screen.getByRole("region", { name: "Próxima Reunião" });
+    expect(faixa().contains(apoio)).toBe(true);
+    expect(titulo.compareDocumentPosition(apoio) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("sem saudação, o título segue em caixa alta e não há caixa de apoio", () => {
+    render(<FaixaDoTopo modulo="ouvidoria" titulo="Ouvidoria" situacao="Tudo em dia." />);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Ouvidoria" }).style.textTransform).toBe("uppercase");
+    expect(faixa().querySelector("[data-apoio-da-faixa]")).toBeNull();
+  });
+});

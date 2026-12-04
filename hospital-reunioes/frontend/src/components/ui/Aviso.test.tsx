@@ -87,4 +87,12 @@ describe("o aviso", () => {
     expect(screen.getByRole("alert").textContent).toContain("Prazo vencido");
     expect(screen.getByRole("status").textContent).toContain("Nova versão");
   });
+
+  it("sem título, mostra só a frase, com o ícone (issue #2405)", () => {
+    render(<Aviso estado="informacao">Nenhuma pendência atrasada. Continue assim.</Aviso>);
+
+    const aviso = screen.getByRole("status");
+    expect(aviso.textContent).toBe("Nenhuma pendência atrasada. Continue assim.");
+    expect(aviso.querySelector("svg")).not.toBeNull();
+  });
 });
