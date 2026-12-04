@@ -219,7 +219,23 @@ interface LinhaDeListaProps {
  */
 export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, forma, semSelo = false }: LinhaDeListaProps) {
   const cartao = forma === "cartao";
-  const lugarDoTexto: CSSProperties = cartao
+  // O cartão do caso (issue #2407): quando a linha tem a sobrelinha, o cartão
+  // segue a ordem da referência, uma coisa por linha: selo com o ponto de
+  // novidade à direita, protocolo e título, etiquetas, contexto e, embaixo,
+  // o botão em largura total com o "⋮" ao lado.
+  const ficha = cartao && Boolean(item.sobrelinha);
+  const novidade = item.novidade ? (
+    <span
+      data-novidade=""
+      role="img"
+      aria-label="Novidade desde a sua última visita"
+      title="Novidade desde a sua última visita"
+      style={ficha ? { ...PONTO_DE_NOVIDADE, gridRow: 1, gridColumn: 3, justifySelf: "end" } : PONTO_DE_NOVIDADE}
+    />
+  ) : null;
+  const lugarDoTexto: CSSProperties = ficha
+    ? { gridRow: 2, gridColumn: "1 / -1" }
+    : cartao
     ? semSelo
       ? { gridRow: 1, gridColumn: 1 }
       : { gridColumn: "1 / -1" }
@@ -248,22 +264,24 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
             {item.sobrelinha}
           </span>
         ) : null}
-        <span style={{ display: "flex", alignItems: "baseline", gap: "var(--espaco-2)", minWidth: 0 }}>
-          {item.novidade ? (
-            <span
-              data-novidade=""
-              role="img"
-              aria-label="Novidade desde a sua última visita"
-              title="Novidade desde a sua última visita"
-              style={PONTO_DE_NOVIDADE}
-            />
+        <span style={{ position: "relative", display: "flex", alignItems: "baseline", minWidth: 0 }}>
+          {ficha ? null : novidade ? (
+            // Na linha, o ponto fica pendurado à esquerda do título, para o
+            // título seguir alinhado ao protocolo, como na referência.
+            <span style={{ position: "absolute", left: "calc(-1 * var(--espaco-3))", top: 0, bottom: 0, display: "flex" }}>
+              {novidade}
+            </span>
           ) : null}
           <span title={item.titulo} style={TITULO}>
             {item.titulo}
           </span>
         </span>
-        {item.contexto && <span style={CONTEXTO}>{item.contexto}</span>}
+        {item.contexto && !ficha && <span style={CONTEXTO}>{item.contexto}</span>}
       </span>
+      {ficha ? novidade : null}
+      {ficha && item.contexto ? (
+        <span style={{ ...CONTEXTO, gridRow: 4, gridColumn: "1 / -1" }}>{item.contexto}</span>
+      ) : null}
       {cartao && item.data ? (
         <span data-data-da-linha="" style={DATA}>
           <Calendar aria-hidden size={16} style={{ flex: "none" }} />
@@ -271,7 +289,13 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
         </span>
       ) : null}
       {item.etiqueta && (
-        <span style={cartao ? { gridRow: 1, gridColumn: 2 } : { flex: "none" }}>{item.etiqueta}</span>
+        <span
+          style={
+            ficha ? { gridRow: 3, gridColumn: "1 / -1" } : cartao ? { gridRow: 1, gridColumn: 2 } : { flex: "none" }
+          }
+        >
+          {item.etiqueta}
+        </span>
       )}
       {item.extra ? (
         <span data-extra-da-linha="" style={cartao ? { gridColumn: "1 / -1", minWidth: 0 } : { flex: "none" }}>
@@ -290,10 +314,25 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
           <SegundaAcaoNaTela acao={item.segundaAcao} cartao={cartao} />
         </span>
       ) : item.acao ? (
-        <AcaoDaLinhaNaTela acao={item.acao} cheia={acaoCheia} cartao={cartao} largura={larguraDoBotao} soltoNoCartao />
+        <AcaoDaLinhaNaTela
+          acao={item.acao}
+          cheia={acaoCheia}
+          cartao={cartao}
+          largura={larguraDoBotao}
+          soltoNoCartao
+          lugar={ficha ? { gridRow: 5, gridColumn: item.menu ? "1 / 3" : "1 / -1" } : undefined}
+        />
       ) : null}
       {item.menu ? (
-        <span style={cartao ? { gridRow: 1, gridColumn: 3, display: "flex" } : { flex: "none", display: "flex" }}>
+        <span
+          style={
+            ficha
+              ? { gridRow: 5, gridColumn: 3, display: "flex" }
+              : cartao
+                ? { gridRow: 1, gridColumn: 3, display: "flex" }
+                : { flex: "none", display: "flex" }
+          }
+        >
           <MenuDeMaisOpcoes
             rotulo={`Mais opções: ${item.titulo}`}
             itens={item.menu}
@@ -338,12 +377,15 @@ function AcaoDaLinhaNaTela({
   cartao,
   largura,
   soltoNoCartao,
+  lugar,
 }: {
   acao: AcaoDaLinha;
   cheia: boolean;
   cartao: boolean;
   largura: number;
   soltoNoCartao: boolean;
+  /** O lugar do botão na grade do cartão, quando não é a linha inteira (o cartão do caso, issue #2407). */
+  lugar?: CSSProperties;
 }) {
   const variante = cheia ? "cheio" : "contorno";
   const tamanho = cartao ? "celular" : "linha";
@@ -352,7 +394,7 @@ function AcaoDaLinhaNaTela({
     width: cartao ? "100%" : `${largura}px`,
     minWidth: 0,
     padding: "0 var(--espaco-2)",
-    ...(cartao ? (soltoNoCartao ? { gridColumn: "1 / -1" } : {}) : { flex: "none" }),
+    ...(cartao ? (soltoNoCartao ? (lugar ?? { gridColumn: "1 / -1" }) : {}) : { flex: "none" }),
   };
   const comum = { "data-acao": cheia ? "cheia" : "contorno", "aria-label": acao.rotuloAcessivel };
 

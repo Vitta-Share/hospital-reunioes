@@ -118,6 +118,7 @@ function Bloco({ titulo, apoio, critico = false, children }: { titulo: string; a
         critico
           ? {
               ...CARTAO_BRANCO,
+              background: "var(--cor-critico-fundo)",
               borderColor: "var(--cor-critico-borda)",
               boxShadow: "inset 4px 0 0 var(--cor-critico-solido)",
             }

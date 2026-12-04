@@ -90,7 +90,7 @@ export function CabecalhoDeGrupo({ titulo, contador, etapa = "neutro", id, acao 
         {titulo}
       </span>
       {acao ? (
-        <span data-acao-do-grupo="" style={{ marginLeft: "auto", display: "flex", flex: "none" }}>
+        <span data-acao-do-grupo="" style={{ marginLeft: "auto", display: "flex", flex: "none", maxWidth: "100%" }}>
           {acao}
         </span>
       ) : null}
@@ -100,6 +100,7 @@ export function CabecalhoDeGrupo({ titulo, contador, etapa = "neutro", id, acao 
 
 const BARRA: CSSProperties = {
   display: "flex",
+  flexWrap: "wrap",
   alignItems: "center",
   gap: "var(--espaco-2)",
   width: "100%",

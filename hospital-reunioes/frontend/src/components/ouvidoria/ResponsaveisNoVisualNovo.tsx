@@ -143,7 +143,11 @@ export function ResponsaveisNoVisualNovo({
     },
     { chave: "responsavel", titulo: "Responsável", celula: (l) => l.responsavel.nome },
     { chave: "papel", titulo: "Papel", celula: (l) => LABEL_PAPEL[l.responsavel.papel] },
-    { chave: "vigencia", titulo: "Vigência", celula: (l) => vigenciaDaLinha(l.responsavel, hoje) },
+    {
+      chave: "vigencia",
+      titulo: "Vigência",
+      celula: (l) => <span style={{ whiteSpace: "nowrap" }}>{vigenciaDaLinha(l.responsavel, hoje)}</span>,
+    },
     {
       chave: "acesso",
       titulo: "Acesso",
