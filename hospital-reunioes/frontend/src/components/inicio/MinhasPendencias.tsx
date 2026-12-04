@@ -227,7 +227,7 @@ export function MinhasPendencias({
           <FiltroEmPilula
             rotulo="Área"
             opcoes={[
-              { valor: TODAS_AS_AREAS, texto: "Todas as áreas" },
+              { valor: TODAS_AS_AREAS, texto: "Todas" },
               ...areas.map((nome) => ({ valor: nome, texto: nome })),
             ]}
             valor={area}

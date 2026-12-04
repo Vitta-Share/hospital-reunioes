@@ -74,8 +74,15 @@ function QuemRespondeNoInicio() {
             <li key={pessoa.id} className="flex items-center gap-3 py-3">
               <Avatar nome={pessoa.nome} tamanho="perfil" />
               <span className="min-w-0 flex-1">
-                <span className="block text-base text-text break-words">{pessoa.nome}</span>
-                {pessoa.cargo && <span className="block text-xs text-text-secondary break-words">{pessoa.cargo}</span>}
+                {/* Uma linha cada, como na referência: o texto inteiro fica no `title`. */}
+                <span title={pessoa.nome} className="block truncate text-base text-text">
+                  {pessoa.nome}
+                </span>
+                {pessoa.cargo && (
+                  <span title={pessoa.cargo} className="block truncate text-xs text-text-secondary">
+                    {pessoa.cargo}
+                  </span>
+                )}
               </span>
               <Etiqueta tom={pessoa.vencidos > 0 ? "critico" : "neutro"}>
                 {pessoa.vencidos > 0 ? atrasadas(pessoa.vencidos) : "Em dia"}
