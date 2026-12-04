@@ -161,3 +161,26 @@ def test_o_selo_do_caso_do_comite_e_o_mesmo_da_lista():
         da_lista["nivel_do_prazo"],
         da_lista["rotulo_do_selo"],
     )
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 4. O título do caso da Ouvidoria: o assunto
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+def test_o_dossie_traz_o_assunto_que_vira_o_titulo_do_caso(monkeypatch):
+    """O cartão do caso tem o assunto de uma linha como título (issue #2408)."""
+    linha = _manifestacao(assunto="Espera acima de duas horas na recepcao")
+    client, _ = _client(monkeypatch, OUVIDOR, _SupabaseFake([linha]))
+
+    corpo = _abrir(client, "2026-0007").json()
+
+    assert corpo["assunto"] == "Espera acima de duas horas na recepcao"
+
+
+def test_o_dossie_sem_assunto_devolve_nulo(monkeypatch):
+    client, _ = _client(monkeypatch, OUVIDOR, _SupabaseFake([_manifestacao(assunto=None)]))
+
+    corpo = _abrir(client, "2026-0007").json()
+
+    assert "assunto" in corpo and corpo["assunto"] is None
