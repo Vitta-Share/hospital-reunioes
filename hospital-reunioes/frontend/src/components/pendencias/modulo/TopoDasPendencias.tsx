@@ -64,8 +64,8 @@ export function TopoDasPendencias() {
     };
   }, []);
 
-  const abertas = stats ? stats.pendente + stats.em_progresso + stats.atrasado + stats.repactuada : undefined;
-  const fechadas = stats ? stats.concluido + stats.cancelado : undefined;
+  const abertas = stats ? (stats.pendente ?? 0) + (stats.em_progresso ?? 0) + (stats.atrasado ?? 0) + (stats.repactuada ?? 0) : undefined;
+  const fechadas = stats ? (stats.concluido ?? 0) + (stats.cancelado ?? 0) : undefined;
   const atrasadas = stats?.atrasado ?? 0;
 
   const situacao = stats
