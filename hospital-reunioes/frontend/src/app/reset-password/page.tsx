@@ -4,9 +4,11 @@ import { useState } from "react";
 import { Mail, AlertTriangle, CheckCircle } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { Aviso } from "@/components/ui/Aviso";
-import { Botao } from "@/components/ui/Botao";
+import { Botao, classeDoBotao } from "@/components/ui/Botao";
 import { Campo } from "@/components/ui/Campo";
-import { CLASSE_DO_LINK, CartaoPublico, CascaPublica } from "@/components/publico/CascaPublica";
+import { CascaPublica } from "@/components/publico/CascaPublica";
+import { CartaoDePasso } from "@/components/publico/CartaoDePasso";
+import { IconeDeCerto } from "@/components/publico/TelaFinalPublica";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { createClient } from "@/lib/supabase/client";
 
@@ -47,33 +49,50 @@ export default function ResetPasswordPage() {
     }
   }
 
-  // A recuperação de senha no visual novo (issue #2404, PLATAFORMA.md 5.6).
+  // A recuperação de senha no visual novo (issues #2404 e #2463, `T.login`
+  // do protótipo no modo "esqueci"): o mesmo cartão da entrada.
   if (visualNovo) {
     return (
       <CascaPublica
         classeDeHoje=""
-        titulo="Esqueci minha senha"
+        titulo="Hospital Reuniões"
         proposito="Crescer juntos."
-        apoio="Informe seu email para receber o link de redefinição de senha."
+        apoio="Reuniões, Pendências, POPs e a Ouvidoria do Hospital São Matheus num lugar só."
       >
-        <CartaoPublico>
-          {submitted ? (
-            <>
-              <Aviso estado="sucesso" titulo="Verifique seu email">
-                Se o email existir no sistema, você receberá um link para redefinir sua senha.
-              </Aviso>
-              <a href="/login" className={CLASSE_DO_LINK}>
-                Voltar ao login
+        {submitted ? (
+          <CartaoDePasso
+            titulo="Confira o seu e-mail"
+            texto="Se o e-mail estiver cadastrado, o link chega em alguns minutos. Olhe também a caixa de spam."
+            principal={
+              <a href="/login" className={classeDoBotao()}>
+                Voltar para entrar
               </a>
-            </>
-          ) : (
-            <form onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-[var(--espaco-5)]">
+            }
+          >
+            <IconeDeCerto />
+          </CartaoDePasso>
+        ) : (
+          <form onSubmit={handleSubmit} className="min-w-0">
+            <CartaoDePasso
+              titulo="Criar uma senha nova"
+              texto="Informe o e-mail que você usa no hospital. Mandamos um link para criar a senha nova."
+              voltar={
+                <a href="/login" className={classeDoBotao({ variante: "contorno" })}>
+                  Voltar
+                </a>
+              }
+              principal={
+                <Botao type="submit" carregando={loading}>
+                  {loading ? "Enviando" : "Enviar o link"}
+                </Botao>
+              }
+            >
               <Campo
-                rotulo="Email"
+                rotulo="E-mail"
                 id="email"
                 name="email"
                 type="email"
-                placeholder="seu@email.com"
+                placeholder="nome@saomatheus.com.br"
                 required
                 autoComplete="email"
               />
@@ -82,15 +101,9 @@ export default function ResetPasswordPage() {
                   {error}
                 </Aviso>
               )}
-              <Botao type="submit" tamanho="celular" carregando={loading} className="w-full">
-                {loading ? "Enviando" : "Enviar link"}
-              </Botao>
-              <a href="/login" className={CLASSE_DO_LINK}>
-                Lembrou a senha? Voltar ao login
-              </a>
-            </form>
-          )}
-        </CartaoPublico>
+            </CartaoDePasso>
+          </form>
+        )}
       </CascaPublica>
     );
   }

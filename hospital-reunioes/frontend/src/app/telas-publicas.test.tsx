@@ -95,6 +95,8 @@ interface Tela {
   tela: () => ReactElement;
   /** O h1 que a tela mostra com a chave ligada. */
   titulo: string;
+  /** O nome da tela na aba do navegador, quando não é o h1 (a entrada, issue #2463). */
+  nomeDaAba?: string;
   /** O layout da rota, que dá o nome da aba do navegador. */
   aba: { generateMetadata?: () => Metadata; metadata?: Metadata };
 }
@@ -110,9 +112,9 @@ function noCanal(Pagina: () => ReactElement) {
 }
 
 const TELAS: Tela[] = [
-  { rota: "/login", tela: () => <LoginPage />, titulo: "Entrar", aba: abaDoLogin },
-  { rota: "/reset-password", tela: () => <EsqueciASenhaPage />, titulo: "Esqueci minha senha", aba: abaDoEsqueci },
-  { rota: "/reset-password/update", tela: () => <NovaSenhaPage />, titulo: "Redefinir senha", aba: abaDaNovaSenha },
+  { rota: "/login", tela: () => <LoginPage />, titulo: "Hospital Reuniões", nomeDaAba: "Entrar", aba: abaDoLogin },
+  { rota: "/reset-password", tela: () => <EsqueciASenhaPage />, titulo: "Hospital Reuniões", nomeDaAba: "Esqueci minha senha", aba: abaDoEsqueci },
+  { rota: "/reset-password/update", tela: () => <NovaSenhaPage />, titulo: "Hospital Reuniões", nomeDaAba: "Redefinir senha", aba: abaDaNovaSenha },
   { rota: "/aceite/[token]", tela: () => <AceitePage />, titulo: "Aceite da Ata", aba: abaDoAceite },
   { rota: "/manifestacao", tela: () => <ManifestacaoPage />, titulo: "Ouvidoria", aba: abaDaManifestacao },
   { rota: "/acompanhar", tela: () => <AcompanharPage />, titulo: "Acompanhar manifestação", aba: abaDoAcompanhar },
@@ -179,7 +181,7 @@ describe("a aba do navegador das telas públicas", () => {
   it.each(TELAS)("$rota diz o nome da tela e o do hospital com a chave ligada", (tela) => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
 
-    expect(nomeDaAba(tela.aba)).toBe(`${tela.titulo} · Hospital São Matheus`);
+    expect(nomeDaAba(tela.aba)).toBe(`${tela.nomeDaAba ?? tela.titulo} · Hospital São Matheus`);
   });
 
   it.each(TELAS.filter((t) => !t.rota.startsWith("/conduta")))(

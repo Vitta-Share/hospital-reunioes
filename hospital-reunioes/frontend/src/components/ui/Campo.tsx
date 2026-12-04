@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { Check, CircleX } from "lucide-react";
 
 import { ANEL_MOSTRADO, ANEL_NO_FOCO } from "./anelDeFoco";
@@ -28,6 +28,8 @@ export interface CampoProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   ajuda?: string;
   estado?: EstadoDoCampo;
   mostrarEstado?: EstadoMostradoDoCampo;
+  /** O botão que fica na mesma linha do campo, à direita (o "Mostrar" da senha). */
+  aoLado?: ReactNode;
 }
 
 const INATIVO = "bg-[var(--cor-superficie-rebaixada)] border-[color:var(--cor-borda-controle)]";
@@ -67,6 +69,7 @@ export function Campo({
   id,
   className = "",
   readOnly,
+  aoLado,
   ...resto
 }: CampoProps) {
   const gerado = useId();
@@ -93,7 +96,7 @@ export function Campo({
       >
         {rotulo}
       </label>
-      <div className="relative flex">
+      <div className={aoLado ? "relative flex gap-[var(--espaco-2)]" : "relative flex"}>
         <input
           id={idDoCampo}
           className={classe}
@@ -112,6 +115,7 @@ export function Campo({
             className="pointer-events-none absolute right-[var(--espaco-3)] top-1/2 -translate-y-1/2 text-[color:var(--cor-sucesso-solido)]"
           />
         )}
+        {aoLado}
       </div>
       {ajuda && (
         <span
