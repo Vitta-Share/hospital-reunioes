@@ -31,7 +31,6 @@ import {
 } from "lucide-react";
 
 import type { CurrentParticipante } from "@/hooks/useCurrentParticipante";
-import { isRegular, isSuperAdmin } from "@/lib/auth";
 import {
   HREF_DA_OUVIDORIA,
   HREF_DA_SEGURANCA_DO_PACIENTE,
@@ -63,26 +62,13 @@ export const ITEM_DO_MANUAL: NavItem = { href: "/manual", label: "Manual", icon:
 const NSP = HREF_DA_SEGURANCA_DO_PACIENTE;
 
 /**
- * As telas de Contas médicas no menu: na Gestão do Super admin e na seção da
- * Faturista, as cinco do "Ver como" da referência. Cada aba ainda abre pela
- * permissão que o servidor decide: sem ela, a tela responde que não há acesso.
- */
-const TELAS_DE_CONTAS: NavItem[] = [
-  { href: "/contas-medicas/painel", label: "Painel", icon: House },
-  { href: "/contas-medicas", label: "Esteira das contas", icon: ClipboardCheck },
-  { href: "/contas-medicas/contratos", label: "Contratos", icon: ScrollText },
-  { href: "/contas-medicas/operadoras", label: "Operadoras", icon: Building2 },
-  { href: "/contas-medicas/habilitacao", label: "Habilitação", icon: Users },
-];
-
-/**
- * As seções do menu de cada pessoa, iguais ao "Ver como" (`SECOES_POR_PERFIL`)
- * do site de referência para cada acesso: Facilitador, Colaborador,
- * Secretária, Faturista e Super admin. Quem abre cada tela continua decidido
- * por `itensDoMenu` e `lib/auth`: o menu só mostra menos que isso, nunca
- * mais, e o que ele não mostra segue aberto pelo endereço. As telas novas no
- * menu moram dentro de um módulo que a pessoa já abria (Reuniões ao lado do
- * Calendário, as telas da Administração no lugar do "Admin").
+ * As seções do menu de cada pessoa (issue #2473). Os itens são os mesmos do
+ * menu de hoje, `itensDoMenu`, pela mesma regra de permissão (decisão do
+ * Lucas em 03/12): do "Ver como" (`SECOES_POR_PERFIL`) do site de referência
+ * fica só a organização, isto é, as seções, a ordem, os ícones e os
+ * contadores. Seção sem item não aparece. Contas médicas é uma entrada só,
+ * como hoje: as abas do módulo aparecem pela permissão de cada pessoa na
+ * `CascaDoModulo`.
  */
 export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoMenu[] {
   const enderecos = new Set(
@@ -93,25 +79,10 @@ export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoM
   const tem = (href: string) => enderecos.has(href);
   const se = (condicao: boolean, item: NavItem): NavItem[] => (condicao ? [item] : []);
 
+  // A Secretária tem o Calendário na Agenda dela, ao lado da Nova Reunião (a
+  // seção Agenda do "Ver como" da Secretária); os outros, em Meu trabalho.
   const daSecretaria = tem("/secretaria");
-  // Quem não tem Reuniões (a Faturista, quem só tem POPs) não tem o grupo
-  // Reuniões e metas de hoje, que é por onde o Dashboard entra.
-  const comReunioes = tem("/dashboard");
-  // O Colaborador (perfil regular que não conduz Reunião) tem o menu do "Ver
-  // como" da referência: Início, Meu trabalho e, em Qualidade, só os POPs
-  // (decisão do Lucas na #2462). As telas que saem dele saem só do menu: a
-  // rota de cada uma segue aberta como hoje. Sem a resposta do servidor
-  // (`conduz_reunioes` nulo), fica o desenho do Facilitador.
-  const colaborador = isRegular(participante) && participante?.conduz_reunioes === false;
-  // Só o Super admin vê tudo: Gestão e Administração são dele (decisão do
-  // Lucas na #2462). Quem tem uma tela de Gestão por outro papel abre pelo
-  // endereço, como o Colaborador.
-  const superAdmin = isSuperAdmin(participante);
-
-  const contas = tem("/contas-medicas") ? TELAS_DE_CONTAS : [];
-  // A Faturista vê Contas médicas como seção própria, logo depois do Início,
-  // e em Qualidade e segurança só os POPs.
-  const faturista = !comReunioes && !daSecretaria && contas.length > 0;
+  const calendario: NavItem = { href: "/reunioes/calendario", label: "Calendário", icon: CalendarDays };
 
   const secoes: SecaoDoMenu[] = [
     {
@@ -126,56 +97,51 @@ export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoM
       itens: daSecretaria
         ? [
             ...se(tem("/secretaria/nova"), { href: "/secretaria/nova", label: "Nova Reunião", icon: CalendarPlus }),
-            ...se(tem("/reunioes/calendario"), { href: "/reunioes/calendario", label: "Calendário", icon: CalendarDays }),
+            ...se(tem(calendario.href), calendario),
           ]
         : [],
     },
     {
       chave: "trabalho",
       titulo: "Meu trabalho",
-      itens: comReunioes
-        ? [
-            ...se(tem("/pendencias"), {
-              href: "/pendencias",
-              label: "Pendências",
-              icon: ClipboardCheck,
-              contador: "pendencias",
-            }),
-            ...se(tem("/rotinas"), { href: "/rotinas", label: "Rotinas", icon: RefreshCw, contador: "rotinas" }),
-            ...se(tem("/reunioes/calendario"), { href: "/reunioes/calendario", label: "Calendário", icon: CalendarDays }),
-          ]
-        : [],
+      itens: [
+        ...se(tem("/pendencias"), {
+          href: "/pendencias",
+          label: "Pendências",
+          icon: ClipboardCheck,
+          contador: "pendencias",
+        }),
+        ...se(tem("/rotinas"), { href: "/rotinas", label: "Rotinas", icon: RefreshCw, contador: "rotinas" }),
+        ...se(!daSecretaria && tem(calendario.href), calendario),
+      ],
     },
     {
       chave: "metas",
       titulo: "Reuniões e metas",
-      itens: comReunioes && !colaborador
-        ? [
-            ...se(tem("/reunioes/calendario"), { href: "/reunioes", label: "Reuniões", icon: Users }),
-            { href: "/dashboard", label: "Dashboard", icon: ChartNoAxesColumn },
-            ...se(tem("/reunioes/processos"), {
-              href: "/reunioes/processos",
-              label: "Definições de processo",
-              icon: FileText,
-            }),
-          ]
-        : [],
+      itens: [
+        // `/reunioes` abre o Calendário: o item mora onde a referência o põe,
+        // para quem tem o Calendário em Meu trabalho.
+        ...se(!daSecretaria && tem(calendario.href), { href: "/reunioes", label: "Reuniões", icon: Users }),
+        ...se(tem("/dashboard"), { href: "/dashboard", label: "Dashboard", icon: ChartNoAxesColumn }),
+        ...se(tem("/reunioes/processos"), {
+          href: "/reunioes/processos",
+          label: "Definições de processo",
+          icon: FileText,
+        }),
+      ],
     },
-    { chave: "contas", titulo: "Contas médicas", itens: faturista ? contas : [] },
     {
       chave: "qualidade",
       titulo: "Qualidade e segurança",
-      // A Secretária só com a Ouvidoria; o Colaborador e a Faturista só com
-      // os POPs (o "Ver como" da referência).
       itens: [
-        ...se(!daSecretaria && tem("/pops"), { href: "/pops", label: "POPs", icon: BookOpen, contador: "pops" }),
-        ...se(!colaborador && !faturista && tem(HREF_DA_OUVIDORIA), {
+        ...se(tem("/pops"), { href: "/pops", label: "POPs", icon: BookOpen, contador: "pops" }),
+        ...se(tem(HREF_DA_OUVIDORIA), {
           href: HREF_DA_OUVIDORIA,
           label: "Ouvidoria",
           icon: MessageSquare,
           contador: "ouvidoria",
         }),
-        ...se(!colaborador && !faturista && !daSecretaria && tem(NSP), {
+        ...se(tem(NSP), {
           href: "grupo:nsp",
           label: "NSP",
           nomeCompleto: NOME_DO_NSP,
@@ -207,22 +173,15 @@ export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoM
     {
       chave: "gestao",
       titulo: "Gestão",
-      itens: superAdmin
-        ? [
-            ...se(contas.length > 0, {
-              href: "grupo:contas",
-              label: "Contas médicas",
-              icon: Banknote,
-              subItems: contas,
-            }),
-            ...comiteDeConduta(tem),
-          ]
-        : [],
+      itens: [
+        ...se(tem("/contas-medicas"), { href: "/contas-medicas", label: "Contas médicas", icon: Banknote }),
+        ...comiteDeConduta(tem),
+      ],
     },
     {
       chave: "administracao",
       titulo: "Administração",
-      itens: superAdmin && tem("/admin")
+      itens: tem("/admin")
         ? [
             { href: "/admin/usuarios", label: "Usuários e acessos", icon: Users, ativoTambemEm: "/admin" },
             // Cadastros e Central de Comando são grupos: as telas deles não
@@ -322,7 +281,7 @@ const NOME_SEM_ITEM: [prefixo: string, nome: string, exato?: "exato"][] = [
 
 /**
  * O nome das telas que a pessoa abre pelo endereço sem ter o item no menu
- * dela: as que o menu do acesso dela deixa de mostrar (a rota segue aberta).
+ * dela (a Secretária numa Reunião, por exemplo, que não tem o item Reuniões).
  * Só vale quando nenhum item do menu casa com a tela.
  */
 const NOME_FORA_DO_MENU: [prefixo: string, nome: string][] = [

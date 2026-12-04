@@ -42,10 +42,6 @@ export interface CurrentParticipante {
   // o Presidente e a diretoria executiva leem a Recomendação do Comitê, e a
   // diretoria executiva nomeia os membros (issue #2318).
   perfil_conduta?: "presidente" | "diretoria_executiva" | null;
-  // Se a pessoa conduz alguma Reunião viva, isto é, se é Facilitador (issue
-  // #2462). Calculado no servidor; nulo quando ele não conseguiu ler. O menu
-  // do visual novo separa o Facilitador do Colaborador por aqui.
-  conduz_reunioes?: boolean | null;
 }
 
 interface State {

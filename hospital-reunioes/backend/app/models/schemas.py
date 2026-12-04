@@ -129,10 +129,6 @@ class ParticipanteResponse(BaseModel):
     # A tela Membros do Comitê de Conduta (issue #1822). Só o `/me` preenche:
     # o menu mostra o item para quem está no Comitê ou é da diretoria executiva.
     ve_membros_do_comite: bool = False
-    # Se a pessoa conduz alguma Reunião viva, isto é, se é Facilitador (issue
-    # #2462). Só o `/me` preenche: o menu do visual novo separa o Facilitador
-    # do Colaborador por aqui. Nulo quando as Reuniões não puderam ser lidas.
-    conduz_reunioes: bool | None = None
     data_cadastro: date | None = None
 
 
