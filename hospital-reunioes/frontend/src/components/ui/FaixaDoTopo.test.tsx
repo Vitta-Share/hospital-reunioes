@@ -117,3 +117,68 @@ describe("os cartões de número da faixa", () => {
     }
   });
 });
+
+/**
+ * O kit das telas (issue #2464): a linha do módulo acima do título (`sobre`,
+ * o `.cab-modulo .sobre` do site do diretor) e até duas ações, a principal
+ * clara e a de apoio "vidro". Os cartões levam o link, o destaque e o tom.
+ */
+describe("a faixa do topo do kit", () => {
+  it("mostra a linha do módulo acima do título, só quando a tela passa", () => {
+    render(
+      <FaixaDoTopo
+        modulo="seguranca-do-paciente"
+        titulo="Notificações"
+        sobre="Segurança do Paciente"
+        situacao="Tudo em dia."
+      />,
+    );
+
+    const sobre = screen.getByText("Segurança do Paciente");
+    const titulo = screen.getByRole("heading", { level: 1, name: "Notificações" });
+    expect(sobre.compareDocumentPosition(titulo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(sobre.style.color).toBe("var(--cor-texto-sobre-marca-secundario)");
+    cleanup();
+
+    render(<FaixaDoTopo modulo="ouvidoria" titulo="Notificações" situacao="Tudo em dia." />);
+    expect(faixa().querySelector("[data-sobre]")).toBeNull();
+  });
+
+  it("leva a ação principal e a de apoio, nessa ordem, no mesmo lugar", () => {
+    render(
+      <FaixaDoTopo
+        modulo="reunioes"
+        titulo="Reuniões"
+        situacao="Tudo em dia."
+        acao={<button type="button">Agendar Reunião</button>}
+        acaoDeApoio={<button type="button">Ver no Calendário</button>}
+      />,
+    );
+
+    const acoes = faixa().querySelector("[data-acoes-da-faixa]") as HTMLElement;
+    expect(Array.from(acoes.querySelectorAll("button")).map((b) => b.textContent)).toEqual([
+      "Agendar Reunião",
+      "Ver no Calendário",
+    ]);
+  });
+
+  it("passa o link, o destaque e o tom a cada cartão", () => {
+    render(
+      <FaixaDoTopo
+        modulo="ouvidoria"
+        titulo="Ouvidoria"
+        situacao="Tudo em dia."
+        cartoes={[
+          { rotulo: "Vencidos", valor: "3", href: "/ouvidoria?vencidos", tom: "critico", destaque: true },
+          { rotulo: "Vencem hoje", valor: "1", aoClicar: () => {} },
+        ]}
+      />,
+    );
+
+    const vencidos = screen.getByRole("link", { name: /vencidos/i });
+    expect(vencidos.getAttribute("href")).toBe("/ouvidoria?vencidos");
+    expect(vencidos.getAttribute("aria-current")).toBe("page");
+    expect(vencidos.getAttribute("data-tom")).toBe("critico");
+    expect(screen.getByRole("button", { name: /vencem hoje/i })).not.toBeNull();
+  });
+});

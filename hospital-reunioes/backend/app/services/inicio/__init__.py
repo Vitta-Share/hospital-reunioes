@@ -232,6 +232,53 @@ def _ler(fonte: Fonte, supabase, me: dict, agora: datetime, avisos: list[AvisoDe
         return []
 
 
+class ContadoresDoMenu(BaseModel):
+    """O que espera a pessoa em cada área do menu (issue #2462, PLATAFORMA.md 3.2)."""
+
+    pendencias_atrasadas: int = 0
+    rotinas: int = 0
+    pops: int = 0
+    ouvidoria: int = 0
+    nsp: int = 0
+
+
+# A fonte que alimenta cada contador do menu, pelo nome dela em `FONTES`. O NSP
+# conta pela área, porque a Pendência do Núcleo vem da fonte de Pendências.
+CONTADOR_DA_FONTE: dict[str, str] = {"rotinas": "rotinas", "pops": "pops", "ouvidoria": "ouvidoria"}
+AREA_DO_NSP = fonte_nucleo.AREA
+
+
+def contadores_do_menu(
+    supabase,
+    me: dict | None,
+    agora: datetime,
+    fontes: tuple[Fonte, ...] | None = None,
+) -> ContadoresDoMenu:
+    """Os contadores do menu (issue #2462): os itens do Início da própria pessoa,
+    pelo mesmo grupo, sem montar o resto (trilho, frase, nível do prazo). Conta
+    o que está na fila, de vencido a 7 dias e Sem prazo; "Pendências" é o que
+    passou do prazo em qualquer área, o mesmo "Prazos vencidos" do Início. Fonte
+    que falha conta zero, como no Início (decisão 4)."""
+    contadores = ContadoresDoMenu()
+    if not me:
+        return contadores
+    avisos: list[AvisoDeFonte] = []
+    for fonte in FONTES if fontes is None else fontes:
+        for bruto in _ler(fonte, supabase, me, agora, avisos):
+            item = ItemDoInicio(**bruto)
+            grupo = grupo_do_item(item.prazo, item.sem_prazo_no_modulo, agora)
+            if grupo is None:
+                continue
+            if grupo == PASSOU_DO_PRAZO:
+                contadores.pendencias_atrasadas += 1
+            campo = CONTADOR_DA_FONTE.get(fonte.nome)
+            if campo:
+                setattr(contadores, campo, getattr(contadores, campo) + 1)
+            if item.area == AREA_DO_NSP:
+                contadores.nsp += 1
+    return contadores
+
+
 def montar_inicio(
     supabase,
     me: dict | None,

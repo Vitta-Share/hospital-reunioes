@@ -1,4 +1,7 @@
+import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+
+import { ANEL_NO_FOCO } from "./anelDeFoco";
 
 /**
  * A altura de todo cartão de número (`PLATAFORMA.md` 4.16). Fixa, não mínima:
@@ -7,35 +10,104 @@ import type { CSSProperties, ReactNode } from "react";
  */
 export const ALTURA_DO_CARTAO_DE_NUMERO = "104px";
 
-interface CartaoDeNumeroProps {
+/** `critico`: o número que pede atenção ("Prazos vencidos" acima de zero). A tela decide quando. */
+export type TomDoCartao = "neutro" | "critico";
+
+export interface CartaoDeNumeroProps {
   /** O que o número conta, em maiúsculas e minúsculas. Até duas linhas. */
   rotulo: string;
   /** O número já formatado ("12", "87%"). */
   valor: ReactNode;
   /** Ícone de traço à direita, decorativo. */
   icone?: ReactNode;
+  /** Leva à tela do número: o cartão vira link por inteiro (issue #2464). */
+  href?: string;
+  /** Escolhe a visão do número na própria tela: o cartão vira botão por inteiro. */
+  aoClicar?: () => void;
+  /** O cartão da visão aberta: contorno na cor de ação e `aria-current` ou `aria-pressed`. */
+  destaque?: boolean;
+  tom?: TomDoCartao;
 }
 
 /**
  * Um número do módulo (issue #2402): o rótulo em cima, reservando duas linhas,
  * e o número grande embaixo. Fica sobre a passagem da faixa do topo para a
  * parte clara, por isso leva a sombra elevada.
+ *
+ * Com `href` ou `aoClicar` (issue #2464), o cartão inteiro é o alvo, sem
+ * botão "Ver" (`PLATAFORMA.md` 4.7, cartão de navegação).
  */
-export function CartaoDeNumero({ rotulo, valor, icone }: CartaoDeNumeroProps) {
-  return (
-    <div data-cartao-de-numero="" className={RECHEIO_DO_CARTAO} style={CARTAO}>
+export function CartaoDeNumero({ rotulo, valor, icone, href, aoClicar, destaque = false, tom = "neutro" }: CartaoDeNumeroProps) {
+  const critico = tom === "critico";
+  const conteudo = (
+    <>
       <span style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: "1 1 auto" }}>
-        <span style={ROTULO}>{rotulo}</span>
-        <span style={VALOR}>{valor}</span>
+        <span style={ROTULO}>{rotulo}</span>{" "}
+        <span style={{ ...VALOR, color: critico ? "var(--cor-critico-texto)" : VALOR.color }}>{valor}</span>
       </span>
       {icone ? (
-        <span aria-hidden className={TAMANHO_DO_ICONE} style={ICONE}>
+        <span
+          aria-hidden
+          className={TAMANHO_DO_ICONE}
+          style={critico ? { ...ICONE, background: "var(--cor-critico-fundo)", color: "var(--cor-critico-texto)" } : ICONE}
+        >
           {icone}
         </span>
       ) : null}
+    </>
+  );
+  const marcas = {
+    "data-cartao-de-numero": "",
+    "data-destaque": destaque ? "" : undefined,
+    "data-tom": tom,
+  };
+  const estilo: CSSProperties = destaque ? { ...CARTAO, boxShadow: `${CONTORNO_DO_DESTAQUE}, ${CARTAO.boxShadow}` } : CARTAO;
+
+  if (href !== undefined) {
+    return (
+      <Link
+        href={href}
+        aria-current={destaque ? "page" : undefined}
+        className={`${RECHEIO_DO_CARTAO} ${CLASSE_DO_ALVO}`}
+        style={estilo}
+        {...marcas}
+      >
+        {conteudo}
+      </Link>
+    );
+  }
+  if (aoClicar) {
+    return (
+      <button
+        type="button"
+        aria-pressed={destaque}
+        onClick={aoClicar}
+        className={`${RECHEIO_DO_CARTAO} ${CLASSE_DO_ALVO} w-full border-0 text-left`}
+        style={estilo}
+        {...marcas}
+      >
+        {conteudo}
+      </button>
+    );
+  }
+  return (
+    <div className={RECHEIO_DO_CARTAO} style={estilo} {...marcas}>
+      {conteudo}
     </div>
   );
 }
+
+/**
+ * O cartão que age: o ponteiro de clique e o anel do foco; nada se move.
+ * O `button` (e o `a` dentro de um `nav`) está na regra base da Caixa alta
+ * (ADR 0080): sem o `normal-case` e o `tracking-normal`, o rótulo e o número
+ * herdariam a caixa alta e a entreletra dela, e o cartão-botão sairia
+ * diferente do link e do parado na mesma fileira (revisão do PR #2466).
+ */
+const CLASSE_DO_ALVO = `cursor-pointer no-underline normal-case tracking-normal ${ANEL_NO_FOCO}`;
+
+/** O destaque é um contorno de 2 px por dentro: não muda a altura do cartão. */
+const CONTORNO_DO_DESTAQUE = "inset 0 0 0 2px var(--cor-acao)";
 
 /**
  * O recheio muda com a largura, por isso mora em classe e não no estilo em

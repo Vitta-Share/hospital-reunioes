@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-01T22:12:56-03:00",
+  "updated_at": "2026-12-04T00:06:14-03:00",
   "updated_by": "onda-enxuta@fechar_onda",
-  "last_app_version": "0.402.0",
+  "last_app_version": "0.405.0",
   "production": {
     "domain_root": "hospitalsaomatheus.cloud",
     "vps_ip": "31.97.29.32",
@@ -21,15 +21,15 @@
       "port": 8000,
       "health_path": "/api/health",
       "status": "healthy",
-      "last_deploy_sha": "ff19c21dcaee596972a8cf106506338d62c7cfa1",
-      "last_deploy_at": "2026-12-01T22:12:56-03:00",
+      "last_deploy_sha": "c684956c6c7d44f7a95a2f3e87f570ef14bc53f7",
+      "last_deploy_at": "2026-12-04T00:06:14-03:00",
       "last_health_check": {
-        "at": "2026-12-01T22:12:56-03:00",
-        "latency_ms": 85,
+        "at": "2026-12-04T00:06:14-03:00",
+        "latency_ms": 119,
         "http_status": 200,
         "body_ok": true
       },
-      "build_duration_seconds": 24,
+      "build_duration_seconds": 30,
       "env_count": 24
     },
     {
@@ -39,15 +39,15 @@
       "port": 3000,
       "health_path": null,
       "status": "healthy",
-      "last_deploy_sha": "ff19c21dcaee596972a8cf106506338d62c7cfa1",
-      "last_deploy_at": "2026-12-01T22:12:56-03:00",
+      "last_deploy_sha": "c684956c6c7d44f7a95a2f3e87f570ef14bc53f7",
+      "last_deploy_at": "2026-12-04T00:06:14-03:00",
       "last_health_check": {
-        "at": "2026-12-01T22:12:56-03:00",
-        "latency_ms": 364,
+        "at": "2026-12-04T00:06:14-03:00",
+        "latency_ms": 444,
         "http_status": 200,
         "body_ok": true
       },
-      "build_duration_seconds": 213,
+      "build_duration_seconds": 268,
       "env_count": 5
     },
     {
@@ -60,7 +60,7 @@
       "last_deploy_sha": "93870744",
       "last_deploy_at": "2026-09-23T13:21:42-03:00",
       "last_health_check": {
-        "at": "2026-12-01T22:12:56-03:00",
+        "at": "2026-12-04T00:06:14-03:00",
         "latency_ms": null,
         "http_status": null,
         "body_ok": true
@@ -208,8 +208,8 @@
   ],
   "last_run": {
     "mode": "onda-enxuta",
-    "sha": "ff19c21dcaee596972a8cf106506338d62c7cfa1",
+    "sha": "c684956c6c7d44f7a95a2f3e87f570ef14bc53f7",
     "result": "healthy",
-    "duration_seconds": 696
+    "duration_seconds": 297
   }
 }

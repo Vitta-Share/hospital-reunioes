@@ -987,3 +987,29 @@ def test_reunioes_diz_o_inicio_no_visual_novo():
         assert termo in decisoes[0], termo
     secao = _secao(_texto("reunioes.md"), "O Início")
     assert "visual novo" in secao
+
+
+@pytest.mark.parametrize(
+    ("assunto", "termos"),
+    [
+        ("menu lateral", ["seções", "Super admin tem um menu só", "sem mudar quem vê cada item"]),
+        ("Ctrl K", ["Buscar", "telas do menu da pessoa", "fila", "Enter", "Esc"]),
+        ("atrasadas", ["Pendências", "Rotinas", "POPs", "Ouvidoria", "NSP", "Início", "vermelho"]),
+        (
+            "pé do menu",
+            ["cartão da pessoa", "Notificar incidente", "Manual", "Meu perfil", "Configurações", "Sair", "sino"],
+        ),
+        ("barra de baixo", ["Menu", "busca", "seções", "cartão da pessoa", "nada flutua"]),
+    ],
+)
+def test_infra_diz_a_casca_do_visual_novo(assunto, termos):
+    """A casca do visual novo (issue #2462): o diretor pergunta ao Assistente
+    onde foi parar a busca do topo, o que é o número ao lado de Pendências ou
+    onde fica o Sair, e a resposta tem que estar no texto de Infra.
+
+    Mutante: apagar a decisão da busca do menu do texto de Infra.
+    """
+    decisoes = [d for d in _decisoes("infra.md") if assunto in d]
+    assert len(decisoes) == 1, decisoes
+    for termo in termos:
+        assert termo in decisoes[0], termo

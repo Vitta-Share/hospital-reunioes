@@ -1,0 +1,144 @@
+{
+  "_sobre": "Cada tela do site de referência (pacote do diretor, 3-auditoria/capturas) e a rota do app que equivale a ela (issue #2461). {registro} é o id de um caso, uma Reunião ou um usuário, passado na hora com --registro <tela>=<id>. sem_login abre a tela numa janela sem a sessão, como o público a vê.",
+  "telas": {
+    "inicio": {
+      "rota": "/inicio",
+      "capturas": ["desktop/facilitadora_inicio.png", "desktop/superadmin_inicio.png", "celular/inicio.png"]
+    },
+    "pendencias": {
+      "rota": "/pendencias",
+      "capturas": ["desktop/facilitadora_pendencias.png", "desktop/superadmin_pendencias.png", "celular/pendencias.png"]
+    },
+    "rotinas": {
+      "rota": "/rotinas",
+      "capturas": ["desktop/facilitadora_rotinas.png", "desktop/superadmin_rotinas.png", "celular/rotinas.png"]
+    },
+    "calendario": {
+      "rota": "/reunioes/calendario",
+      "capturas": ["desktop/facilitadora_calendario.png", "desktop/superadmin_calendario.png", "celular/calendario.png"]
+    },
+    "reunioes": {
+      "rota": "/reunioes",
+      "capturas": ["desktop/facilitadora_reunioes.png", "desktop/superadmin_reunioes.png", "celular/reunioes.png"]
+    },
+    "reuniao": {
+      "rota": "/reunioes/{registro}",
+      "capturas": ["desktop/superadmin_reuniao-r1.png", "celular/reuniao-r1.png"]
+    },
+    "dashboard": {
+      "rota": "/dashboard",
+      "capturas": ["desktop/superadmin_dashboard.png"]
+    },
+    "processos": {
+      "rota": "/reunioes/processos",
+      "capturas": ["desktop/superadmin_processos.png", "celular/processos.png"]
+    },
+    "pops": {
+      "rota": "/pops",
+      "capturas": ["desktop/facilitadora_pops.png", "desktop/superadmin_pops.png", "celular/pops.png"]
+    },
+    "popsbiblioteca": {
+      "rota": "/pops/biblioteca",
+      "capturas": ["desktop/superadmin_popsbiblioteca.png", "celular/popsbiblioteca.png"]
+    },
+    "ouvidoria": {
+      "rota": "/ouvidoria",
+      "capturas": ["desktop/facilitadora_ouvidoria.png", "desktop/superadmin_ouvidoria.png", "celular/ouvidoria.png"]
+    },
+    "ouvpainel": {
+      "rota": "/ouvidoria/painel",
+      "capturas": ["desktop/superadmin_ouvpainel.png"]
+    },
+    "ouvcaso": {
+      "rota": "/ouvidoria/m/{registro}",
+      "capturas": ["desktop/superadmin_ouvcaso-0481.png", "celular/ouvcaso-0481.png"]
+    },
+    "ouvresponsaveis": {
+      "rota": "/ouvidoria/responsaveis",
+      "capturas": ["desktop/superadmin_ouvresponsaveis.png"]
+    },
+    "nsp": {
+      "rota": "/seguranca-do-paciente",
+      "capturas": ["desktop/superadmin_nsp.png"]
+    },
+    "nspnotificacoes": {
+      "rota": "/seguranca-do-paciente/notificacoes",
+      "capturas": ["desktop/superadmin_nspnotificacoes.png", "celular/nspnotificacoes.png"]
+    },
+    "nspcaso": {
+      "rota": "/seguranca-do-paciente/notificacoes/{registro}",
+      "capturas": ["desktop/superadmin_nspcaso-0418.png", "celular/nspcaso-0418.png"]
+    },
+    "contas": {
+      "rota": "/contas-medicas/painel",
+      "capturas": ["desktop/superadmin_contas.png"]
+    },
+    "contasesteira": {
+      "rota": "/contas-medicas",
+      "capturas": ["desktop/superadmin_contasesteira.png", "celular/contasesteira.png"]
+    },
+    "contasvalidacao": {
+      "rota": "/contas-medicas/validacao",
+      "capturas": ["desktop/superadmin_contasvalidacao.png", "celular/contasvalidacao.png"]
+    },
+    "contascontratos": {
+      "rota": "/contas-medicas/contratos",
+      "capturas": ["desktop/superadmin_contascontratos.png", "celular/contascontratos.png"]
+    },
+    "comite": {
+      "rota": "/comite-de-conduta",
+      "capturas": ["desktop/superadmin_comite.png", "celular/comite.png"]
+    },
+    "comitecasos": {
+      "rota": "/comite-de-conduta/casos",
+      "capturas": ["desktop/superadmin_comitecasos.png"]
+    },
+    "comitecaso": {
+      "rota": "/comite-de-conduta/casos/{registro}",
+      "capturas": ["desktop/superadmin_comitecaso-12.png", "celular/comitecaso-c15.png"]
+    },
+    "comitemembros": {
+      "rota": "/comite-de-conduta/membros",
+      "capturas": ["desktop/superadmin_comitemembros.png"]
+    },
+    "adminusuarios": {
+      "rota": "/admin/usuarios",
+      "capturas": ["desktop/superadmin_adminusuarios.png"]
+    },
+    "adminusuario": {
+      "rota": "/admin/usuarios/{registro}",
+      "capturas": ["desktop/superadmin_adminusuario-cn.png"]
+    },
+    "admincadastros": {
+      "rota": "/admin/setores",
+      "capturas": ["celular/admincadastros.png"]
+    },
+    "tecnologia": {
+      "rota": "/admin/tecnologia",
+      "capturas": ["desktop/superadmin_tecnologia.png"]
+    },
+    "secretaria": {
+      "rota": "/secretaria",
+      "capturas": ["desktop/superadmin_secretaria.png"]
+    },
+    "perfil": {
+      "rota": "/perfil",
+      "capturas": ["desktop/superadmin_perfil.png"]
+    },
+    "manifestacao": {
+      "rota": "/manifestacao",
+      "sem_login": true,
+      "capturas": ["desktop/superadmin_manifestacao.png"]
+    },
+    "conduta": {
+      "rota": "/conduta",
+      "sem_login": true,
+      "capturas": ["desktop/superadmin_conduta.png"]
+    },
+    "login": {
+      "rota": "/login",
+      "sem_login": true,
+      "capturas": ["desktop/superadmin_login.png"]
+    }
+  }
+}

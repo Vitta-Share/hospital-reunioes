@@ -17,6 +17,7 @@ import { ExemploDaLista } from "./ExemploDaLista";
 import { DemonstracaoDoBotao, DemonstracaoDoCampo } from "./BotaoECampo";
 import { ExemploDasAbas } from "./ExemploDasAbas";
 import { ExemploDaFaixa } from "./ExemploDaFaixa";
+import { ExemploDoKit } from "./ExemploDoKit";
 import { ValorDoToken } from "./ValorDoToken";
 
 const NOME_DO_TOKEN: CSSProperties = {
@@ -300,6 +301,13 @@ export default function VitrineDosComponentes() {
           de lado dentro da fileira.
         </p>
         <ExemploDaFaixa />
+      </Secao>
+      <Secao id="vitrine-kit-das-telas" titulo="Kit das telas">
+        <p style={LEGENDA}>
+          As peças que se repetem nas telas do visual novo, feitas uma vez só e vistas aqui antes de
+          entrarem numa tela.
+        </p>
+        <ExemploDoKit />
       </Secao>
     </div>
   );

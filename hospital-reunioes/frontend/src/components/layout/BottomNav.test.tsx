@@ -297,57 +297,44 @@ describe("BottomNav com o visual novo", () => {
     return screen.getByRole("navigation", { name: "Navegação principal" });
   }
 
-  it("o facilitador tem Início, Reuniões, Pendências e Perfil, e o Menu", () => {
+  it("quem tem Reuniões tem Início, Pendências, Calendário e Reuniões, e o Menu", () => {
     ligarVisualNovo();
     sessao.participante = participante();
 
     render(<BottomNav />);
 
-    expect(rotulos()).toEqual(["Início", "Reuniões", "Pendências", "Perfil"]);
+    expect(rotulos()).toEqual(["Início", "Pendências", "Calendário", "Reuniões"]);
+    expect(within(barra()).getByRole("link", { name: "Reuniões" }).getAttribute("href")).toBe("/reunioes");
     expect(within(barra()).getByRole("button", { name: "Menu" })).toBeTruthy();
   });
 
-  // Os quatro mais usados de cada cargo (PLATAFORMA.md 3.3); o resto fica no
-  // Menu. O Admin, que hoje disputa a quinta vaga, passa a morar no Menu.
+  // Os quatro mais usados de cada cargo (PLATAFORMA.md 3.3), como nas capturas
+  // da referência (issue #2462); o resto fica no Menu. O Perfil deixou de ser
+  // destino: a pessoa está no cartão do pé do menu.
   it.each<[string, Partial<CurrentParticipante> | null, string[]]>([
-    ["o facilitador", {}, ["Início", "Reuniões", "Pendências", "Perfil"]],
-    [
-      "o super admin",
-      { access_profile: "super_admin" },
-      ["Início", "Reuniões", "Pendências", "Perfil"],
-    ],
-    [
-      "o Perfil da Ouvidoria",
-      { perfil_ouvidoria: "ouvidor" },
-      ["Início", "Reuniões", "Pendências", "Ouvidoria"],
-    ],
-    [
-      "o responsável do setor",
-      { papel_ouvidoria: "responsavel" },
-      ["Início", "Reuniões", "Pendências", "Ouvidoria"],
-    ],
-    [
-      "a secretária",
-      { access_profile: "secretaria" },
-      ["Início", "Nova reunião", "Calendário", "Perfil"],
-    ],
+    ["o facilitador", {}, ["Início", "Pendências", "Calendário", "Reuniões"]],
+    ["o super admin", { access_profile: "super_admin" }, ["Início", "Pendências", "Calendário", "Reuniões"]],
+    ["o Perfil da Ouvidoria", { perfil_ouvidoria: "ouvidor" }, ["Início", "Pendências", "Calendário", "Reuniões"]],
+    ["o responsável do setor", { papel_ouvidoria: "responsavel" }, ["Início", "Pendências", "Calendário", "Reuniões"]],
+    ["a secretária", { access_profile: "secretaria" }, ["Início", "Nova reunião", "Calendário", "Ouvidoria"]],
     [
       "a secretária da Ouvidoria",
       { access_profile: "secretaria", perfil_ouvidoria: "ouvidor" },
       ["Início", "Nova reunião", "Calendário", "Ouvidoria"],
     ],
-    [
-      "quem só tem POPs",
-      { access_profile: null, perfil_pop: "coordenador" },
-      ["Início", "POPs", "Biblioteca", "Perfil"],
-    ],
+    ["quem só tem POPs", { access_profile: null, perfil_pop: "coordenador" }, ["Início", "POPs", "Biblioteca"]],
     [
       "quem só tem POPs e a Ouvidoria",
       { access_profile: null, perfil_pop: "coordenador", perfil_ouvidoria: "ouvidor" },
       ["Início", "POPs", "Ouvidoria", "Biblioteca"],
     ],
-    ["a sessão ainda sem participante", null, ["Início", "Reuniões", "Pendências", "Perfil"]],
-  ])("%s tem quatro destinos e o Menu", (_quem, perfil, esperado) => {
+    [
+      "a faturista",
+      { access_profile: null, perfil_pop: "coordenador", perfil_contas_medicas: "faturista" },
+      ["Início", "POPs", "Contas", "Biblioteca"],
+    ],
+    ["a sessão ainda sem participante", null, ["Início", "Pendências", "Calendário", "Reuniões"]],
+  ])("%s tem os destinos do cargo, sem o Perfil, e o Menu", (_quem, perfil, esperado) => {
     ligarVisualNovo();
     sessao.participante = perfil === null ? null : participante(perfil);
 
