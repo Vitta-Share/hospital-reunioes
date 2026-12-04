@@ -61,7 +61,8 @@ interface LeiturasDoTopo {
 
 function useLeiturasDoTopo(
   perfil: string | null | undefined,
-  manifestacoesDaTela: readonly ManifestacaoIndice[] | null | undefined
+  manifestacoesDaTela: readonly ManifestacaoIndice[] | null | undefined,
+  noventaDiasDaTela: number | null | undefined
 ): LeiturasDoTopo {
   const [lido, setLido] = useState<LeiturasDoTopo>({
     manifestacoes: null,
@@ -70,6 +71,7 @@ function useLeiturasDoTopo(
     triagemPendente: null,
   });
   const lerOIndice = manifestacoesDaTela === undefined;
+  const lerOs90Dias = noventaDiasDaTela === undefined;
 
   useEffect(() => {
     let vivo = true;
@@ -79,7 +81,7 @@ function useLeiturasDoTopo(
       } = await createClient().auth.getSession();
       const token = session?.access_token;
       if (!token || !vivo) return;
-      const doPainel = podeVerPainel(perfil);
+      const doPainel = podeVerPainel(perfil) && lerOs90Dias;
       const [indice, metricas, revisar, triagem] = await Promise.all([
         lerOIndice ? lerJson<{ protocolos: ManifestacaoIndice[] }>("/api/ouvidoria/protocolos", token) : null,
         doPainel
@@ -104,7 +106,7 @@ function useLeiturasDoTopo(
     return () => {
       vivo = false;
     };
-  }, [perfil, lerOIndice]);
+  }, [perfil, lerOIndice, lerOs90Dias]);
 
   return lido;
 }
@@ -161,6 +163,8 @@ interface TopoDaOuvidoriaProps {
   acaoDeApoio?: ReactNode;
   /** O índice que a tela já leu; sem ele, o topo lê. */
   manifestacoes?: readonly ManifestacaoIndice[] | null;
+  /** A porcentagem de 90 dias que a tela já leu (o Painel); sem ela, o topo lê. */
+  noPrazo90?: number | null;
 }
 
 export function TopoDaOuvidoria({
@@ -172,8 +176,9 @@ export function TopoDaOuvidoria({
   acao,
   acaoDeApoio,
   manifestacoes,
+  noPrazo90,
 }: TopoDaOuvidoriaProps) {
-  const lido = useLeiturasDoTopo(perfil, manifestacoes);
+  const lido = useLeiturasDoTopo(perfil, manifestacoes, noPrazo90);
   const lista = manifestacoes === undefined ? lido.manifestacoes : manifestacoes;
   const numeros = lista ? numerosDaOuvidoria(lista) : null;
   const abas = abasDoModulo(perfil, {
@@ -191,7 +196,7 @@ export function TopoDaOuvidoria({
         situacao={situacao}
         acao={acao}
         acaoDeApoio={acaoDeApoio}
-        cartoes={cartoesDaOuvidoria(lista, lido.noPrazo90, podeVerPainel(perfil))}
+        cartoes={cartoesDaOuvidoria(lista, noPrazo90 === undefined ? lido.noPrazo90 : noPrazo90, podeVerPainel(perfil))}
       />
       {abas.length > 1 ? (
         <div className={`${MARGEM_DA_GRADE} pt-(--espaco-4) min-w-0`} data-abas-do-modulo="">
