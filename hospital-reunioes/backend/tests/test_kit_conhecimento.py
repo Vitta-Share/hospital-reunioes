@@ -962,31 +962,38 @@ def test_infra_diz_o_menu_lateral_do_visual_novo():
 
 
 def test_reunioes_diz_o_inicio_no_visual_novo():
-    """O Início no design system (issue #2405): o diretor pergunta ao
-    Assistente o que a cor do selo quer dizer e por que a tabela de quem
-    responde a ele não rola mais de lado no celular, e a resposta tem que
-    estar no que ele lê.
+    """O Início igual ao site de referência (issue #2405): o diretor pergunta
+    ao Assistente onde foram parar os números de 90 dias, o que é o cartão de
+    48 horas, onde está a tabela de quem responde a ele e o que a cor do selo
+    quer dizer, e a resposta tem que estar no que ele lê.
 
     Mutante: apagar a decisão do Início no visual novo do texto de Reuniões.
     """
     decisoes = [d for d in _decisoes("reunioes.md") if "Início" in d and "visual novo" in d]
     assert len(decisoes) == 1, decisoes
     for termo in (
+        "saudação",
+        "próxima Reunião",
+        "quatro cartões",
+        "no prazo em 90 dias",
+        "até 48 horas",
+        "abas",
+        "10 por página",
+        "Ações rápidas",
+        "tela própria",
         "selo",
         "o que venceu",
-        "o que vence hoje",
-        "em dia",
         "cinza",
         "há quantos dias ele espera",
         "motivo da contestação",
-        "cabeçalho neutro",
         "cartão",
         "nada rola de lado",
         "como antes",
     ):
         assert termo in decisoes[0], termo
     secao = _secao(_texto("reunioes.md"), "O Início")
-    assert "visual novo" in secao
+    for termo in ("visual novo", "Bom dia", "Minhas pendências", "Reunião de origem", "Fila do papel", "Ver todas"):
+        assert termo in secao, termo
 
 
 @pytest.mark.parametrize(
