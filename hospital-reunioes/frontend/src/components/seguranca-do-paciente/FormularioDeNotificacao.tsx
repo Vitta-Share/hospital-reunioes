@@ -404,6 +404,9 @@ export function FormularioDeNotificacao({
   // Leva o foco ao título da tela nova: quem usa leitor de tela ouve onde está.
   const titulo = useRef<HTMLHeadingElement>(null);
   const primeiraTela = useRef(true);
+  // O input de arquivo do visual novo fica escondido; quem abre a escolha é o
+  // botão Anexar foto, que recebe foco pelo teclado.
+  const entradaDeArquivos = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (primeiraTela.current) {
       primeiraTela.current = false;
@@ -520,20 +523,32 @@ export function FormularioDeNotificacao({
                 placeholder="Ex.: 3º andar, leito 12"
               />
               <div className="flex min-w-0 flex-col gap-[var(--espaco-2)]">
-                <label htmlFor="nsp-anexos" className={classeDoBotao({ variante: "contorno", className: "self-start" })}>
+                <Botao
+                  variante="contorno"
+                  className="self-start"
+                  desabilitado={preparando}
+                  aria-describedby="nsp-anexos-ajuda"
+                  onClick={() => entradaDeArquivos.current?.click()}
+                >
                   <Paperclip aria-hidden size={16} />
                   Anexar foto
-                </label>
+                </Botao>
                 <input
+                  ref={entradaDeArquivos}
                   id="nsp-anexos"
                   type="file"
                   multiple
                   hidden
+                  tabIndex={-1}
+                  aria-label="Anexar foto"
                   accept={ACEITOS_NO_CAMPO}
                   disabled={preparando}
                   onChange={aoEscolherArquivos}
                 />
-                <span className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]">
+                <span
+                  id="nsp-anexos-ajuda"
+                  className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]"
+                >
                   {preparando
                     ? "Preparando os arquivos..."
                     : "Até 3 fotos ou PDF, somando menos de 9 MB. Opcional."}

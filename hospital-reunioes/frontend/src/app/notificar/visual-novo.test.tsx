@@ -144,6 +144,22 @@ describe("Notificar incidente no visual novo", () => {
     );
   });
 
+  // Revisão do PR #2484: o input de arquivo fica escondido, então o acesso
+  // precisa ser um botão que recebe foco, senão quem usa teclado não anexa.
+  it("Anexar foto é um botão de verdade, que recebe foco e abre a escolha de arquivo", () => {
+    const { container } = render(<NotificarPage />);
+    fireEvent.click(botao("Começar"));
+
+    const anexar = botao("Anexar foto");
+    expect(anexar.tagName).toBe("BUTTON");
+    anexar.focus();
+    expect(document.activeElement).toBe(anexar);
+    const entrada = container.querySelector<HTMLInputElement>("input[type=file]")!;
+    const abrir = vi.spyOn(entrada, "click").mockImplementation(() => {});
+    fireEvent.click(anexar);
+    expect(abrir).toHaveBeenCalledTimes(1);
+  });
+
   it("sem dano grave, não mostra o Caso grave", async () => {
     const { container } = render(<NotificarPage />);
 

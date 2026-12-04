@@ -184,6 +184,7 @@ function CampoDeTexto({
 export function Anexos({ arquivos, aoMudar }: { arquivos: File[]; aoMudar: (arquivos: File[]) => void }) {
   const [recusas, setRecusas] = useState<string[]>([]);
   const visualNovo = useVisualNovo();
+  const entrada = useRef<HTMLInputElement>(null);
 
   function escolher(escolhidos: FileList | null) {
     const novos: File[] = [];
@@ -201,19 +202,28 @@ export function Anexos({ arquivos, aoMudar }: { arquivos: File[]; aoMudar: (arqu
   }
 
   // No visual novo (issue #2463): o botão "Anexar prova" em contorno, a lista e
-  // as recusas com as peças do design system.
+  // as recusas com as peças do design system. O input fica escondido e quem
+  // abre a escolha é um botão de verdade, que recebe foco pelo teclado.
   if (visualNovo) {
     return (
       <div className="flex min-w-0 flex-col gap-[var(--espaco-2)]">
-        <label htmlFor="anexos" className={classeDoBotao({ variante: "contorno", className: "self-start" })}>
+        <Botao
+          variante="contorno"
+          className="self-start"
+          aria-describedby="anexos-tipos anexos-aviso"
+          onClick={() => entrada.current?.click()}
+        >
           <Paperclip aria-hidden size={16} />
           Anexar prova (print, áudio, foto)
-        </label>
+        </Botao>
         <input
+          ref={entrada}
           id="anexos"
           type="file"
           multiple
           hidden
+          tabIndex={-1}
+          aria-label="Anexar prova"
           accept={ACEITOS}
           aria-describedby="anexos-tipos anexos-aviso"
           onChange={(e) => {

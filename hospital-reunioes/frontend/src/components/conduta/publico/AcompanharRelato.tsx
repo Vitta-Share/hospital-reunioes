@@ -90,6 +90,20 @@ export function AcompanharRelato() {
     }
   };
 
+  // No computador compartilhado, quem sai leva tudo o que era dela: o caso, o
+  // texto e os anexos. Anexo que ficasse apareceria pelo nome para quem
+  // consulta depois e subiria no relato dessa outra pessoa (sigilo do Canal).
+  const sair = () => {
+    setCaso(null);
+    setProtocolo("");
+    setCodigo("");
+    setComplemento("");
+    setAnexos([]);
+    setAnexosGuardados(0);
+    setAnexosRecusados([]);
+    setAviso(null);
+  };
+
   const entrar = (e: React.FormEvent) => {
     e.preventDefault();
     void agir(() => acompanhar(protocolo, codigo));
@@ -188,15 +202,7 @@ export function AcompanharRelato() {
           }
           titulo={<span role="status">{caso.situacao}</span>}
           voltar={
-            <Botao
-              variante="contorno"
-              onClick={() => {
-                setCaso(null);
-                setProtocolo("");
-                setCodigo("");
-                setComplemento("");
-              }}
-            >
+            <Botao variante="contorno" desabilitado={ocupado} onClick={sair}>
               Sair
             </Botao>
           }

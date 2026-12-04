@@ -156,4 +156,89 @@ describe("acompanhar o relato no visual novo", () => {
     expect(container.querySelector("[data-pe-do-passo] a")?.getAttribute("href")).toBe("/conduta");
     expect(container.innerHTML).not.toMatch(/rounded-xl|bg-primary|text-slate-/);
   });
+
+  // Revisão do PR #2484: no computador compartilhado, o Sair tem que levar
+  // junto os anexos de quem saiu, senão quem consulta depois vê o nome dos
+  // arquivos e, ao complementar, sobe a prova da outra pessoa no próprio relato.
+  const CASO = { protocolo: "CC-K7M4-Q2XT", situacao: "Em análise", mensagens: [] };
+
+  function comOAcompanhamento() {
+    const chamada = vi.fn(async (url: string) => {
+      if (url.endsWith("/acompanhamento")) return json(200, CASO);
+      if (url.endsWith("/acompanhamento/complemento")) return json(200, CASO);
+      if (url.endsWith("/relatos/anexos")) return new Response(null, { status: 201 });
+      return json(404, { detail: "Not Found" });
+    });
+    vi.stubGlobal("fetch", chamada);
+    return chamada;
+  }
+
+  async function consultar(protocolo: string, codigo: string) {
+    fireEvent.change(screen.getByLabelText("Protocolo"), { target: { value: protocolo } });
+    fireEvent.change(screen.getByLabelText("Código"), { target: { value: codigo } });
+    clicar("Consultar");
+    await screen.findByText("Mensagens");
+  }
+
+  const anexar = (nome: string) =>
+    fireEvent.change(document.getElementById("anexos")!, {
+      target: { files: [new File(["x"], nome, { type: "image/png" })] },
+    });
+
+  it("o Sair leva os anexos de quem saiu: quem consulta depois não vê nem envia a prova dela", async () => {
+    const chamada = comOAcompanhamento();
+    render(<AcompanharRelato />);
+
+    await consultar("CC-K7M4-Q2XT", "ABCD234567");
+    anexar("prova-da-primeira.png");
+    expect(screen.getByText("prova-da-primeira.png")).toBeTruthy();
+    clicar("Sair");
+
+    await consultar("CC-OUTR-AAAA", "OUTRO12345");
+    expect(screen.queryByText("prova-da-primeira.png")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Responder ou complementar"), { target: { value: "Mais um detalhe." } });
+    clicar("Enviar");
+    await waitFor(() =>
+      expect(chamada.mock.calls.some(([url]) => String(url).endsWith("/acompanhamento/complemento"))).toBe(true),
+    );
+    expect(chamada.mock.calls.some(([url]) => String(url).endsWith("/relatos/anexos"))).toBe(false);
+  });
+
+  it("o Sair leva também o aviso de anexo guardado de quem saiu", async () => {
+    comOAcompanhamento();
+    render(<AcompanharRelato />);
+
+    await consultar("CC-K7M4-Q2XT", "ABCD234567");
+    anexar("prova.png");
+    fireEvent.change(screen.getByLabelText("Responder ou complementar"), { target: { value: "Segue a prova." } });
+    clicar("Enviar");
+    await screen.findByText("1 anexo guardado.");
+    clicar("Sair");
+
+    await consultar("CC-OUTR-AAAA", "OUTRO12345");
+    expect(screen.queryByText("1 anexo guardado.")).toBeNull();
+  });
+});
+
+describe("anexar prova pelo teclado no visual novo", () => {
+  it("Anexar prova é um botão de verdade, que recebe foco e abre a escolha de arquivo", () => {
+    // O mesmo `Anexos` serve o passo 4 e o complemento do acompanhamento.
+    const { container } = render(<RelatoEmPassos />);
+    clicar("Começar");
+    fireEvent.click(screen.getByRole("checkbox"));
+    clicar("Continuar");
+    escolher("Identificação", /Anônimo/);
+    clicar("Continuar");
+    escolher(/envolve a Direção/, "Não");
+    clicar("Continuar");
+
+    const anexar = screen.getByRole("button", { name: /Anexar prova/ });
+    expect(anexar.tagName).toBe("BUTTON");
+    anexar.focus();
+    expect(document.activeElement).toBe(anexar);
+    const entrada = container.querySelector<HTMLInputElement>("input[type=file]")!;
+    const abrir = vi.spyOn(entrada, "click").mockImplementation(() => {});
+    fireEvent.click(anexar);
+    expect(abrir).toHaveBeenCalledTimes(1);
+  });
 });
