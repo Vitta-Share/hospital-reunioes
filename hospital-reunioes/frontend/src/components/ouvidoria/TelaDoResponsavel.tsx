@@ -115,7 +115,7 @@ function MolduraDaTela({
       titulo="Demanda da Ouvidoria"
       proposito="Cuidar bem."
       apoio="A Ouvidoria acionou o seu setor. Responda dentro do prazo."
-      classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+      classeDoConteudo="flex min-w-0 justify-center"
     >
       {children}
     </CascaPublica>

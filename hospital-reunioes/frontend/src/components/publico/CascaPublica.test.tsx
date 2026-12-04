@@ -94,6 +94,48 @@ describe("a casca das telas públicas com a chave ligada", () => {
   });
 });
 
+describe("a casca igual à referência (issue #2463)", () => {
+  it("a faixa mostra logotipo, título, apoio e propósito nessa ordem", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    const container = casca();
+
+    const faixa = container.querySelector("[data-faixa-de-marca]")!;
+    const ordem = [...faixa.querySelectorAll("img, h1, p")].map((el) =>
+      el.tagName === "IMG" ? "logo" : el.textContent,
+    );
+    expect(ordem).toEqual(["logo", "Acompanhar manifestação", "Veja em que pé está a sua manifestação.", "Cuidar bem."]);
+  });
+
+  it("o logotipo é o arquivo transparente, sem filtro", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    casca();
+
+    const logo = screen.getByAltText("Hospital São Matheus");
+    expect(logo.getAttribute("src")).toBe("/logo-hsm-branco.png");
+    expect(logo.className).not.toMatch(/filter|mix-blend/);
+  });
+
+  it("o cartão sobe 60 px sobre a faixa, numa coluna de até 760 px", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    const container = casca();
+
+    const miolo = container.querySelector("[data-miolo-publico]");
+    expect(miolo?.className).toContain("-mt-[60px]");
+    expect(miolo?.className).toContain("max-w-[760px]");
+    expect(container.querySelector("[data-faixa-de-marca] > div")?.className).toContain("max-w-[760px]");
+    expect(container.querySelector("[data-faixa-de-marca] > div")?.className).toContain("pb-[88px]");
+  });
+
+  it("o rodapé diz onde fica o hospital", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    const container = casca();
+
+    expect(container.querySelector("[data-rodape-publico]")?.textContent).toBe(
+      "Hospital São Matheus, Bangu, Rio de Janeiro",
+    );
+  });
+});
+
 describe("a casca das telas públicas com a chave desligada", () => {
   it("devolve o main de hoje, com o cabeçalho de hoje e sem a faixa", () => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");

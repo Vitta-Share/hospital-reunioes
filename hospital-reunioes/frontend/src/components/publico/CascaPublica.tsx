@@ -21,14 +21,15 @@ import { NOME_DO_HOSPITAL } from "@/lib/aba-da-tela-publica";
  * classe e o mesmo conteúdo: a tela fica como está.
  */
 
-/** As colunas de hoje das telas públicas: a de formulário, a de caso e a de ata. */
-export type LarguraDaColuna = "estreita" | "media" | "larga";
+/**
+ * A coluna única das telas públicas (issue #2463, `telas.css` `.publica`):
+ * até 760 px, centrada, para a faixa e o conteúdo. O texto da faixa alinha à
+ * esquerda com o cartão.
+ */
+const COLUNA = "mx-auto w-full min-w-0 max-w-[760px]";
 
-const COLUNA: Record<LarguraDaColuna, string> = {
-  estreita: "max-w-lg",
-  media: "max-w-2xl",
-  larga: "max-w-3xl",
-};
+/** O lugar do hospital, no rodapé de toda tela pública. */
+export const LUGAR_DO_HOSPITAL = "Hospital São Matheus, Bangu, Rio de Janeiro";
 
 export interface CascaPublicaProps {
   /** A classe do `<main>` que a tela tem hoje, usada com a chave desligada. */
@@ -39,10 +40,10 @@ export interface CascaPublicaProps {
   proposito?: string;
   /** Uma linha que liga a frase à ação da tela. */
   apoio?: string;
-  /** A largura da coluna da tela, para o texto da faixa alinhar à esquerda com o conteúdo. */
-  largura?: LarguraDaColuna;
-  /** A classe do que vem abaixo da faixa, no visual novo (a tela que centraliza um cartão, por exemplo). */
+  /** A classe do que vem dentro da coluna, no visual novo (a tela que centraliza um cartão, por exemplo). */
   classeDoConteudo?: string;
+  /** O que vem abaixo do cartão, fora dele (as portas do Canal de Conduta). */
+  depois?: ReactNode;
   children: ReactNode;
 }
 
@@ -51,8 +52,8 @@ export function CascaPublica({
   titulo,
   proposito,
   apoio,
-  largura = "estreita",
   classeDoConteudo = "min-w-0",
+  depois,
   children,
 }: CascaPublicaProps) {
   const visualNovo = useVisualNovo();
@@ -60,51 +61,93 @@ export function CascaPublica({
   if (!visualNovo) return <main className={classeDeHoje}>{children}</main>;
 
   return (
+    <MoldeDaTelaPublica faixa={<FaixaDeMarca titulo={titulo} proposito={proposito} apoio={apoio} />} depois={depois}>
+      <div className={classeDoConteudo}>{children}</div>
+    </MoldeDaTelaPublica>
+  );
+}
+
+/**
+ * O molde de toda tela pública no visual novo: a faixa, a coluna que sobe 60
+ * px sobre ela, o que vem depois do cartão e o rodapé. A faixa é opcional para
+ * o Canal de Conduta, que a tira quando a abertura responde fechada.
+ */
+export function MoldeDaTelaPublica({
+  faixa,
+  depois,
+  rodape = true,
+  children,
+}: {
+  faixa?: ReactNode;
+  depois?: ReactNode;
+  rodape?: boolean;
+  children: ReactNode;
+}) {
+  return (
     <main
       data-tela-publica
       className="min-h-screen min-w-0 overflow-x-clip bg-[var(--cor-fundo-tela)] text-[color:var(--cor-texto)]"
     >
-      <FaixaDeMarca titulo={titulo} proposito={proposito} apoio={apoio} largura={largura} />
-      <div className={classeDoConteudo}>{children}</div>
+      {faixa}
+      <div
+        data-miolo-publico
+        className={`relative ${COLUNA} ${faixa ? "-mt-[60px]" : "pt-[var(--espaco-7)]"} px-[var(--espaco-4)] pb-[var(--espaco-9)]`}
+      >
+        {children}
+      </div>
+      {depois}
+      {rodape && <RodapePublico />}
     </main>
   );
 }
 
-/** O topo de marca de uma tela pública, sem o conteúdo dela. */
+/** O rodapé de toda tela pública: o lugar do hospital, centrado, em legenda. */
+export function RodapePublico() {
+  return (
+    <footer
+      data-rodape-publico
+      className="px-[var(--espaco-4)] pb-[var(--espaco-7)] text-center [font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]"
+    >
+      {LUGAR_DO_HOSPITAL}
+    </footer>
+  );
+}
+
+/**
+ * O topo de marca de uma tela pública, sem o conteúdo dela, na ordem da
+ * referência: logotipo, título, apoio e, por último, o propósito em dourado.
+ */
 export function FaixaDeMarca({
   titulo,
   proposito,
   apoio,
-  largura = "estreita",
-}: Pick<CascaPublicaProps, "titulo" | "proposito" | "apoio" | "largura">) {
+}: Pick<CascaPublicaProps, "titulo" | "proposito" | "apoio">) {
   return (
     <header
       data-faixa-de-marca
       className="[background:var(--degrade-marca)] text-[color:var(--cor-texto-sobre-marca)]"
     >
-      <div className={`mx-auto w-full min-w-0 ${COLUNA[largura]} px-[var(--espaco-4)] pt-[var(--espaco-7)] pb-[var(--espaco-8)]`}>
-        {/* O arquivo do logotipo tem fundo branco: cinza, invertido e com
-            contraste, o desenho fica branco e o fundo preto, que o modo
-            "screen" apaga sobre o azul. */}
+      <div className={`${COLUNA} px-[var(--espaco-5)] pt-[var(--espaco-7)] pb-[88px]`}>
+        {/* O arquivo transparente do logotipo branco: nada de filtro. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/logo-hsm.png"
+          src="/logo-hsm-branco.png"
           alt={NOME_DO_HOSPITAL}
           data-logo="branco"
           draggable={false}
-          className="block h-[64px] w-auto max-w-full select-none mix-blend-screen [filter:grayscale(1)_invert(1)_contrast(3)]"
+          className="block h-[64px] w-auto max-w-full select-none"
         />
-        <h1 className="mt-[var(--espaco-6)] break-words [font:var(--texto-titulo-pagina)] uppercase tracking-[var(--entreletra-caixa-alta)]">
+        <h1 className="mt-[var(--espaco-7)] break-words [font:var(--texto-saudacao)] uppercase tracking-[var(--entreletra-caixa-alta)] max-sm:[font:20px/24px_var(--fonte)]">
           {titulo}
         </h1>
-        {proposito && (
-          <p className="mt-[var(--espaco-3)] [font:var(--texto-titulo-secao)] text-[color:var(--cor-dourado-claro)]">
-            {proposito}
+        {apoio && (
+          <p className="mt-[10px] max-w-[52ch] [font:var(--texto-corpo)] text-[color:var(--cor-texto-sobre-marca-secundario)]">
+            {apoio}
           </p>
         )}
-        {apoio && (
-          <p className="mt-[var(--espaco-2)] max-w-[52ch] [font:var(--texto-leitura)] text-[color:var(--cor-texto-sobre-marca-secundario)]">
-            {apoio}
+        {proposito && (
+          <p className="mt-[var(--espaco-4)] [font:var(--texto-titulo-pagina)] text-[color:var(--cor-dourado-vivo)]">
+            {proposito}
           </p>
         )}
       </div>
@@ -113,16 +156,16 @@ export function FaixaDeMarca({
 }
 
 /**
- * O cartão branco do formulário de uma tela pública, no fundo claro abaixo da
- * faixa, na coluna estreita, alinhado com o texto da faixa.
+ * O cartão branco de uma tela pública, na coluna que sobe sobre a faixa.
  */
-export function CartaoPublico({ children }: { children: ReactNode }) {
+export function CartaoPublico({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className="mx-auto w-full min-w-0 max-w-lg px-[var(--espaco-4)] py-[var(--espaco-7)]">
-      <div className="flex min-w-0 flex-col gap-[var(--espaco-5)] rounded-[var(--raio)] border-[length:var(--espessura-borda)] border-solid border-[color:var(--cor-borda-sutil)] bg-[var(--cor-superficie)] p-[var(--espaco-6)] shadow-[var(--sombra-elevada)] max-md:p-[var(--espaco-5)]">
-        {children}
-      </div>
-    </div>
+    <section
+      data-cartao-publico
+      className={`flex min-w-0 flex-col gap-[var(--espaco-5)] rounded-[var(--raio)] border-[length:var(--espessura-borda)] border-solid border-[color:var(--cor-borda-sutil)] bg-[var(--cor-superficie)] p-[26px] shadow-[var(--sombra-elevada)] max-sm:px-[var(--espaco-4)] max-sm:py-[18px] ${className}`}
+    >
+      {children}
+    </section>
   );
 }
 
