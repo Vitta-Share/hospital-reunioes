@@ -1080,5 +1080,9 @@ def test_ouvidoria_diz_a_fila_no_visual_novo():
         "nada rola de lado",
         "botão Filtros",
         "a fila continua a de antes",
+        "as abas do módulo",
+        "os filtros Exibir, Prazo, Gravidade, Tipo e Setor",
+        "Ouvidoria do setor",
+        "O Painel conta o prazo nos últimos 90 dias",
     ):
         assert termo in paragrafos[0], termo
