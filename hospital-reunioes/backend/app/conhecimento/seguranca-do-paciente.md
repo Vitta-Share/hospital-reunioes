@@ -165,11 +165,12 @@ As notas do Comitê de Conduta:
 
 ## A página do caso no visual novo
 
-Com o visual novo ligado, o caso do Núcleo abre numa faixa azul-escura, o mesmo cabeçalho das páginas de caso da Ouvidoria, do Comitê de Conduta e das Reuniões. A faixa traz a volta às Notificações, o selo de situação, o protocolo e o setor, a data e o turno da ocorrência.
+Com o visual novo ligado, o caso do Núcleo fica igual ao site de referência, como as páginas de caso da Ouvidoria, do Comitê de Conduta e das Reuniões. A volta às Notificações fica fora do cartão. O cartão branco do caso traz, na linha de cima, a marca da faixa (a confirmada na triagem ou, antes dela, a que o agente sugeriu), o selo de situação, de onde o caso veio e o aviso Grave ou houve morte; o título é o protocolo com o tipo do incidente; a linha de baixo diz onde foi, há quanto tempo foi registrado e a faixa, sugerida ou confirmada; e as etapas são Recebida, Triagem, Investigação, Plano de ação e Encerrada.
 
-- O selo pinta pela mesma conta da lista de notificações, pelo prazo mais próximo do caso: vermelho para o vencido, laranja para o que vence hoje, amarelo para o que vence em até dois dias úteis ou espera a análise do mês, azul para o que está em dia, verde para o encaminhado ou fora de escopo. Antes da triagem, sem prazo, o selo fica cinza.
-- Abaixo da faixa, a linha de etapas mostra onde o caso está: recebida, em triagem, classificada e o fim do caminho dele (encaminhada, fora de escopo ou análise agregada). No celular a linha rola de lado dentro do cartão.
-- De onde o caso veio e o aviso de grave ou houve morte viram etiquetas no cartão do caso.
+- Quem faz a triagem vê, à direita do cartão, o botão cheio Triar este caso, enquanto o caso espera a triagem.
+- O selo pinta pela mesma conta da lista de notificações, pelo prazo mais próximo do caso. Antes da triagem, sem prazo, o selo fica cinza.
+- Abaixo do cartão, a coluna principal mostra O que aconteceu: o relato numa caixa, onde foi, se o paciente foi atingido e quem notificou (só para quem pode ver), os anexos, a linha do tempo da triagem (notificação registrada, faixa sugerida pelo agente e triagem confirmada, com quem confirmou para quem pode ver) e, no caso vindo da Ouvidoria, o que a Ouvidoria apurou.
+- Na lateral ficam os Prazos, cada um com a regra e o selo dele, com a nota "Prazo legal não pausa e não muda pela tela.", e a Notificação externa, quando o caso pede. O caso do Núcleo não tem o quadro O que fazer agora.
 - Com o visual novo desligado, a página fica como antes.
 
 

@@ -387,11 +387,11 @@ Concluído o caso, a coordenação verifica em 30, 90 e 180 dias se houve mudan�
 
 ## A página do caso no visual novo
 
-Com o visual novo ligado, o caso do Comitê abre numa faixa azul-escura, o mesmo cabeçalho das páginas de caso da Ouvidoria, do Núcleo de Segurança do Paciente e das Reuniões. A faixa traz a volta aos Casos, o selo de situação, o protocolo, o rito com a etapa e o prazo, e o atalho para o Guia do rito.
+Com o visual novo ligado, o caso do Comitê fica igual ao site de referência, como as páginas de caso da Ouvidoria, do Núcleo de Segurança do Paciente e das Reuniões. A volta aos casos fica fora do cartão. O cartão branco do caso traz as etiquetas (o rito, a categoria, o selo do prazo e Relato anônimo, quando é), o link Como funciona o rito à direita, o protocolo como título, a linha "Relato enviado em ... · prazo do rito até ..." e o trilho do rito como etapas. A Rota Especial, quando há, fica logo abaixo do cartão.
 
 - O selo pinta pela mesma conta da lista de Casos: vermelho para o vencido, laranja para o que vence hoje, amarelo para o que vence em até dois dias úteis, azul para o que está em dia, verde para o encerrado.
-- O trilho do rito vira a linha de etapas abaixo da faixa: a etapa concluída em verde, a atual na cor de ação, as demais em cinza. No celular a linha rola de lado dentro do cartão.
-- A ação do caso continua na caixa O que fazer agora, o primeiro bloco abaixo do cabeçalho.
+- Na coluna principal, seis abas encaixadas (Triagem; Depoimentos e relatório; Voto e ata; Medida e retorno; Relato original e anexos; Mensagens e trilha), que abrem na aba da etapa em que o caso está.
+- Na lateral, o quadro O que fazer agora traz a frase do passo, a etapa, o prazo grande (em vermelho quando venceu), um só botão cheio, o motivo quando o passo está travado e o Como fazer. Abaixo, Outras ações do caso, cada uma só para quem pode: Prorrogar o prazo, Convidar ao caso, Sinalizar ao NSP, Pedir afastamento cautelar, Baixar o dossiê do caso e, separado, Declarar impedimento, em vermelho. Cada uma abre numa folha ao lado.
 - Com o visual novo desligado, a página fica como antes.
 
 

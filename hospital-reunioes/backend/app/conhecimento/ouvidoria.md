@@ -99,11 +99,12 @@ A cor do aplicativo na barra do navegador do celular é o azul-escuro oficial do
 
 ## A página do caso no visual novo
 
-Com o visual novo ligado, a página de cada manifestação abre numa faixa azul-escura, o mesmo cabeçalho das páginas de caso do Núcleo de Segurança do Paciente, do Comitê de Conduta e das Reuniões. A faixa traz a volta ao Painel da Ouvidoria, o selo de situação, o protocolo, o estado do caso com a área e as ações do caso.
+Com o visual novo ligado, a página de cada manifestação fica igual ao site de referência, como as páginas de caso do Núcleo de Segurança do Paciente, do Comitê de Conduta e das Reuniões. A volta à fila fica fora do cartão. O cartão branco do caso traz o protocolo em cima, o assunto como título, as etiquetas (o estado, o tipo e a gravidade), uma linha com a área e há quanto tempo o caso chegou, o selo de situação à direita e as etapas: recebida, validada, com a área, resposta recebida e encerrada, cada uma com a marca redonda ligada às outras por um traço.
 
 - O selo pinta pela mesma conta da linha da fila: vermelho para o vencido, laranja para o que vence hoje, amarelo para o que vence em até dois dias úteis ou está parado esperando alguém, azul para o que está em dia, verde para o encerrado. O elogio, que não vence, fica com o selo cinza.
-- Uma ação só é cheia, a do próximo passo do caso: Validar e acionar no caso em classificação e Encerrar no caso respondido. Redirecionar e as demais ficam ao lado, mais discretas. O caso que está com a área não tem ação cheia.
-- Abaixo da faixa, a linha de etapas mostra onde o caso está: recebida, em classificação, com a área, respondida e encerrada. A etapa feita fica em verde e a atual na cor de ação. No celular a linha rola de lado dentro do cartão, e a tela não rola de lado.
+- Abaixo do cartão, a página tem duas colunas. Na principal, a ficha do caso (tipo, gravidade, área, por onde chegou e há quanto tempo está aberto) e cinco abas: Resumo, Relato, Resposta, Manifestante e Linha do tempo.
+- Na lateral, o quadro O que fazer agora diz o passo do caso e traz as ações em coluna, só uma cheia: Validar e acionar a área no caso novo, Cobrar a área quando o prazo dela estourou, Encerrar e responder quando a área respondeu, além de Redirecionar e Arquivar. Abaixo dele, o pedido de prorrogação com Aprovar e Negar, quando há um, o cartão Segurança do paciente para enviar o caso ao Núcleo e, no fim, Apagar o caso, em vermelho.
+- Abaixo de 1100 px de largura a lateral desce para baixo da coluna principal. No celular o cartão fica numa coluna, a ação ocupa a largura toda e as etapas rolam de lado dentro do cartão, sem a tela rolar de lado.
 - Com o visual novo desligado, a página fica como antes.
 
 

@@ -159,10 +159,11 @@ Na tela da reunião, o botão Excluir, que apagava a reunião em qualquer status
 
 ## A página da reunião no visual novo
 
-Com o visual novo ligado, a página de cada reunião abre numa faixa azul-escura, o mesmo cabeçalho das páginas de caso da Ouvidoria, do Núcleo de Segurança do Paciente e do Comitê de Conduta. A faixa traz a volta às Reuniões ou ao Calendário, o tipo e a data da reunião escritos como foram cadastrados, o selo de situação e as ações: Baixar PDF como a ação cheia, quando a ata tem PDF, e Desmarcar ao lado.
+Com o visual novo ligado, a página de cada reunião fica igual ao site de referência, como as páginas de caso da Ouvidoria, do Núcleo de Segurança do Paciente e do Comitê de Conduta. A volta às Reuniões ou ao Calendário fica fora do cartão. O cartão branco traz a etiqueta do estado (ou Ata Guiada), o título como foi escrito, a linha com o dia da semana, a data e a hora e quem conduz ("Você conduz esta Reunião" ou "Conduz: nome"), o botão PDF da Ata à direita quando a Ata tem PDF e as etapas: Programada, Processando, Resolução de nomes, Validação, Assinaturas e Assinada, ou Programada, Ata Guiada, Validação e Aprovada na Ata Guiada.
 
-- A reunião não tem prazo, então o selo fica cinza e diz onde a ata está: programada, processando, com erro, participantes, em validação, em assinatura, assinada ou aprovada.
-- A linha do tempo da ata vira a linha de etapas abaixo da faixa: programada, processando, participantes, validação, assinatura e assinada, ou aprovada quando a ata fecha sem assinatura. No celular a linha rola de lado dentro do cartão.
+- A reunião programada tem as abas Pauta, com os itens numerados e o Incluir item na pauta, e Participantes. Na lateral, o quadro O que fazer agora diz o dia e a hora ("Hoje, às 14:00" no dia) e traz Começar a Ata Guiada como ação cheia, Enviar a Transcrição, Editar a Reunião e Desmarcar, em vermelho.
+- Com Ata, as abas são Resumo, Pauta e discussão, Quadro de atribuições e Participantes, mais Resolução de nomes ou Signatários quando a Ata está nesse passo, e a página abre nela. O quadro O que fazer agora muda com o passo: resolver os nomes, enviar para assinatura ou finalizar sem assinatura, esperar as assinaturas, ver as Pendências.
+- Abaixo do quadro, Sobre a Reunião mostra quando, o facilitador, quantos participantes e as Pendências.
 - Com o visual novo desligado, a página fica como antes.
 
 
