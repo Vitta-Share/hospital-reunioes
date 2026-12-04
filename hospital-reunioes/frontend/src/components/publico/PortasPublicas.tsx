@@ -33,7 +33,7 @@ export function PortasPublicas({ rotulo, portas }: { rotulo: string; portas: Por
             href={porta.href}
             target={porta.novaAba ? "_blank" : undefined}
             rel={porta.novaAba ? "noopener" : undefined}
-            className={`flex min-w-0 border-[length:var(--espessura-borda)] border-solid border-[color:var(--cor-borda-sutil)] bg-[var(--cor-superficie)] text-left no-underline transition-colors duration-[var(--tempo-hover)] hover:bg-[var(--cor-superficie-rebaixada)] ${
+            className={`flex min-w-0 normal-case tracking-normal border-[length:var(--espessura-borda)] border-solid border-[color:var(--cor-borda-sutil)] bg-[var(--cor-superficie)] text-left no-underline transition-colors duration-[var(--tempo-hover)] hover:bg-[var(--cor-superficie-rebaixada)] ${
               comDescricao
                 ? "flex-col gap-[2px] rounded-[var(--raio)] px-[14px] py-[var(--espaco-3)] [font:var(--texto-legenda)] text-[color:var(--cor-texto)]"
                 : "min-h-[52px] items-center gap-[10px] rounded-[8px] px-[14px] py-[10px] text-[14px] leading-[18px] text-[color:var(--cor-texto-titulo)]"
