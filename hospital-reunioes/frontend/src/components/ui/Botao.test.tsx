@@ -270,3 +270,28 @@ describe.each(VARIANTES)("os seis estados do botão %s", (variante) => {
     expect(botao.querySelector('[data-giro="true"]')).not.toBeNull();
   });
 });
+
+describe("a variante que o botão diz ter", () => {
+  it.each(["cheio", "contorno", "texto", "destrutivo"] as const)(
+    "%s: o próprio botão marca data-variante com a variante que pinta",
+    (variante) => {
+      render(<Botao variante={variante}>Agir</Botao>);
+      expect(screen.getByRole("button", { name: "Agir" }).getAttribute("data-variante")).toBe(variante);
+    },
+  );
+
+  it("sem variante, marca cheio, que é a que pinta por padrão", () => {
+    render(<Botao>Agir</Botao>);
+    expect(screen.getByRole("button", { name: "Agir" }).getAttribute("data-variante")).toBe("cheio");
+  });
+
+  it("o chamador não consegue escrever outra variante por cima da que pinta", () => {
+    const rotuloFalso = { "data-variante": "contorno" } as Record<string, string>;
+    render(
+      <Botao variante="cheio" {...rotuloFalso}>
+        Agir
+      </Botao>,
+    );
+    expect(screen.getByRole("button", { name: "Agir" }).getAttribute("data-variante")).toBe("cheio");
+  });
+});

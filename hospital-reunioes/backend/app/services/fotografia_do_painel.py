@@ -9,7 +9,8 @@ não é fotografado de novo, e a chave da tabela garante isso também no banco:
 rodar duas vezes grava uma fotografia só.
 
 A tabela alimenta duas coisas do painel:
-- a evolução: as atrasadas das últimas 8 semanas, só as fotografadas;
+- a evolução: as atrasadas e a conformidade das últimas 8 semanas, só as
+  fotografadas;
 - a seta dos cards: a fotografia da semana anterior, sem a qual não há seta.
 
 Nada é recalculado do histórico (ADR 0098): a semana sem fotografia não aparece.
@@ -106,7 +107,12 @@ def ler_fotografias(
         or []
     )
     linhas = sorted(linhas, key=lambda linha: str(linha["semana"]))
-    evolucao = [SemanaDaEvolucao(semana=str(linha["semana"]), atrasadas=linha["atrasadas"]) for linha in linhas]
+    evolucao = [
+        SemanaDaEvolucao(
+            semana=str(linha["semana"]), atrasadas=linha["atrasadas"], conformidade=linha.get("conformidade")
+        )
+        for linha in linhas
+    ]
     anterior_iso = (segunda - timedelta(weeks=1)).isoformat()
     anterior = next((linha for linha in linhas if str(linha["semana"]) == anterior_iso), None)
     cards = CardsDoPainel(**{campo: anterior[campo] for campo in CAMPOS_DOS_CARDS}) if anterior else None

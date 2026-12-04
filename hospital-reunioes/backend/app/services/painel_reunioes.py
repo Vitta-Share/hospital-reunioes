@@ -127,13 +127,19 @@ class LinhaDoRanking(AtrasosDoPainel):
     responsavel_id: str
     nome: str | None = None
     setor: str
+    # As conclusões dos 90 dias e quantas sairam no prazo, de 0 a 100 (issue
+    # #2413). Sem entrega na janela, não há porcentagem.
+    entregas: int = 0
+    no_prazo: int | None = None
 
 
 class SemanaDaEvolucao(BaseModel):
-    """Uma semana fotografada (issue #1873): a segunda-feira e as atrasadas."""
+    """Uma semana fotografada (issue #1873): a segunda-feira, as atrasadas e a
+    conformidade que o card tinha nela (issue #2413)."""
 
     semana: str
     atrasadas: int
+    conformidade: int | None = None
 
 
 class PainelDeReunioes(BaseModel):
@@ -357,6 +363,7 @@ def calcular_ranking(
         # A conclusão vem do evento, com o prazo que valia nela: a Reabertura
         # apaga `pendencias.concluida_em` e o histórico guarda o atraso.
         if evento.get("comando") == "concluir":
+            linha_de(p).entregas += 1
             prazo_antes = as_data(evento.get("prazo_antes"))
             if prazo_antes is not None and dia > prazo_antes:
                 _somar(linha_de(p), "concluidas_com_atraso")
@@ -379,6 +386,10 @@ def calcular_ranking(
         ]
         if falhas:
             _somar(linha_de(rotina), "rotinas_nao_cumpridas", len(falhas))
+
+    for linha in linhas.values():
+        if linha.entregas:
+            linha.no_prazo = round(100 * (linha.entregas - linha.concluidas_com_atraso) / linha.entregas)
 
     ranking = sorted(
         linhas.values(),

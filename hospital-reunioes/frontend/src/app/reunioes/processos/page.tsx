@@ -1,12 +1,21 @@
 "use client";
 
-import { ListaDeDefinicoesDeProcesso } from "@/components/reunioes/ListaDeDefinicoesDeProcesso";
+import {
+  DefinicoesDeProcessoNoVisualNovo,
+  ListaDeDefinicoesDeProcesso,
+} from "@/components/reunioes/ListaDeDefinicoesDeProcesso";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 /**
  * As Definições de processo do setor (issue #1875, ADR 0098, decisão 9): as
  * linhas do tipo Processo das atas, por setor da reunião, com o trecho copiado.
+ * Com a chave do visual novo, a tela da referência (issue #2413).
  */
 export default function DefinicoesDeProcessoPage() {
+  const visualNovo = useVisualNovo();
+
+  if (visualNovo) return <DefinicoesDeProcessoNoVisualNovo />;
+
   return (
     <div className="max-w-4xl mx-auto space-y-4">
       <div>
