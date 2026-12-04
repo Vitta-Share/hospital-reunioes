@@ -264,7 +264,7 @@ describe("os cartões de apoio da Ouvidoria (issue #2408)", () => {
 
     const cartaoDoPedido = await screen.findByRole("region", { name: "Prorrogação pedida" });
     expect(within(cartaoDoPedido).getByText(/Rodrigo Sales pede mais 5 dias úteis/)).not.toBeNull();
-    expect(within(cartaoDoPedido).getByRole("button", { name: "Aprovar" }).getAttribute("data-variante")).toBe("cheio");
+    expect(within(cartaoDoPedido).getByRole("button", { name: "Aprovar" }).getAttribute("data-variante")).toBe("contorno");
     expect(within(cartaoDoPedido).getByRole("button", { name: "Negar" }).getAttribute("data-variante")).toBe("contorno");
   });
 

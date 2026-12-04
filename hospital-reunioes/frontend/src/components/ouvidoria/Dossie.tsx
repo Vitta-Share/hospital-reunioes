@@ -2526,7 +2526,7 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
                     />
                     <div className="flex flex-wrap gap-(--espaco-2)" style={{ marginTop: "var(--espaco-3)" }}>
                       <Botao
-                        variante="cheio"
+                        variante="contorno"
                         carregando={decidindo}
                         desabilitado={pedidoPendente.aprovacao_possivel === false}
                         onClick={() => void decidirProrrogacao(pedidoPendente, true)}
