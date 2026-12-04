@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type CSSProperties } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useToast } from "@/components/ui/Toast";
@@ -39,6 +39,7 @@ import {
   Target,
   MessageSquare,
   ArrowRightLeft,
+  Mic,
 } from "lucide-react";
 import ChatCorrecao from "@/components/reunioes/ChatCorrecao";
 import AtaEnxutaView from "@/components/reunioes/AtaEnxutaView";
@@ -52,6 +53,17 @@ import { copiaDaRecorrencia, falhaDaRecorrencia } from "@/lib/reunioes/copiaDaRe
 import { seloAssinaturas } from "@/lib/reunioes/seloAssinaturas";
 import { getErrorMessage } from "@/lib/errors";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { Abas } from "@/components/ui/Abas";
+import { Botao, classeDoBotao } from "@/components/ui/Botao";
+import { CabecalhoDoCaso, etapasPelaPosicao } from "@/components/ui/CabecalhoDoCaso";
+import { Etiqueta } from "@/components/ui/Etiqueta";
+import { FolhaLateral } from "@/components/ui/FolhaLateral";
+import { CartaoDoCaso, LeiauteDoCaso } from "@/components/ui/LeiauteDoCaso";
+import { CartaoDeApoio, OQueFazerAgora, type AcaoDoQuadro } from "@/components/ui/OQueFazerAgora";
+import { ParesDeDados } from "@/components/ui/ParesDeDados";
+import { ANEL_NO_FOCO } from "@/components/ui/anelDeFoco";
+import { linhaDaReuniao, rotuloDoSeloDaReuniao } from "@/lib/reunioes/etapas";
 import { useBuscaParticipantes } from "@/hooks/useBuscaParticipantes";
 import {
   ParticipanteCombobox,
@@ -667,6 +679,7 @@ export default function ReuniaoDetailPage() {
   const searchParams = useSearchParams();
 
   const { toast } = useToast();
+  const visualNovo = useVisualNovo();
 
   const fromCalendario = searchParams.get("from") === "calendario";
   const backYear = searchParams.get("year");
@@ -724,6 +737,10 @@ export default function ReuniaoDetailPage() {
   // Transcript upload
   const [uploadLoading, setUploadLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // No visual novo (issue #2408): a aba aberta (nula, a do passo) e a folha
+  // "Editar a Reunião" da Reunião programada.
+  const [abaDaReuniao, setAbaDaReuniao] = useState<string | null>(null);
+  const [editando, setEditando] = useState(false);
 
   // Resolução de participantes não reconhecidos — chave = nome identificado pela IA
   const [resolucoes, setResolucoes] = useState<Record<string, ResolucaoEstado>>({})
@@ -1216,22 +1233,69 @@ export default function ReuniaoDetailPage() {
   // A ata do Núcleo (issue #1775) tem dez blocos e validação própria: a tela
   // dela substitui as seções e as ações da ata comum.
   const ataDoNucleo = ata?.modelo === "nsp_dez_blocos";
-
-  // ══════════════════════════════════════════
-  // PROGRAMADA MODE
-  // ══════════════════════════════════════════
-  if (isProgramada) {
-    return (
-      <div className="space-y-6 max-w-4xl animate-fade-in-up">
-        {/* Modal de troca de facilitador (super admin) */}
-        <TrocarFacilitadorModal
-          open={showTrocarFacilitador}
-          onClose={() => setShowTrocarFacilitador(false)}
-          facilitadorAtualId={reuniao.facilitador_id ?? null}
-          onConfirm={handleTrocarFacilitador}
-        />
-
-        {/* Modal de confirmação — Desmarcar */}
+  // O cabeçalho do caso no visual novo (issue #2408): o título como foi
+  // escrito, e a linha de etapas da Ata.
+  const tituloDaReuniao = `${reuniao.tipo ?? "Reunião"}, ${
+    mounted
+      ? new Date(reuniao.data + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })
+      : "-"
+  }`;
+  const linhaDaAta = linhaDaReuniao(reuniao.status_ata, isGuiada);
+  const etapasDaReuniao = etapasPelaPosicao(linhaDaAta.rotulos, linhaDaAta.atual);
+  // O cartão da Reunião no visual novo (issue #2408): o título como foi
+  // escrito, "<dia>, <data>, <hora> · quem conduz" e o resto da página.
+  const tituloEscrito = reuniao.titulo?.trim() || tituloDaReuniao;
+  const facilitador = (reuniao.participantes_programada ?? []).find((p) => p.id === reuniao.facilitador_id) ?? null;
+  const quemConduz =
+    reuniao.facilitador_id && reuniao.facilitador_id === currentUser?.id
+      ? "Você conduz esta Reunião"
+      : facilitador
+        ? `Conduz: ${facilitador.nome}`
+        : null;
+  const diaPorExtenso = mounted
+    ? new Date(reuniao.data + "T12:00:00").toLocaleDateString("pt-BR", {
+        weekday: "long",
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      })
+    : "";
+  const detalheDaReuniao = [
+    [diaPorExtenso, reuniao.hora_inicio].filter(Boolean).join(", "),
+    quemConduz,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const quantosParticipantes = reuniao.participantes_programada?.length ?? 0;
+  const sobreAReuniao = (
+    <CartaoDeApoio rotulo="Sobre a Reunião" titulo>
+      <ParesDeDados
+        pares={[
+          {
+            rotulo: "Quando",
+            valor: `${mounted ? new Date(reuniao.data + "T12:00:00").toLocaleDateString("pt-BR") : "-"}${
+              reuniao.hora_inicio ? `, ${reuniao.hora_inicio}` : ""
+            }`,
+          },
+          { rotulo: "Facilitador", valor: facilitador?.nome ?? "Não definido" },
+          { rotulo: "Participantes", valor: `${quantosParticipantes} ${quantosParticipantes === 1 ? "pessoa" : "pessoas"}` },
+          {
+            rotulo: "Pendências",
+            valor:
+              reuniao.total_acoes > 0 && !hideAtaSections ? (
+                <Link href={hrefPendenciasDaReuniao} className={`underline ${ANEL_NO_FOCO}`}>
+                  {`${reuniao.total_acoes} ${reuniao.total_acoes === 1 ? "pendência" : "pendências"}`}
+                </Link>
+              ) : (
+                "Nenhuma ainda"
+              ),
+          },
+        ]}
+      />
+    </CartaoDeApoio>
+  );
+  const modalDesmarcar = (
+    <>
         {showDesmarcarModal && (
           <ModalPortal>
           <div className="modal-backdrop z-[200] flex items-center justify-center px-4">
@@ -1263,51 +1327,9 @@ export default function ReuniaoDetailPage() {
           </div>
           </ModalPortal>
         )}
-
-        {/* Header */}
-        <div>
-          <Link
-            href={backHref}
-            className="inline-flex items-center gap-1 text-sm text-slate-400 hover:text-slate-600 transition-colors mb-2"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            {backLabel}
-          </Link>
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                  <CalendarDays className="w-3 h-3" />
-                  Programada
-                </span>
-              </div>
-              <h1 className="text-2xl font-bold text-slate-900">
-                <span className="normal-case">{reuniao.tipo ?? "Reunião"}</span>,{" "}
-                {mounted ? new Date(reuniao.data + "T12:00:00").toLocaleDateString("pt-BR", {
-                  day: "2-digit", month: "long", year: "numeric",
-                }) : "-"}
-              </h1>
-              <p className="font-mono text-xs text-slate-400 mt-0.5">{reuniao.id_reuniao}</p>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              {/* Botão Desmarcar (regra normal) */}
-              <button
-                onClick={handleDesmarcarAttempt}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 text-red-600 text-sm font-medium hover:bg-red-50 hover:border-red-300 transition-all"
-              >
-                <Trash2 className="w-4 h-4" />
-                Desmarcar
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* 2-col layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left column — main fields */}
-          <div className="lg:col-span-2 space-y-5">
-
-            {/* Detalhes Editáveis */}
+    </>
+  );
+  const cartaoDosDetalhes = (
             <div className="bg-white rounded-2xl border border-border shadow-premium">
               <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-2.5">
                 <Edit3 className="w-4 h-4 text-primary" strokeWidth={1.5} />
@@ -1365,8 +1387,8 @@ export default function ReuniaoDetailPage() {
                 </div>
               </div>
             </div>
-
-            {/* Participantes */}
+  );
+  const cartaoDosParticipantes = (
             <div className="bg-white rounded-2xl border border-border shadow-premium">
               <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-2.5">
                 <Users className="w-4 h-4 text-primary" strokeWidth={1.5} />
@@ -1496,6 +1518,217 @@ export default function ReuniaoDetailPage() {
                 </div>
               </div>
             </div>
+  );
+
+  // A Reunião programada no visual novo (issue #2408): as abas Pauta e
+  // Participantes e, na lateral, o quadro do dia e "Sobre a Reunião".
+  if (isProgramada && visualNovo) {
+    const abaProgramada = abaDaReuniao === "participantes" ? "participantes" : "pauta";
+    const itensDaPauta = (reuniao.objetivo ?? "")
+      .split("\n")
+      .map((linha) => linha.replace(/^\s*(\d+[.)]|[-*•])\s*/, "").trim())
+      .filter(Boolean);
+    const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+    const tituloDoQuadro = !mounted
+      ? "Programada"
+      : reuniao.data === hoje
+        ? `Hoje${reuniao.hora_inicio ? `, às ${reuniao.hora_inicio}` : ""}`
+        : (() => {
+            const dia = new Date(reuniao.data + "T12:00:00").toLocaleDateString("pt-BR", {
+              weekday: "long",
+              day: "2-digit",
+              month: "2-digit",
+            });
+            return `${dia.charAt(0).toUpperCase()}${dia.slice(1)}${reuniao.hora_inicio ? `, às ${reuniao.hora_inicio}` : ""}`;
+          })();
+    const acoesDoDia: AcaoDoQuadro[] = [];
+    if (!hideAtaSections && !reuniao.do_nucleo) {
+      acoesDoDia.push({
+        rotulo: "Começar a Ata Guiada",
+        icone: <Mic aria-hidden className="size-4" />,
+        aoClicar: () => router.push(`/reunioes/${reuniao.id_reuniao}/ata-guiada`),
+      });
+    }
+    if (!hideAtaSections) {
+      acoesDoDia.push({
+        rotulo: "Enviar a Transcrição",
+        icone: <Upload aria-hidden className="size-4" />,
+        aoClicar: () => fileInputRef.current?.click(),
+        carregando: uploadLoading,
+      });
+    }
+    acoesDoDia.push({ rotulo: "Editar a Reunião", icone: <Edit3 aria-hidden className="size-4" />, aoClicar: () => setEditando(true) });
+    acoesDoDia.push({ rotulo: "Desmarcar", icone: <Trash2 aria-hidden className="size-4" />, aoClicar: handleDesmarcarAttempt, destrutiva: true });
+
+    return (
+      <div data-pagina-do-caso="" className="min-w-0">
+        <TrocarFacilitadorModal
+          open={showTrocarFacilitador}
+          onClose={() => setShowTrocarFacilitador(false)}
+          facilitadorAtualId={reuniao.facilitador_id ?? null}
+          onConfirm={handleTrocarFacilitador}
+        />
+        {modalDesmarcar}
+        <CabecalhoDoCaso
+          voltar={{ href: backHref, texto: backLabel }}
+          etiquetas={<Etiqueta tom="informacao">Programada</Etiqueta>}
+          titulo={tituloEscrito}
+          tituloEhConteudo
+          detalhe={detalheDaReuniao}
+          etapas={etapasDaReuniao}
+        />
+        <LeiauteDoCaso
+          principal={
+            <CartaoDoCaso>
+              <Abas
+                rotulo="Partes da Reunião"
+                variante="linha"
+                abas={[
+                  { id: "pauta", rotulo: "Pauta" },
+                  { id: "participantes", rotulo: "Participantes" },
+                ]}
+                ativa={abaProgramada}
+                aoTrocar={setAbaDaReuniao}
+                idDoPainel="painel-da-reuniao"
+              />
+              <div
+                id="painel-da-reuniao"
+                role="tabpanel"
+                aria-labelledby={`aba-${abaProgramada}`}
+                className="min-w-0"
+                style={{ marginTop: "var(--espaco-5)" }}
+              >
+                {abaProgramada === "pauta" ? (
+                  <>
+                    {itensDaPauta.length > 0 ? (
+                      <ol aria-label="Pauta" className="m-0 flex list-none flex-col gap-(--espaco-3) p-0">
+                        {itensDaPauta.map((item, i) => (
+                          <li key={`${i}-${item}`} className="flex items-start gap-(--espaco-3)">
+                            <span aria-hidden style={NUMERO_DA_PAUTA}>
+                              {i + 1}
+                            </span>
+                            <span style={{ font: "var(--texto-corpo)", color: "var(--cor-texto)" }}>{item}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p style={{ margin: 0, font: "var(--texto-corpo)", color: "var(--cor-texto-secundario)" }}>
+                        A pauta ainda está vazia.
+                      </p>
+                    )}
+                    <div style={{ marginTop: "var(--espaco-4)" }}>
+                      <Botao variante="contorno" onClick={() => setEditando(true)}>
+                        <Plus aria-hidden className="size-4" />
+                        Incluir item na pauta
+                      </Botao>
+                    </div>
+                  </>
+                ) : (
+                  cartaoDosParticipantes
+                )}
+              </div>
+            </CartaoDoCaso>
+          }
+          lateral={
+            <>
+              <OQueFazerAgora
+                titulo={tituloDoQuadro}
+                texto="Quando a Reunião começar, comece a Ata Guiada. Se ela foi gravada, envie a Transcrição depois."
+                acoes={acoesDoDia}
+              />
+              {sobreAReuniao}
+              <CartaoDeApoio rotulo="Preparação" titulo>
+                <PreparacaoChecklist reuniao={reuniao} />
+              </CartaoDeApoio>
+            </>
+          }
+        />
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".txt,.md,.pdf,.docx"
+          className="hidden"
+          aria-hidden
+          tabIndex={-1}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleAnexarTranscricao(file);
+          }}
+        />
+        <FolhaLateral aberta={editando} aoFechar={() => setEditando(false)} titulo="Editar a Reunião">
+          <div className="space-y-(--espaco-4)">
+            {cartaoDosDetalhes}
+            <RecorrenciaPanel reuniao={reuniao} getToken={getToken} />
+          </div>
+        </FolhaLateral>
+      </div>
+    );
+  }
+
+
+  // ══════════════════════════════════════════
+  // PROGRAMADA MODE
+  // ══════════════════════════════════════════
+  if (isProgramada) {
+    return (
+      <div className="space-y-6 max-w-4xl animate-fade-in-up">
+        {/* Modal de troca de facilitador (super admin) */}
+        <TrocarFacilitadorModal
+          open={showTrocarFacilitador}
+          onClose={() => setShowTrocarFacilitador(false)}
+          facilitadorAtualId={reuniao.facilitador_id ?? null}
+          onConfirm={handleTrocarFacilitador}
+        />
+
+        {/* Modal de confirmação — Desmarcar */}
+        {modalDesmarcar}
+
+        {/* Header */}
+        <div>
+          <Link
+            href={backHref}
+            className="inline-flex items-center gap-1 text-sm text-slate-400 hover:text-slate-600 transition-colors mb-2"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            {backLabel}
+          </Link>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                  <CalendarDays className="w-3 h-3" />
+                  Programada
+                </span>
+              </div>
+              <h1 className="text-2xl font-bold text-slate-900">
+                <span className="normal-case">{reuniao.tipo ?? "Reunião"}</span>,{" "}
+                {mounted ? new Date(reuniao.data + "T12:00:00").toLocaleDateString("pt-BR", {
+                  day: "2-digit", month: "long", year: "numeric",
+                }) : "-"}
+              </h1>
+              <p className="font-mono text-xs text-slate-400 mt-0.5">{reuniao.id_reuniao}</p>
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              {/* Botão Desmarcar (regra normal) */}
+              <button
+                onClick={handleDesmarcarAttempt}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 text-red-600 text-sm font-medium hover:bg-red-50 hover:border-red-300 transition-all"
+              >
+                <Trash2 className="w-4 h-4" />
+                Desmarcar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 2-col layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left column — main fields */}
+          <div className="lg:col-span-2 space-y-5">
+
+            {cartaoDosDetalhes}
+
+            {cartaoDosParticipantes}
 
             {/* Anexar Transcrição — secretária não tem acesso ao pipeline de ata (backend 403) */}
             {!hideAtaSections && (
@@ -1613,71 +1846,30 @@ export default function ReuniaoDetailPage() {
   // ══════════════════════════════════════════
   // STANDARD FLOW (PROCESSANDO, VALIDACAO, etc.)
   // ══════════════════════════════════════════
-  return (
-    <div className="space-y-6 max-w-4xl animate-fade-in-up">
-      {/* Header */}
-      <div>
-        <Link
-          href={backHref}
-          className="inline-flex items-center gap-1 text-sm text-slate-400 hover:text-slate-600 transition-colors mb-2"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          {backLabel}
-        </Link>
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            {isGuiada && (
-              <div className="flex items-center gap-2 mb-1">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-                  <Sparkles className="w-3 h-3" />
-                  Ata Guiada
-                </span>
-              </div>
-            )}
-            <h1 className="text-2xl font-bold text-slate-900">
-              <span className="normal-case">{reuniao.tipo ?? "Reunião"}</span>,{" "}
-              {mounted ? new Date(reuniao.data + "T12:00:00").toLocaleDateString("pt-BR", {
-                day: "2-digit", month: "long", year: "numeric",
-              }) : "-"}
-            </h1>
-            <p className="font-mono text-xs text-slate-400 mt-0.5">{reuniao.id_reuniao}</p>
-          </div>
-          <div className="flex items-center gap-3">
-            {/* Desmarcar só faz sentido em PROGRAMADA/ERRO (backend recusa nos demais).
-                Pra secretária, nessas status_ata ela não chega no STANDARD FLOW, então
-                o botão fica oculto aqui pra não confundir. */}
-            {!hideAtaSections && (
-              <button
-                onClick={handleDesmarcarAttempt}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 text-red-600 text-sm font-medium hover:bg-red-50 hover:border-red-300 transition-all flex-shrink-0"
-              >
-                <Trash2 className="w-4 h-4" />
-                Desmarcar
-              </button>
-            )}
-            {reuniao.url_pdf_preliminar && !hideAtaSections && (
-              <a
-                href={reuniao.url_pdf_preliminar}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-medium rounded-xl hover:shadow-premium-strong transition-all whitespace-nowrap cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                Baixar PDF
-              </a>
-            )}
-          </div>
-        </div>
-      </div>
+  // As abas da Ata no visual novo (issue #2408): o resto da página entra
+  // na aba dele; com a chave desligada, tudo aparece como hoje.
+  const abasDaAta = [
+    { id: "resumo", rotulo: "Resumo" },
+    { id: "pauta", rotulo: "Pauta e discussão" },
+    { id: "quadro", rotulo: "Quadro de atribuições", contador: ata?.quadro_atribuicoes?.length || undefined },
+    { id: "participantes", rotulo: "Participantes" },
+    ...(reuniao.status_ata === "AGUARDANDO_RESOLUCAO" ? [{ id: "resolucao", rotulo: "Resolução de nomes" }] : []),
+    ...(reuniao.status_ata === "AGUARDANDO_ASSINATURA" ? [{ id: "signatarios", rotulo: "Signatários" }] : []),
+  ];
+  const abaDoPasso =
+    reuniao.status_ata === "AGUARDANDO_RESOLUCAO"
+      ? "resolucao"
+      : reuniao.status_ata === "AGUARDANDO_ASSINATURA"
+        ? "signatarios"
+        : "resumo";
+  const abaAberta = abaDaReuniao && abasDaAta.some((a) => a.id === abaDaReuniao) ? abaDaReuniao : abaDoPasso;
+  const naAba = (nome: string) => !visualNovo || abaAberta === nome;
 
-      {/* Timeline */}
-      <div className="bg-white rounded-2xl border border-border shadow-premium px-6 py-4 overflow-x-auto">
-        <StatusTimeline current={reuniao.status_ata} />
-      </div>
-
+  const corpoDaAta = (
+    <>
       {/* Aviso (#193): envelope ativo, mas o disparo automático dos emails falhou.
           O caminho de recuperação é o Lembrar do card de signatários logo abaixo. */}
-      {reuniao.status_ata === "AGUARDANDO_ASSINATURA" &&
+      {naAba("signatarios") && reuniao.status_ata === "AGUARDANDO_ASSINATURA" &&
         !hideAtaSections &&
         reuniao.falha_envio_assinatura?.passo === "notificar_signatarios" && (
           <div className="flex items-start gap-3 px-5 py-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">
@@ -1692,7 +1884,7 @@ export default function ReuniaoDetailPage() {
       {/* Aviso de falha no envio para assinatura (#193). Desde a issue #1867 o
           envio já levou a Reunião a AGUARDANDO_ASSINATURA e criou as Pendências;
           sem Envelope gravado, a tela oferece o Reenviar. */}
-      {reuniao.status_ata === "AGUARDANDO_ASSINATURA" &&
+      {naAba("signatarios") && reuniao.status_ata === "AGUARDANDO_ASSINATURA" &&
         !hideAtaSections &&
         !reuniao.do_nucleo &&
         !reuniao.envelope_key_clicksign &&
@@ -1735,7 +1927,7 @@ export default function ReuniaoDetailPage() {
       {/* Card: status live dos signatarios (polling 30s + botao Atualizar + Lembrar por linha).
           Só com Envelope gravado: antes dele não há o que consultar na ClickSign.
           A ata do Núcleo tem envelope próprio e a situação dela na tela da ata (issue #1776). */}
-      {reuniao.status_ata === "AGUARDANDO_ASSINATURA" &&
+      {naAba("signatarios") && reuniao.status_ata === "AGUARDANDO_ASSINATURA" &&
         !hideAtaSections &&
         !reuniao.do_nucleo &&
         Boolean(reuniao.envelope_key_clicksign) && (
@@ -1750,7 +1942,7 @@ export default function ReuniaoDetailPage() {
 
       {/* Issue #2331: as Pendências já nascem no envio para assinatura (#1867),
           então a Ata em assinatura também leva a elas, filtradas pela Reunião. */}
-      {reuniao.status_ata === "AGUARDANDO_ASSINATURA" && !hideAtaSections && !reuniao.do_nucleo && (
+      {naAba("signatarios") && reuniao.status_ata === "AGUARDANDO_ASSINATURA" && !hideAtaSections && !reuniao.do_nucleo && (
         <div className="flex items-center justify-between gap-4 bg-white border border-border rounded-2xl px-6 py-4 shadow-premium">
           <p className="text-sm text-slate-600">As Pendências desta Reunião já foram criadas.</p>
           <Link
@@ -1764,7 +1956,7 @@ export default function ReuniaoDetailPage() {
       )}
 
       {/* Banner: Ata Assinada */}
-      {reuniao.status_ata === "ASSINADA" && !hideAtaSections && (
+      {naAba("resumo") && reuniao.status_ata === "ASSINADA" && !hideAtaSections && (
         <div className="flex items-center justify-between gap-4 bg-emerald-50 border border-emerald-200 rounded-2xl px-6 py-4">
           <div className="flex items-start gap-4">
             <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
@@ -1817,7 +2009,7 @@ export default function ReuniaoDetailPage() {
 
       {/* Banner: Ata Aprovada (finalizada sem assinatura digital). Na do Núcleo,
           aprovada é a validada que ainda vai para assinatura (issue #1776). */}
-      {reuniao.status_ata === "APROVADA" && !hideAtaSections && !reuniao.do_nucleo && (
+      {naAba("resumo") && reuniao.status_ata === "APROVADA" && !hideAtaSections && !reuniao.do_nucleo && (
         <div className="flex items-center justify-between gap-4 bg-green-50 border border-green-200 rounded-2xl px-6 py-4">
           <div className="flex items-start gap-4">
             <div className="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center flex-shrink-0">
@@ -1840,7 +2032,8 @@ export default function ReuniaoDetailPage() {
         </div>
       )}
 
-      {/* Meta info */}
+      {/* Meta info. No visual novo, vira "Sobre a Reunião" na lateral. */}
+      {!visualNovo && (
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           { label: "Data", value: mounted ? new Date(reuniao.data + "T12:00:00").toLocaleDateString("pt-BR") : "-", icon: CalendarDays },
@@ -1871,9 +2064,10 @@ export default function ReuniaoDetailPage() {
           );
         })}
       </div>
+      )}
 
       {/* Resolução de Participantes Não Reconhecidos */}
-      {reuniao.status_ata === "AGUARDANDO_RESOLUCAO" && !hideAtaSections && (
+      {naAba("resolucao") && reuniao.status_ata === "AGUARDANDO_RESOLUCAO" && !hideAtaSections && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-6 mb-6">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
@@ -1955,7 +2149,7 @@ export default function ReuniaoDetailPage() {
       )}
 
       {/* Ações de Validação */}
-      {reuniao.status_ata === "AGUARDANDO_VALIDACAO" && !hideAtaSections && !ataDoNucleo && (
+      {!visualNovo && reuniao.status_ata === "AGUARDANDO_VALIDACAO" && !hideAtaSections && !ataDoNucleo && (
         <div className="bg-white rounded-2xl border border-primary/30 shadow-premium p-6">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center">
@@ -2023,14 +2217,14 @@ export default function ReuniaoDetailPage() {
       )}
 
       {/* Pauta */}
-      {reuniao.objetivo && (
+      {naAba("pauta") && reuniao.objetivo && (
         <Section title="Pauta" icon={FileText}>
           <p className="text-slate-600 text-sm leading-relaxed">{reuniao.objetivo}</p>
         </Section>
       )}
 
       {/* Erro */}
-      {reuniao.status_ata === "ERRO" && !hideAtaSections && (
+      {naAba("resumo") && reuniao.status_ata === "ERRO" && !hideAtaSections && (
         <div className="flex items-start gap-3 px-5 py-4 rounded-2xl bg-red-50 border border-red-100 text-red-700 text-sm">
           <XCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
           <div className="flex-1 space-y-3">
@@ -2052,7 +2246,7 @@ export default function ReuniaoDetailPage() {
       )}
 
       {/* Processando */}
-      {reuniao.status_ata === "PROCESSANDO" && (
+      {naAba("resumo") && reuniao.status_ata === "PROCESSANDO" && (
         <div className="px-5 py-8 rounded-2xl bg-stone-50 border border-stone-200 text-center">
           <div className="w-14 h-14 rounded-2xl bg-stone-100 flex items-center justify-center mx-auto mb-3">
             <Bot className="w-7 h-7 text-slate-600 animate-pulse" />
@@ -2063,28 +2257,28 @@ export default function ReuniaoDetailPage() {
       )}
 
       {/* Mock indicator */}
-      {ata?._mock && (
+      {naAba("resumo") && ata?._mock && (
         <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-100 text-amber-700 text-xs">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           <span><strong>Modo Mock:</strong> Configure OPENROUTER_API_KEY no .env para processar com IA real.</span>
         </div>
       )}
 
-      {ataDoNucleo && reuniao.status_ata !== "PROCESSANDO" && !hideAtaSections && (
+      {naAba("resumo") && ataDoNucleo && reuniao.status_ata !== "PROCESSANDO" && !hideAtaSections && (
         <AtaDoNucleo idReuniao={reuniao.id_reuniao} onMudou={loadReuniao} />
       )}
 
       {ata && !ata.error && reuniao.status_ata !== "PROCESSANDO" && !hideAtaSections && !ataDoNucleo && (
         <>
-          <AtaEnxutaView
+          {naAba("resumo") && <AtaEnxutaView
             secoes="resumo"
             resumoExecutivo={ata.resumo_executivo}
             correctionMode={correctionMode}
             sectionContext={sectionContext}
             onSectionContext={setSectionContext}
-          />
+          />}
 
-          {(() => {
+          {naAba("participantes") && (() => {
             // Editor manual da lista de participantes da Ata (ADR 0023): X por participante
             // e picker do cadastro, só na janela de validação. Em outros status, seção read-only.
             const emValidacao = reuniao.status_ata === "AGUARDANDO_VALIDACAO";
@@ -2210,7 +2404,7 @@ export default function ReuniaoDetailPage() {
           })()}
 
           {/* Pauta da Reunião (HSM) */}
-          {(ata.objetivo || reuniao.objetivo) && (
+          {naAba("pauta") && (ata.objetivo || reuniao.objetivo) && (
             <Section
               title="Pauta da Reunião"
               icon={Target}
@@ -2233,7 +2427,7 @@ export default function ReuniaoDetailPage() {
           )}
 
           {/* Discussão dos Pontos (HSM) com fallback para registro_narrativo legado */}
-          {ata.discussao && ata.discussao.length > 0 ? (
+          {!naAba("pauta") ? null : ata.discussao && ata.discussao.length > 0 ? (
             <Section
               title={`Discussão dos Pontos (${ata.discussao.length})`}
               icon={MessageSquare}
@@ -2320,7 +2514,7 @@ export default function ReuniaoDetailPage() {
             </Section>
           ) : null}
 
-          <AtaEnxutaView
+          {naAba("quadro") && <AtaEnxutaView
             secoes="quadro"
             quadro={ata.quadro_atribuicoes}
             correctionMode={correctionMode}
@@ -2361,10 +2555,10 @@ export default function ReuniaoDetailPage() {
                 </>
               )
             }
-          />
+          />}
 
           {/* Lacunas Identificadas (HSM) */}
-          {ata.lacunas_identificadas && ata.lacunas_identificadas.length > 0 && (
+          {naAba("resumo") && ata.lacunas_identificadas && ata.lacunas_identificadas.length > 0 && (
             <Section
               title={`Pontos para Esclarecimento (${ata.lacunas_identificadas.length})`}
               icon={AlertTriangle}
@@ -2391,7 +2585,7 @@ export default function ReuniaoDetailPage() {
             </Section>
           )}
 
-          {ata.proxima_reuniao && (
+          {naAba("resumo") && ata.proxima_reuniao && (
             <Section
               title="Próxima Reunião"
               icon={CalendarDays}
@@ -2412,6 +2606,223 @@ export default function ReuniaoDetailPage() {
           )}
         </>
       )}
+    </>
+  );
+
+  // A Reunião com Ata no visual novo (issue #2408): as abas da Ata e, na
+  // lateral, o quadro do passo em que ela está e "Sobre a Reunião".
+  if (visualNovo) {
+    const tomDoEstado =
+      reuniao.status_ata === "ERRO"
+        ? "critico"
+        : reuniao.status_ata === "ASSINADA" || reuniao.status_ata === "APROVADA"
+          ? "sucesso"
+          : "informacao";
+    const urlDoPdf = reuniao.url_pdf_preliminar;
+    let quadroDoPasso: { titulo: string; texto?: string; acoes: AcaoDoQuadro[] } | null = null;
+    if (hideAtaSections) {
+      quadroDoPasso = null;
+    } else if (reuniao.status_ata === "PROCESSANDO") {
+      quadroDoPasso = { titulo: "A IA está escrevendo a Ata", texto: "Leva alguns instantes. Recarregue a página para ver a Ata.", acoes: [] };
+    } else if (reuniao.status_ata === "ERRO") {
+      quadroDoPasso = {
+        titulo: "A geração da Ata falhou",
+        texto: "Gere a Ata de novo pela mesma Transcrição ou desmarque a Reunião.",
+        acoes: [
+          { rotulo: "Gerar a Ata de novo", aoClicar: handleReprocessar, carregando: reprocessando },
+          { rotulo: "Desmarcar", aoClicar: handleDesmarcarAttempt, destrutiva: true },
+        ],
+      };
+    } else if (reuniao.status_ata === "AGUARDANDO_RESOLUCAO") {
+      quadroDoPasso = {
+        titulo: "Resolva os nomes da Transcrição",
+        texto: "Diga quem é quem entre os nomes que a IA não reconheceu.",
+        acoes: [{ rotulo: "Resolver os nomes", aoClicar: () => setAbaDaReuniao("resolucao") }],
+      };
+    } else if (reuniao.status_ata === "AGUARDANDO_VALIDACAO" && ataDoNucleo) {
+      quadroDoPasso = { titulo: "Valide a Ata do Núcleo", texto: "Os dez blocos e a validação estão no Resumo.", acoes: [] };
+    } else if (reuniao.status_ata === "AGUARDANDO_VALIDACAO") {
+      const acoes: AcaoDoQuadro[] = [];
+      if (!isGuiada) {
+        acoes.push({ rotulo: "Enviar para assinatura", icone: <PenLine aria-hidden className="size-4" />, aoClicar: handleAprovar, carregando: actionLoading });
+      }
+      acoes.push({
+        rotulo: "Finalizar sem assinatura",
+        icone: <CheckCircle aria-hidden className="size-4" />,
+        aoClicar: () => setConfirmSemAssinatura(true),
+        contorno: !isGuiada,
+        desabilitado: actionLoading,
+      });
+      if (!isGuiada) {
+        acoes.push({
+          rotulo: correctionMode ? "Fechar o chat" : "Solicitar correção",
+          icone: <Pen aria-hidden className="size-4" />,
+          aoClicar: () => {
+            setCorrectionMode(!correctionMode);
+            setSectionContext(null);
+          },
+          contorno: true,
+        });
+      }
+      quadroDoPasso = {
+        titulo: isGuiada ? "Revise e finalize a Ata" : "Revise a Ata e envie para assinatura",
+        texto: isGuiada
+          ? "Confira o resumo e o quadro de atribuições antes de finalizar."
+          : "Leia o PDF da Ata antes de enviar. A correção abre um chat com a IA.",
+        acoes,
+      };
+    } else if (reuniao.status_ata === "AGUARDANDO_ASSINATURA") {
+      quadroDoPasso = {
+        titulo: "Esperando as assinaturas",
+        texto: "As Pendências desta Reunião já foram criadas.",
+        acoes: [
+          { rotulo: "Ver os signatários", aoClicar: () => setAbaDaReuniao("signatarios") },
+          { rotulo: "Ver as Pendências", href: hrefPendenciasDaReuniao, contorno: true },
+        ],
+      };
+    } else if (reuniao.status_ata === "ASSINADA" || reuniao.status_ata === "APROVADA") {
+      quadroDoPasso = {
+        titulo: reuniao.status_ata === "ASSINADA" ? "Ata assinada" : "Ata aprovada",
+        texto: "As Pendências desta Reunião seguem na tela delas.",
+        acoes: [{ rotulo: "Ver as Pendências", href: hrefPendenciasDaReuniao, contorno: true }],
+      };
+    }
+
+    return (
+      <div data-pagina-do-caso="" className="min-w-0">
+        {modalDesmarcar}
+        <CabecalhoDoCaso
+          voltar={{ href: backHref, texto: backLabel }}
+          etiquetas={<Etiqueta tom={tomDoEstado}>{isGuiada ? "Ata Guiada" : rotuloDoSeloDaReuniao(reuniao.status_ata)}</Etiqueta>}
+          titulo={tituloEscrito}
+          tituloEhConteudo
+          detalhe={detalheDaReuniao}
+          etapas={etapasDaReuniao}
+          acoes={
+            urlDoPdf && !hideAtaSections ? (
+              <a
+                href={urlDoPdf}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-variante="contorno"
+                className={classeDoBotao({ variante: "contorno" })}
+              >
+                <Download aria-hidden className="size-4" />
+                PDF da Ata
+              </a>
+            ) : undefined
+          }
+        />
+        <LeiauteDoCaso
+          principal={
+            <>
+              <CartaoDoCaso>
+                <Abas
+                  rotulo="Partes da Ata"
+                  variante="linha"
+                  abas={abasDaAta}
+                  ativa={abaAberta}
+                  aoTrocar={setAbaDaReuniao}
+                  idDoPainel="painel-da-reuniao"
+                />
+              </CartaoDoCaso>
+              <div id="painel-da-reuniao" role="tabpanel" aria-labelledby={`aba-${abaAberta}`} className="space-y-6 min-w-0">
+                {corpoDaAta}
+              </div>
+            </>
+          }
+          lateral={
+            <>
+              {quadroDoPasso ? (
+                <OQueFazerAgora titulo={quadroDoPasso.titulo} texto={quadroDoPasso.texto} acoes={quadroDoPasso.acoes} />
+              ) : null}
+              {sobreAReuniao}
+            </>
+          }
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 max-w-4xl animate-fade-in-up">
+      {/* Header */}
+      <div>
+        <Link
+          href={backHref}
+          className="inline-flex items-center gap-1 text-sm text-slate-400 hover:text-slate-600 transition-colors mb-2"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          {backLabel}
+        </Link>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            {isGuiada && (
+              <div className="flex items-center gap-2 mb-1">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+                  <Sparkles className="w-3 h-3" />
+                  Ata Guiada
+                </span>
+              </div>
+            )}
+            <h1 className="text-2xl font-bold text-slate-900">
+              <span className="normal-case">{reuniao.tipo ?? "Reunião"}</span>,{" "}
+              {mounted ? new Date(reuniao.data + "T12:00:00").toLocaleDateString("pt-BR", {
+                day: "2-digit", month: "long", year: "numeric",
+              }) : "-"}
+            </h1>
+            <p className="font-mono text-xs text-slate-400 mt-0.5">{reuniao.id_reuniao}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            {/* Desmarcar só faz sentido em PROGRAMADA/ERRO (backend recusa nos demais).
+                Pra secretária, nessas status_ata ela não chega no STANDARD FLOW, então
+                o botão fica oculto aqui pra não confundir. */}
+            {!hideAtaSections && (
+              <button
+                onClick={handleDesmarcarAttempt}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 text-red-600 text-sm font-medium hover:bg-red-50 hover:border-red-300 transition-all flex-shrink-0"
+              >
+                <Trash2 className="w-4 h-4" />
+                Desmarcar
+              </button>
+            )}
+            {reuniao.url_pdf_preliminar && !hideAtaSections && (
+              <a
+                href={reuniao.url_pdf_preliminar}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary to-primary-dark text-white text-sm font-medium rounded-xl hover:shadow-premium-strong transition-all whitespace-nowrap cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                Baixar PDF
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Timeline */}
+      {!visualNovo && (
+      <div className="bg-white rounded-2xl border border-border shadow-premium px-6 py-4 overflow-x-auto">
+        <StatusTimeline current={reuniao.status_ata} />
+      </div>
+      )}
+
+      {corpoDaAta}
     </div>
   );
 }
+
+/** O número do item da pauta, num círculo de 24 px (issue #2408). */
+const NUMERO_DA_PAUTA: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flexShrink: 0,
+  width: 24,
+  height: 24,
+  borderRadius: "50%",
+  background: "var(--cor-superficie-selecionada)",
+  color: "var(--cor-acao)",
+  font: "var(--texto-rotulo)",
+};

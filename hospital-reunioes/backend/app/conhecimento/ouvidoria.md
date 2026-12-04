@@ -97,6 +97,17 @@ A tela Como funciona a Ouvidoria fica nos atalhos, para o ouvidor e a diretoria 
 
 A cor do aplicativo na barra do navegador do celular é o azul-escuro oficial do hospital.
 
+## A página do caso no visual novo
+
+Com o visual novo ligado, a página de cada manifestação fica igual ao site de referência, como as páginas de caso do Núcleo de Segurança do Paciente, do Comitê de Conduta e das Reuniões. A volta à fila fica fora do cartão. O cartão branco do caso traz o protocolo em cima, o assunto como título, as etiquetas (o estado, o tipo e a gravidade), uma linha com a área e há quanto tempo o caso chegou, o selo de situação à direita e as etapas: recebida, validada, com a área, resposta recebida e encerrada, cada uma com a marca redonda ligada às outras por um traço.
+
+- O selo pinta pela mesma conta da linha da fila: vermelho para o vencido, laranja para o que vence hoje, amarelo para o que vence em até dois dias úteis ou está parado esperando alguém, azul para o que está em dia, verde para o encerrado. O elogio, que não vence, fica com o selo cinza.
+- Abaixo do cartão, a página tem duas colunas. Na principal, a ficha do caso (tipo, gravidade, área, por onde chegou e há quanto tempo está aberto) e cinco abas: Resumo, Relato, Resposta, Manifestante e Linha do tempo.
+- Na lateral, o quadro O que fazer agora diz o passo do caso e traz as ações em coluna, só uma cheia: Validar e acionar a área no caso novo, Cobrar a área quando o prazo dela estourou, Encerrar e responder quando a área respondeu, além de Redirecionar e Arquivar. Abaixo dele, o pedido de prorrogação com Aprovar e Negar, quando há um, o cartão Segurança do paciente para enviar o caso ao Núcleo e, no fim, Apagar o caso, em vermelho.
+- Abaixo de 1100 px de largura a lateral desce para baixo da coluna principal. No celular o cartão fica numa coluna, a ação ocupa a largura toda e as etapas rolam de lado dentro do cartão, sem a tela rolar de lado.
+- Com o visual novo desligado, a página fica como antes.
+
+
 ## O que o manifestante ouve do hospital
 
 São dois avisos, os dois por e-mail, e os dois só saem quando dá para reconhecer um e-mail no contato que a pessoa deixou:

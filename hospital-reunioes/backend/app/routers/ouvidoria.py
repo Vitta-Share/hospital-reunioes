@@ -681,6 +681,10 @@ _CAMPOS_DOSSIE_TUPLA = _CAMPOS_PROTOCOLO_TUPLA + (
     # Quando o ouvidor sinalizou o caso ao Canal de Conduta (issue #1849,
     # migration 202). Só o carimbo: nada do caso do Canal volta para cá.
     "conduta_sinalizada_em",
+    # O assunto de uma linha (issue #1624), que a fila já mostra: no visual
+    # novo ele é o título do cartão do caso (issue #2408). O Dossiê só abre
+    # para a Ouvidoria, o mesmo público que o vê na fila.
+    "assunto",
 )
 _CAMPOS_DOSSIE = ", ".join(_CAMPOS_DOSSIE_TUPLA)
 
@@ -727,6 +731,10 @@ def dossie_completo(supabase, row: dict, agora: dt.datetime) -> dict:
         # O estado do caso no Núcleo, numa palavra, ao lado do selo Em análise
         # pelo NSP (issue #1997).
         | {"nsp_estado": ouvidoria_nucleo.estado_no_nucleo(supabase, row)}
+        # O selo do cabeçalho do caso (issue #2408): o mesmo Nível do prazo
+        # da linha da fila, pela mesma conta, para a página e a fila não
+        # dizerem coisas diferentes do mesmo caso.
+        | _nivel_na_fila(row, _projetar_prazo(row, agora, feriados), agora, feriados)
     )
 
 
