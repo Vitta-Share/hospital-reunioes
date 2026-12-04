@@ -71,6 +71,13 @@ export interface ManifestacaoIndice {
   // é o servidor, e a tela só pinta. Ausente, o selo fica cinza.
   nivel_do_prazo?: number | null;
   rotulo_do_selo?: string | null;
+  // Só a Ouvidoria recebe (issue #2407): o canal e o cartaz de onde o caso
+  // veio, para a linha dizer "Setor · Responsável · Canal".
+  canal?: string | null;
+  canal_ponto?: string | null;
+  // O caso guardado no Arquivo (issue #2407): só vem marcado na lista "Com os
+  // arquivados" (`arquivados=todos`), que mistura os dois mundos.
+  arquivado?: boolean;
 }
 
 export const ORDEM_DA_FILA: StatusManifestacao[] = [

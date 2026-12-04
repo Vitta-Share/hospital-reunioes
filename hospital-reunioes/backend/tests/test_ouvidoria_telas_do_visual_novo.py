@@ -42,6 +42,24 @@ class TestOCanalNaLinhaDaFila:
         assert "quarto-214" not in resposta.text
 
 
+class TestComOsArquivadosNaFila:
+    """O filtro "Com os arquivados" pede `arquivados=todos`, que mistura os dois
+    mundos: cada linha diz se está no Arquivo, para a tela pô-la no grupo
+    Arquivados com o Desarquivar, e não em Encerrados com o Arquivar."""
+
+    def test_cada_linha_de_todos_diz_se_esta_no_arquivo(self, monkeypatch):
+        from test_ouvidoria_arquivo import _caso, _client
+
+        client, _ = _client(
+            monkeypatch,
+            casos=[_caso(7), _caso(8, arquivada_em="2026-08-25T17:00:01+00:00", arquivada_por="P10")],
+        )
+
+        linhas = client.get("/api/ouvidoria/protocolos", params={"arquivados": "todos"}).json()["protocolos"]
+
+        assert {linha["protocolo"]: linha["arquivado"] for linha in linhas} == {"2026-0007": False, "2026-0008": True}
+
+
 class TestAvaliacoesPorNota:
     """`/avaliacoes/numeros` devolve `por_nota`: a contagem de cada nota de 1 a 5."""
 
