@@ -60,6 +60,16 @@ export interface ItemDaLista {
   /** O que o selo diz ("Vencido há 4 dias"). */
   situacao: string;
   titulo: string;
+  /**
+   * Uma linha pequena acima do título (issue #2407): o protocolo do caso da
+   * Ouvidoria ("OUV-2026-0481").
+   */
+  sobrelinha?: string;
+  /**
+   * O ponto azul de novidade antes do título (issue #2407): houve movimento
+   * desde a última visita de quem lê. O nome vai ao leitor de tela.
+   */
+  novidade?: boolean;
   /** Uma linha de legenda, com "·": "Ouvidoria · Emergência". */
   contexto?: string;
   /** A etiqueta do tipo ou da classificação, já montada. */
@@ -101,6 +111,8 @@ export interface GrupoDaLista {
   titulo: string;
   /** A etapa que dá a cor do cabeçalho. Sem etapa (um setor), neutro. */
   etapa?: EtapaDoGrupo;
+  /** A ação sobre o grupo inteiro, à direita do cabeçalho (issue #2407). */
+  acao?: ReactNode;
   itens: readonly ItemDaLista[];
 }
 
@@ -231,8 +243,24 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
         </span>
       )}
       <span style={{ ...TEXTO, ...lugarDoTexto }}>
-        <span title={item.titulo} style={TITULO}>
-          {item.titulo}
+        {item.sobrelinha ? (
+          <span data-sobrelinha="" style={SOBRELINHA}>
+            {item.sobrelinha}
+          </span>
+        ) : null}
+        <span style={{ display: "flex", alignItems: "baseline", gap: "var(--espaco-2)", minWidth: 0 }}>
+          {item.novidade ? (
+            <span
+              data-novidade=""
+              role="img"
+              aria-label="Novidade desde a sua última visita"
+              title="Novidade desde a sua última visita"
+              style={PONTO_DE_NOVIDADE}
+            />
+          ) : null}
+          <span title={item.titulo} style={TITULO}>
+            {item.titulo}
+          </span>
         </span>
         {item.contexto && <span style={CONTEXTO}>{item.contexto}</span>}
       </span>
@@ -413,6 +441,23 @@ const CARTAO: CSSProperties = {
 
 const TEXTO: CSSProperties = { display: "flex", flexDirection: "column", minWidth: 0 };
 
+/** O protocolo acima do título: legenda em algarismos de largura igual. */
+const SOBRELINHA: CSSProperties = {
+  font: "var(--texto-legenda)",
+  fontVariantNumeric: "tabular-nums",
+  color: "var(--cor-texto-secundario)",
+};
+
+/** O ponto de 8 px na cor de ação, alinhado ao meio da primeira linha do título. */
+const PONTO_DE_NOVIDADE: CSSProperties = {
+  flex: "none",
+  width: "var(--espaco-2)",
+  height: "var(--espaco-2)",
+  borderRadius: "50%",
+  background: "var(--cor-acao)",
+  alignSelf: "center",
+};
+
 /** A data no cartão: legenda com o calendário, numa linha própria abaixo do título. */
 const DATA: CSSProperties = {
   gridColumn: "1 / -1",
@@ -427,6 +472,7 @@ const DATA: CSSProperties = {
 
 /** Corpo 15/24 em até duas linhas; o texto inteiro fica no `title`. */
 const TITULO: CSSProperties = {
+  minWidth: 0,
   font: "var(--texto-corpo)",
   color: "var(--cor-texto)",
   display: "-webkit-box",
@@ -525,7 +571,13 @@ export function ListaDeLinhas(props: ListaDeLinhasProps) {
             const id = `${prefixo}-${grupo.chave}`;
             return (
               <div key={grupo.chave} className="flex flex-col" style={{ gap: "var(--espaco-1)" }}>
-                <CabecalhoDeGrupo id={id} titulo={grupo.titulo} etapa={grupo.etapa} contador={grupo.itens.length} />
+                <CabecalhoDeGrupo
+                  id={id}
+                  titulo={grupo.titulo}
+                  etapa={grupo.etapa}
+                  contador={grupo.itens.length}
+                  acao={grupo.acao}
+                />
                 <Linhas itens={grupo.itens} idDoRotulo={id} {...comum} />
               </div>
             );
