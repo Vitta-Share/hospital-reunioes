@@ -494,3 +494,61 @@ def test_outro_erro_do_chrome_nao_vira_foto_cortada():
 
     with pytest.raises(RuntimeError, match="Target closed"):
         conferencia.capturar(quebrado, 390, 30000, "x_390.png")
+
+
+# ------------------------------- #2472: a trava e a troca, a mesma régua
+
+
+def _setores() -> conferencia.Ficticio:
+    """A lista de setores do registro rápido do NSP: o nome passa pela troca."""
+    ficticio = conferencia.Ficticio()
+    ficticio.trocar({"setores": [{"id": "1", "nome": "NSP"}, {"id": "2", "nome": "UTI"}]})
+    return ficticio
+
+
+@pytest.mark.parametrize(
+    "texto",
+    ["Transparência e inspeção", "Diretoria Executiva", "Discutir na reunião", "Transporte"],
+)
+def test_valor_curto_dentro_de_outra_palavra_nao_descarta_a_foto(texto):
+    # "nsp" está dentro de "Transparência" e "uti" dentro de "Executiva": não é
+    # o setor na tela, e a troca na tela, que só troca palavra inteira, deixa como está.
+    ficticio = _setores()
+
+    assert ficticio.na_tela(texto) == texto
+    assert conferencia.vazamentos(texto, ficticio) == 0
+
+
+@pytest.mark.parametrize("texto", ["Setor: UTI", "NSP", "Encaminhado ao NSP.", "(UTI)"])
+def test_valor_curto_como_palavra_inteira_continua_descartando(texto):
+    ficticio = _setores()
+
+    assert conferencia.vazamentos(texto, ficticio) == 1
+    assert conferencia.vazamentos(ficticio.na_tela(texto), ficticio) == 0
+
+
+def test_texto_com_espaco_diferente_a_troca_tira_e_a_trava_acusa():
+    ficticio = conferencia.Ficticio()
+    ficticio.trocar({"descricao": "Paciente  caiu\nao levantar"})
+    tela = "Paciente caiu ao levantar"
+
+    assert conferencia.vazamentos(tela, ficticio) == 1
+    assert conferencia.vazamentos(ficticio.na_tela(tela), ficticio) == 0
+
+
+def test_texto_longo_cortado_na_tela_continua_descartando():
+    ficticio = conferencia.Ficticio()
+    relato = "A acompanhante avisou a enfermagem tarde demais naquela noite de plantão"
+    ficticio.trocar({"relato": relato})
+
+    assert conferencia.vazamentos(f"{relato[:46]}…", ficticio) == 1
+
+
+def test_palavra_do_texto_inventado_nao_e_valor_original():
+    # O valor real "Geral" e a palavra "geral" que a troca põe no texto inventado.
+    ficticio = conferencia.Ficticio()
+    trocada = ficticio.trocar({"grupo": "Geral", "titulo": "Reunião de equipe"})
+
+    assert trocada["grupo"] != "Geral"
+    assert "geral" not in {o.casefold() for o in ficticio.originais()}
+    assert conferencia.vazamentos(f"Exemplo geral\n{trocada['titulo']}", ficticio) == 0

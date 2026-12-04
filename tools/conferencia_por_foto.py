@@ -202,6 +202,8 @@ class Ficticio:
         # descarte diz o campo e o tamanho, nunca o valor (#2472).
         self.campo_de: dict[str, str] = {}
         self.campo_do_pedaco: dict[str, str] = {}
+        # O começo do texto longo, que a trava procura mesmo cortado no meio da palavra.
+        self.prefixos: set[str] = set()
 
     # ---------------------------------------------------------------- troca
     def trocar(self, dados, campo: str = ""):
@@ -310,8 +312,10 @@ class Ficticio:
                 pedacos.setdefault(pedaco.casefold(), ficticio)
                 self.campo_do_pedaco.setdefault(pedaco.casefold(), campo)
         elif tipo == "texto" and len(limpo) > 40:
-            # A tela corta texto longo com reticências.
+            # A tela corta texto longo com reticências: o começo conta mesmo
+            # seguido de outra letra.
             self._procurar.add(limpo[:40])
+            self.prefixos.add(limpo[:40])
             self.campo_de.setdefault(limpo[:40], campo)
         return inventado
 
@@ -329,7 +333,7 @@ class Ficticio:
             inicial = self._iniciais().get(letras.casefold())
             if inicial:
                 return texto.replace(letras, inicial)
-        trocas = {o.casefold(): f for o, f in self.de_para.items() if len(o) >= 3}
+        trocas = {_normal(o): f for o, f in self.de_para.items() if len(o) >= 3}
         pedacos = self._mapa_de_pedacos()
         if not trocas and not pedacos:
             return texto
@@ -339,7 +343,7 @@ class Ficticio:
         padrao = re.compile(
             r"(?<!\w)(?:"
             + "|".join(
-                ([r"(?i:" + "|".join(map(re.escape, inteiros)) + ")"] if inteiros else [])
+                ([r"(?i:" + "|".join(map(como_valor, inteiros)) + ")"] if inteiros else [])
                 + ([como_nome(pedacos).pattern] if pedacos else [])
             )
             + r")(?!\w)"
@@ -347,8 +351,8 @@ class Ficticio:
 
         def trocar(m: re.Match) -> str:
             achado = m.group()
-            if achado.casefold() in trocas:
-                return trocas[achado.casefold()]
+            if _normal(achado) in trocas:
+                return trocas[_normal(achado)]
             novo = pedacos[achado.casefold()]
             return novo.upper() if achado.isupper() else novo[:1].upper() + novo[1:]
 
@@ -376,10 +380,11 @@ class Ficticio:
 
     # ----------------------------------------------------------- a trava
     def originais(self) -> set[str]:
-        """O que a trava procura na tela: o valor original inteiro."""
-        return {o for o in self._procurar if len(o) >= 3} - set(PALAVRAS) - {
-            "exemplo", "local"
-        }
+        """O que a trava procura na tela: o valor original inteiro. A palavra
+        que a própria troca põe no texto inventado ("geral", "Exemplo") não
+        conta, em qualquer caixa."""
+        inventadas = {p.casefold() for p in (*PALAVRAS, "exemplo", "local")}
+        return {o for o in self._procurar if len(o) >= 3 and o.casefold() not in inventadas}
 
     def pedacos(self) -> set[str]:
         """Pedaços de nome que a trava procura quando aparecem como nome."""
@@ -401,6 +406,14 @@ def como_nome(pedacos) -> re.Pattern:
         for p in sorted(pedacos, key=len, reverse=True)
     )
     return re.compile(r"(?<!\w)(?:" + "|".join(alternativas) + r")(?!\w)")
+
+
+def como_valor(valor: str) -> str:
+    """A regra do valor inteiro, a mesma para a troca na tela e para a trava
+    (#2472): o valor com qualquer espaço entre as palavras. Quem usa põe em
+    volta a borda de palavra inteira: o setor "UTI" na tela conta, o "uti"
+    dentro de "Executiva" não."""
+    return r"\s+".join(re.escape(parte) for parte in valor.split())
 
 
 def _normal(texto: str) -> str:
@@ -430,10 +443,17 @@ def vazados(texto_da_tela: str, ficticio: Ficticio) -> list[str]:
     """
     tela = _normal(texto_da_tela)
     procurados = {_normal(o): o for o in ficticio.originais()}
+
+    def na_tela(normal: str, original: str) -> bool:
+        # A borda de palavra inteira, como na troca; o começo do texto longo
+        # conta mesmo cortado no meio da palavra.
+        fim = "" if original in ficticio.prefixos else r"(?!\w)"
+        return normal in tela and bool(re.search(r"(?<!\w)" + como_valor(normal) + fim, tela))
+
     achados = [
         f"{_nome_do_campo(ficticio.campo_de.get(o, ''), ficticio)}, {len(o)} caracteres"
         for normal, o in sorted(procurados.items())
-        if normal and normal in tela
+        if normal and na_tela(normal, o)
     ]
     pedacos = ficticio.pedacos()
     if pedacos:
