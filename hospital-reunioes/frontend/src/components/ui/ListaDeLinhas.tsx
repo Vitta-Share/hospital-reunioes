@@ -46,7 +46,10 @@ export interface AcaoDaLinha {
 /** A segunda ação da linha: só texto, sem contorno (`PLATAFORMA.md` 4.7). */
 export interface SegundaAcaoDaLinha {
   rotulo: string;
-  href: string;
+  /** A tela dona do item: a segunda ação vira link (o Início, issue #2405). */
+  href?: string;
+  /** Sem `href`, o clique na própria tela (as Rotinas, issue #2406). */
+  aoClicar?: (evento: MouseEvent<HTMLElement>) => void;
   rotuloAcessivel?: string;
 }
 
@@ -61,8 +64,22 @@ export interface ItemDaLista {
   contexto?: string;
   /** A etiqueta do tipo ou da classificação, já montada. */
   etiqueta?: ReactNode;
-  acao: AcaoDaLinha;
+  /** O verbo da linha. Sem ele (a Rotina encerrada), a linha não tem botão. */
+  acao?: AcaoDaLinha;
+  /**
+   * A segunda ação, só texto, ao lado do verbo: o "Não realizada" da Rotina.
+   * Com `href`, é um link para a tela dona do item (o Início, issue #2405);
+   * com `aoClicar`, um botão na própria tela (as Rotinas, issue #2406). No
+   * celular, as duas ficam lado a lado.
+   */
   segundaAcao?: SegundaAcaoDaLinha;
+  /**
+   * Um conteúdo a mais entre o título e as ações (issue #2406): os últimos
+   * ciclos da Rotina. No celular, ganha uma linha própria.
+   */
+  extra?: ReactNode;
+  /** O `id` da linha, para um link chegar nela (`/rotinas#rotina-<id>`, issue #2406). */
+  ancora?: string;
   /** O "⋯" com as outras ações. Sem ele, a linha mostra só o verbo. */
   aoAbrirMaisOpcoes?: () => void;
   /**
@@ -197,6 +214,7 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
     : { flex: "1 1 200px" };
   return (
     <li
+      id={item.ancora}
       data-forma={forma}
       className={
         "transition-colors duration-(--tempo-hover) motion-reduce:transition-none " +
@@ -227,24 +245,25 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
       {item.etiqueta && (
         <span style={cartao ? { gridRow: 1, gridColumn: 2 } : { flex: "none" }}>{item.etiqueta}</span>
       )}
-      <AcaoDaLinhaNaTela acao={item.acao} cheia={acaoCheia} cartao={cartao} largura={larguraDoBotao} />
-      {item.segundaAcao && (
-        <Link
-          href={item.segundaAcao.href}
-          aria-label={item.segundaAcao.rotuloAcessivel}
-          data-segunda-acao=""
-          className="underline-offset-4 hover:underline"
-          style={{
-            ...ROTULO_EM_CAIXA_ALTA,
-            justifyContent: "center",
-            color: "var(--cor-acao)",
-            minHeight: cartao ? "var(--altura-toque-min)" : undefined,
-            ...(cartao ? { gridColumn: "1 / -1" } : { flex: "none" }),
-          }}
+      {item.extra ? (
+        <span data-extra-da-linha="" style={cartao ? { gridColumn: "1 / -1", minWidth: 0 } : { flex: "none" }}>
+          {item.extra}
+        </span>
+      ) : null}
+      {item.acao && item.segundaAcao ? (
+        <span
+          style={
+            cartao
+              ? { gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--espaco-3)" }
+              : { flex: "none", display: "flex", gap: "var(--espaco-2)" }
+          }
         >
-          {item.segundaAcao.rotulo}
-        </Link>
-      )}
+          <AcaoDaLinhaNaTela acao={item.acao} cheia={acaoCheia} cartao={cartao} largura={larguraDoBotao} soltoNoCartao={false} />
+          <SegundaAcaoNaTela acao={item.segundaAcao} cartao={cartao} />
+        </span>
+      ) : item.acao ? (
+        <AcaoDaLinhaNaTela acao={item.acao} cheia={acaoCheia} cartao={cartao} largura={larguraDoBotao} soltoNoCartao />
+      ) : null}
       {item.menu ? (
         <span style={cartao ? { gridRow: 1, gridColumn: 3, display: "flex" } : { flex: "none", display: "flex" }}>
           <MenuDeMaisOpcoes
@@ -274,30 +293,38 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
   );
 }
 
+const ROTULO_DO_BOTAO: CSSProperties = {
+  font: "var(--texto-rotulo)",
+  letterSpacing: "var(--entreletra-caixa-alta)",
+};
+
 /**
  * O verbo da linha: botão, ou link com a cara do botão quando leva à tela
- * dona do item. Contorno de 32 px na linha; no cartão, 48 px em largura toda.
+ * dona do item. Cheio só na primeira vencida, de contorno nas outras, com 32
+ * px na linha; no cartão, 48 px, na linha inteira quando sozinho e em metade
+ * ao lado da segunda ação.
  */
 function AcaoDaLinhaNaTela({
   acao,
   cheia,
   cartao,
   largura,
+  soltoNoCartao,
 }: {
   acao: AcaoDaLinha;
   cheia: boolean;
   cartao: boolean;
   largura: number;
+  soltoNoCartao: boolean;
 }) {
   const variante = cheia ? "cheio" : "contorno";
   const tamanho = cartao ? "celular" : "linha";
   const estilo: CSSProperties = {
-    font: "var(--texto-rotulo)",
-    letterSpacing: "var(--entreletra-caixa-alta)",
+    ...ROTULO_DO_BOTAO,
     width: cartao ? "100%" : `${largura}px`,
     minWidth: 0,
     padding: "0 var(--espaco-2)",
-    ...(cartao ? { gridColumn: "1 / -1" } : { flex: "none" }),
+    ...(cartao ? (soltoNoCartao ? { gridColumn: "1 / -1" } : {}) : { flex: "none" }),
   };
   const comum = { "data-acao": cheia ? "cheia" : "contorno", "aria-label": acao.rotuloAcessivel };
 
@@ -322,6 +349,43 @@ function AcaoDaLinhaNaTela({
       onClick={acao.aoClicar}
       style={estilo}
       {...comum}
+    >
+      {acao.rotulo}
+    </Botao>
+  );
+}
+
+/**
+ * A segunda ação, só texto: link para a tela dona do item quando tem `href`,
+ * botão de texto quando tem `aoClicar`.
+ */
+function SegundaAcaoNaTela({ acao, cartao }: { acao: SegundaAcaoDaLinha; cartao: boolean }) {
+  if (acao.href) {
+    return (
+      <Link
+        href={acao.href}
+        aria-label={acao.rotuloAcessivel}
+        data-segunda-acao=""
+        className="underline-offset-4 hover:underline"
+        style={{
+          ...ROTULO_EM_CAIXA_ALTA,
+          justifyContent: "center",
+          color: "var(--cor-acao)",
+          minHeight: cartao ? "var(--altura-toque-min)" : undefined,
+        }}
+      >
+        {acao.rotulo}
+      </Link>
+    );
+  }
+  return (
+    <Botao
+      variante="texto"
+      tamanho={cartao ? "celular" : "linha"}
+      data-acao="texto"
+      aria-label={acao.rotuloAcessivel}
+      onClick={acao.aoClicar}
+      style={{ ...ROTULO_DO_BOTAO, width: cartao ? "100%" : undefined, minWidth: 0, padding: "0 var(--espaco-2)" }}
     >
       {acao.rotulo}
     </Botao>
@@ -445,7 +509,7 @@ export function ListaDeLinhas(props: ListaDeLinhasProps) {
     raiz,
   );
   const larguraDoBotao = useLarguraEnxuta(
-    todos.map((item) => item.acao.rotulo),
+    todos.flatMap((item) => (item.acao ? [item.acao.rotulo] : [])),
     raiz,
   );
   // Uma só por tela: a da primeira linha vencida (nível 5), na ordem da fila.

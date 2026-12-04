@@ -17,6 +17,8 @@ const CHAVES = [
   "prazo_de",
   "prazo_ate",
   "criticas",
+  // O "De quem" do visual novo (issue #2406): meu, reunioes ou todas.
+  "de",
 ] as const;
 
 type ChaveDoFiltro = (typeof CHAVES)[number];

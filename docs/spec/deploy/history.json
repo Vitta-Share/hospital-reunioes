@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-04T01:36:26-03:00",
+      "sha": "3862b0f5fc09757110ce9bca2dc3a11b1bd33825",
+      "app_version": "0.406.0",
+      "subject": "Onda design-onda0-onda4: Telas públicas iguais à referência; Início igual ao site de referência no visual novo; Pendências (Lista, Quadro, Concluídas) e Rotinas iguais ao site de referência",
+      "raw_subject": "chore(deploy): registro da onda design-onda0-onda4 (#2484 #2452 #2448)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 1156,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda0-onda4: PR #2484 (issue #2463), PR #2452 (issue #2405), PR #2448 (issue #2406), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 12,
+        "build_s": {
+          "backend": 17,
+          "frontend": 192
+        },
+        "health_s": 0
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
       "at": "2026-12-04T00:06:14-03:00",
       "sha": "c684956c6c7d44f7a95a2f3e87f570ef14bc53f7",
       "app_version": "0.405.0",

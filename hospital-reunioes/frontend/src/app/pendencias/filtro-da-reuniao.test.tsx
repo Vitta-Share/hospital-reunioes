@@ -16,19 +16,23 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TopoDasPendencias } from "@/components/pendencias/modulo/TopoDasPendencias";
 import { ToastProvider } from "@/components/ui/Toast";
 
 import ListaPage from "./page";
 import KanbanPage from "./kanban/page";
+import ConcluidasPage from "./concluidas/page";
 
 const navegacao = vi.hoisted(() => ({
   params: new URLSearchParams(),
+  caminho: "/pendencias",
   replace: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: navegacao.replace }),
   useSearchParams: () => navegacao.params,
+  usePathname: () => navegacao.caminho,
 }));
 
 vi.mock("@/hooks/useCurrentParticipante", () => ({
@@ -63,7 +67,7 @@ function servir() {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
-      if (url.startsWith("/api/pendencias")) {
+      if (url.startsWith("/api/pendencias") && !url.startsWith("/api/pendencias/")) {
         consultas.push(new URLSearchParams(url.split("?")[1] ?? ""));
       }
       return {
@@ -90,6 +94,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe.each(TELAS)("$nome com o filtro da Reunião", ({ Pagina, caminho, outra, caminhoDaOutra }) => {
@@ -176,5 +181,84 @@ describe.each(TELAS)("$nome com o filtro da Reunião", ({ Pagina, caminho, outra
       prazo_ate: "2026-12-01",
       criticas: "true",
     });
+  });
+});
+
+/**
+ * Com a chave do visual novo (issue #2406), as três abas leem a mesma
+ * Reunião da URL, mostram a mesma etiqueta na barra e as abas do topo levam
+ * todos os filtros. Quem chega pela Reunião vê todas dela, não só as do seu
+ * nome.
+ */
+const ABAS_DO_VISUAL_NOVO = [
+  { nome: "Lista", Pagina: ListaPage, caminho: "/pendencias" },
+  { nome: "Quadro", Pagina: KanbanPage, caminho: "/pendencias/kanban" },
+  { nome: "Concluídas", Pagina: ConcluidasPage, caminho: "/pendencias/concluidas" },
+];
+
+describe.each(ABAS_DO_VISUAL_NOVO)("$nome no visual novo com o filtro da Reunião", ({ Pagina, caminho }) => {
+  function montarNovo(query: string) {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((consulta: string) => ({ matches: false, media: consulta, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    navegacao.params = new URLSearchParams(query);
+    navegacao.caminho = caminho;
+    return render(
+      <ToastProvider>
+        <TopoDasPendencias />
+        <Pagina />
+      </ToastProvider>,
+    );
+  }
+
+  it("pede todas as Pendências da Reunião e mostra a etiqueta com o código dela", async () => {
+    const consultas = servir();
+    montarNovo("reuniao=A1142");
+
+    await waitFor(() => expect(consultas.length).toBeGreaterThan(0));
+    expect(consultas.every((q) => q.get("id_reuniao") === "A1142")).toBe(true);
+    expect(consultas.some((q) => q.has("responsavel_id"))).toBe(false);
+    expect(await screen.findByText("Reunião A1142")).toBeTruthy();
+  });
+
+  it("tirar a etiqueta volta a pedir sem a Reunião e tira ela da URL, mantendo o resto", async () => {
+    const consultas = servir();
+    montarNovo("reuniao=A1142&prazo_de=2026-11-01");
+    await screen.findByText("Reunião A1142");
+
+    const antes = consultas.length;
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Tirar o filtro da Reunião A1142" }));
+    });
+
+    await waitFor(() => expect(consultas.length).toBeGreaterThan(antes));
+    expect(consultas[consultas.length - 1].has("id_reuniao")).toBe(false);
+    expect(navegacao.replace).toHaveBeenLastCalledWith(`${caminho}?prazo_de=2026-11-01&de=todas`, { scroll: false });
+  });
+
+  it("as abas do topo levam todos os filtros da URL", async () => {
+    servir();
+    const filtros = "reuniao=A1142&facilitador=F1&prazo_de=2026-11-01&prazo_ate=2026-12-01&criticas=true";
+    montarNovo(filtros);
+    await screen.findByText("Reunião A1142");
+
+    for (const [aba, destino] of [
+      ["Lista", "/pendencias"],
+      ["Quadro", "/pendencias/kanban"],
+      ["Concluídas", "/pendencias/concluidas"],
+    ]) {
+      const href = screen.getByRole("link", { name: new RegExp(`^${aba}`) }).getAttribute("href") ?? "";
+      const [caminhoDaAba, query] = href.split("?");
+      expect(caminhoDaAba).toBe(destino);
+      expect(Object.fromEntries(new URLSearchParams(query))).toEqual({
+        reuniao: "A1142",
+        facilitador: "F1",
+        prazo_de: "2026-11-01",
+        prazo_ate: "2026-12-01",
+        criticas: "true",
+      });
+    }
   });
 });

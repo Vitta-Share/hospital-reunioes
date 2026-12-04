@@ -12,7 +12,8 @@ o encerramento pedem anotação.
 from __future__ import annotations
 
 import logging
-from datetime import date
+from datetime import date, datetime, time, timedelta
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -28,6 +29,17 @@ from app.dependencies import (
     reunioes_ocultas,
 )
 from app.services import rotina_service
+from app.services.feriados import carregar_feriados
+from app.services.nivel_do_prazo import (
+    CONCLUIDO_NIVEL,
+    FUSO,
+    NO_PRAZO,
+    SEM_PRAZO,
+    VENCE_HOJE,
+    VENCIDO,
+    nivel_do_prazo,
+)
+from app.services.pendencias_consulta import as_data
 from app.services.rotina_ciclo import NAO_REALIZADA, REALIZADA, VerificacaoRecusada
 
 router = APIRouter(
@@ -85,6 +97,25 @@ class RotinaResponse(BaseModel):
     pode_encerrar: bool
     # A Rotina que veio do fluxo contínuo espera o Facilitador (issue #1877).
     pode_escolher_frequencia: bool = False
+    # A lista do visual novo (issue #2406): o selo pelo ciclo em aberto mais
+    # antigo, os últimos ciclos (até 6, do mais antigo ao mais novo) e se a
+    # Rotina está no nome de quem pede.
+    nivel_do_prazo: int = 0
+    rotulo_do_selo: str = "Sem prazo"
+    ultimos_ciclos: list[Literal["realizada", "nao_realizada", "atrasada"]] = []
+    e_minha: bool = False
+
+
+class NumerosDasRotinas(BaseModel):
+    """A faixa e os três cartões de Rotinas no visual novo (issue #2406)."""
+
+    no_meu_nome: int = 0
+    das_minhas_reunioes: int = 0
+    ciclos_vencidos: int = 0
+    vencem_hoje: int = 0
+    # Ciclos realizados entre os que fecharam ou foram marcados em 90 dias, em
+    # porcentagem; None sem ciclo nenhum.
+    realizadas_90_dias: int | None = None
 
 
 async def _quem_pede(current_user: dict, supabase) -> dict | None:
@@ -155,32 +186,94 @@ def _visiveis(supabase, me: dict | None) -> list[dict]:
     return list(linhas.values())
 
 
-@router.get("", response_model=list[RotinaResponse])
-async def listar_rotinas(
-    current_user: dict = Depends(get_current_user),
-    supabase=Depends(get_supabase_client),
-):
-    """As Rotinas de quem pede, com os ciclos em aberto e as Verificações."""
-    me = await _quem_pede(current_user, supabase)
+# Os últimos ciclos da linha (issue #2406): seis traços, como no site do diretor.
+ULTIMOS_CICLOS = 6
+# A janela da porcentagem de realizadas, a mesma das entregas no prazo do Início.
+DIAS_DOS_NUMEROS = 90
+
+
+def _feriados(supabase) -> frozenset[date]:
+    """Os feriados do Nível do prazo. O calendário que não abre não derruba a
+    lista: o nível conta sem feriado, como no Início."""
+    try:
+        return carregar_feriados(supabase)
+    except Exception:
+        logger.exception("[Rotinas] Os feriados não carregaram: o nível do prazo conta sem eles")
+        return frozenset()
+
+
+def _selo(rotina: dict, em_aberto: list, hoje: date, feriados: frozenset[date]) -> tuple[int, str]:
+    """O Nível do prazo e o rótulo pelo ciclo em aberto mais antigo. A Rotina
+    encerrada e a sem frequência ficam cinza; a que tem todos os ciclos
+    marcados, concluída; a que ainda não começou, no prazo."""
+    if rotina.get("status") != rotina_service.ATIVA:
+        return SEM_PRAZO, "Encerrada"
+    if not rotina.get("frequencia"):
+        return SEM_PRAZO, "Sem prazo"
+    if not em_aberto:
+        comeca_em = as_data(rotina.get("comeca_em"))
+        if comeca_em is not None and comeca_em > hoje:
+            return NO_PRAZO, f"Começa em {comeca_em:%d/%m}"
+        return CONCLUIDO_NIVEL, "Realizada no ciclo"
+    fim = min(em_aberto, key=lambda c: c.inicio).fim
+    agora = datetime.combine(hoje, time(12, 0), tzinfo=FUSO)
+    nivel = nivel_do_prazo(fim, None, agora, feriados=feriados).nivel
+    if nivel == VENCIDO:
+        return nivel, "Ciclo vencido"
+    if nivel == VENCE_HOJE:
+        return nivel, "Vence hoje"
+    return nivel, f"Verificar até {fim:%d/%m}"
+
+
+def _por_ciclo(rotina: dict, feitas: list[dict], hoje: date) -> list[tuple[date, str]]:
+    """Cada ciclo devido até hoje, do mais antigo ao mais novo, com o fim e o
+    que houve: realizada, não realizada, ou atrasada quando fechou sem
+    marcação. O ciclo de agora ainda sem marcação fica de fora."""
+    marcadas = {str(v.get("ciclo_inicio"))[:10]: v for v in feitas}
+    saida: list[tuple[date, str]] = []
+    for ciclo in rotina_service.devidos(rotina, hoje):
+        v = marcadas.get(ciclo.inicio.isoformat())
+        if v is not None:
+            saida.append((ciclo.fim, "realizada" if v.get("resultado") == REALIZADA else "nao_realizada"))
+        elif ciclo.fim < hoje:
+            saida.append((ciclo.fim, "atrasada"))
+    return saida
+
+
+def _montar(supabase, me: dict | None) -> tuple[list[dict], set[str], tuple[int, int]]:
+    """As Rotinas de quem pede, montadas para a lista, as Reuniões que ele
+    conduz e, nos ciclos de 90 dias, quantos foram realizados e quantos contam."""
     ocultas = set(reunioes_ocultas(supabase, me))
     rotinas = [r for r in _visiveis(supabase, me) if r["id_reuniao"] not in ocultas]
     reunioes = _reunioes(supabase, sorted({r["id_reuniao"] for r in rotinas}))
     marcadas = rotina_service.verificacoes_de(supabase, [r["id"] for r in rotinas])
     hoje = rotina_service.hoje_em_brasilia()
+    desde = hoje - timedelta(days=DIAS_DOS_NUMEROS - 1)
+    feriados = _feriados(supabase) if rotinas else frozenset()
+    meu_id = (me or {}).get("id")
+    conduz = {i for i, r in reunioes.items() if meu_id is not None and r.get("facilitador_id") == meu_id}
+    realizadas = contam = 0
     saida = []
     for rotina in rotinas:
         reuniao = reunioes.get(rotina["id_reuniao"])
         papeis = _papeis(rotina, reuniao, me)
         feitas = sorted(marcadas.get(rotina["id"], []), key=lambda v: str(v["ciclo_inicio"]), reverse=True)
+        em_aberto = rotina_service.ciclos_em_aberto(rotina, feitas, hoje)
+        nivel, rotulo = _selo(rotina, em_aberto, hoje, feriados)
+        ciclos = _por_ciclo(rotina, feitas, hoje)
+        da_janela = [o for fim, o in ciclos if fim >= desde]
+        realizadas += da_janela.count("realizada")
+        contam += len(da_janela)
         saida.append(
             {
                 **rotina,
                 "reuniao_titulo": (reuniao or {}).get("titulo"),
-                "ciclos_em_aberto": [
-                    {"inicio": c.inicio, "fim": c.fim, "atrasado": c.fim < hoje}
-                    for c in rotina_service.ciclos_em_aberto(rotina, feitas, hoje)
-                ],
+                "ciclos_em_aberto": [{"inicio": c.inicio, "fim": c.fim, "atrasado": c.fim < hoje} for c in em_aberto],
                 "verificacoes": feitas,
+                "nivel_do_prazo": nivel,
+                "rotulo_do_selo": rotulo,
+                "ultimos_ciclos": [o for _, o in ciclos][-ULTIMOS_CICLOS:],
+                "e_minha": meu_id is not None and rotina.get("responsavel_id") == meu_id,
                 "pode_marcar": bool(papeis),
                 "pode_encerrar": rotina.get("status") == rotina_service.ATIVA
                 and bool(papeis & {FACILITADOR, SUPER_ADMIN}),
@@ -190,7 +283,37 @@ async def listar_rotinas(
             }
         )
     saida.sort(key=lambda r: (r["status"] != rotina_service.ATIVA, r["descricao"].lower()))
-    return saida
+    return saida, conduz, (realizadas, contam)
+
+
+@router.get("", response_model=list[RotinaResponse])
+async def listar_rotinas(
+    current_user: dict = Depends(get_current_user),
+    supabase=Depends(get_supabase_client),
+):
+    """As Rotinas de quem pede, com os ciclos em aberto e as Verificações."""
+    me = await _quem_pede(current_user, supabase)
+    return _montar(supabase, me)[0]
+
+
+@router.get("/numeros", response_model=NumerosDasRotinas)
+async def numeros_das_rotinas(
+    current_user: dict = Depends(get_current_user),
+    supabase=Depends(get_supabase_client),
+):
+    """A faixa e os cartões de Rotinas (issue #2406): as ativas no nome de
+    quem pede e as das Reuniões que ele conduz, os ciclos vencidos, os que
+    vencem hoje e a porcentagem de realizadas em 90 dias."""
+    me = await _quem_pede(current_user, supabase)
+    rotinas, conduz, (realizadas, contam) = _montar(supabase, me)
+    ativas = [r for r in rotinas if r["status"] == rotina_service.ATIVA]
+    return NumerosDasRotinas(
+        no_meu_nome=sum(1 for r in ativas if r["e_minha"]),
+        das_minhas_reunioes=sum(1 for r in ativas if not r["e_minha"] and r["id_reuniao"] in conduz),
+        ciclos_vencidos=sum(1 for r in ativas if r["nivel_do_prazo"] == VENCIDO),
+        vencem_hoje=sum(1 for r in ativas if r["nivel_do_prazo"] == VENCE_HOJE),
+        realizadas_90_dias=round(100 * realizadas / contam) if contam else None,
+    )
 
 
 def _marcar(rotina: dict, inicio: date, resultado: str, anotacao: str | None, autor: dict, supabase) -> dict:

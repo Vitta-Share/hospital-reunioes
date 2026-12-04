@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-04T02:02+0000 -->
+<!-- last_update: 2026-12-04T04:33+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -708,6 +708,7 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | Método | Rota | O que faz | Auth |
 |--------|------|-----------|------|
 | GET | `/rotinas` | As Rotinas de quem pede, com os ciclos em aberto e as Verificações. | ✅ |
+| GET | `/rotinas/numeros` | A faixa e os cartões de Rotinas (issue #2406): as ativas no nome de | ✅ |
 | POST | `/rotinas/{id_rotina}/ciclos/{inicio}/nao-realizada` | Não realizada pede anotação. | ✅ |
 | POST | `/rotinas/{id_rotina}/ciclos/{inicio}/realizada` | Realizada é um clique, sem anotação. | ✅ |
 | POST | `/rotinas/{id_rotina}/encerrar` | O Facilitador (ou o Super admin) encerra a qualquer momento, com anotação. | ✅ |
@@ -941,4 +942,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 525 endpoints em 82 routers · 92% exigem auth.
+**Totais:** 526 endpoints em 82 routers · 92% exigem auth.

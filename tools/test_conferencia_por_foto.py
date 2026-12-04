@@ -10,6 +10,8 @@ saída) e leem o código dela atrás do que ela promete nunca fazer.
 from __future__ import annotations
 
 import ast
+import base64
+import json
 import re
 import subprocess
 import sys
@@ -410,3 +412,252 @@ def test_a_trava_le_o_texto_como_o_app_escreveu_e_nao_a_caixa_alta_do_css():
     assert "innerText" not in leitura and "textContent" not in leitura
     assert "createTreeWalker" in leitura and "nodeValue" in leitura
     assert "checkVisibility" in leitura
+
+
+# ------------------------------------------- #2472: de onde veio o que vazou
+
+
+def test_o_aviso_de_descarte_diz_o_campo_e_o_tamanho_nunca_o_valor(tmp_path, capsys):
+    ficticio = conferencia.Ficticio()
+    ficticio.trocar({
+        "elaborador": {"nome_completo": "Rosa Amélia Prado"},
+        "itens": [{"descricao_curta": "Higienização das mãos no setor"}],
+    })
+    destino = tmp_path / "pops_390.png"
+    # O app mostrou os dois valores sem passar pela troca.
+    tela = "POPs\nRosa Amélia Prado\nHigienização das mãos no setor"
+
+    assert conferencia.salvar_foto(b"png", tela, ficticio, destino) >= 2
+    aviso = capsys.readouterr().out
+
+    assert "campo nome_completo, 17 caracteres" in aviso
+    assert "campo descricao_curta, 30 caracteres" in aviso
+    for parte in ("Rosa", "Amélia", "Prado", "Higieniza", "mãos"):
+        assert parte not in aviso, parte
+
+
+def test_campo_que_e_dado_nao_aparece_no_aviso(tmp_path, capsys):
+    # A resposta agrupada por pessoa: a chave é o próprio dado.
+    ficticio = conferencia.Ficticio()
+    ficticio.trocar({"por_responsavel": {"Maria Souza": "Maria Souza"}})
+
+    conferencia.salvar_foto(b"png", "Maria Souza", ficticio, tmp_path / "x_1440.png")
+    aviso = capsys.readouterr().out
+
+    assert "Maria" not in aviso and "Souza" not in aviso
+    assert "11 caracteres" in aviso
+
+
+# ------------------------------------------- #2472: a página alta demais
+
+
+class ChromeComLimite:
+    """O `Page.captureScreenshot` do Chrome: recusa foto mais alta que o limite
+    dele ("Page is too large"). Sem recorte, a foto pega o documento inteiro."""
+
+    def __init__(self, limite: int, altura_do_documento: int):
+        self.limite, self.documento = limite, altura_do_documento
+        self.pedidos = []
+
+    def __call__(self, metodo, params, espera=30):
+        assert metodo == "Page.captureScreenshot"
+        self.pedidos.append(params)
+        altura = params["clip"]["height"] if "clip" in params else self.documento
+        if altura > self.limite:
+            raise RuntimeError("Page.captureScreenshot: Page is too large.")
+        return {"data": "iVBORw=="}
+
+
+def test_pagina_alta_demais_sai_cortada_com_aviso(capsys):
+    chrome = ChromeComLimite(limite=12000, altura_do_documento=90000)
+
+    png = conferencia.capturar(chrome, 390, 90000, "contasvalidacao_390.png")
+
+    assert png
+    assert all("clip" in p for p in chrome.pedidos)
+    altura = chrome.pedidos[-1]["clip"]["height"]
+    assert altura <= 12000 and chrome.pedidos[-1]["clip"]["width"] == 390
+    aviso = capsys.readouterr().out
+    assert "contasvalidacao_390.png" in aviso and f"primeiros {altura} px" in aviso
+
+
+def test_pagina_que_cabe_sai_inteira_sem_aviso(capsys):
+    chrome = ChromeComLimite(limite=16000, altura_do_documento=5200)
+
+    conferencia.capturar(chrome, 1440, 5200, "pops_1440.png")
+
+    assert [p["clip"]["height"] for p in chrome.pedidos] == [5200]
+    assert capsys.readouterr().out == ""
+
+
+def test_outro_erro_do_chrome_nao_vira_foto_cortada():
+    def quebrado(metodo, params, espera=30):
+        raise RuntimeError("Page.captureScreenshot: Target closed")
+
+    with pytest.raises(RuntimeError, match="Target closed"):
+        conferencia.capturar(quebrado, 390, 30000, "x_390.png")
+
+
+# ------------------------------- #2472: a trava e a troca, a mesma régua
+
+
+def _setores() -> conferencia.Ficticio:
+    """A lista de setores do registro rápido do NSP: o nome passa pela troca."""
+    ficticio = conferencia.Ficticio()
+    ficticio.trocar({"setores": [{"id": "1", "nome": "NSP"}, {"id": "2", "nome": "UTI"}]})
+    return ficticio
+
+
+@pytest.mark.parametrize(
+    "texto",
+    ["Transparência e inspeção", "Diretoria Executiva", "Discutir na reunião", "Transporte"],
+)
+def test_valor_curto_dentro_de_outra_palavra_nao_descarta_a_foto(texto):
+    # "nsp" está dentro de "Transparência" e "uti" dentro de "Executiva": não é
+    # o setor na tela, e a troca na tela, que só troca palavra inteira, deixa como está.
+    ficticio = _setores()
+
+    assert ficticio.na_tela(texto) == texto
+    assert conferencia.vazamentos(texto, ficticio) == 0
+
+
+@pytest.mark.parametrize("texto", ["Setor: UTI", "NSP", "Encaminhado ao NSP.", "(UTI)"])
+def test_valor_curto_como_palavra_inteira_continua_descartando(texto):
+    ficticio = _setores()
+
+    assert conferencia.vazamentos(texto, ficticio) == 1
+    assert conferencia.vazamentos(ficticio.na_tela(texto), ficticio) == 0
+
+
+def test_texto_com_espaco_diferente_a_troca_tira_e_a_trava_acusa():
+    ficticio = conferencia.Ficticio()
+    ficticio.trocar({"descricao": "Paciente  caiu\nao levantar"})
+    tela = "Paciente caiu ao levantar"
+
+    assert conferencia.vazamentos(tela, ficticio) == 1
+    assert conferencia.vazamentos(ficticio.na_tela(tela), ficticio) == 0
+
+
+def test_texto_longo_cortado_na_tela_continua_descartando():
+    ficticio = conferencia.Ficticio()
+    relato = "A acompanhante avisou a enfermagem tarde demais naquela noite de plantão"
+    ficticio.trocar({"relato": relato})
+
+    assert conferencia.vazamentos(f"{relato[:46]}…", ficticio) == 1
+
+
+def test_palavra_do_texto_inventado_nao_e_valor_original():
+    # O valor real "Geral" e a palavra "geral" que a troca põe no texto inventado.
+    ficticio = conferencia.Ficticio()
+    trocada = ficticio.trocar({"grupo": "Geral", "titulo": "Reunião de equipe"})
+
+    assert trocada["grupo"] != "Geral"
+    assert "geral" not in {o.casefold() for o in ficticio.originais()}
+    assert conferencia.vazamentos(f"Exemplo geral\n{trocada['titulo']}", ficticio) == 0
+
+
+@pytest.mark.parametrize(
+    ("url", "campo"),
+    [
+        ("http://localhost:3101/api/participantes/setores", "setores"),
+        ("http://localhost:3101/api/participantes/setores?ativos=1", "setores"),
+        ("http://localhost:3101/api/casos/123/nomes/", "nomes"),
+        ("http://localhost:3101/api/casos/0b9f6a52-1c2d-4e5f-8a9b-0c1d2e3f4a5b", "casos"),
+        ("http://localhost:3101/", ""),
+    ],
+)
+def test_resposta_sem_chave_leva_o_nome_do_ultimo_pedaco_do_caminho(url, campo):
+    assert conferencia.campo_da_url(url) == campo
+
+
+def test_setor_guardado_no_grafico_e_na_lista_sem_chave_nao_descarta_a_foto():
+    # O gráfico do início mostra o setor como rótulo (campo `setor`), e a mesma
+    # lista chega solta, sem chave, de /api/participantes/setores (#2472).
+    setor = "Central de Material e Esterilização"
+    ficticio = conferencia.Ficticio()
+    ficticio.trocar([{"setor": setor, "total": 3}])
+    url = "http://localhost:3101/api/participantes/setores"
+    lista = ficticio.trocar([setor, "Comissão de Ética"], conferencia.campo_da_url(url))
+
+    assert lista[0] == setor
+    assert conferencia.vazamentos(f"Reuniões por setor\n{setor}\n3", ficticio) == 0
+
+
+class CdpComResposta:
+    """O Chrome devolvendo uma resposta da API do app, para a aba trocar."""
+
+    def __init__(self, corpo):
+        self.corpo = corpo
+        self.entregue = None
+
+    def enviar(self, metodo, params=None, sessao=None, espera=30):
+        if metodo == "Fetch.getResponseBody":
+            return {"body": json.dumps(self.corpo), "base64Encoded": False}
+        if metodo == "Fetch.fulfillRequest":
+            self.entregue = json.loads(base64.b64decode(params["body"]).decode("utf-8"))
+        return {}
+
+
+def test_a_aba_da_a_lista_sem_chave_o_nome_do_caminho():
+    setor = "Central de Material e Esterilização"
+    cdp = CdpComResposta([setor])
+    aba = conferencia._Aba(cdp, "s", conferencia.Ficticio(), "http://localhost:3101")
+    aba._pausado({
+        "requestId": "1", "resourceType": "Fetch", "responseStatusCode": 200,
+        "request": {"url": "http://localhost:3101/api/participantes/setores", "method": "GET"},
+        "responseHeaders": [{"name": "Content-Type", "value": "application/json"}],
+    })
+
+    assert cdp.entregue == [setor]
+
+
+@pytest.mark.parametrize(
+    ("pedida", "aberta", "desvio"),
+    [
+        ("http://localhost:3101/pops", "http://localhost:3101/dashboard", "/dashboard"),
+        ("http://localhost:3101/pops", "http://localhost:3101/login?next=%2Fpops", "/login"),
+        ("http://localhost:3101/pops", "http://localhost:3101/pops", ""),
+        ("http://localhost:3101/pops", "http://localhost:3101/pops/?aba=1#topo", ""),
+    ],
+)
+def test_tela_que_o_app_desvia_para_outra_rota_e_reconhecida(pedida, aberta, desvio):
+    assert conferencia.desvio(pedida, aberta) == desvio
+
+
+class CdpQueDesvia:
+    """O Chrome com a guarda do app mandando a tela pedida para /dashboard."""
+
+    def __init__(self):
+        self.fotografou = False
+
+    def esperar(self, segundos):
+        pass
+
+    def enviar(self, metodo, params=None, sessao=None, espera=30):
+        if metodo == "Page.captureScreenshot":
+            self.fotografou = True
+            return {"data": ""}
+        if metodo == "Runtime.evaluate":
+            valores = {"location.href": "http://localhost:3101/dashboard",
+                       "document.readyState": "complete"}
+            return {"result": {"value": valores.get(params["expression"], 900)}}
+        return {}
+
+
+def test_tela_desviada_pela_guarda_do_app_nao_vira_foto_com_o_nome_dela():
+    cdp = CdpQueDesvia()
+    aba = conferencia._Aba(cdp, "s", conferencia.Ficticio(), "http://localhost:3101")
+    aba.ultima_atividade -= 5
+
+    with pytest.raises(RuntimeError, match="a tela foi para /dashboard"):
+        aba.fotografar(conferencia.Foto("pops", 1440, "http://localhost:3101/pops"))
+    assert not cdp.fotografou
+
+
+def test_lista_sem_chave_de_caminho_sem_regra_continua_trocada_e_vigiada():
+    ficticio = conferencia.Ficticio()
+    url = "http://localhost:3101/api/conferencia/opcoes"
+    lista = ficticio.trocar(["Maria Aparecida Souza"], conferencia.campo_da_url(url))
+
+    assert lista[0] != "Maria Aparecida Souza"
+    assert conferencia.vazamentos("Maria Aparecida Souza", ficticio) > 0
