@@ -831,8 +831,42 @@ ALTURA_DA_PAGINA = """(() => {
       h = Math.max(h, e.scrollHeight + e.getBoundingClientRect().top);
     }
   }
-  return Math.min(Math.ceil(h), 16000);
+  return Math.ceil(h);
 })()"""
+
+# A foto mais alta que a ferramenta pede. Sem recorte, o Chrome fotografa o
+# documento inteiro e recusa o que passa do limite dele ("Page is too large",
+# #2472): a foto sai recortada nesta altura, com aviso, e desce pela metade
+# enquanto o Chrome recusar.
+ALTURA_MAXIMA = 16000
+ALTURA_MINIMA = 2000
+
+
+def capturar(cmd, largura: int, altura_da_pagina: int, nome: str) -> bytes:
+    """A foto do alto da página até onde o Chrome aceita, recortada sempre."""
+    altura = max(1, min(altura_da_pagina, ALTURA_MAXIMA))
+    while True:
+        try:
+            foto = cmd(
+                "Page.captureScreenshot",
+                {
+                    "format": "png",
+                    "captureBeyondViewport": True,
+                    "clip": {"x": 0, "y": 0, "width": largura, "height": altura, "scale": 1},
+                },
+                espera=60,
+            )
+            break
+        except RuntimeError as erro:
+            if "too large" not in str(erro).lower() or altura <= ALTURA_MINIMA:
+                raise
+            altura = max(altura // 2, ALTURA_MINIMA)
+    if altura < altura_da_pagina:
+        print(
+            f"  {nome}: a página tem {altura_da_pagina} px de altura; "
+            f"a foto mostra os primeiros {altura} px"
+        )
+    return base64.b64decode(foto["data"])
 
 # Troca na tela o que o app montou sem passar pela API (o nome da sessão no
 # topo, por exemplo). Só mexe no texto já desenhado, nunca em campo nem em dado.
@@ -1014,19 +1048,19 @@ class _Aba:
         self._colher_sessao()
         self._cmd("Page.navigate", {"url": foto.url})
         self._assentar()
-        metricas["height"] = int(self._js(ALTURA_DA_PAGINA) or altura)
+        altura_da_pagina = int(self._js(ALTURA_DA_PAGINA) or altura)
+        metricas["height"] = min(altura_da_pagina, ALTURA_MAXIMA)
         self._cmd("Emulation.setDeviceMetricsOverride", metricas)
         self._assentar(limite=8)
         novos = trocas_na_tela(self._js(TEXTOS_DESENHADOS) or [], self.ficticio)
         self._js(GRAVA_NA_TELA % json.dumps(novos, ensure_ascii=False))
-        foto_png = self._cmd(
-            "Page.captureScreenshot", {"format": "png", "captureBeyondViewport": True}, espera=60
-        )
+        foto_png = capturar(self._cmd, foto.largura, altura_da_pagina, foto.arquivo)
         # O texto é lido depois da foto: o que a tela mostrava ao ser fotografada.
+        # A página inteira, mesmo a parte que a foto recortou: a trava não afrouxa.
         texto = self._js(TEXTO_DA_TELA) or ""
         if self.barrados:
             print(f"  {foto.arquivo}: {self.barrados} pedidos de gravação do app barrados")
-        return base64.b64decode(foto_png["data"]), texto
+        return foto_png, texto
 
 
 class NavegadorChrome:

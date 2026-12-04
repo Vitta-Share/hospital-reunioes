@@ -444,3 +444,53 @@ def test_campo_que_e_dado_nao_aparece_no_aviso(tmp_path, capsys):
 
     assert "Maria" not in aviso and "Souza" not in aviso
     assert "11 caracteres" in aviso
+
+
+# ------------------------------------------- #2472: a página alta demais
+
+
+class ChromeComLimite:
+    """O `Page.captureScreenshot` do Chrome: recusa foto mais alta que o limite
+    dele ("Page is too large"). Sem recorte, a foto pega o documento inteiro."""
+
+    def __init__(self, limite: int, altura_do_documento: int):
+        self.limite, self.documento = limite, altura_do_documento
+        self.pedidos = []
+
+    def __call__(self, metodo, params, espera=30):
+        assert metodo == "Page.captureScreenshot"
+        self.pedidos.append(params)
+        altura = params["clip"]["height"] if "clip" in params else self.documento
+        if altura > self.limite:
+            raise RuntimeError("Page.captureScreenshot: Page is too large.")
+        return {"data": "iVBORw=="}
+
+
+def test_pagina_alta_demais_sai_cortada_com_aviso(capsys):
+    chrome = ChromeComLimite(limite=12000, altura_do_documento=90000)
+
+    png = conferencia.capturar(chrome, 390, 90000, "contasvalidacao_390.png")
+
+    assert png
+    assert all("clip" in p for p in chrome.pedidos)
+    altura = chrome.pedidos[-1]["clip"]["height"]
+    assert altura <= 12000 and chrome.pedidos[-1]["clip"]["width"] == 390
+    aviso = capsys.readouterr().out
+    assert "contasvalidacao_390.png" in aviso and f"primeiros {altura} px" in aviso
+
+
+def test_pagina_que_cabe_sai_inteira_sem_aviso(capsys):
+    chrome = ChromeComLimite(limite=16000, altura_do_documento=5200)
+
+    conferencia.capturar(chrome, 1440, 5200, "pops_1440.png")
+
+    assert [p["clip"]["height"] for p in chrome.pedidos] == [5200]
+    assert capsys.readouterr().out == ""
+
+
+def test_outro_erro_do_chrome_nao_vira_foto_cortada():
+    def quebrado(metodo, params, espera=30):
+        raise RuntimeError("Page.captureScreenshot: Target closed")
+
+    with pytest.raises(RuntimeError, match="Target closed"):
+        conferencia.capturar(quebrado, 390, 30000, "x_390.png")
