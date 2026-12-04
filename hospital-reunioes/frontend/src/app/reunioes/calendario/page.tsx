@@ -12,8 +12,14 @@ import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { useFacilitadores } from "@/hooks/useFacilitadores";
 import { useTelaEstreita } from "@/hooks/useTelaEstreita";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
-import { Botao } from "@/components/ui/Botao";
+import { FiltroEmPilula } from "@/components/ui/FiltroEmPilula";
 import { CalendarioNovo, type VisaoDoCalendario } from "@/components/reunioes/CalendarioNovo";
+import {
+  DIAS_PARA_FRENTE,
+  DIAS_PARA_TRAS,
+  diasDepoisDeHoje,
+  gradeDoMesComVizinhos,
+} from "@/lib/reunioes/calendario";
 import {
   ChevronLeft,
   ChevronRight,
@@ -725,7 +731,14 @@ export default function CalendarioPage() {
 
   const [viewYear, setViewYear] = useState(initYear);
   const [viewMonth, setViewMonth] = useState(initMonth);
-  const [viewMode, setViewMode] = useState<VisaoDoCalendario>(initView);
+  // A visão que a pessoa escolheu (ou a da URL). Sem escolha, o visual novo
+  // abre em Mês no computador e em Lista no celular (`PLATAFORMA.md` 4.17),
+  // pela largura de agora: a janela que abre estreita e depois alarga volta
+  // para o Mês (issue #2413).
+  const [visaoEscolhida, setViewMode] = useState<VisaoDoCalendario | null>(visaoDaUrl ? initView : null);
+  const visualNovo = useVisualNovo();
+  const telaEstreita = useTelaEstreita();
+  const viewMode: VisaoDoCalendario = visaoEscolhida ?? (visualNovo && telaEstreita ? "list" : "month");
   const [weekAnchor, setWeekAnchor] = useState(initWeekAnchor);
   const [eventos, setEventos] = useState<EventoCalendario[]>([]);
   const [loading, setLoading] = useState(true);
@@ -744,7 +757,16 @@ export default function CalendarioPage() {
 
   // Calcula o range de datas a buscar
   const fetchRange = useCallback(() => {
-    // A Lista do visual novo mostra o mês, como a grade.
+    // A Lista do visual novo é a mesma janela da lista de Reuniões (issue
+    // #2413): 90 dias para trás e 60 à frente.
+    if (visualNovo && viewMode === "list") {
+      return { dataInicio: diasDepoisDeHoje(-DIAS_PARA_TRAS), dataFim: diasDepoisDeHoje(DIAS_PARA_FRENTE) };
+    }
+    // O Mês do visual novo começa na segunda e mostra os dias dos meses vizinhos.
+    if (visualNovo && viewMode === "month") {
+      const dias = gradeDoMesComVizinhos(viewYear, viewMonth);
+      return { dataInicio: dias[0].dia, dataFim: dias[dias.length - 1].dia };
+    }
     if (viewMode !== "week") {
       const dataInicio = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-01`;
       const ultimoDia = new Date(viewYear, viewMonth + 1, 0).getDate();
@@ -754,7 +776,7 @@ export default function CalendarioPage() {
       const days = getWeekDates(weekAnchor);
       return { dataInicio: formatDateKey(days[0]), dataFim: formatDateKey(days[6]) };
     }
-  }, [viewMode, viewYear, viewMonth, weekAnchor]);
+  }, [visualNovo, viewMode, viewYear, viewMonth, weekAnchor]);
 
   const fetchEventos = useCallback(async () => {
     setLoading(true);
@@ -763,8 +785,9 @@ export default function CalendarioPage() {
       const { data: { session } } = await supabase.auth.getSession();
       const token = session?.access_token;
       const { dataInicio, dataFim } = fetchRange();
+      const abertas = visualNovo && viewMode === "list" ? "&incluir_abertas=true" : "";
       const res = await fetch(
-        `/api/reunioes/calendario?data_inicio=${dataInicio}&data_fim=${dataFim}`,
+        `/api/reunioes/calendario?data_inicio=${dataInicio}&data_fim=${dataFim}${abertas}`,
         { headers: token ? { Authorization: `Bearer ${token}` } : {} }
       );
       if (res.ok) setEventos(await res.json());
@@ -773,7 +796,7 @@ export default function CalendarioPage() {
     } finally {
       setLoading(false);
     }
-  }, [fetchRange]);
+  }, [fetchRange, visualNovo, viewMode]);
 
   useEffect(() => {
     fetchEventos();
@@ -894,17 +917,6 @@ export default function CalendarioPage() {
 
   // O visual novo (issue #2413, ADR 0118): o Calendário no design system,
   // atrás da chave. Os hooks correm sempre, para a ordem deles não depender dela.
-  const visualNovo = useVisualNovo();
-  const telaEstreita = useTelaEstreita();
-  // No celular o calendário abre em Lista (`PLATAFORMA.md` 4.17), uma vez só:
-  // depois disso a escolha é de quem usa. A visão pedida na URL vence.
-  const abriuNoCelular = useRef(false);
-  useEffect(() => {
-    if (!visualNovo || !telaEstreita || abriuNoCelular.current) return;
-    abriuNoCelular.current = true;
-    if (!visaoDaUrl) setViewMode("list");
-  }, [visualNovo, telaEstreita, visaoDaUrl]);
-
   if (visualNovo) {
     const semana = formatDateKey(weekAnchor);
     return (
@@ -936,7 +948,7 @@ export default function CalendarioPage() {
             setViewMonth(agora.getMonth());
             setWeekAnchor(agora);
           }}
-          gradeDoMes={grid}
+          gradeDoMes={gradeDoMesComVizinhos(viewYear, viewMonth)}
           diasDaSemana={weekDates}
           linkDaReuniao={(ev) =>
             viewMode === "week"
@@ -952,22 +964,14 @@ export default function CalendarioPage() {
           aviso={successMsg}
           filtrosAtivos={filtroFacilitadores.length > 0}
           filtros={
-            <>
-              <MultiSelect
-                id="filtro-facilitador-calendario"
-                label="Facilitador"
-                options={facilitadores.map((f) => ({ value: f.id, label: f.nome_completo }))}
-                selected={filtroFacilitadores}
-                onChange={setFiltroFacilitadores}
-                placeholder="Todos os facilitadores"
-                allLabel="Todos os facilitadores"
-              />
-              {filtroFacilitadores.length > 0 && (
-                <Botao variante="texto" onClick={() => setFiltroFacilitadores([])}>
-                  Limpar filtros
-                </Botao>
-              )}
-            </>
+            <FiltroEmPilula
+              rotulo="Facilitador"
+              multiplo
+              todos="Todos os facilitadores"
+              opcoes={facilitadores.map((f) => ({ valor: f.id, texto: f.nome_completo }))}
+              valores={filtroFacilitadores}
+              aoMudar={setFiltroFacilitadores}
+            />
           }
           aoDesmarcar={handleDeleteEvento}
           aoExcluirSerie={handleDeleteGroup}

@@ -8,22 +8,23 @@
 // a linha do design system.
 
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal, Trash2, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, SlidersHorizontal, Trash2 } from "lucide-react";
 
 import { Abas } from "@/components/ui/Abas";
 import { Aviso } from "@/components/ui/Aviso";
 import { Botao } from "@/components/ui/Botao";
 import { FaixaDoTopo } from "@/components/ui/FaixaDoTopo";
-import { ListaDeLinhas, type GrupoDaLista } from "@/components/ui/ListaDeLinhas";
+import { ListaDeLinhas, type ItemDaLista } from "@/components/ui/ListaDeLinhas";
 import { useToast } from "@/components/ui/Toast";
 import { useTelaEstreita } from "@/hooks/useTelaEstreita";
 import {
   COR_DO_PAPEL,
   PAPEIS_DA_LEGENDA,
   ataFechada,
-  gruposDaAgenda,
+  listaCorrida,
   papelDoEvento,
   seloDaReuniao,
+  type DiaDaGrade,
   type EventoCalendario,
 } from "@/lib/reunioes/calendario";
 
@@ -36,6 +37,9 @@ const ABAS_DA_VISAO = [
 ] as const;
 
 const DIAS_DA_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+/** O Mês da referência começa na segunda. */
+const DIAS_DO_MES = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
 /** As horas da Semana, das 07:00 às 19:00. */
 const HORAS_DA_SEMANA = Array.from({ length: 13 }, (_, i) => i + 7);
@@ -80,8 +84,8 @@ export interface CalendarioNovoProps {
   aoVoltar: () => void;
   aoAvancar: () => void;
   aoIrParaHoje: () => void;
-  /** A grade do mês, com `null` nos dias de fora. */
-  gradeDoMes: readonly (Date | null)[];
+  /** A grade do mês, de segunda a domingo, com os dias dos meses vizinhos. */
+  gradeDoMes: readonly DiaDaGrade[];
   diasDaSemana: readonly Date[];
   /** O link de volta de cada reunião, para o detalhe devolver ao mesmo período. */
   linkDaReuniao: (evento: EventoCalendario) => string;
@@ -92,7 +96,7 @@ export interface CalendarioNovoProps {
   aoImportar: () => void;
   /** O aviso de sucesso da última ação. */
   aviso: string | null;
-  /** Os campos de filtro, montados pela página. */
+  /** Os filtros em pílula, montados pela página: ficam dentro do cartão, acima da grade. */
   filtros: ReactNode;
   filtrosAtivos: boolean;
   aoDesmarcar: (id: string) => void;
@@ -100,72 +104,38 @@ export interface CalendarioNovoProps {
 }
 
 export function CalendarioNovo(props: CalendarioNovoProps) {
-  const { eventos, carregando, visao, hoje } = props;
+  const { visao } = props;
   const telaEstreita = useTelaEstreita();
   // Os filtros no celular ficam atrás do botão "Filtros" (`PLATAFORMA.md` 5.1).
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const filtrosVisiveis = !telaEstreita || filtrosAbertos;
 
-  const parados = eventos.filter((e) => papelDoEvento(e, props.idDeQuemVe, hoje) === "precisa").length;
-  const situacao = carregando
-    ? "Carregando reuniões"
-    : `${eventos.length} ${eventos.length === 1 ? "reunião" : "reuniões"} no período · ${parados} com ata parada`;
-
   return (
-    <div data-calendario-de-reunioes="" className="min-w-0">
+    // A faixa vai de borda a borda da área de conteúdo, como no Início.
+    <div data-calendario-de-reunioes="" className="-mx-4 -mt-4 md:-mx-8 md:-mt-8 flex min-w-0 flex-col">
       <FaixaDoTopo
         modulo="reunioes"
+        sobre="Meu trabalho"
         titulo="Calendário"
-        situacao={situacao}
+        situacao="As Reuniões que você conduz ou participa. Clique numa Reunião para ver o resumo sem sair do mês."
         acao={
-          <>
-            <Botao
-              variante="cheio"
-              desabilitado={!props.podeAgendar}
-              onClick={() => props.aoAgendar(new Date())}
-              className="max-md:flex-1"
-            >
-              <Plus aria-hidden="true" className="w-4 h-4 shrink-0" />
-              Agendar reunião
-            </Botao>
-            <Botao variante="contorno" onClick={props.aoImportar} className="max-md:flex-1">
-              <Upload aria-hidden="true" className="w-4 h-4 shrink-0" />
-              Importar transcrição
-            </Botao>
-          </>
+          <Botao variante="clara" desabilitado={!props.podeAgendar} onClick={() => props.aoAgendar(new Date())}>
+            Agendar Reunião
+          </Botao>
+        }
+        acaoDeApoio={
+          <Botao variante="vidro" onClick={props.aoImportar}>
+            Importar Transcrição
+          </Botao>
         }
       />
 
-      <div className="px-5 md:px-6 lg:px-8 py-(--espaco-6) flex flex-col gap-(--espaco-4) min-w-0">
+      <div className="px-5 md:px-6 lg:px-8 pt-(--espaco-6) flex flex-col gap-(--espaco-4) min-w-0">
         {props.aviso && (
           <Aviso estado="sucesso" titulo="Feito">
             {props.aviso}
           </Aviso>
         )}
-
-        <div className="flex flex-wrap items-center gap-(--espaco-2) min-w-0">
-          {telaEstreita && (
-            <Botao
-              variante="contorno"
-              aria-expanded={filtrosAbertos}
-              aria-controls="filtros-do-calendario"
-              onClick={() => setFiltrosAbertos((antes) => !antes)}
-            >
-              <SlidersHorizontal aria-hidden="true" className="w-4 h-4 shrink-0" />
-              {props.filtrosAtivos ? "Filtros ligados" : "Filtros"}
-            </Botao>
-          )}
-          {filtrosVisiveis && (
-            <div
-              id="filtros-do-calendario"
-              role="group"
-              aria-label="Filtros do calendário"
-              className="grid w-full grid-cols-1 items-end gap-(--espaco-4) md:grid-cols-3 lg:grid-cols-4 min-w-0"
-            >
-              {props.filtros}
-            </div>
-          )}
-        </div>
 
         <section
           aria-label="Reuniões do período"
@@ -173,18 +143,22 @@ export function CalendarioNovo(props: CalendarioNovoProps) {
           style={CARTAO}
         >
           <div className="flex flex-wrap items-center justify-between gap-(--espaco-3) min-w-0">
-            <div className="flex items-center gap-(--espaco-2) min-w-0">
-              <Botao variante="contorno" aria-label="Período anterior" onClick={props.aoVoltar}>
-                <ChevronLeft aria-hidden="true" className="w-4 h-4 shrink-0" />
-              </Botao>
-              <Botao variante="contorno" onClick={props.aoIrParaHoje}>
-                Hoje
-              </Botao>
-              <Botao variante="contorno" aria-label="Próximo período" onClick={props.aoAvancar}>
-                <ChevronRight aria-hidden="true" className="w-4 h-4 shrink-0" />
-              </Botao>
-              <h2 style={TITULO_DO_PERIODO}>{props.periodo}</h2>
-            </div>
+            {visao === "list" ? (
+              <h2 style={TITULO_DO_PERIODO}>Todas as Reuniões</h2>
+            ) : (
+              <div className="flex items-center gap-(--espaco-2) min-w-0">
+                <Botao variante="contorno" aria-label="Período anterior" onClick={props.aoVoltar} className="min-w-0! px-(--espaco-3)!">
+                  <ChevronLeft aria-hidden="true" className="w-4 h-4 shrink-0" />
+                </Botao>
+                <Botao variante="contorno" onClick={props.aoIrParaHoje}>
+                  Hoje
+                </Botao>
+                <Botao variante="contorno" aria-label="Próximo período" onClick={props.aoAvancar} className="min-w-0! px-(--espaco-3)!">
+                  <ChevronRight aria-hidden="true" className="w-4 h-4 shrink-0" />
+                </Botao>
+                <h2 style={TITULO_DO_PERIODO}>{props.periodo}</h2>
+              </div>
+            )}
             <Abas
               rotulo="Visão do calendário"
               variante="encaixada"
@@ -194,6 +168,33 @@ export function CalendarioNovo(props: CalendarioNovoProps) {
               idDoPainel="painel-do-calendario"
             />
           </div>
+
+          {props.filtros ? (
+            <div className="flex flex-wrap items-center gap-(--espaco-2) min-w-0">
+              {telaEstreita && (
+                <Botao
+                  variante="contorno"
+                  aria-expanded={filtrosAbertos}
+                  aria-controls="filtros-do-calendario"
+                  onClick={() => setFiltrosAbertos((antes) => !antes)}
+                  className="w-full"
+                >
+                  <SlidersHorizontal aria-hidden="true" className="w-4 h-4 shrink-0" />
+                  {props.filtrosAtivos ? "Filtros ligados" : "Filtros"}
+                </Botao>
+              )}
+              {filtrosVisiveis && (
+                <div
+                  id="filtros-do-calendario"
+                  role="group"
+                  aria-label="Filtros do calendário"
+                  className="flex flex-wrap items-center gap-(--espaco-2) min-w-0"
+                >
+                  {props.filtros}
+                </div>
+              )}
+            </div>
+          ) : null}
 
           <div id="painel-do-calendario" role="tabpanel" aria-labelledby={`aba-${visao}`} className="min-w-0">
             {visao === "month" ? (
@@ -205,7 +206,7 @@ export function CalendarioNovo(props: CalendarioNovoProps) {
             )}
           </div>
 
-          <Legenda visao={visao} />
+          <Legenda />
         </section>
       </div>
     </div>
@@ -228,35 +229,29 @@ const TITULO_DO_PERIODO: CSSProperties = {
   color: "var(--cor-texto)",
 };
 
-function Legenda({ visao }: { visao: VisaoDoCalendario }) {
+function Legenda() {
   return (
     <div className="flex flex-wrap items-center gap-x-(--espaco-4) gap-y-(--espaco-2)" style={LEGENDA}>
-      {visao !== "list" && (
-        <ul aria-label="Legenda do calendário" className="contents">
-          {PAPEIS_DA_LEGENDA.map(({ papel, rotulo }) => (
-            <li key={papel} className="inline-flex items-center gap-(--espaco-2)">
-              <i
-                data-papel={papel}
-                aria-hidden="true"
-                style={{
-                  display: "inline-block",
-                  width: "12px",
-                  height: "12px",
-                  borderRadius: "var(--raio-caixa-selecao)",
-                  background: COR_DO_PAPEL[papel].fundo,
-                  border: papel === "encerrada" ? "var(--espessura-borda) solid var(--cinza-300)" : undefined,
-                }}
-              />
-              {rotulo}
-            </li>
-          ))}
-        </ul>
-      )}
-      <span>
-        {visao === "list"
-          ? "Abra uma reunião para ver a pauta, a ata e as pendências."
-          : "Clique numa reunião para ver a pauta e as pendências. Clique num dia para agendar."}
-      </span>
+      <ul aria-label="Legenda do calendário" className="contents">
+        {PAPEIS_DA_LEGENDA.map(({ papel, rotulo }) => (
+          <li key={papel} className="inline-flex items-center gap-(--espaco-2)">
+            <i
+              data-papel={papel}
+              aria-hidden="true"
+              style={{
+                display: "inline-block",
+                width: "12px",
+                height: "12px",
+                borderRadius: "var(--raio-caixa-selecao)",
+                background: COR_DO_PAPEL[papel].fundo,
+                border: papel === "encerrada" ? "var(--espessura-borda) solid var(--cinza-300)" : undefined,
+              }}
+            />
+            {rotulo}
+          </li>
+        ))}
+      </ul>
+      <span>Clique numa reunião para ver a pauta e as pendências. Clique num dia para agendar.</span>
     </div>
   );
 }
@@ -474,26 +469,25 @@ function GradeDoMes(props: CalendarioNovoProps & { telaEstreita: boolean }) {
 
   return (
     <div role="grid" aria-label="Mês" style={GRADE}>
-      {DIAS_DA_SEMANA.map((dia) => (
+      {DIAS_DO_MES.map((dia) => (
         <div key={dia} role="columnheader" style={DIA_DA_SEMANA}>
           {telaEstreita ? dia.charAt(0) : dia}
         </div>
       ))}
-      {gradeDoMes.map((data, i) => {
+      {gradeDoMes.map(({ dia: chave, data, fora }, i) => {
         const coluna = i % 7;
         const ultimaLinha = i >= gradeDoMes.length - 7;
-        const chave = data ? chaveDoDia(data) : `vazio-${i}`;
         const ehHoje = chave === hoje;
-        const fimDeSemana = coluna === 0 || coluna === 6;
-        const doDia = data ? (porDia[chave] ?? []) : [];
+        const doDia = porDia[chave] ?? [];
         const mostrados = abertos[chave] || telaEstreita ? doDia : doDia.slice(0, EVENTOS_POR_DIA);
         return (
           <div
             key={chave}
             role="gridcell"
-            data-testid={data ? `dia-${chave}` : undefined}
-            onClick={() => data && props.podeAgendar && props.aoAgendar(data)}
-            className={data ? "cursor-pointer" : undefined}
+            data-testid={`dia-${chave}`}
+            data-fora={fora ? "" : undefined}
+            onClick={() => props.podeAgendar && props.aoAgendar(data)}
+            className="cursor-pointer"
             style={{
               display: "flex",
               flexDirection: "column",
@@ -503,12 +497,12 @@ function GradeDoMes(props: CalendarioNovoProps & { telaEstreita: boolean }) {
               padding: telaEstreita ? "var(--espaco-1)" : "var(--espaco-2)",
               borderRight: coluna === 6 ? undefined : "var(--espessura-borda) solid var(--cinza-200)",
               borderBottom: ultimaLinha ? undefined : "var(--espessura-borda) solid var(--cinza-200)",
-              background: ehHoje ? "var(--azul-50)" : fimDeSemana || !data ? "var(--cinza-50)" : "var(--cor-superficie)",
+              background: ehHoje ? "var(--azul-50)" : "var(--cor-superficie)",
             }}
           >
-            {data && (
+            {
               <>
-                <NumeroDoDia data={data} hoje={ehHoje} />
+                <NumeroDoDia data={data} hoje={ehHoje} fora={fora} />
                 {mostrados.map((evento) => (
                   <EventoDaGrade
                     key={evento.id_reuniao}
@@ -534,7 +528,7 @@ function GradeDoMes(props: CalendarioNovoProps & { telaEstreita: boolean }) {
                   </button>
                 )}
               </>
-            )}
+            }
           </div>
         );
       })}
@@ -644,15 +638,15 @@ function GradeDaSemana(props: CalendarioNovoProps & { telaEstreita: boolean }) {
 // Lista
 // ──────────────────────────────────────────
 
-/** "Você conduz", ou quem conduz pelo nome que vem entre os participantes. */
-function quemConduz(evento: EventoCalendario, idDeQuemVe: string | null): string {
+/** "Você conduz", ou "Você participa · N pessoas" (a referência). */
+function papelNaLinha(evento: EventoCalendario, idDeQuemVe: string | null): string {
   if (idDeQuemVe !== null && evento.facilitador_id === idDeQuemVe) return "Você conduz";
-  const facilitador = evento.participantes.find((p) => p.id === evento.facilitador_id);
-  return facilitador?.nome ? `Conduz: ${facilitador.nome}` : "";
+  const pessoas = evento.participantes.length;
+  return `Você participa · ${pessoas} ${pessoas === 1 ? "pessoa" : "pessoas"}`;
 }
 
 function ListaDaAgenda(props: CalendarioNovoProps) {
-  const { eventos, hoje, idDeQuemVe } = props;
+  const { eventos, idDeQuemVe } = props;
   const { toast } = useToast();
 
   if (props.carregando && eventos.length === 0) {
@@ -689,28 +683,21 @@ function ListaDaAgenda(props: CalendarioNovoProps) {
     }
   }
 
-  const grupos: GrupoDaLista[] = gruposDaAgenda(eventos, hoje).map((grupo) => ({
-    chave: grupo.chave,
-    titulo: grupo.titulo,
-    etapa: grupo.etapa,
-    itens: grupo.eventos.map((evento) => {
-      const selo = seloDaReuniao(evento);
-      const pessoas = evento.participantes.length;
-      const quando = [diaCurto(evento.data), hora(evento)].filter(Boolean).join(", ");
-      const contexto = [quando, quemConduz(evento, idDeQuemVe), `${pessoas} ${pessoas === 1 ? "pessoa" : "pessoas"}`]
-        .filter(Boolean)
-        .join(" · ");
-      return {
-        chave: evento.id_reuniao,
-        nivel: selo.nivel,
-        situacao: selo.rotulo,
-        titulo: tituloDoEvento(evento),
-        contexto,
-        acao: { rotulo: "Abrir", aoClicar: () => props.aoAbrirReuniao(evento) },
-        aoAbrirMaisOpcoes: evento.id_grupo_recorrencia ? () => void excluirSerie(evento) : undefined,
-      };
-    }),
-  }));
+  // Corrida por data e hora, sem grupos: os grupos moram em Reuniões.
+  const itens: ItemDaLista[] = listaCorrida(eventos).map((evento) => {
+    const selo = seloDaReuniao(evento);
+    const quando = [diaCurto(evento.data), hora(evento)].filter(Boolean).join(", ");
+    const titulo = tituloDoEvento(evento);
+    return {
+      chave: evento.id_reuniao,
+      nivel: selo.nivel,
+      situacao: selo.rotulo,
+      titulo,
+      contexto: [quando, papelNaLinha(evento, idDeQuemVe)].join(" · "),
+      acao: { rotulo: "Ver", rotuloAcessivel: `Ver: ${titulo}`, aoClicar: () => props.aoAbrirReuniao(evento) },
+      aoAbrirMaisOpcoes: evento.id_grupo_recorrencia ? () => void excluirSerie(evento) : undefined,
+    };
+  });
 
-  return <ListaDeLinhas rotulo="Reuniões do período" grupos={grupos} />;
+  return <ListaDeLinhas rotulo="Todas as Reuniões" itens={itens} semAcaoCheia />;
 }

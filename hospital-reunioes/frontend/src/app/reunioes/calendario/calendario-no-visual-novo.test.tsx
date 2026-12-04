@@ -5,12 +5,14 @@
 /**
  * O Calendário de Reuniões no design system (issue #2413, PRD #2342, ADR 0118).
  *
- * Com a chave do visual novo ligada, a tela abre com a faixa do topo, troca
- * Mês, Semana e Lista no controle encaixado, pinta cada evento pelo papel de
- * quem vê (`data-papel`), dá horas à Semana e, no celular, abre em Lista, com
- * os filtros atrás do botão "Filtros". A Lista usa a linha do design system:
- * selo pelo Nível do prazo do servidor (`data-nivel`), cinza quando a reunião
- * não tem prazo, e grupos pela etapa da ata (`data-etapa`).
+ * Com a chave do visual novo ligada, a tela abre com a faixa do topo da
+ * referência (área "Meu trabalho", sem cartões, Agendar Reunião clara e
+ * Importar Transcrição vidro), troca Mês, Semana e Lista no controle
+ * encaixado, pinta cada evento pelo papel de quem vê (`data-papel`), dá horas
+ * à Semana, abre em Mês no computador e em Lista no celular, e põe os filtros
+ * em pílula dentro do cartão (no celular, atrás de "Filtros"). A Lista é
+ * corrida, sem grupos, com o título "Todas as Reuniões" e o selo pelo Nível do
+ * prazo do servidor (`data-nivel`).
  *
  * Com a chave desligada, a tela fica como hoje: o retrato foi gravado antes de
  * qualquer mudança.
@@ -101,6 +103,9 @@ const EVENTOS: Evento[] = [
   evento("ENCERRADA", { data: "2026-11-03", hora_inicio: "07:30:00", status_ata: "ASSINADA", titulo: "Passagem de plantão" }),
 ];
 
+/** Quem escuta a troca de largura, para a janela que alarga sem recarregar. */
+const ouvintes = new Set<() => void>();
+
 /** A tela com a largura dada: o `matchMedia` que o jsdom não tem, dublado. */
 function naLargura(largura: number) {
   vi.stubGlobal(
@@ -110,7 +115,12 @@ function naLargura(largura: number) {
       const minimo = /min-width:\s*(\d+(?:\.\d+)?)px/.exec(consulta);
       const matches =
         (maximo ? largura <= Number(maximo[1]) : true) && (minimo ? largura >= Number(minimo[1]) : true);
-      return { matches, media: consulta, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+      return {
+        matches,
+        media: consulta,
+        addEventListener: (_: string, ouvinte: () => void) => ouvintes.add(ouvinte),
+        removeEventListener: (_: string, ouvinte: () => void) => ouvintes.delete(ouvinte),
+      };
     }),
   );
 }
@@ -195,17 +205,57 @@ describe("com a chave ligada, no computador", () => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
   });
 
-  it("abre com a faixa do topo e uma só ação cheia, Agendar reunião", async () => {
+  it("abre com a faixa da referência: Meu trabalho, a frase, sem cartões e as duas ações", async () => {
     const { container } = await montar();
 
     const faixa = container.querySelector("[data-faixa-do-topo]") as HTMLElement;
-    expect(faixa).toBeTruthy();
+    expect(within(faixa).getByText("Meu trabalho")).toBeTruthy();
     expect(within(faixa).getByRole("heading", { level: 1, name: "Calendário" })).toBeTruthy();
-    const cheios = Array.from(container.querySelectorAll("[data-variante='cheio']"));
-    expect(cheios.map((b) => b.textContent?.trim())).toEqual(["Agendar reunião"]);
-    expect(within(faixa).getByRole("button", { name: /Importar transcrição/ }).getAttribute("data-variante")).toBe(
-      "contorno",
+    expect(
+      within(faixa).getByText(
+        "As Reuniões que você conduz ou participa. Clique numa Reunião para ver o resumo sem sair do mês.",
+      ),
+    ).toBeTruthy();
+    expect(container.querySelector("[data-cartao-de-numero]")).toBeNull();
+    expect(within(faixa).getByRole("button", { name: "Agendar Reunião" }).getAttribute("data-variante")).toBe("clara");
+    expect(within(faixa).getByRole("button", { name: "Importar Transcrição" }).getAttribute("data-variante")).toBe(
+      "vidro",
     );
+  });
+
+  it("abre em Mês no computador", async () => {
+    await montar();
+
+    expect(screen.getByRole("tab", { name: "Mês" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("grid", { name: "Mês" })).toBeTruthy();
+  });
+
+  it("o Mês começa na segunda, com os dias dos meses vizinhos apagados e o hoje marcado", async () => {
+    await montar();
+
+    const mes = screen.getByRole("grid", { name: "Mês" });
+    const colunas = within(mes)
+      .getAllByRole("columnheader")
+      .map((c) => c.textContent);
+    expect(colunas).toEqual(["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]);
+    // Novembro de 2026 começa num domingo: a grade abre na segunda, 26/10.
+    const dias = within(mes).getAllByRole("gridcell");
+    expect(dias[0].getAttribute("data-testid")).toBe("dia-2026-10-26");
+    expect(dias[0].hasAttribute("data-fora")).toBe(true);
+    expect(dias[0].textContent).toBe("26");
+    expect(screen.getByTestId("dia-2026-11-12").hasAttribute("data-fora")).toBe(false);
+    expect(screen.getByTestId("dia-2026-11-10").querySelector("[data-hoje]")).not.toBeNull();
+  });
+
+  it("o filtro de facilitador é uma pílula dentro do cartão e continua filtrando", async () => {
+    await montar();
+
+    const cartao = screen.getByRole("region", { name: "Reuniões do período" });
+    fireEvent.click(within(cartao).getByRole("button", { name: /Facilitador/ }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Renata Alves" }));
+
+    expect(screen.getByText("Comissão de Farmácia")).toBeTruthy();
+    expect(screen.queryByText("Reunião de Hotelaria")).toBeNull();
   });
 
   it("no mês, cada evento leva o papel de quem vê", async () => {
@@ -259,19 +309,32 @@ describe("com a chave ligada, a Semana e a Lista", () => {
     expect(within(slot).getByText("Comissão de Farmácia").closest("a")?.getAttribute("data-papel")).toBe("conduz");
   });
 
-  it("a Lista agrupa pela etapa da ata, cada grupo com o seu data-etapa", async () => {
+  it("a Lista é corrida, sem grupos, com o título Todas as Reuniões e sem as setas", async () => {
     await montar();
     abrir("Lista");
 
-    const cabecalhos = Array.from(document.querySelectorAll("[data-etapa]")).map((c) => [
-      c.getAttribute("data-etapa"),
-      c.textContent,
-    ]);
-    expect(cabecalhos).toEqual([
-      ["aguarda-comecar", "1Atas por fechar"],
-      ["em-andamento", "2Próximas"],
-      ["encerrado", "1Já aconteceram"],
-    ]);
+    expect(screen.getByRole("heading", { level: 2, name: "Todas as Reuniões" })).toBeTruthy();
+    expect(document.querySelector("[data-etapa]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Período anterior" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hoje" })).toBeNull();
+    const titulos = screen
+      .getAllByRole("listitem")
+      .filter((li) => li.querySelector("[data-nivel]"))
+      .map((li) => EVENTOS.find((e) => li.querySelector(`[title="${e.titulo}"]`))?.id_reuniao);
+    expect(titulos).toEqual(["ENCERRADA", "PARADA", "CONDUZ", "PARTICIPA"]);
+  });
+
+  it("a Lista pede a janela de Reuniões, com as Atas ainda abertas", async () => {
+    await montar();
+    const pedidos = () => (fetch as unknown as { mock: { calls: string[][] } }).mock.calls.map((c) => String(c[0]));
+    abrir("Lista");
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(pedidos()).toContain(
+      "/api/reunioes/calendario?data_inicio=2026-08-12&data_fim=2027-01-09&incluir_abertas=true",
+    );
   });
 
   it("sem prazo do servidor, o selo de cada linha fica cinza e diz o estado da ata", async () => {
@@ -282,7 +345,7 @@ describe("com a chave ligada, a Semana e a Lista", () => {
     expect(linhas).toHaveLength(4);
     const selos = linhas.map((li) => li.querySelector("[data-nivel]") as HTMLElement);
     expect(selos.map((s) => s.getAttribute("data-nivel"))).toEqual(["0", "0", "0", "0"]);
-    expect(selos.map((s) => s.textContent)).toEqual(["Aguarda assinatura", "Programada", "Programada", "Assinada"]);
+    expect(selos.map((s) => s.textContent)).toEqual(["Assinada", "Aguarda assinatura", "Programada", "Programada"]);
     // Um selo por linha, todos com a mesma largura.
     expect(linhas.every((li) => li.querySelectorAll("[data-nivel]").length === 1)).toBe(true);
     expect(new Set(selos.map((s) => s.style.width)).size).toBe(1);
@@ -310,13 +373,16 @@ describe("com a chave ligada, a Semana e a Lista", () => {
     expect(selo("Nível fora da escala").textContent).toBe("Programada");
   });
 
-  it("a linha diz quando, quem conduz e quantas pessoas, e o botão de contorno abre a reunião", async () => {
+  it("a linha diz quando, o papel e quantas pessoas, e o Ver de contorno abre a reunião", async () => {
     await montar();
     abrir("Lista");
 
+    expect(
+      within(screen.getByText("Comissão de Farmácia").closest("li") as HTMLElement).getByText("12/11, 14:00 · Você conduz"),
+    ).toBeTruthy();
     const linha = screen.getByText("Reunião de Hotelaria").closest("li") as HTMLElement;
-    expect(within(linha).getByText("13/11, 09:30 · Conduz: Fernanda Lima · 2 pessoas")).toBeTruthy();
-    const abrirReuniao = within(linha).getByRole("button", { name: "Abrir" });
+    expect(within(linha).getByText("13/11, 09:30 · Você participa · 2 pessoas")).toBeTruthy();
+    const abrirReuniao = within(linha).getByRole("button", { name: "Ver: Reunião de Hotelaria" });
     expect(abrirReuniao.getAttribute("data-acao")).toBe("contorno");
 
     fireEvent.click(abrirReuniao);
@@ -337,6 +403,17 @@ describe("com a chave ligada, no celular", () => {
     expect(screen.getByRole("tab", { name: "Lista" }).getAttribute("aria-selected")).toBe("true");
     const linha = (await screen.findByText("Reunião de Hotelaria")).closest("li") as HTMLElement;
     expect(linha.getAttribute("data-forma")).toBe("cartao");
+  });
+
+  it("abre em Mês quando a janela, que abriu estreita, alarga para o computador", async () => {
+    await montar();
+    expect(screen.getByRole("tab", { name: "Lista" }).getAttribute("aria-selected")).toBe("true");
+
+    // A mesma tela, sem recarregar: a visão sem escolha segue a largura de agora.
+    naLargura(1440);
+    act(() => ouvintes.forEach((ouvinte) => ouvinte()));
+
+    expect(screen.getByRole("tab", { name: "Mês" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("os filtros ficam atrás do botão Filtros", async () => {

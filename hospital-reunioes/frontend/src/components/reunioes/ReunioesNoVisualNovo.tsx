@@ -20,7 +20,14 @@ import { ListaDeLinhas, type GrupoDaLista } from "@/components/ui/ListaDeLinhas"
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { useTelaEstreita } from "@/hooks/useTelaEstreita";
 import { isSecretaria } from "@/lib/auth";
-import { seloDaReuniao, type EventoCalendario } from "@/lib/reunioes/calendario";
+import {
+  DIAS_PARA_FRENTE,
+  DIAS_PARA_TRAS,
+  chaveDoDia,
+  diasDepoisDeHoje,
+  seloDaReuniao,
+  type EventoCalendario,
+} from "@/lib/reunioes/calendario";
 import {
   OPCOES_DO_ESTADO,
   OPCOES_DO_PAPEL,
@@ -42,20 +49,6 @@ import { createClient } from "@/lib/supabase/client";
 const MARGEM_DA_GRADE = "px-5 md:px-6 lg:px-8";
 
 const ICONE = { size: 20, strokeWidth: 1.75 } as const;
-
-/** A janela da lista: 90 dias para trás e 60 para a frente, mais as Atas ainda abertas de antes. */
-export const DIAS_PARA_TRAS = 90;
-export const DIAS_PARA_FRENTE = 60;
-
-function chaveDoDia(data: Date): string {
-  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
-}
-
-function diasDepois(dias: number): string {
-  const data = new Date();
-  data.setDate(data.getDate() + dias);
-  return chaveDoDia(data);
-}
 
 /** O número do cartão em dois dígitos, como na referência ("05"). */
 function emDoisDigitos(numero: number): string {
@@ -94,7 +87,7 @@ export function ReunioesNoVisualNovo() {
 
   const carregar = useCallback(async () => {
     try {
-      setEventos(await buscarReunioesDaJanela(diasDepois(-DIAS_PARA_TRAS), diasDepois(DIAS_PARA_FRENTE)));
+      setEventos(await buscarReunioesDaJanela(diasDepoisDeHoje(-DIAS_PARA_TRAS), diasDepoisDeHoje(DIAS_PARA_FRENTE)));
       setFalhou(false);
     } catch {
       setFalhou(true);

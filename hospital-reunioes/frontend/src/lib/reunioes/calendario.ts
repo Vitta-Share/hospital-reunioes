@@ -1,11 +1,10 @@
 // O Calendário de Reuniões no design system (issue #2413, PRD #2342, ADR 0118).
 //
-// Três leituras que a tela faz do dado da reunião, sem deduzir cor: o papel de
-// quem vê (que pinta o evento da grade), a etapa da ata (que pinta o cabeçalho
-// do grupo da Lista) e o selo (que pinta pelo Nível do prazo do servidor e fica
-// cinza quando a reunião não tem prazo).
+// As leituras que a tela faz do dado da reunião, sem deduzir cor: o papel de
+// quem vê (que pinta o evento da grade) e o selo (que pinta pelo Nível do prazo
+// do servidor e fica cinza quando a reunião não tem prazo). Os grupos da
+// referência moram na lista de Reuniões (`lista.ts`).
 
-import type { EtapaDoGrupo } from "@/components/ui/CabecalhoDeGrupo";
 import type { NivelDoPrazo } from "@/components/ui/SeloDeSituacao";
 
 export interface EventoCalendario {
@@ -105,34 +104,52 @@ export function seloDaReuniao(
   return { nivel: evento.nivel_do_prazo, rotulo: evento.rotulo_do_selo?.trim() || doEstado };
 }
 
-export interface GrupoDaAgenda {
-  chave: "por-fechar" | "proximas" | "aconteceram";
-  titulo: string;
-  etapa: EtapaDoGrupo;
-  eventos: EventoCalendario[];
+/**
+ * A janela da lista de Reuniões e da Lista do Calendário (issue #2413): 90
+ * dias para trás e 60 à frente, mais as Atas ainda abertas de antes.
+ */
+export const DIAS_PARA_TRAS = 90;
+export const DIAS_PARA_FRENTE = 60;
+
+/** `AAAA-MM-DD` no fuso de quem vê. */
+export function chaveDoDia(data: Date): string {
+  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
+}
+
+/** O dia que fica `dias` depois de hoje (antes, com número negativo). */
+export function diasDepoisDeHoje(dias: number): string {
+  const data = new Date();
+  data.setDate(data.getDate() + dias);
+  return chaveDoDia(data);
+}
+
+export interface DiaDaGrade {
+  /** `AAAA-MM-DD`. */
+  dia: string;
+  data: Date;
+  /** Do mês vizinho: o número fica apagado. */
+  fora: boolean;
 }
 
 /**
- * Os grupos da Lista, pela etapa da ata: as atas por fechar (já passou, ou a
- * ata andou e ainda não fechou), as próximas (programadas de hoje em diante) e
- * as que já aconteceram (ata fechada). Grupo vazio não aparece.
+ * A grade do Mês da referência: semanas de segunda a domingo, com os dias
+ * dos meses vizinhos que completam a primeira e a última semana.
  */
-export function gruposDaAgenda(eventos: readonly EventoCalendario[], hoje: string): GrupoDaAgenda[] {
+export function gradeDoMesComVizinhos(ano: number, mes: number): DiaDaGrade[] {
+  const primeiro = new Date(ano, mes, 1);
+  // Segunda é 0, domingo é 6.
+  const recuo = (primeiro.getDay() + 6) % 7;
+  const ultimo = new Date(ano, mes + 1, 0);
+  const avanco = 6 - ((ultimo.getDay() + 6) % 7);
+  const total = recuo + ultimo.getDate() + avanco;
+  return Array.from({ length: total }, (_, i) => {
+    const data = new Date(ano, mes, 1 - recuo + i);
+    return { dia: chaveDoDia(data), data, fora: data.getMonth() !== mes };
+  });
+}
+
+/** A Lista do Calendário: corrida, por data e hora, sem grupos (os grupos moram em Reuniões). */
+export function listaCorrida(eventos: readonly EventoCalendario[]): EventoCalendario[] {
   const quando = (e: EventoCalendario) => `${e.data} ${e.hora_inicio ?? "99"}`;
-  const emOrdem = [...eventos].sort((a, b) => quando(a).localeCompare(quando(b)));
-  const porFechar: EventoCalendario[] = [];
-  const proximas: EventoCalendario[] = [];
-  const aconteceram: EventoCalendario[] = [];
-  for (const evento of emOrdem) {
-    if (ataFechada(evento)) aconteceram.push(evento);
-    else if (evento.data < hoje || evento.status_ata !== "PROGRAMADA") porFechar.push(evento);
-    else proximas.push(evento);
-  }
-  const grupos: GrupoDaAgenda[] = [
-    { chave: "por-fechar", titulo: "Atas por fechar", etapa: "aguarda-comecar", eventos: porFechar },
-    { chave: "proximas", titulo: "Próximas", etapa: "em-andamento", eventos: proximas },
-    // A mais recente primeiro: quem olha o que passou procura o último.
-    { chave: "aconteceram", titulo: "Já aconteceram", etapa: "encerrado", eventos: aconteceram.reverse() },
-  ];
-  return grupos.filter((grupo) => grupo.eventos.length > 0);
+  return [...eventos].sort((a, b) => quando(a).localeCompare(quando(b)));
 }
