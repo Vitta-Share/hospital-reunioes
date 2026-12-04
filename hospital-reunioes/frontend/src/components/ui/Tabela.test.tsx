@@ -203,3 +203,42 @@ describe("a tabela no celular (390 px)", () => {
     }
   });
 });
+
+describe("a ação cheia da tabela (issue #2406)", () => {
+  const COM_ACAO: ColunaDaTabela<Conta>[] = [
+    ...COLUNAS,
+    {
+      chave: "acao",
+      titulo: "Ação",
+      tipo: "acao",
+      celula: (l, { acaoCheia }) => <button data-acao={acaoCheia ? "cheia" : "contorno"}>Abrir {l.operadora}</button>,
+    },
+  ];
+  const TRES: Conta[] = [...LINHAS, { id: "c", operadora: "Operadora C", contas: 9, situacao: "Vencida" }];
+
+  it.each([
+    ["no computador", 1280],
+    ["no celular", 390],
+  ])("vai só na primeira linha vencida %s", (_, largura) => {
+    naLargura(largura);
+    render(
+      <Tabela
+        legenda="Contas"
+        colunas={COM_ACAO}
+        linhas={TRES}
+        chaveDaLinha={(l) => l.id}
+        acaoCheiaEm={(l) => l.situacao === "Vencida"}
+      />,
+    );
+
+    const acoes = screen.getAllByRole("button").map((b) => b.dataset.acao);
+    expect(acoes).toEqual(["contorno", "cheia", "contorno"]);
+  });
+
+  it("sem linha vencida, nenhuma ação é cheia", () => {
+    naLargura(1280);
+    render(<Tabela legenda="Contas" colunas={COM_ACAO} linhas={[LINHAS[0]]} chaveDaLinha={(l) => l.id} />);
+
+    expect(screen.getByRole("button").dataset.acao).toBe("contorno");
+  });
+});

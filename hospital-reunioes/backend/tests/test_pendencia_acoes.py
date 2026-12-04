@@ -12,7 +12,8 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -25,6 +26,8 @@ from app.services.pendencias_recorte import recorte_das_pendencias
 HOJE = date(2026, 11, 19)
 ONTEM = HOJE - timedelta(days=1)
 AMANHA = HOJE + timedelta(days=1)
+# Quinta, 19/11/2026, 10h em Brasília: o relógio do Nível do prazo.
+AGORA = datetime(2026, 11, 19, 10, 0, tzinfo=ZoneInfo("America/Sao_Paulo"))
 
 
 @dataclass
@@ -72,6 +75,7 @@ class _Banco:
     pendencia_historico: list = field(default_factory=list)
     pendencia_anexos: list = field(default_factory=list)
     comentarios_pendencias: list = field(default_factory=list)
+    ouvidoria_feriados: list = field(default_factory=list)
     chamadas: list = field(default_factory=list)
 
     def table(self, nome):
@@ -160,6 +164,7 @@ def cliente(monkeypatch):
     monkeypatch.setattr(pendencias_router, "get_participante_for_user", _participante)
     monkeypatch.setattr(pendencias_router, "get_recorte_das_pendencias", _recorte)
     monkeypatch.setattr(pendencias_router, "hoje_em_brasilia", lambda: HOJE)
+    monkeypatch.setattr(pendencias_router, "agora_em_brasilia", lambda: AGORA)
 
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "x@x"}
     app.dependency_overrides[get_supabase_client] = lambda: estado["banco"]
@@ -331,6 +336,30 @@ def test_repactuar_depois_do_vencimento_conta_atraso_e_o_prazo_novo_vale_na_hora
     assert corpo["atrasada"] is False
     assert corpo["repactuada"] is True
     assert estado["banco"].chamadas[0][1]["p_conta_atraso"] is True
+
+
+# ── A resposta da ação traz o Nível do prazo (issue #2406) ──────────────────
+# A Lista e o Kanban trocam a linha pela resposta da ação: sem o nível, o selo
+# da Pendência que acabou de mudar viraria "Sem prazo" cinza.
+
+
+def test_repactuar_a_vencida_devolve_o_nivel_do_prazo_novo(cliente):
+    client, estado = cliente
+    estado["banco"] = _banco(prazo=ONTEM)
+    novo = (HOJE + timedelta(days=10)).isoformat()
+    r = client.post("/api/pendencias/A001/acoes", json={"comando": "repactuar", "anotacao": "atrasou", "prazo": novo})
+
+    assert r.status_code == 200, r.text
+    assert (r.json()["nivel_do_prazo"], r.json()["rotulo_do_selo"]) == (2, "Vence 29/11")
+
+
+def test_iniciar_a_vencida_continua_no_topo_com_o_nivel_de_vencida(cliente):
+    client, estado = cliente
+    estado["banco"] = _banco(prazo=ONTEM)
+    r = client.post("/api/pendencias/A001/acoes", json={"comando": "iniciar", "anotacao": "Comecei"})
+
+    assert r.status_code == 200, r.text
+    assert (r.json()["nivel_do_prazo"], r.json()["rotulo_do_selo"]) == (5, "Vencido há 1 dia")
 
 
 # ── Atrasada é calculada ────────────────────────────────────────────────────

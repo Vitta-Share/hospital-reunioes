@@ -25,6 +25,8 @@ import { PENDENCIA_STATUS_CONFIG } from "@/constants/pendencias";
 import { isSuperAdmin } from "@/lib/auth";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { useFacilitadores } from "@/hooks/useFacilitadores";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { QuadroDoModulo } from "@/components/pendencias/modulo/QuadroDoModulo";
 
 // ─── Constantes ──────────────────────────────────────────────────────────────
 
@@ -219,6 +221,16 @@ function KanbanColumn({
 // ─── Página Principal ─────────────────────────────────────────────────────────
 
 export default function KanbanPage() {
+  // Com a chave do visual novo, o Quadro do site do diretor (issue #2406);
+  // sem ela, o Kanban de hoje.
+  const visualNovo = useVisualNovo();
+  if (visualNovo) {
+    return (
+      <Suspense fallback={null}>
+        <QuadroDoModulo />
+      </Suspense>
+    );
+  }
   return (
     <Suspense
       fallback={
