@@ -1057,3 +1057,32 @@ def test_reunioes_diz_as_pendencias_no_visual_novo():
         "rolar de lado",
     ):
         assert termo in decisoes[0], termo
+
+
+def test_ouvidoria_diz_a_fila_no_visual_novo():
+    """A fila da Ouvidoria no design system (issue #2407): o diretor pergunta
+    ao Assistente o que quer dizer a cor do selo de cada linha, ou por que a
+    gravidade ficou clara, e a resposta tem que estar no texto da Ouvidoria.
+
+    Mutante: apagar o paragrafo da fila no visual novo.
+    """
+    orientacao = _secao(_texto("ouvidoria.md"), "A orientação nas telas")
+    paragrafos = [p for p in orientacao.split("\n\n") if "visual novo" in p]
+    assert len(paragrafos) == 1, paragrafos
+    for termo in (
+        "selo cheio que diz o prazo pela cor",
+        "vencido, vence hoje, vence logo",
+        "sem prazo, este em cinza",
+        "todos os selos da tela têm a mesma largura",
+        "etiqueta de tom claro",
+        "no mesmo lugar da linha para o ouvidor, para o responsável do setor e para quem só vê o índice",
+        "cor da etapa",
+        "nada rola de lado",
+        "botão Filtros",
+        "a fila continua a de antes",
+        "as abas do módulo",
+        "os filtros Exibir, Prazo, Gravidade, Tipo e Setor",
+        "Ouvidoria do setor",
+        "O Painel conta o prazo nos últimos 90 dias",
+    ):
+        assert termo in paragrafos[0], termo

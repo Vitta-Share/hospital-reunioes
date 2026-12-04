@@ -5,6 +5,10 @@
  * depois o que está com a área, por último o que já fechou.
  */
 
+import type { EtapaDoGrupo } from "@/components/ui/CabecalhoDeGrupo";
+import type { TomDaEtiqueta } from "@/components/ui/Etiqueta";
+import type { NivelDoPrazo } from "@/components/ui/SeloDeSituacao";
+
 import type { TipoManifestacao } from "./taxonomia";
 import type { StatusManifestacao } from "./prazo";
 
@@ -63,6 +67,21 @@ export interface ManifestacaoIndice {
   // O botão RESPONDER (issue #1886, ADR 0099): o caso aguarda a área num
   // setor em que quem pede é responsável vigente. Quem decide é o servidor.
   pode_responder?: boolean;
+  // O Nível do prazo e o rótulo do selo (issue #2389, ADR 0118): quem calcula
+  // é o servidor, e a tela só pinta. Ausente, o selo fica cinza.
+  nivel_do_prazo?: number | null;
+  rotulo_do_selo?: string | null;
+  // Só a Ouvidoria recebe (issue #2407): o canal e o cartaz de onde o caso
+  // veio, para a linha dizer "Setor · Responsável · Canal".
+  canal?: string | null;
+  canal_ponto?: string | null;
+  // Os marcos da resposta da área (issue #374): a Ouvidoria do setor calcula
+  // na tela quanto respondeu no prazo (issue #2407).
+  respondida_em?: string | null;
+  area_estourou_em?: string | null;
+  // O caso guardado no Arquivo (issue #2407): só vem marcado na lista "Com os
+  // arquivados" (`arquivados=todos`), que mistura os dois mundos.
+  arquivado?: boolean;
 }
 
 export const ORDEM_DA_FILA: StatusManifestacao[] = [
@@ -159,6 +178,61 @@ const CLASSE_POR_STATUS: Record<StatusManifestacao, string> = {
  */
 export function classeDoStatus(status: StatusManifestacao): string {
   return CLASSE_POR_STATUS[status] ?? "bg-slate-100 text-slate-600";
+}
+
+/** O selo de quem não tem prazo: nível 0, cinza (`PLATAFORMA.md` 4.3). */
+export const SELO_SEM_PRAZO = "Sem prazo";
+
+const NIVEIS: readonly number[] = [0, 1, 2, 3, 4, 5];
+
+/**
+ * O selo de situação da linha no visual novo (issue #2407): o Nível do prazo
+ * e o rótulo que o servidor mandou. Sem nível do servidor, ou com um nível
+ * fora da escala, o selo é o cinza de quem não tem prazo: a tela nunca
+ * deduz a cor sozinha.
+ */
+export function seloDoCaso(m: { nivel_do_prazo?: number | null; rotulo_do_selo?: string | null }): {
+  nivel: NivelDoPrazo;
+  rotulo: string;
+} {
+  const nivel = m.nivel_do_prazo;
+  if (typeof nivel !== "number" || !NIVEIS.includes(nivel)) return { nivel: 0, rotulo: SELO_SEM_PRAZO };
+  return { nivel: nivel as NivelDoPrazo, rotulo: m.rotulo_do_selo || SELO_SEM_PRAZO };
+}
+
+/**
+ * A etapa de cada estado, que dá a cor do cabeçalho do grupo no visual novo
+ * (`PLATAFORMA.md` 5.1): o que espera a Ouvidoria começar, o que anda com a
+ * área ou com o manifestante, o que a área respondeu e espera o encerramento,
+ * e o encerrado. Estado desconhecido fica neutro.
+ */
+const ETAPA_POR_STATUS: Record<StatusManifestacao, EtapaDoGrupo> = {
+  novo: "aguarda-comecar",
+  em_classificacao: "aguarda-comecar",
+  aguardando_area: "em-andamento",
+  aguardando_manifestante: "em-andamento",
+  respondido: "pronto-para-concluir",
+  encerrado: "encerrado",
+};
+
+export function etapaDoStatus(status: StatusManifestacao): EtapaDoGrupo {
+  return ETAPA_POR_STATUS[status] ?? "neutro";
+}
+
+/**
+ * O tom claro da etiqueta de gravidade (`PLATAFORMA.md` 4.4): crítico em
+ * vermelho claro, alto em laranja claro, médio em amarelo claro e baixo em
+ * cinza. O caso ainda sem gravidade também fica no cinza.
+ */
+const TOM_POR_GRAVIDADE: Record<string, TomDaEtiqueta> = {
+  critico: "critico",
+  alto: "alerta",
+  medio: "atencao",
+  baixo: "neutro",
+};
+
+export function tomDaGravidade(gravidade: string | null | undefined): TomDaEtiqueta {
+  return (gravidade && TOM_POR_GRAVIDADE[gravidade]) || "neutro";
 }
 
 /** A marca do elogio que o setor confirmou (issue #1618, ADR 0088). */

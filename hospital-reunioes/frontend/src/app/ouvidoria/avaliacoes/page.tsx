@@ -18,6 +18,8 @@
  * O contador Para revisar do Painel abre esta tela com `?revisar=1`.
  */
 
+import { AvaliacoesNoVisualNovo } from "@/components/ouvidoria/AvaliacoesNoVisualNovo";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -93,6 +95,7 @@ function AbaAvaliacoes() {
   const { participante, loading: carregandoPerfil } = useCurrentParticipante();
   const busca = useSearchParams();
   const pode = podeVerAvaliacoes(participante?.perfil_ouvidoria);
+  const visualNovo = useVisualNovo();
 
   const [filtros, setFiltros] = useState<FiltrosDaLista>(() => filtrosIniciais(busca.get("revisar")));
   const [numeros, setNumeros] = useState<NumerosDaAba | null>(null);
@@ -175,6 +178,54 @@ function AbaAvaliacoes() {
 
   const pontos = (numeros?.por_ponto ?? []).filter((p) => p.ponto_id);
   const paginas = lista ? Math.max(1, Math.ceil(lista.total / lista.por_pagina)) : 1;
+
+  const paginacao =
+    lista && paginas > 1 ? (
+      <nav aria-label="Páginas da lista" className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          className={BOTAO_SECUNDARIO}
+          disabled={filtros.pagina <= 1}
+          onClick={() => setFiltros((antes) => ({ ...antes, pagina: antes.pagina - 1 }))}
+        >
+          Mais novas
+        </button>
+        <span className="text-sm text-slate-500">
+          Página {filtros.pagina} de {paginas}
+        </span>
+        <button
+          type="button"
+          className={BOTAO_SECUNDARIO}
+          disabled={filtros.pagina >= paginas}
+          onClick={() => setFiltros((antes) => ({ ...antes, pagina: antes.pagina + 1 }))}
+        >
+          Mais antigas
+        </button>
+      </nav>
+    ) : null;
+
+  if (visualNovo) {
+    return (
+      <AvaliacoesNoVisualNovo
+        perfil={participante?.perfil_ouvidoria}
+        numeros={numeros}
+        lista={lista}
+        filtros={filtros}
+        aoMudar={mudar}
+        erro={erro}
+        paginacao={paginacao}
+        itens={
+          <ul className="flex flex-col gap-(--espaco-3)" style={{ margin: 0, padding: 0, listStyle: "none" }}>
+            {(lista?.itens ?? []).map((item) => (
+              <li key={item.id}>
+                <CartaoDaAvaliacao item={item} aoMudar={atualizar} />
+              </li>
+            ))}
+          </ul>
+        }
+      />
+    );
+  }
 
   return (
     <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-6">

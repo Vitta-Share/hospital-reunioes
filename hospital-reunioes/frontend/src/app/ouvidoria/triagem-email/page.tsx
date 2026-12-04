@@ -8,6 +8,9 @@
  * mora em `components/ouvidoria/TriagemDeEmail`, com teste próprio.
  */
 
+import { TopoDaOuvidoria } from "@/components/ouvidoria/TopoDaOuvidoria";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -16,6 +19,8 @@ import { TriagemDeEmail } from "@/components/ouvidoria/TriagemDeEmail";
 import { createClient } from "@/lib/supabase/client";
 
 export default function TriagemDeEmailPage() {
+  const { participante } = useCurrentParticipante();
+  const visualNovo = useVisualNovo();
   const [token, setToken] = useState<string | null>(null);
   const [semSessao, setSemSessao] = useState(false);
 
@@ -34,7 +39,18 @@ export default function TriagemDeEmailPage() {
   }, []);
 
   return (
+    <>
+      {visualNovo && (
+        <TopoDaOuvidoria
+          aba="triagem"
+          perfil={participante?.perfil_ouvidoria}
+          titulo="Triagem de e-mail"
+          situacao="O que chegou em ouvidoria@, antes de virar caso. Nada daqui vira manifestação sem a sua decisão."
+        />
+      )}
     <div className="p-4 md:p-8 max-w-6xl mx-auto">
+      {!visualNovo && (
+      <>
       <Link
         href="/ouvidoria"
         className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 mb-4"
@@ -48,6 +64,8 @@ export default function TriagemDeEmailPage() {
           O que chegou em ouvidoria@, antes de virar caso. Nada daqui vira manifestação sem a sua decisão.
         </p>
       </div>
+      </>
+      )}
       {token ? (
         <TriagemDeEmail token={token} />
       ) : semSessao ? (
@@ -59,5 +77,6 @@ export default function TriagemDeEmailPage() {
         </div>
       )}
     </div>
+    </>
   );
 }
