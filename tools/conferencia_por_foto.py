@@ -198,6 +198,10 @@ class Ficticio:
         # da parte do e-mail antes do @, para a tela bater com o nome inteiro.
         self._pedacos_do_nome: dict[str, str] = {}
         self._pedacos_do_email: dict[str, str] = {}
+        # De qual campo da resposta veio cada valor e cada pedaço: o aviso de
+        # descarte diz o campo e o tamanho, nunca o valor (#2472).
+        self.campo_de: dict[str, str] = {}
+        self.campo_do_pedaco: dict[str, str] = {}
 
     # ---------------------------------------------------------------- troca
     def trocar(self, dados, campo: str = ""):
@@ -214,18 +218,18 @@ class Ficticio:
         if not limpo or DATA.match(limpo):
             return valor
         if EMAIL.match(limpo):
-            return self._guardar(valor, self._email(limpo), "pessoa")
+            return self._guardar(valor, self._email(limpo), "pessoa", campo)
         documento = _campo_e(campo, CAMPOS_DE_DOCUMENTO)
         if (documento and re.search(r"\d", limpo)) or DOCUMENTO.match(limpo):
-            return self._guardar(valor, self._digitos(valor), "inteiro")
+            return self._guardar(valor, self._digitos(valor), "inteiro", campo)
         if _campo_e(campo, CAMPOS_DE_PESSOA) or documento:
             if ID_MINUSCULO.match(limpo) or URL.match(limpo):
                 return valor
-            return self._guardar(valor, self._nome(limpo), "pessoa")
+            return self._guardar(valor, self._nome(limpo), "pessoa", campo)
         if _campo_e(campo, CAMPOS_DE_TEXTO):
             if ID_MINUSCULO.match(limpo) or URL.match(limpo) or NUMERO.match(limpo):
                 return valor
-            return self._guardar(valor, self._texto(limpo), "texto")
+            return self._guardar(valor, self._texto(limpo), "texto", campo)
         if _campo_e(campo, CAMPOS_DE_ROTULO) and len(limpo) <= ROTULO_CURTO:
             return valor
         if (
@@ -236,8 +240,8 @@ class Ficticio:
         ):
             return valor
         if self._parece_nome(limpo):
-            return self._guardar(valor, self._nome(limpo), "pessoa")
-        return self._guardar(valor, self._texto(limpo), "texto")
+            return self._guardar(valor, self._nome(limpo), "pessoa", campo)
+        return self._guardar(valor, self._texto(limpo), "texto", campo)
 
     @staticmethod
     def _parece_nome(valor: str) -> bool:
@@ -281,10 +285,11 @@ class Ficticio:
         return texto + "." if original.endswith(".") else texto
 
     # ----------------------------------------------------------- para a trava
-    def _guardar(self, original: str, inventado: str, tipo: str) -> str:
+    def _guardar(self, original: str, inventado: str, tipo: str, campo: str = "") -> str:
         limpo = original.strip()
         self.de_para[limpo] = inventado
         self._procurar.add(limpo)
+        self.campo_de.setdefault(limpo, campo)
         if tipo == "pessoa":
             # Sem o nome, o app mostra a parte do e-mail antes do @ inteira (o
             # domínio é o do hospital, que a tela cita).
@@ -292,6 +297,7 @@ class Ficticio:
             if arroba and re.search(r"[._+-]", pessoa):
                 self.de_para.setdefault(pessoa, inventado.partition("@")[0])
                 self._procurar.add(pessoa)
+                self.campo_de.setdefault(pessoa, campo)
             # A tela mostra pedaço do nome ("Olá, Maria"): a trava procura e a
             # passada na tela troca pelo pedaço inventado.
             pedacos = self._pedacos_do_email if arroba else self._pedacos_do_nome
@@ -302,9 +308,11 @@ class Ficticio:
                     continue
                 ficticio = para[-1] if i == len(de) - 1 and i else para[min(i, len(para) - 1)]
                 pedacos.setdefault(pedaco.casefold(), ficticio)
+                self.campo_do_pedaco.setdefault(pedaco.casefold(), campo)
         elif tipo == "texto" and len(limpo) > 40:
             # A tela corta texto longo com reticências.
             self._procurar.add(limpo[:40])
+            self.campo_de.setdefault(limpo[:40], campo)
         return inventado
 
     # ------------------------------------------------------------- na tela
@@ -399,37 +407,67 @@ def _normal(texto: str) -> str:
     return " ".join(texto.split()).casefold()
 
 
-def vazamentos(texto_da_tela: str, ficticio: Ficticio) -> int:
-    """Quantos valores originais (sem repetir) aparecem no texto da tela.
+CAMPO_DE_CODIGO = re.compile(r"[a-z][a-zA-Z0-9_]{0,59}")
+
+
+def _nome_do_campo(campo: str, ficticio: Ficticio) -> str:
+    """O nome do campo como o aviso pode mostrar: só nome de código
+    (`nome_completo`, `descricaoCurta`). Chave que é o próprio dado (a resposta
+    agrupada por pessoa, por exemplo) não aparece."""
+    dados = {_normal(o) for o in ficticio.originais()} | ficticio.pedacos()
+    if CAMPO_DE_CODIGO.fullmatch(campo or "") and campo.casefold() not in dados:
+        return f"campo {campo}"
+    return "campo sem nome de código"
+
+
+def vazados(texto_da_tela: str, ficticio: Ficticio) -> list[str]:
+    """De onde veio cada valor original (sem repetir) que aparece no texto da
+    tela: o campo da resposta e o tamanho do valor, nunca o valor.
 
     O valor inteiro conta em qualquer caixa. O pedaço de nome só conta como
     nome: palavra inteira começando por maiúscula ("Maria", "MARIA"), para o
     sobrenome "Dias" não acusar o "7 dias" da tela.
     """
     tela = _normal(texto_da_tela)
-    procurados = {_normal(o) for o in ficticio.originais()}
-    inteiros = sum(1 for o in procurados if o and o in tela)
+    procurados = {_normal(o): o for o in ficticio.originais()}
+    achados = [
+        f"{_nome_do_campo(ficticio.campo_de.get(o, ''), ficticio)}, {len(o)} caracteres"
+        for normal, o in sorted(procurados.items())
+        if normal and normal in tela
+    ]
     pedacos = ficticio.pedacos()
-    achados = (
-        {m.group().casefold() for m in como_nome(pedacos).finditer(texto_da_tela)}
-        if pedacos
-        else set()
-    )
-    return inteiros + len(achados & pedacos)
+    if pedacos:
+        nomes = {m.group().casefold() for m in como_nome(pedacos).finditer(texto_da_tela)}
+        achados += [
+            f"{_nome_do_campo(ficticio.campo_do_pedaco.get(p, ''), ficticio)}, "
+            f"pedaço de nome com {len(p)} caracteres"
+            for p in sorted(nomes & pedacos)
+        ]
+    return achados
+
+
+def vazamentos(texto_da_tela: str, ficticio: Ficticio) -> int:
+    """Quantos valores originais (sem repetir) aparecem no texto da tela."""
+    return len(vazados(texto_da_tela, ficticio))
 
 
 def salvar_foto(png: bytes, texto_da_tela: str, ficticio: Ficticio, destino: Path) -> int:
     """Grava a foto só se nenhum valor original aparece na tela.
 
-    Devolve quantos vazaram. O aviso diz quantos, nunca quais: quem lê o
-    terminal não vê o dado que a ferramenta existe para esconder.
+    Devolve quantos vazaram. O aviso diz quantos e de onde (o campo da resposta
+    e o tamanho), nunca quais: quem lê o terminal não vê o dado que a
+    ferramenta existe para esconder.
     """
-    vazaram = vazamentos(texto_da_tela, ficticio)
+    achados = vazados(texto_da_tela, ficticio)
+    vazaram = len(achados)
     if vazaram:
         print(
             f"  {destino.name}: {vazaram} valores originais apareceram na tela; "
             "foto descartada"
         )
+        for origem in sorted(set(achados)):
+            vezes = achados.count(origem)
+            print(f"    {origem}" + (f" ({vezes} valores)" if vezes > 1 else ""))
         # A foto de uma rodada anterior não passa por foto desta.
         destino.unlink(missing_ok=True)
         return vazaram

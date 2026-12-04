@@ -410,3 +410,37 @@ def test_a_trava_le_o_texto_como_o_app_escreveu_e_nao_a_caixa_alta_do_css():
     assert "innerText" not in leitura and "textContent" not in leitura
     assert "createTreeWalker" in leitura and "nodeValue" in leitura
     assert "checkVisibility" in leitura
+
+
+# ------------------------------------------- #2472: de onde veio o que vazou
+
+
+def test_o_aviso_de_descarte_diz_o_campo_e_o_tamanho_nunca_o_valor(tmp_path, capsys):
+    ficticio = conferencia.Ficticio()
+    ficticio.trocar({
+        "elaborador": {"nome_completo": "Rosa Amélia Prado"},
+        "itens": [{"descricao_curta": "Higienização das mãos no setor"}],
+    })
+    destino = tmp_path / "pops_390.png"
+    # O app mostrou os dois valores sem passar pela troca.
+    tela = "POPs\nRosa Amélia Prado\nHigienização das mãos no setor"
+
+    assert conferencia.salvar_foto(b"png", tela, ficticio, destino) >= 2
+    aviso = capsys.readouterr().out
+
+    assert "campo nome_completo, 17 caracteres" in aviso
+    assert "campo descricao_curta, 30 caracteres" in aviso
+    for parte in ("Rosa", "Amélia", "Prado", "Higieniza", "mãos"):
+        assert parte not in aviso, parte
+
+
+def test_campo_que_e_dado_nao_aparece_no_aviso(tmp_path, capsys):
+    # A resposta agrupada por pessoa: a chave é o próprio dado.
+    ficticio = conferencia.Ficticio()
+    ficticio.trocar({"por_responsavel": {"Maria Souza": "Maria Souza"}})
+
+    conferencia.salvar_foto(b"png", "Maria Souza", ficticio, tmp_path / "x_1440.png")
+    aviso = capsys.readouterr().out
+
+    assert "Maria" not in aviso and "Souza" not in aviso
+    assert "11 caracteres" in aviso
