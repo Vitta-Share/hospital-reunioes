@@ -46,6 +46,7 @@ from app.services.pendencias_consulta import (
     ids_repactuados,
     no_recorte,
 )
+from app.services.pendencias_numeros import com_os_campos_da_linha, numeros_do_modulo
 from app.utils.query_params import parse_csv_param
 
 router = APIRouter(
@@ -124,7 +125,7 @@ async def get_pendencias_stats(
     recorte = await get_recorte_das_pendencias(current_user, supabase)
     query = no_recorte(
         supabase.table("pendencias")
-        .select("id_acao, status, responsavel_id, prazo, id_reuniao, co_responsavel_id")
+        .select("id_acao, descricao_acao, status, responsavel_id, prazo, id_reuniao, co_responsavel_id")
         .is_("deleted_at", "null")
         .not_.is_("id_reuniao", "null"),
         recorte,
@@ -215,7 +216,11 @@ async def get_pendencias_stats(
         elif s == "REPACTUADA":
             stats.repactuada += 1
     stats.total = len(rows)
-    return stats
+    # A faixa e os cartões do visual novo (issue #2406), no mesmo recorte.
+    numeros = numeros_do_modulo(
+        supabase, rows, participante_id=(me or {}).get("id"), hoje=hoje, agora=agora_em_brasilia()
+    )
+    return stats.model_copy(update=numeros)
 
 
 @router.get("/painel", response_model=PainelDeReunioes)
@@ -418,7 +423,9 @@ def _com_nivel_do_prazo(supabase, rows: list[dict]) -> list[dict]:
         nivel = nivel_da_pendencia(r.get("status", ""), as_data(r.get("prazo")), agora, feriados)
         r["nivel_do_prazo"] = nivel.nivel
         r["rotulo_do_selo"] = nivel.rotulo
-    return rows
+    # A Reunião de origem, os dias de atraso, a Contestação aberta e a entrega
+    # no prazo (issue #2406): a resposta da ação traz a linha inteira de novo.
+    return com_os_campos_da_linha(supabase, rows, agora)
 
 
 async def _pendencia_e_papeis(
