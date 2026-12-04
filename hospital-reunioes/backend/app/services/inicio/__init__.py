@@ -40,6 +40,7 @@ from app.services.inicio.regras import (
     dias_esperando,
     frase_do_inicio,
     grupo_do_item,
+    saudacao_do_inicio,
 )
 from app.services.nivel_do_prazo import ATENCAO, Situacao, nivel_do_prazo
 
@@ -122,11 +123,17 @@ class ItemDoInicio(BaseModel):
     # O Nível do prazo (0 a 5) e o rótulo do selo (issue #2388, ADR 0118).
     nivel_do_prazo: int | None = None
     rotulo_do_selo: str | None = None
+    # A Reunião de onde o item veio, para o "Ver a Reunião de origem" do menu
+    # da linha no visual novo (issue #2405). Item sem Reunião deixa vazio.
+    id_reuniao: str | None = None
 
 
 class Frase(BaseModel):
     titulo: str
     apoio: str
+    # A frase inteira sem o nome na frente (issue #2405): no visual novo o
+    # nome já está na saudação ("Bom dia, Aurora!").
+    situacao: str = ""
 
 
 class Contadores(BaseModel):
@@ -173,6 +180,8 @@ class FilaDoPapel(BaseModel):
 
 class Inicio(BaseModel):
     hoje: date
+    # "Bom dia, Aurora!", pela hora de Brasília (issue #2405).
+    saudacao: str = ""
     frase: Frase
     # Nada vencido nem para as próximas 48 horas, como na frase: só quem está
     # em dia vê o que entregou nos últimos 7 dias (issue #1946).
@@ -323,16 +332,19 @@ def montar_inicio(
     futuros = [
         item.prazo for item in itens if item.grupo != SEM_PRAZO and item.prazo is not None and item.prazo >= hoje
     ]
-    titulo, apoio = frase_do_inicio(
-        nome=_primeiro_nome(me),
-        vencidos=len(vencidos),
-        maior_atraso=max((item.dias_de_atraso or 0 for item in vencidos), default=0),
-        em_48_horas=len(por_grupo[ATE_48_HORAS]),
-        proximo_prazo=min(futuros, default=None),
-    )
+    numeros = {
+        "vencidos": len(vencidos),
+        "maior_atraso": max((item.dias_de_atraso or 0 for item in vencidos), default=0),
+        "em_48_horas": len(por_grupo[ATE_48_HORAS]),
+        "proximo_prazo": min(futuros, default=None),
+    }
+    nome = _primeiro_nome(me)
+    titulo, apoio = frase_do_inicio(nome=nome, **numeros)
+    sem_nome, _ = frase_do_inicio(nome=None, **numeros)
     return Inicio(
         hoje=hoje,
-        frase=Frase(titulo=titulo, apoio=apoio),
+        saudacao=saudacao_do_inicio(nome, agora),
+        frase=Frase(titulo=titulo, apoio=apoio, situacao=f"{sem_nome} {apoio}"),
         em_dia=not vencidos and not por_grupo[ATE_48_HORAS],
         contadores=Contadores(
             passou_do_prazo=len(vencidos),

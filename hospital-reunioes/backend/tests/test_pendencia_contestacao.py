@@ -472,6 +472,8 @@ def test_a_contestacao_aparece_na_hora_no_alerta_e_na_minha_fila_do_facilitador(
     item = next(i for i in resposta.itens if i.tipo == "contestacao")
     assert "Comprar luvas" in item.titulo
     assert item.destino == "/pendencias/kanban?highlight=A050"
+    # O "Ver a Reunião de origem" do menu da linha (issue #2405).
+    assert item.id_reuniao == "R50"
     assert "o prazo combinado era outro" in (item.contexto or "")
 
 

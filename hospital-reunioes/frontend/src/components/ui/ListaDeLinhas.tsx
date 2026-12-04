@@ -6,12 +6,22 @@
 // do selo e do botão, igual em toda a lista; a ação cheia, só na primeira
 // linha vencida; e a forma, linha a partir do tablet e cartão abaixo dele.
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import Link from "next/link";
 import { Calendar, Ellipsis } from "lucide-react";
 
 import { useTelaEstreita } from "@/hooks/useTelaEstreita";
 
-import { Botao } from "./Botao";
+import { Botao, classeDoBotao } from "./Botao";
 import { CabecalhoDeGrupo, type EtapaDoGrupo } from "./CabecalhoDeGrupo";
 import { MenuDeMaisOpcoes, type ItemDoMenu } from "./MenuDeMaisOpcoes";
 import { ROTULO_EM_CAIXA_ALTA } from "./rotulo";
@@ -20,7 +30,24 @@ import { SeloDeSituacao, type NivelDoPrazo } from "./SeloDeSituacao";
 export interface AcaoDaLinha {
   /** Um verbo, em até 20 letras ("Resolver", "Encaminhar"). */
   rotulo: string;
-  aoClicar: () => void;
+  /**
+   * A tela dona do item. Com ele, a ação é um link com a cara do botão: abre
+   * em outra aba com Ctrl, Cmd ou o botão do meio (issue #2405).
+   */
+  href?: string;
+  /** No link, o `aoClicar` pode impedir a navegação (o pop-up do Início). */
+  aoClicar?: (evento: MouseEvent<HTMLElement>) => void;
+  /** O nome lido pelo leitor de tela, quando o verbo sozinho não diz o que abre. */
+  rotuloAcessivel?: string;
+  /** A ação já foi pedida e espera o servidor: não aceita segundo clique. */
+  carregando?: boolean;
+}
+
+/** A segunda ação da linha: só texto, sem contorno (`PLATAFORMA.md` 4.7). */
+export interface SegundaAcaoDaLinha {
+  rotulo: string;
+  href: string;
+  rotuloAcessivel?: string;
 }
 
 export interface ItemDaLista {
@@ -35,6 +62,7 @@ export interface ItemDaLista {
   /** A etiqueta do tipo ou da classificação, já montada. */
   etiqueta?: ReactNode;
   acao: AcaoDaLinha;
+  segundaAcao?: SegundaAcaoDaLinha;
   /** O "⋯" com as outras ações. Sem ele, a linha mostra só o verbo. */
   aoAbrirMaisOpcoes?: () => void;
   /**
@@ -199,22 +227,24 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
       {item.etiqueta && (
         <span style={cartao ? { gridRow: 1, gridColumn: 2 } : { flex: "none" }}>{item.etiqueta}</span>
       )}
-      <Botao
-        variante={acaoCheia ? "cheio" : "contorno"}
-        tamanho={cartao ? "celular" : "linha"}
-        data-acao={acaoCheia ? "cheia" : "contorno"}
-        onClick={item.acao.aoClicar}
-        style={{
-          font: "var(--texto-rotulo)",
-          letterSpacing: "var(--entreletra-caixa-alta)",
-          width: cartao ? "100%" : `${larguraDoBotao}px`,
-          minWidth: 0,
-          padding: "0 var(--espaco-2)",
-          ...(cartao ? { gridColumn: "1 / -1" } : { flex: "none" }),
-        }}
-      >
-        {item.acao.rotulo}
-      </Botao>
+      <AcaoDaLinhaNaTela acao={item.acao} cheia={acaoCheia} cartao={cartao} largura={larguraDoBotao} />
+      {item.segundaAcao && (
+        <Link
+          href={item.segundaAcao.href}
+          aria-label={item.segundaAcao.rotuloAcessivel}
+          data-segunda-acao=""
+          className="underline-offset-4 hover:underline"
+          style={{
+            ...ROTULO_EM_CAIXA_ALTA,
+            justifyContent: "center",
+            color: "var(--cor-acao)",
+            minHeight: cartao ? "var(--altura-toque-min)" : undefined,
+            ...(cartao ? { gridColumn: "1 / -1" } : { flex: "none" }),
+          }}
+        >
+          {item.segundaAcao.rotulo}
+        </Link>
+      )}
       {item.menu ? (
         <span style={cartao ? { gridRow: 1, gridColumn: 3, display: "flex" } : { flex: "none", display: "flex" }}>
           <MenuDeMaisOpcoes
@@ -241,6 +271,60 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
         </button>
       )}
     </li>
+  );
+}
+
+/**
+ * O verbo da linha: botão, ou link com a cara do botão quando leva à tela
+ * dona do item. Contorno de 32 px na linha; no cartão, 48 px em largura toda.
+ */
+function AcaoDaLinhaNaTela({
+  acao,
+  cheia,
+  cartao,
+  largura,
+}: {
+  acao: AcaoDaLinha;
+  cheia: boolean;
+  cartao: boolean;
+  largura: number;
+}) {
+  const variante = cheia ? "cheio" : "contorno";
+  const tamanho = cartao ? "celular" : "linha";
+  const estilo: CSSProperties = {
+    font: "var(--texto-rotulo)",
+    letterSpacing: "var(--entreletra-caixa-alta)",
+    width: cartao ? "100%" : `${largura}px`,
+    minWidth: 0,
+    padding: "0 var(--espaco-2)",
+    ...(cartao ? { gridColumn: "1 / -1" } : { flex: "none" }),
+  };
+  const comum = { "data-acao": cheia ? "cheia" : "contorno", "aria-label": acao.rotuloAcessivel };
+
+  if (acao.href) {
+    return (
+      <Link
+        href={acao.href}
+        onClick={acao.aoClicar}
+        className={classeDoBotao({ variante, tamanho })}
+        style={estilo}
+        {...comum}
+      >
+        {acao.rotulo}
+      </Link>
+    );
+  }
+  return (
+    <Botao
+      variante={variante}
+      tamanho={tamanho}
+      carregando={acao.carregando}
+      onClick={acao.aoClicar}
+      style={estilo}
+      {...comum}
+    >
+      {acao.rotulo}
+    </Botao>
   );
 }
 

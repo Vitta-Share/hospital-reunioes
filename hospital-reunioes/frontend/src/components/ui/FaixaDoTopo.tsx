@@ -33,6 +33,17 @@ interface FaixaDoTopoProps {
   sobre?: string;
   /** O nível do título. A tela usa 1; a vitrine, que já tem o seu, usa 2. */
   nivel?: 1 | 2;
+  /**
+   * O título é uma saudação ("Bom dia, Aurora!", issue #2405): maiúsculas e
+   * minúsculas, no tamanho da saudação (`.heroi h1` do `hsm.css`).
+   */
+  saudacao?: boolean;
+  /**
+   * A caixa de apoio à direita (issue #2405): a próxima Reunião do Início.
+   * Fica no lugar das ações; no celular desce para baixo do texto, em
+   * largura total.
+   */
+  apoio?: ReactNode;
 }
 
 /** A margem da grade: 20 px no celular, 24 no tablet e 32 no computador. */
@@ -53,6 +64,8 @@ export function FaixaDoTopo({
   acaoDeApoio,
   sobre,
   nivel = 1,
+  saudacao = false,
+  apoio,
 }: FaixaDoTopoProps) {
   const Titulo = nivel === 1 ? "h1" : "h2";
   const comCartoes = Boolean(cartoes?.length);
@@ -71,7 +84,7 @@ export function FaixaDoTopo({
                 {sobre}
               </p>
             ) : null}
-            <Titulo style={TITULO}>{titulo}</Titulo>
+            <Titulo style={saudacao ? TITULO_EM_SAUDACAO : TITULO}>{titulo}</Titulo>
             <p style={SITUACAO}>{situacao}</p>
             <p style={PROPOSITO}>{PROPOSITO_DO_MODULO[modulo]}</p>
           </div>
@@ -86,6 +99,11 @@ export function FaixaDoTopo({
             >
               {acao}
               {acaoDeApoio}
+            </div>
+          ) : null}
+          {apoio ? (
+            <div data-apoio-da-faixa="" className="min-w-0 max-md:w-full" style={{ flex: "0 1 340px" }}>
+              {apoio}
             </div>
           ) : null}
         </div>
@@ -140,6 +158,14 @@ const TITULO: CSSProperties = {
   textTransform: "uppercase",
   letterSpacing: "var(--entreletra-caixa-alta)",
   color: "var(--cor-texto-sobre-marca)",
+};
+
+/** A saudação: sem caixa alta e no tamanho dela, a exceção do `hsm.css`. */
+const TITULO_EM_SAUDACAO: CSSProperties = {
+  ...TITULO,
+  font: "var(--texto-saudacao)",
+  textTransform: "none",
+  letterSpacing: 0,
 };
 
 /** Duas linhas de 24 px reservadas: a frase curta não puxa o resto para cima. */

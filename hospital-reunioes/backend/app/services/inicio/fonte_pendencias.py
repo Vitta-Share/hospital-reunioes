@@ -134,6 +134,7 @@ def itens(supabase, me: dict, _agora: datetime | None = None) -> list[dict]:
                 "acao": "Abrir a Pendência",
                 "destino": f"/pendencias/kanban?highlight={linha['id_acao']}",
                 "contexto": _contexto(linha),
+                "id_reuniao": linha["id_reuniao"],
             }
         )
     for linha in lembretes:

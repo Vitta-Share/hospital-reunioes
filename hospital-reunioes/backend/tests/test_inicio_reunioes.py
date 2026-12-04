@@ -197,6 +197,8 @@ class TestAtaAAssinar:
         assert item.area == "Reuniões"
         assert item.acao == "Assinar a Ata"
         assert item.destino == "/reunioes/R2"
+        # O "Ver a Reunião de origem" do menu da linha (issue #2405).
+        assert item.id_reuniao == "R2"
         # Sem prazo não é vencido nem entra na frase.
         assert resposta.contadores.passou_do_prazo == 0
         assert resposta.frase.titulo == "Aurora, você está em dia."
@@ -283,6 +285,7 @@ class TestAtaParada:
         assert item.origem == "Reunião de Farmácia, de 05/11/2026."
         assert item.acao == "Revisar a Ata"
         assert item.destino == "/reunioes/R10"
+        assert item.id_reuniao == "R10"
         assert resposta.contadores.passou_do_prazo == 0
         assert resposta.contadores.ate_48_horas == 0
         assert resposta.frase.titulo == "Fabio, você está em dia."
