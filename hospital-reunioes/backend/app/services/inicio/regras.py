@@ -86,6 +86,14 @@ def _com_nome(nome: str | None, resto: str) -> str:
     return resto[0].upper() + resto[1:]
 
 
+def saudacao_do_inicio(nome: str | None, agora: datetime) -> str:
+    """A saudação da faixa do Início no visual novo (issue #2405): pela hora
+    de Brasília, com o primeiro nome. Até 11h59 é dia, até 17h59 é tarde."""
+    hora = agora.astimezone(FUSO).hour
+    saudacao = "Bom dia" if hora < 12 else "Boa tarde" if hora < 18 else "Boa noite"
+    return f"{saudacao}, {nome}!" if nome else f"{saudacao}!"
+
+
 def frase_do_inicio(
     *,
     nome: str | None,

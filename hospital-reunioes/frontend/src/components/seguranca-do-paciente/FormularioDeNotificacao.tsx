@@ -33,7 +33,14 @@ import {
 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
+import { BlocoPublico, CartaoDePasso } from "@/components/publico/CartaoDePasso";
+import { OpcoesGrandes } from "@/components/publico/OpcoesGrandes";
+import { TelaFinalPublica } from "@/components/publico/TelaFinalPublica";
+import { Aviso } from "@/components/ui/Aviso";
+import { Botao, classeDoBotao } from "@/components/ui/Botao";
+import { AreaDeTexto, Campo, CampoDeEscolha } from "@/components/ui/Campo";
 import { Select } from "@/components/ui/Select";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import {
   PerguntasDeEsclarecimento,
   usePerguntasDeEsclarecimento,
@@ -259,8 +266,76 @@ async function enviar(porta: Porta, corpo: Record<string, unknown>, arquivos: Fi
   return fetch(url, { method: "POST", headers, body });
 }
 
-export function FormularioDeNotificacao({ porta, identificacao = null }: Props) {
-  const [tela, setTela] = useState(1);
+/** O rótulo e a pergunta de cada passo no visual novo (issue #2463, `T.notificarpublico`). */
+const PASSOS_DO_VISUAL_NOVO = [
+  { rotulo: "O que aconteceu", pergunta: "O que aconteceu?" },
+  { rotulo: "Onde e quando", pergunta: "Onde e quando?" },
+  { rotulo: "O paciente", pergunta: "O paciente foi atingido?" },
+  { rotulo: "Identificação", pergunta: "Quer se identificar?" },
+];
+
+/** A tela final no visual novo: o padrão das telas públicas, com o Caso grave e as perguntas do Núcleo. */
+function ConfirmacaoNoVisualNovo({
+  recibo,
+  contato,
+  grave,
+  aoRecomecar,
+}: {
+  recibo: Recibo;
+  contato: string;
+  grave: boolean;
+  aoRecomecar?: () => void;
+}) {
+  const chave: ChaveDoAcompanhamento | null = recibo.codigo_acompanhamento
+    ? { protocolo: recibo.protocolo, codigo: recibo.codigo_acompanhamento }
+    : contato
+      ? { protocolo: recibo.protocolo, contato }
+      : null;
+  const perguntas = usePerguntasDeEsclarecimento(chave, true);
+
+  return (
+    <TelaFinalPublica
+      titulo="Obrigado por notificar"
+      texto="O Núcleo de Segurança do Paciente recebeu o relato. Ele usa a notificação para corrigir o processo, nunca para punir quem relatou."
+      protocolo={recibo.protocolo}
+      codigo={recibo.codigo_acompanhamento}
+      secundaria={
+        <Botao variante="contorno" onClick={aoRecomecar}>
+          Notificar outro incidente
+        </Botao>
+      }
+      principal={
+        <a href={`/acompanhar?protocolo=${encodeURIComponent(recibo.protocolo)}`} className={classeDoBotao()}>
+          Acompanhar a notificação
+        </a>
+      }
+    >
+      {grave && (
+        <BlocoPublico titulo="Caso grave" tom="critico">
+          O Núcleo foi avisado agora. Se o paciente ainda precisa de cuidado, chame a equipe do setor.
+        </BlocoPublico>
+      )}
+      {recibo.anexos_guardados === false && (
+        <Aviso estado="atencao" titulo="Os arquivos não foram guardados">
+          A notificação foi registrada, mas não conseguimos guardar os arquivos. O relato já chegou ao Núcleo.
+        </Aviso>
+      )}
+      {chave && <PerguntasDeEsclarecimento chave={chave} perguntas={perguntas} responderDepois />}
+      <BlocoPublico>O Núcleo pode deixar perguntas para você no acompanhamento. Vale olhar daqui a alguns dias.</BlocoPublico>
+    </TelaFinalPublica>
+  );
+}
+
+export function FormularioDeNotificacao({
+  porta,
+  identificacao = null,
+  aoRecomecar,
+}: Props & { aoRecomecar?: () => void }) {
+  // O visual novo vale para as portas públicas (QR e endereço); o botão do
+  // módulo, dentro do app, segue como hoje. Ele abre pelo cartão de abertura,
+  // o passo zero (issue #2463).
+  const visualNovo = useVisualNovo() && porta !== "modulo";
+  const [tela, setTela] = useState(visualNovo ? 0 : 1);
   const [form, setForm] = useState<Formulario>({
     relato: "",
     leito: "",
@@ -329,6 +404,9 @@ export function FormularioDeNotificacao({ porta, identificacao = null }: Props) 
   // Leva o foco ao título da tela nova: quem usa leitor de tela ouve onde está.
   const titulo = useRef<HTMLHeadingElement>(null);
   const primeiraTela = useRef(true);
+  // O input de arquivo do visual novo fica escondido; quem abre a escolha é o
+  // botão Anexar foto, que recebe foco pelo teclado.
+  const entradaDeArquivos = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (primeiraTela.current) {
       primeiraTela.current = false;
@@ -365,7 +443,280 @@ export function FormularioDeNotificacao({ porta, identificacao = null }: Props) 
 
   if (recibo) {
     const contato = form.anonimo ? "" : porta === "modulo" ? (identificacao?.contato ?? "") : form.contato.trim();
+    if (visualNovo) {
+      return (
+        <ConfirmacaoNoVisualNovo
+          recibo={recibo}
+          contato={contato}
+          grave={form.grave === true}
+          aoRecomecar={aoRecomecar}
+        />
+      );
+    }
     return <Confirmacao recibo={recibo} contato={contato} />;
+  }
+
+  if (visualNovo && tela === 0) {
+    return (
+      <CartaoDePasso
+        titulo="Viu algo que podia machucar um paciente?"
+        texto="Queda, erro de medicação, troca de paciente, equipamento com defeito, quase erro. Tudo conta."
+        principal={<Botao onClick={() => setTela(1)}>Começar</Botao>}
+      >
+        <BlocoPublico titulo="Notificar não é denunciar">
+          O Núcleo olha para o processo, não para a pessoa. Você pode notificar sem se identificar, e ninguém é
+          punido por notificar.
+        </BlocoPublico>
+        <p className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]">
+          Leva uns 2 minutos. Não escreva o nome completo do paciente.
+        </p>
+      </CartaoDePasso>
+    );
+  }
+
+  if (visualNovo) {
+    const ultimo = tela === TOTAL_DE_TELAS;
+    return (
+      <form aria-label="Notificação de incidente" onSubmit={aoEnviar} noValidate className="min-w-0">
+        <CartaoDePasso
+          passo={{ n: tela, total: TOTAL_DE_TELAS, rotulo: PASSOS_DO_VISUAL_NOVO[tela - 1].rotulo }}
+          titulo={PASSOS_DO_VISUAL_NOVO[tela - 1].pergunta}
+          texto={ORIENTACOES[tela - 1]}
+          tituloRef={titulo}
+          voltar={
+            <Botao variante="contorno" onClick={() => setTela(tela - 1)}>
+              Voltar
+            </Botao>
+          }
+          principal={
+            ultimo ? (
+              <Botao type="submit" desabilitado={!podeSeguir || preparando} carregando={enviando}>
+                {enviando ? "Enviando" : "Enviar a notificação"}
+              </Botao>
+            ) : (
+              <Botao desabilitado={!podeSeguir} onClick={() => setTela(tela + 1)}>
+                Continuar
+              </Botao>
+            )
+          }
+        >
+          {tela === 1 && (
+            <>
+              <Aviso estado="atencao" titulo="Sobre o paciente">
+                {AVISO_DO_PACIENTE}
+              </Aviso>
+              <AreaDeTexto
+                rotulo="Conte com as suas palavras"
+                id="nsp-relato"
+                rows={6}
+                maxLength={LIMITE_DO_RELATO}
+                value={form.relato}
+                onChange={(e) => mudar("relato", e.target.value)}
+                placeholder="Ex.: paciente do leito 12 recebeu a dose da noite duas vezes"
+              />
+              <Campo
+                rotulo="Leito ou atendimento (opcional)"
+                id="nsp-leito"
+                maxLength={60}
+                value={form.leito}
+                onChange={(e) => mudar("leito", e.target.value)}
+                placeholder="Ex.: 3º andar, leito 12"
+              />
+              <div className="flex min-w-0 flex-col gap-[var(--espaco-2)]">
+                <Botao
+                  variante="contorno"
+                  className="self-start"
+                  desabilitado={preparando}
+                  aria-describedby="nsp-anexos-ajuda"
+                  onClick={() => entradaDeArquivos.current?.click()}
+                >
+                  <Paperclip aria-hidden size={16} />
+                  Anexar foto
+                </Botao>
+                <input
+                  ref={entradaDeArquivos}
+                  id="nsp-anexos"
+                  type="file"
+                  multiple
+                  hidden
+                  tabIndex={-1}
+                  aria-label="Anexar foto"
+                  accept={ACEITOS_NO_CAMPO}
+                  disabled={preparando}
+                  onChange={aoEscolherArquivos}
+                />
+                <span
+                  id="nsp-anexos-ajuda"
+                  className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]"
+                >
+                  {preparando
+                    ? "Preparando os arquivos..."
+                    : "Até 3 fotos ou PDF, somando menos de 9 MB. Opcional."}
+                </span>
+                {recusaDosArquivos && (
+                  <Aviso estado="critico" titulo="Arquivo recusado">
+                    {recusaDosArquivos}
+                  </Aviso>
+                )}
+                {arquivos.length > 0 && (
+                  <ul aria-label="Arquivos anexados" className="flex flex-col gap-[var(--espaco-2)]">
+                    {arquivos.map((arquivo, indice) => (
+                      <li
+                        key={`${arquivo.name}-${indice}`}
+                        className="flex min-w-0 items-center gap-[var(--espaco-2)] [font:var(--texto-corpo)] text-[color:var(--cor-texto)]"
+                      >
+                        <Paperclip aria-hidden size={16} className="shrink-0" />
+                        <span className="min-w-0 flex-1 truncate">
+                          {arquivo.name} ({tamanhoLegivel(arquivo.size)})
+                        </span>
+                        <Botao
+                          variante="texto"
+                          tamanho="linha"
+                          aria-label={`Tirar ${arquivo.name}`}
+                          onClick={() => {
+                            setRecusaDosArquivos(null);
+                            setArquivos((atuais) => atuais.filter((_, i) => i !== indice));
+                          }}
+                        >
+                          Tirar
+                        </Botao>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </>
+          )}
+
+          {tela === 2 && (
+            <>
+              {falhaDosSetores && (
+                <Aviso estado="critico" titulo="Sem a lista de setores">
+                  {FALHA_DOS_SETORES}{" "}
+                  <Botao
+                    variante="texto"
+                    tamanho="linha"
+                    onClick={() => {
+                      setFalhaDosSetores(false);
+                      setTentativaDosSetores((n) => n + 1);
+                    }}
+                  >
+                    Carregar de novo
+                  </Botao>
+                </Aviso>
+              )}
+              <CampoDeEscolha
+                rotulo="Setor"
+                id="nsp-setor"
+                value={form.setorId}
+                onChange={(valor) => mudar("setorId", valor)}
+                vazio="Escolha o setor"
+                opcoes={setores.map((setor) => ({ valor: setor.id, rotulo: setor.nome }))}
+              />
+              <Campo
+                rotulo="Dia"
+                id="nsp-data"
+                type="date"
+                max={hoje()}
+                value={form.data}
+                onChange={(e) => mudar("data", e.target.value)}
+              />
+              <OpcoesGrandes<Turno>
+                rotulo="Turno"
+                opcoes={TURNOS.map((t) => ({ valor: t.valor, titulo: t.rotulo }))}
+                escolhida={form.turno}
+                aoEscolher={(valor) => mudar("turno", valor)}
+              />
+              <Campo
+                rotulo="Hora aproximada (opcional)"
+                id="nsp-hora"
+                type="time"
+                value={form.hora}
+                onChange={(e) => mudar("hora", e.target.value)}
+              />
+            </>
+          )}
+
+          {tela === 3 && (
+            <>
+              <OpcoesGrandes<ChegouAoPaciente>
+                rotulo="O incidente chegou ao paciente?"
+                opcoes={CHEGOU_AO_PACIENTE.map((c) => ({ valor: c.valor, titulo: c.rotulo }))}
+                escolhida={form.chegou}
+                aoEscolher={(valor) => {
+                  mudar("chegou", valor);
+                  if (!perguntaAGravidade(valor)) mudar("grave", null);
+                }}
+              />
+              {perguntaAGravidade(form.chegou) && (
+                <OpcoesGrandes<"sim" | "nao">
+                  rotulo="Foi grave ou houve morte?"
+                  opcoes={[
+                    { valor: "sim", titulo: "Sim", explicacao: "O Núcleo é avisado na hora" },
+                    { valor: "nao", titulo: "Não" },
+                  ]}
+                  escolhida={form.grave === null ? null : form.grave ? "sim" : "nao"}
+                  aoEscolher={(valor) => mudar("grave", valor === "sim")}
+                />
+              )}
+              <OpcoesGrandes<SimNaoNaoSei>
+                rotulo="A família ou o paciente percebeu, ou há risco de reclamação? (opcional)"
+                opcoes={PERCEBIDO.map((p) => ({ valor: p.valor, titulo: p.rotulo }))}
+                escolhida={form.percebido}
+                aoEscolher={(valor) => mudar("percebido", valor)}
+              />
+            </>
+          )}
+
+          {tela === 4 && (
+            <>
+              <OpcoesGrandes<"nome" | "anonimo">
+                rotulo="Escolha uma opção"
+                opcoes={[
+                  { valor: "nome", titulo: "Com o meu nome", explicacao: "O Núcleo pode falar comigo" },
+                  { valor: "anonimo", titulo: "Sem me identificar", explicacao: "Acompanho só pelo código" },
+                ]}
+                escolhida={form.anonimo ? "anonimo" : "nome"}
+                aoEscolher={(valor) => mudar("anonimo", valor === "anonimo")}
+              />
+              {form.anonimo ? (
+                <p className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]">
+                  Você recebe um código para acompanhar. Ninguém no hospital fica sabendo quem notificou.
+                </p>
+              ) : (
+                <>
+                  <p className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]">
+                    {QUEM_VE_O_NOME}
+                  </p>
+                  <Campo
+                    rotulo="Seu nome"
+                    id="nsp-nome"
+                    autoComplete="name"
+                    maxLength={200}
+                    value={form.nome}
+                    onChange={(e) => mudar("nome", e.target.value)}
+                  />
+                  <Campo
+                    rotulo="E-mail ou telefone"
+                    id="nsp-contato"
+                    autoComplete="email"
+                    maxLength={200}
+                    value={form.contato}
+                    onChange={(e) => mudar("contato", e.target.value)}
+                  />
+                </>
+              )}
+            </>
+          )}
+
+          {erro && (
+            <Aviso estado="critico" titulo="Não deu para enviar">
+              {erro}
+            </Aviso>
+          )}
+        </CartaoDePasso>
+      </form>
+    );
   }
 
   return (

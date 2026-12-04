@@ -23,8 +23,11 @@ const TITULO: CSSProperties = {
 
 interface AvisoProps {
   estado: EstadoDoAviso;
-  /** O que houve, em poucas palavras ("Prazo vencido"). */
-  titulo: string;
+  /**
+   * O que houve, em poucas palavras ("Prazo vencido"). Sem título, o texto
+   * diz tudo numa frase só (o aviso do pé das pendências, issue #2405).
+   */
+  titulo?: string;
   /** O que fazer agora. */
   children: ReactNode;
 }
@@ -54,7 +57,7 @@ export function Aviso({ estado, titulo, children }: AvisoProps) {
     <div data-estado={estado} role={estado === "critico" ? "alert" : "status"} style={estilo}>
       <Icone aria-hidden="true" size={20} strokeWidth={1.75} className="mt-0.5 shrink-0" />
       <div className="min-w-0">
-        <span style={TITULO}>{titulo}</span>
+        {titulo ? <span style={TITULO}>{titulo}</span> : null}
         <span style={{ display: "block", font: "var(--texto-corpo)" }}>{children}</span>
       </div>
     </div>

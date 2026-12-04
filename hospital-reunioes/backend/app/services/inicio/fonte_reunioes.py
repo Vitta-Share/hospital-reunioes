@@ -118,6 +118,7 @@ def itens(supabase, me: dict, _agora: datetime | None = None) -> list[dict]:
                 "area": "Reuniões",
                 "acao": "Assinar a Ata",
                 "destino": f"/reunioes/{reuniao['id_reuniao']}",
+                "id_reuniao": reuniao["id_reuniao"],
             }
         )
     for reuniao in paradas:
@@ -136,6 +137,7 @@ def itens(supabase, me: dict, _agora: datetime | None = None) -> list[dict]:
                 "area": "Reuniões",
                 "acao": "Revisar a Ata",
                 "destino": f"/reunioes/{reuniao['id_reuniao']}",
+                "id_reuniao": reuniao["id_reuniao"],
             }
         )
     return saida

@@ -31,6 +31,7 @@ const rota = vi.hoisted(() => ({ atual: "/" }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => rota.atual,
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
 vi.mock("@/hooks/useCurrentParticipante", () => ({
@@ -194,5 +195,51 @@ describe("a preferência é uma só para as duas barras", () => {
     rota.atual = "/admin/usuarios";
     const admin = render(<AdminSidebar variant="desktop" />);
     expect(classesDaBarra(admin.container)).toContain("w-16");
+  });
+});
+
+/**
+ * O menu em seções do visual novo (issue #2462): recolhido fica em 76 px, só
+ * com os ícones e o nome na dica, e a preferência é a mesma de hoje.
+ */
+describe("o menu do visual novo recolhível", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    window.matchMedia = vi.fn().mockImplementation((consulta: string) => ({
+      matches: false,
+      media: consulta,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("recolhe pelo botão do rodapé, só com ícones e dica, e recarregar mantém", () => {
+    rota.atual = "/ouvidoria";
+    const primeira = render(<Sidebar variant="desktop" />);
+    fireEvent.click(screen.getByRole("button", { name: "Recolher menu" }));
+
+    const aside = primeira.container.querySelector("aside")!;
+    expect(aside.hasAttribute("data-recolhido")).toBe(true);
+    const ouvidoria = within(aside).getByRole("link", { name: "Ouvidoria" });
+    expect(ouvidoria.getAttribute("title")).toBe("Ouvidoria");
+    expect(ouvidoria.querySelector(".sr-only")?.textContent).toBe("Ouvidoria");
+    expect(localStorage.getItem("menu-recolhido")).toBe("1");
+    primeira.unmount();
+
+    const recarregada = render(<Sidebar variant="desktop" />);
+    expect(recarregada.container.querySelector("aside")!.hasAttribute("data-recolhido")).toBe(true);
+    expect(screen.getByRole("button", { name: "Expandir menu" })).toBeTruthy();
+  });
+
+  it("a gaveta do celular ignora a preferência e segue aberta", () => {
+    localStorage.setItem("menu-recolhido", "1");
+    render(<Sidebar variant="drawer" />);
+
+    expect(document.querySelector("[data-recolhido]")).toBeNull();
+    expect(screen.getByText("Qualidade e segurança")).toBeTruthy();
   });
 });

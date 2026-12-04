@@ -27,7 +27,10 @@ const sessao = vi.hoisted(() => ({
   } as CurrentParticipante,
 }));
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/dashboard",
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
 
 vi.mock("@/hooks/useCurrentParticipante", () => ({
   useCurrentParticipante: () => ({ participante: sessao.participante, loading: false, error: null }),
@@ -96,6 +99,33 @@ describe.each([
     const painel = screen.getByRole("dialog", { name: "Assistente do app" });
     expect(within(painel).getByRole("button", { name: "Tirar uma dúvida" })).toBeTruthy();
     expect(within(painel).getByRole("textbox", { name: "Sua pergunta" })).toBeTruthy();
+  });
+});
+
+/**
+ * Com o visual novo, nada flutua sobre a barra de baixo do celular
+ * (PLATAFORMA.md 3.3, issue #2462): o robô some no celular e o Assistente
+ * abre pelo item do rodapé do menu, na gaveta.
+ */
+describe("o Assistente com o visual novo", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("o robô não flutua no celular, e o item Assistente da gaveta abre o painel", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    render(
+      <AppShell userName="Pessoa">
+        <p>conteúdo</p>
+      </AppShell>
+    );
+
+    expect(screen.getByRole("button", { name: "Assistente do app" }).className).toContain("max-md:hidden");
+    expect(screen.queryByRole("dialog", { name: "Assistente do app" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Assistente" }));
+
+    expect(screen.getByRole("dialog", { name: "Assistente do app" })).toBeTruthy();
   });
 });
 

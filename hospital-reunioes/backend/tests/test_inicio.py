@@ -24,7 +24,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.routers import inicio as inicio_router  # noqa: E402
 from app.services import inicio  # noqa: E402
 from app.services.inicio import fonte_pendencias  # noqa: E402
-from app.services.inicio.regras import dias_de_atraso, frase_do_inicio, grupo_do_prazo  # noqa: E402
+from app.services.inicio.regras import (  # noqa: E402
+    dias_de_atraso,
+    frase_do_inicio,
+    grupo_do_prazo,
+    saudacao_do_inicio,
+)
 
 BRT = ZoneInfo("America/Sao_Paulo")
 # Quarta-feira, 18/11/2026, 10h em Brasília.
@@ -472,6 +477,64 @@ class TestFrase:
             caminho.read_text(encoding="utf-8") for caminho in sorted((Path(inicio.__file__).parent).glob("*.py"))
         )
         assert "ai_processor" not in fonte and "anthropic" not in fonte.lower()
+
+
+class TestSaudacaoESituacao:
+    """O Início no visual novo (issue #2405): a faixa abre com a saudação pela
+    hora de Brasília e o primeiro nome, e a frase de situação vem sem o nome na
+    frente, porque o nome já está na saudação."""
+
+    @pytest.mark.parametrize(
+        ("hora", "minuto", "saudacao"),
+        [
+            (0, 0, "Bom dia, Aurora!"),
+            (11, 59, "Bom dia, Aurora!"),
+            (12, 0, "Boa tarde, Aurora!"),
+            (17, 59, "Boa tarde, Aurora!"),
+            (18, 0, "Boa noite, Aurora!"),
+            (23, 59, "Boa noite, Aurora!"),
+        ],
+    )
+    def test_a_saudacao_segue_a_hora_de_brasilia(self, hora, minuto, saudacao):
+        assert saudacao_do_inicio("Aurora", datetime(2026, 11, 18, hora, minuto, tzinfo=BRT)) == saudacao
+
+    def test_a_saudacao_conta_a_hora_de_brasilia_mesmo_com_o_relogio_em_utc(self):
+        # 14h em UTC é 11h em Brasília: ainda é de manhã.
+        assert saudacao_do_inicio("Aurora", datetime(2026, 11, 18, 14, 0, tzinfo=UTC)) == "Bom dia, Aurora!"
+
+    def test_sem_nome_a_saudacao_fica_sozinha(self):
+        assert saudacao_do_inicio(None, AGORA) == "Bom dia!"
+
+    def test_a_rota_manda_a_saudacao_e_a_situacao_sem_o_nome(self, monkeypatch, nucleo):
+        banco = _Banco(
+            pendencias=[
+                _pendencia("A080", responsavel_id="P_AURORA", prazo=(HOJE - timedelta(days=12)).isoformat()),
+                _pendencia("A081", responsavel_id="P_AURORA", prazo=(HOJE - timedelta(days=3)).isoformat()),
+                _pendencia("A082", responsavel_id="P_AURORA", prazo=(HOJE - timedelta(days=1)).isoformat()),
+            ],
+            reunioes=[REUNIAO],
+        )
+
+        resposta = _rota(monkeypatch, AURORA, banco)
+
+        assert resposta.saudacao == "Bom dia, Aurora!"
+        assert resposta.frase.situacao == "Três prazos seus venceram. O mais antigo espera há 12 dias."
+        # A frase de hoje, com o nome, continua para a tela de antes.
+        assert resposta.frase.titulo == "Aurora, três prazos seus venceram."
+
+    def test_a_pendencia_diz_a_reuniao_de_origem_e_o_lembrete_nao_tem(self, monkeypatch, nucleo):
+        nucleo["recursos"] = frozenset({"agenda"})
+        banco = _Banco(
+            pendencias=[
+                _pendencia("A083", responsavel_id="P_AURORA"),
+                _pendencia("A084", responsavel_id="P_AURORA", id_reuniao=None),
+            ],
+            reunioes=[REUNIAO],
+        )
+
+        resposta = _rota(monkeypatch, AURORA, banco)
+
+        assert {item.id: item.id_reuniao for item in resposta.itens} == {"A083": "R1", "A084": None}
 
 
 # ═══════════════════════════════════════════════════════════════════════════

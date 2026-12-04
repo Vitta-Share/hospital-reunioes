@@ -6,20 +6,48 @@
 // do selo e do botão, igual em toda a lista; a ação cheia, só na primeira
 // linha vencida; e a forma, linha a partir do tablet e cartão abaixo dele.
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { Ellipsis } from "lucide-react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import Link from "next/link";
+import { Calendar, Ellipsis } from "lucide-react";
 
 import { useTelaEstreita } from "@/hooks/useTelaEstreita";
 
-import { Botao } from "./Botao";
+import { Botao, classeDoBotao } from "./Botao";
 import { CabecalhoDeGrupo, type EtapaDoGrupo } from "./CabecalhoDeGrupo";
+import { MenuDeMaisOpcoes, type ItemDoMenu } from "./MenuDeMaisOpcoes";
 import { ROTULO_EM_CAIXA_ALTA } from "./rotulo";
 import { SeloDeSituacao, type NivelDoPrazo } from "./SeloDeSituacao";
 
 export interface AcaoDaLinha {
   /** Um verbo, em até 20 letras ("Resolver", "Encaminhar"). */
   rotulo: string;
-  aoClicar: () => void;
+  /**
+   * A tela dona do item. Com ele, a ação é um link com a cara do botão: abre
+   * em outra aba com Ctrl, Cmd ou o botão do meio (issue #2405).
+   */
+  href?: string;
+  /** No link, o `aoClicar` pode impedir a navegação (o pop-up do Início). */
+  aoClicar?: (evento: MouseEvent<HTMLElement>) => void;
+  /** O nome lido pelo leitor de tela, quando o verbo sozinho não diz o que abre. */
+  rotuloAcessivel?: string;
+  /** A ação já foi pedida e espera o servidor: não aceita segundo clique. */
+  carregando?: boolean;
+}
+
+/** A segunda ação da linha: só texto, sem contorno (`PLATAFORMA.md` 4.7). */
+export interface SegundaAcaoDaLinha {
+  rotulo: string;
+  href: string;
+  rotuloAcessivel?: string;
 }
 
 export interface ItemDaLista {
@@ -34,8 +62,20 @@ export interface ItemDaLista {
   /** A etiqueta do tipo ou da classificação, já montada. */
   etiqueta?: ReactNode;
   acao: AcaoDaLinha;
+  segundaAcao?: SegundaAcaoDaLinha;
   /** O "⋯" com as outras ações. Sem ele, a linha mostra só o verbo. */
   aoAbrirMaisOpcoes?: () => void;
+  /**
+   * As outras ações no "⋮" do `MenuDeMaisOpcoes` (issue #2464), com a
+   * destrutiva separada no fim. Vence o `aoAbrirMaisOpcoes`.
+   */
+  menu?: readonly ItemDoMenu[];
+  /**
+   * A data do item, já formatada ("13/11", "Sem prazo"). Só aparece no
+   * cartão do celular: na linha do computador a coluna da data fica
+   * escondida, como no Início da referência (issue #2464).
+   */
+  data?: string;
   selecionada?: boolean;
 }
 
@@ -55,6 +95,8 @@ type ListaDeLinhasProps = {
    * painel e nenhuma linha repete (`PLATAFORMA.md` 4.7).
    */
   semAcaoCheia?: boolean;
+  /** A lista sem prazo (definições, cadastros): nenhuma linha desenha o selo (issue #2464). */
+  semSelo?: boolean;
 } & ({ itens: readonly ItemDaLista[]; grupos?: never } | { grupos: readonly GrupoDaLista[]; itens?: never });
 
 /** Os limites da largura enxuta (`largura-selo-min`, `largura-selo`, `largura-botao-linha`). */
@@ -137,6 +179,8 @@ interface LinhaDeListaProps {
   /** A única ação cheia da tela: a da primeira linha vencida. */
   acaoCheia: boolean;
   forma: FormaDaLinha;
+  /** A linha sem o selo (issue #2464); no cartão, o título sobe para o lugar dele. */
+  semSelo?: boolean;
 }
 
 /**
@@ -144,8 +188,13 @@ interface LinhaDeListaProps {
  * contexto, a etiqueta, o verbo de contorno com 32 px e o "⋯". No cartão
  * (abaixo de 768 px) o verbo ocupa a largura toda, com 48 px.
  */
-export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, forma }: LinhaDeListaProps) {
+export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, forma, semSelo = false }: LinhaDeListaProps) {
   const cartao = forma === "cartao";
+  const lugarDoTexto: CSSProperties = cartao
+    ? semSelo
+      ? { gridRow: 1, gridColumn: 1 }
+      : { gridColumn: "1 / -1" }
+    : { flex: "1 1 200px" };
   return (
     <li
       data-forma={forma}
@@ -158,35 +207,54 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
         background: item.selecionada ? "var(--cor-superficie-selecionada)" : cartao ? "var(--cor-superficie)" : undefined,
       }}
     >
-      <span style={cartao ? { gridRow: 1, gridColumn: 1 } : { flex: "none", display: "flex" }}>
-        <SeloDeSituacao nivel={item.nivel} rotulo={item.situacao} largura={larguraDoSelo} />
-      </span>
-      <span style={cartao ? { ...TEXTO, gridColumn: "1 / -1" } : { ...TEXTO, flex: "1 1 200px" }}>
+      {semSelo ? null : (
+        <span style={cartao ? { gridRow: 1, gridColumn: 1 } : { flex: "none", display: "flex" }}>
+          <SeloDeSituacao nivel={item.nivel} rotulo={item.situacao} largura={larguraDoSelo} />
+        </span>
+      )}
+      <span style={{ ...TEXTO, ...lugarDoTexto }}>
         <span title={item.titulo} style={TITULO}>
           {item.titulo}
         </span>
         {item.contexto && <span style={CONTEXTO}>{item.contexto}</span>}
       </span>
+      {cartao && item.data ? (
+        <span data-data-da-linha="" style={DATA}>
+          <Calendar aria-hidden size={16} style={{ flex: "none" }} />
+          <span>{item.data}</span>
+        </span>
+      ) : null}
       {item.etiqueta && (
         <span style={cartao ? { gridRow: 1, gridColumn: 2 } : { flex: "none" }}>{item.etiqueta}</span>
       )}
-      <Botao
-        variante={acaoCheia ? "cheio" : "contorno"}
-        tamanho={cartao ? "celular" : "linha"}
-        data-acao={acaoCheia ? "cheia" : "contorno"}
-        onClick={item.acao.aoClicar}
-        style={{
-          font: "var(--texto-rotulo)",
-          letterSpacing: "var(--entreletra-caixa-alta)",
-          width: cartao ? "100%" : `${larguraDoBotao}px`,
-          minWidth: 0,
-          padding: "0 var(--espaco-2)",
-          ...(cartao ? { gridColumn: "1 / -1" } : { flex: "none" }),
-        }}
-      >
-        {item.acao.rotulo}
-      </Botao>
-      {item.aoAbrirMaisOpcoes && (
+      <AcaoDaLinhaNaTela acao={item.acao} cheia={acaoCheia} cartao={cartao} largura={larguraDoBotao} />
+      {item.segundaAcao && (
+        <Link
+          href={item.segundaAcao.href}
+          aria-label={item.segundaAcao.rotuloAcessivel}
+          data-segunda-acao=""
+          className="underline-offset-4 hover:underline"
+          style={{
+            ...ROTULO_EM_CAIXA_ALTA,
+            justifyContent: "center",
+            color: "var(--cor-acao)",
+            minHeight: cartao ? "var(--altura-toque-min)" : undefined,
+            ...(cartao ? { gridColumn: "1 / -1" } : { flex: "none" }),
+          }}
+        >
+          {item.segundaAcao.rotulo}
+        </Link>
+      )}
+      {item.menu ? (
+        <span style={cartao ? { gridRow: 1, gridColumn: 3, display: "flex" } : { flex: "none", display: "flex" }}>
+          <MenuDeMaisOpcoes
+            rotulo={`Mais opções: ${item.titulo}`}
+            itens={item.menu}
+            tamanho={cartao ? "celular" : "linha"}
+          />
+        </span>
+      ) : null}
+      {!item.menu && item.aoAbrirMaisOpcoes && (
         <button
           type="button"
           aria-label={`Mais ações: ${item.titulo}`}
@@ -203,6 +271,60 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
         </button>
       )}
     </li>
+  );
+}
+
+/**
+ * O verbo da linha: botão, ou link com a cara do botão quando leva à tela
+ * dona do item. Contorno de 32 px na linha; no cartão, 48 px em largura toda.
+ */
+function AcaoDaLinhaNaTela({
+  acao,
+  cheia,
+  cartao,
+  largura,
+}: {
+  acao: AcaoDaLinha;
+  cheia: boolean;
+  cartao: boolean;
+  largura: number;
+}) {
+  const variante = cheia ? "cheio" : "contorno";
+  const tamanho = cartao ? "celular" : "linha";
+  const estilo: CSSProperties = {
+    font: "var(--texto-rotulo)",
+    letterSpacing: "var(--entreletra-caixa-alta)",
+    width: cartao ? "100%" : `${largura}px`,
+    minWidth: 0,
+    padding: "0 var(--espaco-2)",
+    ...(cartao ? { gridColumn: "1 / -1" } : { flex: "none" }),
+  };
+  const comum = { "data-acao": cheia ? "cheia" : "contorno", "aria-label": acao.rotuloAcessivel };
+
+  if (acao.href) {
+    return (
+      <Link
+        href={acao.href}
+        onClick={acao.aoClicar}
+        className={classeDoBotao({ variante, tamanho })}
+        style={estilo}
+        {...comum}
+      >
+        {acao.rotulo}
+      </Link>
+    );
+  }
+  return (
+    <Botao
+      variante={variante}
+      tamanho={tamanho}
+      carregando={acao.carregando}
+      onClick={acao.aoClicar}
+      style={estilo}
+      {...comum}
+    >
+      {acao.rotulo}
+    </Botao>
   );
 }
 
@@ -226,6 +348,18 @@ const CARTAO: CSSProperties = {
 };
 
 const TEXTO: CSSProperties = { display: "flex", flexDirection: "column", minWidth: 0 };
+
+/** A data no cartão: legenda com o calendário, numa linha própria abaixo do título. */
+const DATA: CSSProperties = {
+  gridColumn: "1 / -1",
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "var(--espaco-2)",
+  font: "var(--texto-legenda)",
+  fontVariantNumeric: "tabular-nums",
+  color: "var(--cor-texto-secundario)",
+  whiteSpace: "nowrap",
+};
 
 /** Corpo 15/24 em até duas linhas; o texto inteiro fica no `title`. */
 const TITULO: CSSProperties = {
@@ -253,6 +387,7 @@ function Linhas({
   larguraDoSelo,
   larguraDoBotao,
   itemCheio,
+  semSelo,
 }: {
   itens: readonly ItemDaLista[];
   rotulo?: string;
@@ -261,6 +396,7 @@ function Linhas({
   larguraDoSelo: number;
   larguraDoBotao: number;
   itemCheio: ItemDaLista | null;
+  semSelo?: boolean;
 }) {
   const cartao = forma === "cartao";
   return (
@@ -286,6 +422,7 @@ function Linhas({
           larguraDoSelo={larguraDoSelo}
           larguraDoBotao={larguraDoBotao}
           acaoCheia={item === itemCheio}
+          semSelo={semSelo}
         />
       ))}
     </ul>
@@ -314,7 +451,7 @@ export function ListaDeLinhas(props: ListaDeLinhasProps) {
   // Uma só por tela: a da primeira linha vencida (nível 5), na ordem da fila.
   // Compara o próprio item, não a chave: a chave só é única dentro do grupo.
   const itemCheio = props.semAcaoCheia ? null : (todos.find((item) => item.nivel === 5) ?? null);
-  const comum = { forma, larguraDoSelo, larguraDoBotao, itemCheio };
+  const comum = { forma, larguraDoSelo, larguraDoBotao, itemCheio, semSelo: props.semSelo };
 
   return (
     <div ref={raiz} style={{ position: "relative" }}>
