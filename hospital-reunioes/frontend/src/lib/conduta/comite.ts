@@ -48,6 +48,8 @@ export interface CasoDaLista {
   origem?: "canal" | "ouvidoria" | null;
   /** Conteúdo eliminado ao fim da guarda (issue #1838). */
   eliminado_em?: string | null;
+  /** Quando o relato chegou (`CAMPOS_DA_LISTA`): o detalhe do cartão do caso (issue #2408). */
+  recebido_em?: string | null;
 }
 
 export interface Caixa {
