@@ -22,10 +22,16 @@ import { useTelaEstreita } from "@/hooks/useTelaEstreita";
  */
 export type TipoDaColuna = "texto" | "numero" | "elementos" | "acao";
 
+/** O que a tabela diz à célula sobre a linha dela (issue #2406). */
+export interface ContextoDaCelula {
+  /** A linha leva a única ação cheia da tela: a da primeira linha vencida. */
+  acaoCheia: boolean;
+}
+
 export interface ColunaDaTabela<L> {
   chave: string;
   titulo: string;
-  celula: (linha: L) => ReactNode;
+  celula: (linha: L, contexto: ContextoDaCelula) => ReactNode;
   tipo?: TipoDaColuna;
 }
 
@@ -35,6 +41,16 @@ interface TabelaProps<L> {
   colunas: readonly ColunaDaTabela<L>[];
   linhas: readonly L[];
   chaveDaLinha: (linha: L) => string;
+  /**
+   * Se a linha venceu (issue #2406, `PLATAFORMA.md` 4.7): a primeira, na
+   * ordem dada, leva a única ação cheia da tela; as outras, de contorno.
+   */
+  acaoCheiaEm?: (linha: L) => boolean;
+}
+
+interface PartesDaTabela<L> extends TabelaProps<L> {
+  /** A linha da ação cheia, achada uma vez para as duas formas. */
+  linhaCheia: L | undefined;
 }
 
 const ALINHAMENTO: Record<TipoDaColuna, CSSProperties["textAlign"]> = {
@@ -57,7 +73,7 @@ function estiloDaCelula(tipo: TipoDaColuna): CSSProperties {
   };
 }
 
-function TabelaLarga<L>({ legenda, colunas, linhas, chaveDaLinha }: TabelaProps<L>) {
+function TabelaLarga<L>({ legenda, colunas, linhas, chaveDaLinha, linhaCheia }: PartesDaTabela<L>) {
   return (
     <div style={{ overflowX: "auto" }}>
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -95,7 +111,7 @@ function TabelaLarga<L>({ legenda, colunas, linhas, chaveDaLinha }: TabelaProps<
                     padding: "var(--espaco-3)",
                   }}
                 >
-                  {coluna.celula(linha)}
+                  {coluna.celula(linha, { acaoCheia: linha === linhaCheia })}
                 </td>
               ))}
             </tr>
@@ -106,7 +122,7 @@ function TabelaLarga<L>({ legenda, colunas, linhas, chaveDaLinha }: TabelaProps<
   );
 }
 
-function TabelaEmCartoes<L>({ legenda, colunas, linhas, chaveDaLinha }: TabelaProps<L>) {
+function TabelaEmCartoes<L>({ legenda, colunas, linhas, chaveDaLinha, linhaCheia }: PartesDaTabela<L>) {
   const comNome = colunas.filter((coluna) => coluna.tipo !== "acao");
   const acoes = colunas.filter((coluna) => coluna.tipo === "acao");
   return (
@@ -140,14 +156,14 @@ function TabelaEmCartoes<L>({ legenda, colunas, linhas, chaveDaLinha }: TabelaPr
                     fontVariantNumeric: coluna.tipo === "numero" ? "tabular-nums" : undefined,
                   }}
                 >
-                  {coluna.celula(linha)}
+                  {coluna.celula(linha, { acaoCheia: linha === linhaCheia })}
                 </dd>
               </div>
             ))}
           </dl>
           {acoes.map((coluna) => (
             <div key={coluna.chave} className="flex flex-col" style={{ marginTop: "var(--espaco-3)" }}>
-              {coluna.celula(linha)}
+              {coluna.celula(linha, { acaoCheia: linha === linhaCheia })}
             </div>
           ))}
         </li>
@@ -162,5 +178,10 @@ function TabelaEmCartoes<L>({ legenda, colunas, linhas, chaveDaLinha }: TabelaPr
  */
 export function Tabela<L>(props: TabelaProps<L>) {
   const estreita = useTelaEstreita();
-  return estreita ? <TabelaEmCartoes {...props} /> : <TabelaLarga {...props} />;
+  const linhaCheia = props.acaoCheiaEm ? props.linhas.find(props.acaoCheiaEm) : undefined;
+  return estreita ? (
+    <TabelaEmCartoes {...props} linhaCheia={linhaCheia} />
+  ) : (
+    <TabelaLarga {...props} linhaCheia={linhaCheia} />
+  );
 }

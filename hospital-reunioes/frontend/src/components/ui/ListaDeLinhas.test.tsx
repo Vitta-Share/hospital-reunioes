@@ -338,3 +338,54 @@ describe("a linha do kit das telas", () => {
     expect(screen.getByRole("button", { name: /mais opções/i }).style.width).toBe("var(--altura-toque-min)");
   });
 });
+
+describe("a linha das Rotinas (issue #2406)", () => {
+  it("leva o conteúdo extra e a segunda ação, de texto, que age no clique", () => {
+    const aoClicar = vi.fn();
+    render(
+      <ListaDeLinhas
+        rotulo="Rotinas"
+        itens={[
+          {
+            ...item("a", 2, "Verificar até 03/12", "Realizada"),
+            extra: <span data-tracos="">traços</span>,
+            segundaAcao: { rotulo: "Não realizada", aoClicar },
+          },
+        ]}
+      />,
+    );
+
+    const linha = linhaDoSelo(selos()[0]);
+    expect(linha.querySelector("[data-tracos]")).not.toBeNull();
+    const segunda = within(linha).getByRole("button", { name: "Não realizada" });
+    expect(segunda.dataset.acao).toBe("texto");
+    fireEvent.click(segunda);
+    expect(aoClicar).toHaveBeenCalledOnce();
+  });
+
+  it("no celular, as duas ações ficam lado a lado com 48 px", () => {
+    naLargura(390);
+    render(
+      <ListaDeLinhas
+        rotulo="Rotinas"
+        itens={[
+          {
+            ...item("a", 2, "Verificar até 03/12", "Realizada"),
+            segundaAcao: { rotulo: "Não realizada", aoClicar: () => {} },
+          },
+        ]}
+      />,
+    );
+
+    const realizada = screen.getByRole("button", { name: "Realizada" });
+    const nao = screen.getByRole("button", { name: "Não realizada" });
+    expect(realizada.parentElement).toBe(nao.parentElement);
+    expect(realizada.parentElement?.style.gridColumn).toBe("1 / -1");
+  });
+
+  it("sem ação, a linha não desenha botão nenhum", () => {
+    render(<ListaDeLinhas rotulo="Rotinas" itens={[{ ...item("a", 0, "Encerrada"), acao: undefined }]} />);
+
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
