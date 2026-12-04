@@ -12,10 +12,18 @@
 
 import { useEffect, useState } from "react";
 
-import { FaixaDeMarca, MoldeDaTelaPublica } from "@/components/publico/CascaPublica";
+import { COLUNA, FaixaDeMarca, MoldeDaTelaPublica } from "@/components/publico/CascaPublica";
+import { PortasPublicas } from "@/components/publico/PortasPublicas";
 import { Logo } from "@/components/ui/Logo";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
-import { ROTA_DA_ABERTURA, lerDoCanal } from "@/lib/conduta/publico";
+import {
+  ENDERECO_DA_OUVIDORIA,
+  ENDERECO_DA_PROTECAO,
+  ENDERECO_DO_CODIGO,
+  ENDERECO_DO_DP,
+  ROTA_DA_ABERTURA,
+  lerDoCanal,
+} from "@/lib/conduta/publico";
 
 import { RodapeDoCanal } from "./RodapeDoCanal";
 
@@ -57,7 +65,7 @@ export function MolduraDoCanal({ children }: { children: React.ReactNode }) {
             />
           )
         }
-        depois={aberto && <RodapeDoCanal />}
+        depois={aberto && <PortasDoCanalNoVisualNovo />}
         rodape={aberto}
       >
         <div className="flex min-w-0 flex-col gap-[var(--espaco-5)]">{children}</div>
@@ -76,6 +84,26 @@ export function MolduraDoCanal({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       {aberto && <RodapeDoCanal />}
+    </div>
+  );
+}
+
+/**
+ * As quatro portas abaixo do cartão no visual novo (issue #2463, `portas` do
+ * protótipo), ligadas às telas que o app já tem.
+ */
+function PortasDoCanalNoVisualNovo() {
+  return (
+    <div className={`${COLUNA} px-[var(--espaco-4)] pb-[var(--espaco-5)]`}>
+      <PortasPublicas
+        rotulo="Outros caminhos"
+        portas={[
+          { href: ENDERECO_DO_DP, titulo: "Departamento Pessoal", descricao: "Salário, férias, ponto e benefícios ficam com o DP." },
+          { href: ENDERECO_DA_OUVIDORIA, titulo: "Ouvidoria", descricao: "Atendimento a paciente e acompanhante fica com a Ouvidoria." },
+          { href: ENDERECO_DA_PROTECAO, titulo: "Proteção contra retaliação", descricao: "O que o hospital garante a quem relata." },
+          { href: ENDERECO_DO_CODIGO, titulo: "Código de Conduta", descricao: "A versão que vale hoje.", novaAba: true },
+        ]}
+      />
     </div>
   );
 }

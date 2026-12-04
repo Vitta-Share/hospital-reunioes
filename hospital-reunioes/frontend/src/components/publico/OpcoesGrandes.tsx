@@ -51,7 +51,7 @@ export function OpcoesGrandes<T extends string>({
                   : "border-[color:var(--cor-borda-controle)] bg-[var(--cor-superficie)] hover:bg-[var(--cor-acao-suave-hover)]"
               }`}
             >
-              <b className="[font:var(--texto-titulo-bloco)] font-bold text-[color:var(--cor-texto-titulo)]">{titulo}</b>
+              <b className="[font:var(--texto-titulo-bloco)] text-[color:var(--cor-texto-titulo)]">{titulo}</b>
               {explicacao && (
                 <small className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]">
                   {explicacao}

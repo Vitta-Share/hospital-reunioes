@@ -594,7 +594,7 @@ export function FormularioDeNotificacao({
                 rotulo="Setor"
                 id="nsp-setor"
                 value={form.setorId}
-                onChange={(e) => mudar("setorId", e.target.value)}
+                onChange={(valor) => mudar("setorId", valor)}
                 vazio="Escolha o setor"
                 opcoes={setores.map((setor) => ({ valor: setor.id, rotulo: setor.nome }))}
               />

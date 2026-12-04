@@ -52,12 +52,21 @@ const titulo = () => screen.getByRole("heading", { level: 2 }).textContent;
 const linhaDoPasso = (c: HTMLElement) => c.querySelector("[data-linha-do-passo]")?.textContent;
 const pe = (c: HTMLElement) => [...c.querySelector("[data-pe-do-passo]")!.children].map((e) => e.textContent);
 
+async function escolherSetor(nome: string) {
+  // O Select da casa (ADR 0012): abre a lista e clica na opção.
+  const setor = screen.getByRole("combobox", { name: "Setor" });
+  await waitFor(() => {
+    if (setor.getAttribute("aria-expanded") !== "true") fireEvent.click(setor);
+    expect(screen.getByRole("option", { name: nome })).toBeTruthy();
+  });
+  fireEvent.click(screen.getByRole("option", { name: nome }));
+}
+
 async function ateOFim(container: HTMLElement, { grave }: { grave: boolean }) {
   fireEvent.click(botao("Começar"));
   fireEvent.change(screen.getByLabelText("Conte com as suas palavras"), { target: { value: "Dose dupla." } });
   fireEvent.click(botao("Continuar"));
-  await waitFor(() => expect(screen.getByRole("option", { name: "Emergência" })).toBeTruthy());
-  fireEvent.change(screen.getByLabelText("Setor"), { target: { value: "s1" } });
+  await escolherSetor("Emergência");
   fireEvent.click(botao("Tarde"));
   fireEvent.click(botao("Continuar"));
   fireEvent.click(botao("Chegou, com dano"));
@@ -104,8 +113,7 @@ describe("Notificar incidente no visual novo", () => {
 
     expect(linhaDoPasso(container)).toBe("Passo 2 de 4 · Onde e quando");
     expect(titulo()).toBe("Onde e quando?");
-    await waitFor(() => expect(screen.getByRole("option", { name: "Emergência" })).toBeTruthy());
-    fireEvent.change(screen.getByLabelText("Setor"), { target: { value: "s1" } });
+    await escolherSetor("Emergência");
     fireEvent.click(botao("Tarde"));
     fireEvent.click(botao("Continuar"));
 

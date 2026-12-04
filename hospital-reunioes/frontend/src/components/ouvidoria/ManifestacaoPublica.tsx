@@ -611,7 +611,7 @@ function FormularioPublico({
                 rotulo="Onde foi?"
                 id="local"
                 value={local}
-                onChange={(e) => setLocal(e.target.value)}
+                onChange={setLocal}
                 vazio="Escolha o lugar"
                 opcoes={opcoesDeLocal.map((nomeDoLocal) => ({ valor: nomeDoLocal, rotulo: nomeDoLocal }))}
                 ajuda="A Ouvidoria define o setor responsável depois de ler seu relato."

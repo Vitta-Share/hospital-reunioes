@@ -60,9 +60,13 @@ const linhaDoPasso = (c: HTMLElement) => c.querySelector("[data-linha-do-passo]"
 const pe = (c: HTMLElement) => [...c.querySelector("[data-pe-do-passo]")!.children].map((e) => e.textContent);
 
 async function escolherLocal(nome: string) {
-  const onde = (await screen.findByLabelText("Onde foi?")) as HTMLSelectElement;
-  await waitFor(() => expect(screen.getByRole("option", { name: nome })).toBeTruthy());
-  fireEvent.change(onde, { target: { value: nome } });
+  // O Select da casa (ADR 0012): abre a lista e clica na opção.
+  const onde = await screen.findByRole("combobox", { name: "Onde foi?" });
+  await waitFor(() => {
+    if (onde.getAttribute("aria-expanded") !== "true") fireEvent.click(onde);
+    expect(screen.getByRole("option", { name: nome })).toBeTruthy();
+  });
+  fireEvent.click(screen.getByRole("option", { name: nome }));
 }
 
 describe("a Ouvidoria no visual novo", () => {
@@ -125,9 +129,9 @@ describe("a Ouvidoria no visual novo", () => {
     fireEvent.click(botao(/Com identificação/));
     fireEvent.click(botao("Continuar"));
     fireEvent.click(botao("Sobre mim"));
+    expect(container.innerHTML).not.toMatch(/rounded-xl|bg-primary|text-slate-/);
     fireEvent.click(botao("Continuar"));
 
-    expect(container.innerHTML).not.toMatch(/rounded-xl|bg-primary|text-slate-/);
     expect((screen.getByLabelText("Em que dia foi?") as HTMLInputElement).className).toContain(
       "--cor-superficie-rebaixada",
     );

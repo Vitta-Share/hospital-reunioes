@@ -308,13 +308,13 @@ function Etapas({ etapas, agora }: { etapas: string[]; agora: number }) {
             key={etapa}
             aria-current={atual ? "step" : undefined}
             className={`relative min-w-0 flex-[1_1_120px] px-[6px] pt-[32px] text-center [font:var(--texto-rotulo)] uppercase tracking-[var(--entreletra-caixa-alta)] max-sm:flex-[0_0_88px] ${
-              atual ? "font-bold text-[color:var(--cor-acao)]" : "text-[color:var(--cor-texto-secundario)]"
+              atual ? "text-[color:var(--cor-acao)]" : "text-[color:var(--cor-texto-secundario)]"
             }`}
           >
             <span
               aria-hidden
               data-marca={feita ? "✓" : String(i + 1)}
-              className={`before:content-[attr(data-marca)] absolute left-1/2 top-0 z-[1] flex size-[24px] -translate-x-1/2 items-center justify-center rounded-full [font:var(--texto-rotulo)] ${
+              className={`before:content-[attr(data-marca)] absolute left-1/2 top-0 z-[1] flex size-[24px] -translate-x-1/2 items-center justify-center rounded-[var(--raio-pequeno)] [font:var(--texto-rotulo)] ${
                 feita
                   ? "bg-[var(--cor-sucesso-solido)] text-[color:var(--cor-texto-sobre-cor)]"
                   : atual

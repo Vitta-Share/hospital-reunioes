@@ -16,6 +16,16 @@
  */
 
 import { TituloDaTela } from "@/components/publico/CascaPublica";
+import {
+  BlocoPublico,
+  CLASSE_DO_LINK_DO_PE,
+  CLASSE_DO_ROTULO_PUBLICO,
+  CartaoDePasso,
+} from "@/components/publico/CartaoDePasso";
+import { Aviso } from "@/components/ui/Aviso";
+import { Botao } from "@/components/ui/Botao";
+import { AreaDeTexto, Campo } from "@/components/ui/Campo";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 
@@ -56,6 +66,7 @@ function Mensagem({ mensagem }: { mensagem: MensagemDoAcompanhamento }) {
 }
 
 export function AcompanharRelato() {
+  const visualNovo = useVisualNovo();
   const [protocolo, setProtocolo] = useState("");
   const [codigo, setCodigo] = useState("");
   const [caso, setCaso] = useState<Acompanhamento | null>(null);
@@ -116,6 +127,138 @@ export function AcompanharRelato() {
       setOcupado(false);
     }
   };
+
+  // O visual novo (issue #2463, `T.condutaacompanhar` do protótipo): o mesmo
+  // padrão do Acompanhar, com o cartão de passo, o Campo e o Botão.
+  if (visualNovo && !caso) {
+    return (
+      <form onSubmit={entrar} aria-label="Acompanhar relato" className="min-w-0">
+        <CartaoDePasso
+          titulo="Acompanhe o seu relato"
+          texto="Use o protocolo e o código que você recebeu ao registrar."
+          voltar={
+            <a href="/conduta" className={CLASSE_DO_LINK_DO_PE}>
+              Fazer um relato
+            </a>
+          }
+          principal={
+            <Botao type="submit" carregando={ocupado} desabilitado={!protocolo.trim() || !codigo.trim()}>
+              Consultar
+            </Botao>
+          }
+        >
+          <Campo
+            rotulo="Protocolo"
+            value={protocolo}
+            onChange={(e) => setProtocolo(e.target.value)}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            maxLength={20}
+            placeholder="CC-K7M4-Q2XT"
+          />
+          <Campo
+            rotulo="Código"
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value)}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            maxLength={40}
+          />
+          {aviso && (
+            <Aviso estado="critico" titulo="Não deu para consultar">
+              {aviso}
+            </Aviso>
+          )}
+          <p className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]">
+            Não guardamos IP, identificação do aparelho nem localização de quem acompanha.
+          </p>
+        </CartaoDePasso>
+      </form>
+    );
+  }
+
+  if (visualNovo && caso) {
+    return (
+      <form onSubmit={complementar} aria-label="Enviar complemento" className="min-w-0">
+        <CartaoDePasso
+          sobretitulo={
+            <p className={`mb-[var(--espaco-1)] ${CLASSE_DO_ROTULO_PUBLICO}`}>{`Relato ${caso.protocolo}`}</p>
+          }
+          titulo={<span role="status">{caso.situacao}</span>}
+          voltar={
+            <Botao
+              variante="contorno"
+              onClick={() => {
+                setCaso(null);
+                setProtocolo("");
+                setCodigo("");
+                setComplemento("");
+              }}
+            >
+              Sair
+            </Botao>
+          }
+          principal={
+            <Botao type="submit" carregando={ocupado} desabilitado={!complemento.trim()}>
+              {enviandoAnexos ? "Enviando anexos" : "Enviar"}
+            </Botao>
+          }
+        >
+          <section aria-labelledby="mensagens-do-comite" className="flex min-w-0 flex-col gap-[var(--espaco-2)]">
+            <h3 id="mensagens-do-comite" className={CLASSE_DO_ROTULO_PUBLICO}>
+              Mensagens
+            </h3>
+            {caso.mensagens.length === 0 ? (
+              <p className="[font:var(--texto-corpo)] text-[color:var(--cor-texto-secundario)]">
+                O Comitê ainda não enviou mensagem. Volte a esta página depois.
+              </p>
+            ) : (
+              <ul className="m-0 flex list-none flex-col gap-[var(--espaco-2)] p-0">
+                {caso.mensagens.map((m, i) => (
+                  <li key={`${m.tipo}-${m.em}-${i}`}>
+                    <BlocoPublico titulo={`${TITULO_DA_MENSAGEM[m.tipo]} · ${diaDaMensagem(m.em)}`}>
+                      <p className="whitespace-pre-line break-words">{m.texto}</p>
+                    </BlocoPublico>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <AreaDeTexto
+            rotulo="Responder ou complementar"
+            rows={5}
+            maxLength={LIMITE_DO_COMPLEMENTO}
+            value={complemento}
+            onChange={(e) => setComplemento(e.target.value)}
+            ajuda="Acrescente informação ao seu relato ou responda ao Comitê."
+          />
+          <Anexos arquivos={anexos} aoMudar={setAnexos} />
+          {aviso && (
+            <Aviso estado="critico" titulo="Não deu para enviar">
+              {aviso}
+            </Aviso>
+          )}
+          {enviandoAnexos && (
+            <p className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]">
+              Não feche esta página até os anexos terminarem de subir.
+            </p>
+          )}
+          {anexosGuardados > 0 && (
+            <p className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]">
+              {anexosGuardados === 1 ? "1 anexo guardado." : `${anexosGuardados} anexos guardados.`}
+            </p>
+          )}
+          {anexosRecusados.length > 0 && (
+            <Aviso estado="critico" titulo="Anexos não guardados">
+              O complemento foi enviado, mas estes anexos não foram guardados: {anexosRecusados.join("; ")}
+            </Aviso>
+          )}
+        </CartaoDePasso>
+      </form>
+    );
+  }
 
   if (!caso) {
     return (

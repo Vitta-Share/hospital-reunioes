@@ -4,12 +4,12 @@ import {
   useId,
   type InputHTMLAttributes,
   type ReactNode,
-  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
 import { Check, CircleX } from "lucide-react";
 
 import { ANEL_MOSTRADO, ANEL_NO_FOCO } from "./anelDeFoco";
+import { Select } from "./Select";
 
 /**
  * O campo de formulário do design system do hospital (issue #2391, ADR 0118),
@@ -181,8 +181,8 @@ export function AreaDeTexto({
 }
 
 /**
- * A escolha numa lista, nativa, com a pintura do `Campo` (issue #2463): no
- * celular abre a roda do sistema, como o `select` do protótipo.
+ * A escolha numa lista com o rótulo do `Campo` (issue #2463): o `Select` da
+ * casa (ADR 0012), com o rótulo fixo acima e a ajuda abaixo.
  */
 export function CampoDeEscolha({
   rotulo,
@@ -190,13 +190,16 @@ export function CampoDeEscolha({
   id,
   opcoes,
   vazio = "Escolha",
-  className = "",
-  ...resto
-}: Omit<SelectHTMLAttributes<HTMLSelectElement>, "children"> & {
+  value,
+  onChange,
+}: {
   rotulo: ReactNode;
   ajuda?: ReactNode;
+  id?: string;
   opcoes: readonly { valor: string; rotulo: string }[];
   vazio?: string;
+  value: string;
+  onChange: (valor: string) => void;
 }) {
   const gerado = useId();
   const idDoCampo = id ?? `escolha-${gerado}`;
@@ -205,24 +208,14 @@ export function CampoDeEscolha({
       <label htmlFor={idDoCampo} className={ROTULO_DO_CAMPO}>
         {rotulo}
       </label>
-      <select
+      <Select
         id={idDoCampo}
-        aria-describedby={ajuda ? `${idDoCampo}-ajuda` : undefined}
-        className={`${CAIXA_DO_CAMPO} h-[var(--altura-campo)] max-md:h-[var(--altura-campo-celular)] ${className}`}
-        {...resto}
-      >
-        <option value="">{vazio}</option>
-        {opcoes.map((o) => (
-          <option key={o.valor} value={o.valor}>
-            {o.rotulo}
-          </option>
-        ))}
-      </select>
-      {ajuda && (
-        <span id={`${idDoCampo}-ajuda`} className={AJUDA_DO_CAMPO}>
-          {ajuda}
-        </span>
-      )}
+        size="lg"
+        value={value}
+        onChange={onChange}
+        options={[{ value: "", label: vazio }, ...opcoes.map((o) => ({ value: o.valor, label: o.rotulo }))]}
+      />
+      {ajuda && <span className={AJUDA_DO_CAMPO}>{ajuda}</span>}
     </div>
   );
 }

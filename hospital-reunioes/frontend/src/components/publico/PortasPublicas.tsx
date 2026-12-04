@@ -46,7 +46,7 @@ export function PortasPublicas({ rotulo, portas }: { rotulo: string; portas: Por
             )}
             {comDescricao ? (
               <>
-                <b className="[font:var(--texto-corpo)] font-bold text-[color:var(--cor-texto-titulo)]">{porta.titulo}</b>
+                <b className="[font:var(--texto-corpo)] text-[color:var(--cor-texto-titulo)]">{porta.titulo}</b>
                 {porta.descricao}
               </>
             ) : (

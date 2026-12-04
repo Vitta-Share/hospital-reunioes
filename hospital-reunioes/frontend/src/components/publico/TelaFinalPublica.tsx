@@ -83,7 +83,7 @@ export function BlocoDoCodigo({ rotulo, valor }: { rotulo: string; valor: string
         <span className="block [font:var(--texto-rotulo)] uppercase tracking-[var(--entreletra-caixa-alta)] text-[color:var(--cor-texto-secundario)]">
           {rotulo}
         </span>
-        <b className="block break-all text-[26px] leading-[32px] font-bold tracking-[0.04em] tabular-nums text-[color:var(--cor-texto-titulo)]">
+        <b className="block break-all text-[26px] leading-[32px] tracking-[0.04em] tabular-nums text-[color:var(--cor-texto-titulo)]">
           {valor}
         </b>
       </div>

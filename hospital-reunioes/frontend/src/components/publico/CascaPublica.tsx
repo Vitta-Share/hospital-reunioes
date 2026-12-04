@@ -26,7 +26,7 @@ import { NOME_DO_HOSPITAL } from "@/lib/aba-da-tela-publica";
  * até 760 px, centrada, para a faixa e o conteúdo. O texto da faixa alinha à
  * esquerda com o cartão.
  */
-const COLUNA = "mx-auto w-full min-w-0 max-w-[760px]";
+export const COLUNA = "mx-auto w-full min-w-0 max-w-[760px]";
 
 /** O lugar do hospital, no rodapé de toda tela pública. */
 export const LUGAR_DO_HOSPITAL = "Hospital São Matheus, Bangu, Rio de Janeiro";

@@ -39,11 +39,11 @@ export interface CartaoDePassoProps {
 
 /** A linha do passo e o rótulo de um grupo: 12 px, caixa alta, cor secundária. */
 export const CLASSE_DO_ROTULO_PUBLICO =
-  "[font:var(--texto-rotulo)] font-bold uppercase tracking-[var(--entreletra-caixa-alta)] text-[color:var(--cor-texto-secundario)]";
+  "[font:var(--texto-rotulo)] uppercase tracking-[var(--entreletra-caixa-alta)] text-[color:var(--cor-texto-secundario)]";
 
 /** O link do pé (Esqueci minha senha, Já fiz uma: acompanhar), sem sublinhado, como o do protótipo. */
 export const CLASSE_DO_LINK_DO_PE =
-  "inline-flex min-h-[44px] items-center [font:var(--texto-corpo)] font-bold text-[color:var(--cor-texto-link)] no-underline hover:underline max-sm:justify-center";
+  "inline-flex min-h-[44px] items-center [font:var(--texto-corpo)] text-[color:var(--cor-texto-link)] no-underline hover:underline max-sm:justify-center";
 
 export function CartaoDePasso({ passo, sobretitulo, titulo, texto, voltar, principal, tituloRef, children }: CartaoDePassoProps) {
   return (
@@ -63,7 +63,7 @@ export function CartaoDePasso({ passo, sobretitulo, titulo, texto, voltar, princ
               <span
                 key={i}
                 data-feito={i < passo.n ? "" : undefined}
-                className={`h-[5px] flex-1 rounded-full ${
+                className={`h-[5px] flex-1 rounded-[var(--raio-caixa-selecao)] ${
                   i < passo.n ? "bg-[var(--cor-acao)]" : "bg-[var(--cor-borda-sutil)]"
                 }`}
               />
@@ -134,7 +134,7 @@ export function BlocoPublico({
     <div data-bloco-publico={tom} className={`rounded-[var(--raio)] px-[var(--espaco-4)] py-[14px] ${fundo}`}>
       {titulo && (
         <h3
-          className={`mb-[6px] [font:var(--texto-rotulo)] font-bold uppercase tracking-[var(--entreletra-caixa-alta)] ${corDoTitulo}`}
+          className={`mb-[6px] [font:var(--texto-rotulo)] uppercase tracking-[var(--entreletra-caixa-alta)] ${corDoTitulo}`}
         >
           {titulo}
         </h3>
