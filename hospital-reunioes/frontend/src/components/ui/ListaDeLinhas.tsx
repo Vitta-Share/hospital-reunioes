@@ -93,7 +93,21 @@ export interface ItemDaLista {
    * escondida, como no Início da referência (issue #2464).
    */
   data?: string;
+  /**
+   * A caixa de data à esquerda (issue #2413, as Reuniões): o dia grande e o
+   * mês abreviado; no dia de hoje, "hoje" e a caixa cheia na cor de ação. No
+   * cartão do celular, fica no topo, à direita do selo.
+   */
+  caixaDeData?: CaixaDeData;
   selecionada?: boolean;
+}
+
+export interface CaixaDeData {
+  /** "13". */
+  dia: string;
+  /** "nov". A caixa alta vem do estilo. */
+  mes: string;
+  hoje: boolean;
 }
 
 export interface GrupoDaLista {
@@ -225,6 +239,7 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
         background: item.selecionada ? "var(--cor-superficie-selecionada)" : cartao ? "var(--cor-superficie)" : undefined,
       }}
     >
+      {item.caixaDeData ? <CaixaDeDataDaLinha data={item.caixaDeData} cartao={cartao} /> : null}
       {semSelo ? null : (
         <span style={cartao ? { gridRow: 1, gridColumn: 1 } : { flex: "none", display: "flex" }}>
           <SeloDeSituacao nivel={item.nivel} rotulo={item.situacao} largura={larguraDoSelo} />
@@ -296,6 +311,49 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
 const ROTULO_DO_BOTAO: CSSProperties = {
   font: "var(--texto-rotulo)",
   letterSpacing: "var(--entreletra-caixa-alta)",
+};
+
+/**
+ * A caixa de data (`.caixa-data` do site do diretor): 64 por 56 px, superfície
+ * rebaixada, o dia no tamanho do título da seção e o mês em rótulo de caixa
+ * alta. Hoje, a caixa cheia na cor de ação e "hoje" no lugar do mês.
+ */
+function CaixaDeDataDaLinha({ data, cartao }: { data: CaixaDeData; cartao: boolean }) {
+  return (
+    <span
+      data-caixa-de-data=""
+      data-hoje={data.hoje ? "" : undefined}
+      style={{
+        ...CAIXA_DE_DATA,
+        background: data.hoje ? "var(--cor-acao)" : "var(--cor-superficie-rebaixada)",
+        color: data.hoje ? "var(--cor-texto-sobre-cor)" : "var(--cor-texto-titulo)",
+        ...(cartao ? { gridRow: 1, gridColumn: "2 / -1", justifySelf: "end" } : { flex: "none" }),
+      }}
+    >
+      <span style={{ font: "var(--texto-titulo-secao)", fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>
+        {data.dia}
+      </span>
+      <span
+        style={{
+          ...ROTULO_EM_CAIXA_ALTA,
+          color: data.hoje ? "var(--cor-texto-sobre-cor)" : "var(--cor-texto-secundario)",
+        }}
+      >
+        {data.hoje ? "hoje" : data.mes}
+      </span>
+    </span>
+  );
+}
+
+const CAIXA_DE_DATA: CSSProperties = {
+  display: "inline-flex",
+  flexDirection: "column",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: "var(--espaco-1)",
+  width: "var(--espaco-10)",
+  minHeight: "var(--espaco-9)",
+  borderRadius: "var(--raio)",
 };
 
 /**

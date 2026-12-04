@@ -10,6 +10,27 @@ import { ANEL_NO_FOCO } from "./anelDeFoco";
  */
 export const ALTURA_DO_CARTAO_DE_NUMERO = "104px";
 
+/**
+ * A altura do cartão com a linha de variação (issue #2413): também fixa, para
+ * os quatro da fileira crescerem juntos. Cabem duas linhas de legenda.
+ */
+export const ALTURA_DO_CARTAO_COM_VARIACAO = "152px";
+
+/** Se o número melhorou (verde), piorou (vermelho) ou ficou igual (cinza). */
+export type TomDaVariacao = "melhora" | "piora" | "neutro";
+
+export interface VariacaoDoCartao {
+  /** "+3 pontos na semana", "mesmo número da semana passada". */
+  texto: string;
+  tom: TomDaVariacao;
+}
+
+const COR_DA_VARIACAO: Record<TomDaVariacao, string> = {
+  melhora: "var(--cor-sucesso-texto)",
+  piora: "var(--cor-critico-texto)",
+  neutro: "var(--cor-texto-secundario)",
+};
+
 /** `critico`: o número que pede atenção ("Prazos vencidos" acima de zero). A tela decide quando. */
 export type TomDoCartao = "neutro" | "critico";
 
@@ -27,6 +48,8 @@ export interface CartaoDeNumeroProps {
   /** O cartão da visão aberta: contorno na cor de ação e `aria-current` ou `aria-pressed`. */
   destaque?: boolean;
   tom?: TomDoCartao;
+  /** A linha de variação da semana, embaixo do número (issue #2413). */
+  variacao?: VariacaoDoCartao;
 }
 
 /**
@@ -37,13 +60,27 @@ export interface CartaoDeNumeroProps {
  * Com `href` ou `aoClicar` (issue #2464), o cartão inteiro é o alvo, sem
  * botão "Ver" (`PLATAFORMA.md` 4.7, cartão de navegação).
  */
-export function CartaoDeNumero({ rotulo, valor, icone, href, aoClicar, destaque = false, tom = "neutro" }: CartaoDeNumeroProps) {
+export function CartaoDeNumero({
+  rotulo,
+  valor,
+  icone,
+  href,
+  aoClicar,
+  destaque = false,
+  tom = "neutro",
+  variacao,
+}: CartaoDeNumeroProps) {
   const critico = tom === "critico";
   const conteudo = (
     <>
       <span style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: "1 1 auto" }}>
         <span style={ROTULO}>{rotulo}</span>{" "}
         <span style={{ ...VALOR, color: critico ? "var(--cor-critico-texto)" : VALOR.color }}>{valor}</span>
+        {variacao ? (
+          <span data-variacao={variacao.tom} style={{ ...VARIACAO, color: COR_DA_VARIACAO[variacao.tom] }}>
+            {variacao.texto}
+          </span>
+        ) : null}
       </span>
       {icone ? (
         <span
@@ -61,7 +98,10 @@ export function CartaoDeNumero({ rotulo, valor, icone, href, aoClicar, destaque 
     "data-destaque": destaque ? "" : undefined,
     "data-tom": tom,
   };
-  const estilo: CSSProperties = destaque ? { ...CARTAO, boxShadow: `${CONTORNO_DO_DESTAQUE}, ${CARTAO.boxShadow}` } : CARTAO;
+  const comAltura: CSSProperties = variacao ? { ...CARTAO, height: ALTURA_DO_CARTAO_COM_VARIACAO } : CARTAO;
+  const estilo: CSSProperties = destaque
+    ? { ...comAltura, boxShadow: `${CONTORNO_DO_DESTAQUE}, ${CARTAO.boxShadow}` }
+    : comAltura;
 
   if (href !== undefined) {
     return (
@@ -149,6 +189,16 @@ const VALOR: CSSProperties = {
   fontVariantNumeric: "tabular-nums",
   color: "var(--cor-texto-titulo)",
   whiteSpace: "nowrap",
+};
+
+/** A legenda da variação, em até duas linhas: a comprida corta, o cartão não cresce. */
+const VARIACAO: CSSProperties = {
+  display: "-webkit-box",
+  WebkitBoxOrient: "vertical",
+  WebkitLineClamp: 2,
+  overflow: "hidden",
+  marginTop: "var(--espaco-2)",
+  font: "var(--texto-legenda)",
 };
 
 const ICONE: CSSProperties = {

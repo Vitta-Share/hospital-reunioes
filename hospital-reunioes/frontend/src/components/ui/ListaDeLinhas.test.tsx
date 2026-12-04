@@ -389,3 +389,50 @@ describe("a linha das Rotinas (issue #2406)", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 });
+
+describe("a caixa de data da linha (issue #2413)", () => {
+  it("mostra o dia grande e o mês abreviado, antes do selo, na linha do computador", () => {
+    naLargura(1440);
+    render(
+      <ListaDeLinhas
+        rotulo="Reuniões"
+        itens={[{ ...item("a", 2, "Programada"), caixaDeData: { dia: "13", mes: "nov", hoje: false } }]}
+      />,
+    );
+
+    const linha = screen.getByText("Manifestação a").closest("li") as HTMLElement;
+    const caixa = linha.querySelector("[data-caixa-de-data]") as HTMLElement;
+    expect(caixa.textContent).toBe("13nov");
+    expect(caixa.hasAttribute("data-hoje")).toBe(false);
+    const ordem = Array.from(linha.querySelectorAll("[data-caixa-de-data], [data-nivel]"));
+    expect(ordem.map((el) => (el.hasAttribute("data-nivel") ? "selo" : "data"))).toEqual(["data", "selo"]);
+  });
+
+  it("no dia de hoje diz hoje no lugar do mês e marca a caixa", () => {
+    naLargura(1440);
+    render(
+      <ListaDeLinhas
+        rotulo="Reuniões"
+        itens={[{ ...item("a", 2, "Programada"), caixaDeData: { dia: "29", mes: "nov", hoje: true } }]}
+      />,
+    );
+
+    const caixa = document.querySelector("[data-caixa-de-data]") as HTMLElement;
+    expect(caixa.textContent).toBe("29hoje");
+    expect(caixa.hasAttribute("data-hoje")).toBe(true);
+  });
+
+  it("no cartão do celular fica no topo, à direita do selo", () => {
+    naLargura(390);
+    render(
+      <ListaDeLinhas
+        rotulo="Reuniões"
+        itens={[{ ...item("a", 2, "Programada"), caixaDeData: { dia: "13", mes: "nov", hoje: false } }]}
+      />,
+    );
+
+    const caixa = document.querySelector("[data-caixa-de-data]") as HTMLElement;
+    expect(caixa.style.gridRow).toBe("1");
+    expect(caixa.style.justifySelf).toBe("end");
+  });
+});
