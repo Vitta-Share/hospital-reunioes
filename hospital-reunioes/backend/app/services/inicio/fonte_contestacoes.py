@@ -87,6 +87,7 @@ def itens(supabase, me: dict, _agora: datetime | None = None) -> list[dict]:
                 "acao": "Ajustar ou recusar",
                 "destino": f"/pendencias/kanban?highlight={pendencia['id_acao']}",
                 "contexto": f"Motivo: {evento.get('anotacao') or ''}".strip(),
+                "id_reuniao": reuniao["id_reuniao"],
             }
         )
     return saida
