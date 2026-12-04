@@ -1,12 +1,14 @@
 /**
- * O cabeçalho da página da Reunião no visual novo (issue #2408, `PLATAFORMA.md`
- * 4.16): a linha de etapas da Ata e o rótulo do selo. A Reunião não tem prazo,
- * então o selo fica no nível 0, o cinza, e diz só onde a Ata está.
+ * O cartão da página da Reunião no visual novo (issue #2408, `PLATAFORMA.md`
+ * 4.16): a linha de etapas da Ata e o rótulo do estado. Pela Transcrição, as
+ * seis etapas do site de referência; a Ata Guiada tem o caminho dela, sem
+ * processamento nem assinatura.
  */
 
-const TRONCO = ["Programada", "Processando", "Participantes", "Validação"];
-const COM_ASSINATURA = [...TRONCO, "Assinatura", "Assinada"];
+const TRONCO = ["Programada", "Processando", "Resolução de nomes", "Validação"];
+const COM_ASSINATURA = [...TRONCO, "Assinaturas", "Assinada"];
 const SEM_ASSINATURA = [...TRONCO, "Aprovada"];
+const GUIADA = ["Programada", "Ata Guiada", "Validação", "Aprovada"];
 
 /** Onde a Ata está; igual ao tamanho é a que passou por todas. */
 const POSICAO: Record<string, number> = {
@@ -20,18 +22,27 @@ const POSICAO: Record<string, number> = {
   APROVADA: SEM_ASSINATURA.length,
 };
 
+const POSICAO_DA_GUIADA: Record<string, number> = {
+  PROGRAMADA: 0,
+  PROCESSANDO: 1,
+  ERRO: 1,
+  AGUARDANDO_VALIDACAO: 2,
+  APROVADA: GUIADA.length,
+};
+
 const ROTULO_DO_SELO: Record<string, string> = {
   PROGRAMADA: "Programada",
   PROCESSANDO: "Processando",
   ERRO: "Com erro",
-  AGUARDANDO_RESOLUCAO: "Participantes",
+  AGUARDANDO_RESOLUCAO: "Resolução de nomes",
   AGUARDANDO_VALIDACAO: "Em validação",
   AGUARDANDO_ASSINATURA: "Em assinatura",
   ASSINADA: "Assinada",
   APROVADA: "Aprovada",
 };
 
-export function linhaDaReuniao(status: string): { rotulos: string[]; atual: number } {
+export function linhaDaReuniao(status: string, guiada = false): { rotulos: string[]; atual: number } {
+  if (guiada) return { rotulos: GUIADA, atual: POSICAO_DA_GUIADA[status] ?? 0 };
   const rotulos = status === "APROVADA" ? SEM_ASSINATURA : COM_ASSINATURA;
   return { rotulos, atual: POSICAO[status] ?? 0 };
 }
