@@ -75,6 +75,10 @@ export interface ManifestacaoIndice {
   // veio, para a linha dizer "Setor · Responsável · Canal".
   canal?: string | null;
   canal_ponto?: string | null;
+  // Os marcos da resposta da área (issue #374): a Ouvidoria do setor calcula
+  // na tela quanto respondeu no prazo (issue #2407).
+  respondida_em?: string | null;
+  area_estourou_em?: string | null;
   // O caso guardado no Arquivo (issue #2407): só vem marcado na lista "Com os
   // arquivados" (`arquivados=todos`), que mistura os dois mundos.
   arquivado?: boolean;

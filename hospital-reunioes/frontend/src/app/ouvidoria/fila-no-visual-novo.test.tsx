@@ -3,14 +3,17 @@
  */
 
 /**
- * A fila da Ouvidoria no design system (issue #2407, PRD #2342, ADR 0118).
+ * A fila da Ouvidoria igual à referência (issue #2407, PRD #2342, ADR 0118).
  *
- * Com a chave do visual novo ligada, cada linha abre com o selo de situação,
- * pintado pelo Nível do prazo que o servidor calculou; a gravidade vira
- * etiqueta em tom claro, na mesma coluna para todo perfil; cada grupo abre
- * com o cabeçalho da etapa; e no celular os filtros ficam atrás de um botão.
- * Com a chave desligada, a fila fica como hoje: o retrato de cada perfil foi
- * tirado antes desta fatia.
+ * Com a chave do visual novo ligada, a tela abre com a faixa (sobrelinha,
+ * título, situação e duas ações), os quatro números do módulo e as abas do
+ * módulo; embaixo, um cartão com os filtros em pílula, a busca e os grupos
+ * da fila, cada um com o cabeçalho da etapa, e cada caso na linha do kit. O
+ * responsável do setor vê a Ouvidoria do setor. Com a chave desligada, a
+ * fila fica como hoje: o retrato de cada perfil foi tirado antes da fatia.
+ *
+ * O teste afirma a estrutura pelo que o kit expõe (`data-etapa`,
+ * `data-nivel`, `data-tom`, `aria-current`), nunca pela classe de cor.
  */
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -76,6 +79,8 @@ const BASE = {
   rotulo_prazo: "",
   minutos_uteis_restantes: null,
   tem_novidade: false,
+  canal: "telefone",
+  canal_ponto: null,
 };
 
 function caso(numero: number, status: string, extra: Record<string, unknown> = {}) {
@@ -91,16 +96,27 @@ function caso(numero: number, status: string, extra: Record<string, unknown> = {
 
 /** Uma fila com todos os estados, todas as gravidades e os selos de prazo do servidor. */
 const FILA = [
-  caso(1, "novo", { gravidade: null, nivel_do_prazo: 2, rotulo_do_selo: "Vence 30/09" }),
-  caso(2, "em_classificacao", { gravidade: "critico", tem_novidade: true, nivel_do_prazo: 4, rotulo_do_selo: "Vence hoje" }),
+  caso(1, "novo", { gravidade: null, tipo_manifestacao: null, nivel_do_prazo: 2, rotulo_do_selo: "Vence 30/09" }),
+  caso(2, "em_classificacao", {
+    gravidade: "critico",
+    tem_novidade: true,
+    minutos_uteis_restantes: 300,
+    nivel_do_prazo: 4,
+    rotulo_do_selo: "Vence hoje",
+    assunto: "Cobrança de exame que o convênio cobre",
+    setor: "Faturamento",
+    canal: "qr",
+    canal_ponto: "quarto 214",
+  }),
   caso(3, "aguardando_area", {
     gravidade: "alto",
     prazo_area_em: "2026-08-24T20:00:00+00:00",
     prazo_estourado: true,
     rotulo_prazo: "vencido há 1 dia útil",
-    minutos_uteis_restantes: 0,
+    minutos_uteis_restantes: -60,
     nivel_do_prazo: 5,
     rotulo_do_selo: "Vencido há 1 dia",
+    assunto: "Atendimento grosseiro no balcão",
   }),
   caso(4, "aguardando_area", {
     gravidade: "baixo",
@@ -130,17 +146,24 @@ const RESPONSAVEIS = [
   },
 ];
 
-function montar(protocolos: unknown[] = FILA) {
+/** Os endereços que a tela pediu, na ordem. */
+let pedidos: string[] = [];
+
+function montar(protocolos: unknown[] = FILA, arquivados: unknown[] = []) {
+  pedidos = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
-      if (String(url).includes("/responsaveis")) {
-        return { ok: true, status: 200, json: async () => ({ responsaveis: RESPONSAVEIS }) } as Response;
-      }
-      if (String(url).includes("/cobrar-setor")) {
-        return { ok: true, status: 200, json: async () => ({ destinatario: "Carlos Titular", entregue: true }) } as Response;
-      }
-      return { ok: true, status: 200, json: async () => ({ protocolos }) } as Response;
+      const u = String(url);
+      pedidos.push(u);
+      const ok = (corpo: unknown) => ({ ok: true, status: 200, json: async () => corpo }) as Response;
+      if (u.includes("/responsaveis")) return ok({ responsaveis: RESPONSAVEIS });
+      if (u.includes("/cobrar-setor")) return ok({ destinatario: "Carlos Titular", entregue: true });
+      if (u.includes("/metricas")) return ok({ prazo: { trechos: [{ trecho: "area", percentual_cumprido: 91.2 }] } });
+      if (u.includes("/para-revisar")) return ok({ total: 3 });
+      if (u.includes("/triagem-email")) return ok({ emails: [{ estado: "pendente" }, { estado: "descartado" }] });
+      if (u.includes("arquivados=todos")) return ok({ protocolos: [...protocolos, ...arquivados] });
+      return ok({ protocolos });
     })
   );
   return render(<OuvidoriaPage />);
@@ -160,63 +183,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A linha do protocolo no grupo do estado (o bloco do encerramento repete o respondido). */
+/** A linha do protocolo: o `li` da lista que tem o protocolo na sobrelinha. */
 async function linhaDe(protocolo: string): Promise<HTMLElement> {
-  await screen.findAllByText(protocolo);
-  const linhas = document.querySelectorAll<HTMLElement>(`[data-protocolo="${protocolo}"]`);
-  if (linhas.length === 0) throw new Error(`sem linha para o protocolo ${protocolo}`);
-  return linhas[linhas.length - 1];
+  const sobrelinha = await screen.findByText(protocolo, { selector: "[data-sobrelinha]" });
+  return sobrelinha.closest("li") as HTMLElement;
 }
-
-/** O selo de situação da linha: o primeiro `data-nivel` dentro dela. */
-function seloDe(linha: HTMLElement): HTMLElement {
-  const selos = linha.querySelectorAll<HTMLElement>("[data-nivel]");
-  expect(selos).toHaveLength(1);
-  return selos[0];
-}
-
-describe("com a chave ligada, o selo pinta pelo Nível do prazo do servidor", () => {
-  beforeEach(() => {
-    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
-  });
-
-  it("cada linha tem um selo só, com o nível e o rótulo que o servidor mandou", async () => {
-    montar();
-    const esperado: Record<string, [string, string]> = {
-      "2026-0001": ["2", "Vence 30/09"],
-      "2026-0002": ["4", "Vence hoje"],
-      "2026-0003": ["5", "Vencido há 1 dia"],
-      "2026-0004": ["3", "Vence 26/08"],
-      "2026-0005": ["3", "Aguarda manifestante"],
-      "2026-0006": ["3", "Aguarda Ouvidoria"],
-      "2026-0007": ["1", "Encerrado"],
-      "2026-0008": ["0", "Sem prazo"],
-    };
-    for (const [protocolo, [nivel, rotulo]] of Object.entries(esperado)) {
-      const selo = seloDe(await linhaDe(protocolo));
-      expect(selo.dataset.nivel, protocolo).toBe(nivel);
-      expect(selo.textContent, protocolo).toBe(rotulo);
-    }
-  });
-
-  it("caso sem nível do servidor fica no selo cinza, sem prazo", async () => {
-    const semNivel = caso(9, "aguardando_area", { prazo_estourado: true, rotulo_prazo: "vencido há 3 dias úteis" });
-    montar([semNivel]);
-    const selo = seloDe(await linhaDe("2026-0009"));
-    expect(selo.dataset.nivel).toBe("0");
-    expect(selo.textContent).toBe("Sem prazo");
-  });
-
-  it("todos os selos da tela têm a mesma largura", async () => {
-    montar();
-    await linhaDe("2026-0008");
-    const larguras = new Set(
-      Array.from(document.querySelectorAll<HTMLElement>("[data-protocolo] [data-nivel]")).map((s) => s.style.width)
-    );
-    expect(larguras.size).toBe(1);
-    expect([...larguras][0]).toMatch(/^\d+px$/);
-  });
-});
 
 /** Finge uma tela de 390 px: toda consulta `max-width` de 767 px para cima casa. */
 function telaDoCelular() {
@@ -238,141 +209,141 @@ function telaDoCelular() {
   );
 }
 
-/** A coluna da gravidade da linha e o tom da etiqueta dentro dela. */
-function gravidadeDe(linha: HTMLElement): { tom: string | undefined; texto: string | null; indice: number } {
-  const coluna = linha.querySelector<HTMLElement>('[data-coluna="gravidade"]');
-  if (!coluna) throw new Error("linha sem a coluna da gravidade");
-  const etiqueta = coluna.querySelector<HTMLElement>("[data-tom]");
-  // A posição da coluna entre os filhos da linha: o "mesmo lugar" de todo perfil.
-  const indice = Array.from(linha.children).indexOf(coluna);
-  return { tom: etiqueta?.dataset.tom, texto: etiqueta?.textContent ?? null, indice };
+/** Os protocolos que a lista mostra agora, na ordem. */
+function protocolosNaTela(): string[] {
+  return Array.from(document.querySelectorAll<HTMLElement>("[data-sobrelinha]")).map((no) => no.textContent ?? "");
 }
 
-describe("com a chave ligada, os grupos pintam pela etapa", () => {
+describe("com a chave ligada, o topo do módulo", () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
   });
 
-  it("cada grupo abre com o cabeçalho da etapa do estado", async () => {
+  it("a faixa tem a sobrelinha, o título, a situação e as duas ações", async () => {
     montar();
     await linhaDe("2026-0008");
-    const etapa = (nome: string) =>
-      screen.getByRole("region", { name: nome }).querySelector<HTMLElement>("[data-etapa]")?.dataset.etapa;
-    expect(etapa("Nova")).toBe("aguarda-comecar");
-    expect(etapa("Em classificação")).toBe("aguarda-comecar");
-    expect(etapa("Aguardando área")).toBe("em-andamento");
-    expect(etapa("Aguardando manifestante")).toBe("em-andamento");
-    expect(etapa("Respondida")).toBe("pronto-para-concluir");
-    expect(etapa("Encerrada")).toBe("encerrado");
-    expect(etapa("Aguardando seu encerramento")).toBe("pronto-para-concluir");
+    const faixa = document.querySelector("[data-faixa-do-topo]") as HTMLElement;
+    expect(within(faixa).getByText("Qualidade e segurança").hasAttribute("data-sobre")).toBe(true);
+    expect(within(faixa).getByRole("heading", { level: 1 }).textContent).toBe("Ouvidoria");
+    expect(faixa.textContent).toContain("6 casos em andamento. 1 com o prazo estourado e 2 esperam a sua validação.");
+    const acoes = faixa.querySelector("[data-acoes-da-faixa]") as HTMLElement;
+    const [principal, apoio] = Array.from(acoes.children) as HTMLElement[];
+    expect(principal.textContent).toBe("Nova manifestação");
+    expect(principal.dataset.variante).toBe("clara");
+    expect(apoio.textContent).toBe("Triagem de e-mail");
+    expect(apoio.getAttribute("href")).toBe("/ouvidoria/triagem-email");
   });
 
-  it("os grupos de quem responde pelo setor também pintam pela etapa", async () => {
-    sessao.perfilOuvidoria = null;
-    sessao.papelOuvidoria = "responsavel";
-    montar([
-      caso(3, "aguardando_area", { pode_responder: true, nivel_do_prazo: 5, rotulo_do_selo: "Vencido há 1 dia" }),
-      caso(6, "respondido", { nivel_do_prazo: 3, rotulo_do_selo: "Aguarda Ouvidoria" }),
+  it("os quatro números do módulo, cada um levando à sua tela, e o estourado em vermelho", async () => {
+    montar();
+    await linhaDe("2026-0008");
+    await screen.findByText("91%");
+    const cartoes = Array.from(document.querySelectorAll<HTMLElement>("[data-cartao-de-numero]"));
+    expect(cartoes.map((c) => [c.textContent, c.getAttribute("href"), c.dataset.tom])).toEqual([
+      ["Aguardando validação 02", "/ouvidoria", "neutro"],
+      ["Prazo estourado 01", "/ouvidoria/painel", "critico"],
+      ["Vencem em 2 dias úteis 02", "/ouvidoria/painel", "neutro"],
+      ["Respondidos no prazo em 90 dias 91%", "/ouvidoria/painel", "neutro"],
     ]);
-    await linhaDe("2026-0006");
-    const etapa = (nome: string) =>
-      screen.getByRole("region", { name: nome }).querySelector<HTMLElement>("[data-etapa]")?.dataset.etapa;
-    expect(etapa("A responder")).toBe("aguarda-comecar");
-    expect(etapa("Respondidos pelo setor")).toBe("encerrado");
-  });
-});
-
-describe("com a chave ligada, a gravidade é etiqueta em tom claro, no mesmo lugar para todo perfil", () => {
-  beforeEach(() => {
-    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    const metricas = pedidos.find((u) => u.includes("/metricas"));
+    expect(metricas).toBe("/api/ouvidoria/metricas?inicio=2026-05-28");
   });
 
-  it("cada gravidade tem o seu tom claro, e o caso sem gravidade fica neutro", async () => {
-    montar();
-    expect(gravidadeDe(await linhaDe("2026-0002"))).toMatchObject({ tom: "critico", texto: "Crítico" });
-    expect(gravidadeDe(await linhaDe("2026-0003"))).toMatchObject({ tom: "alerta", texto: "Alto" });
-    expect(gravidadeDe(await linhaDe("2026-0005"))).toMatchObject({ tom: "atencao", texto: "Médio" });
-    expect(gravidadeDe(await linhaDe("2026-0004"))).toMatchObject({ tom: "neutro", texto: "Baixo" });
-    expect(gravidadeDe(await linhaDe("2026-0001"))).toMatchObject({ tom: "neutro", texto: "A classificar" });
-  });
-
-  it("a coluna da gravidade fica no mesmo lugar da linha para o ouvidor, o setor e quem só vê o índice", async () => {
-    const posicoes: number[] = [];
-    const perfis: [string | null, string | null][] = [
-      ["ouvidor", null],
-      [null, "responsavel"],
-      [null, null],
-    ];
-    for (const [perfil, papel] of perfis) {
-      sessao.perfilOuvidoria = perfil;
-      sessao.papelOuvidoria = papel;
-      montar([caso(3, "aguardando_area", { gravidade: "alto", pode_responder: papel === "responsavel" })]);
-      const { indice, tom } = gravidadeDe(await linhaDe("2026-0003"));
-      expect(tom, `${perfil ?? papel ?? "índice"}`).toBe("alerta");
-      posicoes.push(indice);
-      cleanup();
-    }
-    expect(new Set(posicoes).size).toBe(1);
-  });
-
-  it("à direita da gravidade só há lugares de largura fixa, iguais para todo perfil e com ou sem ação", async () => {
-    const direitas: Record<string, string[]> = {};
-    const perfis: [string, string | null, string | null][] = [
-      ["ouvidor", "ouvidor", null],
-      ["setor", null, "responsavel"],
-      ["índice", null, null],
-    ];
-    for (const [nome, perfil, papel] of perfis) {
-      sessao.perfilOuvidoria = perfil;
-      sessao.papelOuvidoria = papel;
-      montar([
-        caso(3, "aguardando_area", { gravidade: "alto", pode_responder: papel === "responsavel" }),
-        caso(6, "respondido", { gravidade: "alto" }),
-      ]);
-      direitas[`${nome} a responder`] = larguraADireitaDaGravidade(await linhaDe("2026-0003"));
-      direitas[`${nome} respondido`] = larguraADireitaDaGravidade(await linhaDe("2026-0006"));
-      cleanup();
-    }
-    const valores = Object.values(direitas);
-    // Toda peça à direita tem largura escrita: nenhuma depende do rótulo.
-    for (const [onde, larguras] of Object.entries(direitas)) {
-      expect(larguras.length, onde).toBeGreaterThan(0);
-      expect(larguras.every((l) => l !== ""), onde).toBe(true);
-    }
-    expect(new Set(valores.map((v) => v.join("|"))).size, JSON.stringify(direitas)).toBe(1);
-  });
-});
-
-/**
- * A largura de cada peça à direita da coluna da gravidade, na ordem. Como o
- * título é o único que estica, a coluna fica no mesmo lugar quando essa lista
- * é a mesma. O aviso da cobrança vai para a fileira de baixo e não conta.
- */
-function larguraADireitaDaGravidade(linha: HTMLElement): string[] {
-  const filhos = Array.from(linha.children) as HTMLElement[];
-  const coluna = filhos.findIndex((f) => f.dataset.coluna === "gravidade");
-  return filhos
-    .slice(coluna + 1)
-    .filter((f) => f.getAttribute("role") !== "status")
-    .map((f) => f.style.width);
-}
-
-describe("com a chave ligada, a linha segue a lista de revisão do design system", () => {
-  beforeEach(() => {
-    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
-  });
-
-  it("a ação da linha é de contorno, e a única ação cheia da tela é a Nova manifestação", async () => {
+  it("as abas do módulo com a Fila marcada e o contador do Painel em vermelho", async () => {
     montar();
     await linhaDe("2026-0008");
-    const acoes = Array.from(document.querySelectorAll<HTMLElement>("[data-protocolo] [data-variante]"));
-    expect(acoes.length).toBeGreaterThan(0);
-    expect(acoes.every((a) => a.dataset.variante === "contorno")).toBe(true);
-    const cheias = Array.from(document.querySelectorAll<HTMLElement>('[data-variante="cheio"]'));
-    expect(cheias.map((b) => b.textContent)).toEqual(["Nova manifestação"]);
+    const abas = screen.getByRole("navigation", { name: "Telas da Ouvidoria" });
+    const links = within(abas).getAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual([
+      "Fila7",
+      "Painel1",
+      "Avaliações3",
+      "Triagem de e-mail1",
+      "Pontos de escuta",
+      "Responsáveis",
+      "Prazos",
+    ]);
+    expect(links.filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.getAttribute("href"))).toEqual([
+      "/ouvidoria",
+    ]);
+    expect(links[1].querySelector("[data-contador]")?.hasAttribute("data-vencido")).toBe(true);
   });
 
-  it("nenhuma classe do visual antigo na tela: sem cor escrita, sem negrito, sem ponta redonda, sem rolagem lateral", async () => {
+  it("quem só vê o índice não tem abas do módulo nem o cartão de 90 dias", async () => {
+    sessao.perfilOuvidoria = null;
+    montar(FILA.map((linha) => ({ ...linha, assunto: undefined, canal: undefined, canal_ponto: undefined })));
+    await screen.findByText("Você vê o índice das manifestações. O conteúdo completo é restrito ao Ouvidor e à Diretoria Executiva.");
+    expect(screen.queryByRole("navigation", { name: "Telas da Ouvidoria" })).toBeNull();
+    expect(document.querySelectorAll("[data-cartao-de-numero]")).toHaveLength(3);
+    expect(pedidos.some((u) => u.includes("/metricas"))).toBe(false);
+  });
+});
+
+describe("com a chave ligada, os grupos e as linhas da fila", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+  });
+
+  it("os grupos na ordem da referência, cada um com a etapa, e o Arquivar no cabeçalho dos encerrados", async () => {
+    montar();
+    await linhaDe("2026-0008");
+    const cabecalhos = Array.from(document.querySelectorAll<HTMLElement>("[data-etapa]"));
+    expect(cabecalhos.map((c) => [c.dataset.etapa, c.querySelector("[id]")?.textContent])).toEqual([
+      ["pronto-para-concluir", "Aguardando o seu encerramento"],
+      ["aguarda-comecar", "Aguardando validação"],
+      ["em-andamento", "Com a área"],
+      ["em-andamento", "Esperando o manifestante"],
+      ["encerrado", "Encerrados"],
+    ]);
+    const encerrados = cabecalhos[4];
+    expect(within(encerrados).getByRole("button", { name: "Arquivar todos os encerrados" })).toBeTruthy();
+  });
+
+  it("a linha tem protocolo, ponto de novidade, título, setor, responsável e canal, as duas etiquetas, o selo, o botão e o ⋮", async () => {
+    montar();
+    const linha = await linhaDe("2026-0002");
+    expect(within(linha).getByText("Cobrança de exame que o convênio cobre")).toBeTruthy();
+    expect(linha.querySelector("[data-novidade]")).not.toBeNull();
+    expect(await within(linha).findByText("Faturamento · área a definir · QR: quarto 214")).toBeTruthy();
+    const etiquetas = Array.from(linha.querySelectorAll<HTMLElement>("[data-etiquetas-do-caso] [data-tom]"));
+    expect(etiquetas.map((e) => [e.textContent, e.dataset.tom])).toEqual([
+      ["Reclamação", "neutro"],
+      ["Crítico", "critico"],
+    ]);
+    const selo = linha.querySelector<HTMLElement>("[data-nivel]");
+    expect(selo?.dataset.nivel).toBe("4");
+    expect(selo?.textContent).toBe("Vence hoje");
+    expect(within(linha).getByRole("button", { name: "Validar e acionar" }).dataset.acao).toBe("contorno");
+    expect(within(linha).getByRole("button", { name: /Mais opções/ })).toBeTruthy();
+
+    const comResponsavel = await linhaDe("2026-0003");
+    await within(comResponsavel).findByText("Recepção · Carlos Titular · Telefone");
+    expect(within(comResponsavel).getByRole("button", { name: "Cobrar Carlos" })).toBeTruthy();
+  });
+
+  it("o caso sem tipo diz A classificar, e o ⋮ abre o dossiê, redireciona e encerra sem resposta", async () => {
+    montar();
+    const novo = await linhaDe("2026-0001");
+    expect(within(novo).getByText("A classificar")).toBeTruthy();
+    const comAArea = await linhaDe("2026-0003");
+    fireEvent.click(within(comAArea).getByRole("button", { name: /Mais opções/ }));
+    const itens = screen.getAllByRole("menuitem").map((item) => item.textContent);
+    expect(itens[0]).toBe("Abrir o dossiê");
+    expect(itens).toContain("Redirecionar para outra área");
+    expect(itens).toContain("Encerrar sem resposta da área");
+  });
+
+  it("há no máximo um botão cheio na tela: o da primeira linha vencida", async () => {
+    montar();
+    await screen.findAllByRole("button", { name: "Cobrar Carlos" });
+    const cheios = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-acao="cheia"], [data-variante="cheio"]')
+    );
+    expect(new Set(cheios).size).toBe(1);
+    expect(cheios[0].textContent).toBe("Cobrar Carlos");
+  });
+
+  it("nenhuma classe do visual antigo: sem cor escrita, sem negrito, sem ponta redonda, sem rolagem lateral da página", async () => {
     montar();
     await linhaDe("2026-0008");
     const antigas =
@@ -382,59 +353,142 @@ describe("com a chave ligada, a linha segue a lista de revisão do design system
       .filter((classe) => antigas.test(classe));
     expect(achados).toEqual([]);
   });
+});
 
-  it("no celular a linha vira cartão e os filtros ficam atrás do botão Filtros", async () => {
+describe("com a chave ligada, os filtros e a busca recortam a fila", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+  });
+
+  /** Abre a pílula e marca a opção. */
+  function escolher(rotulo: string, opcao: string) {
+    if (!screen.queryByRole("menu", { name: rotulo })) {
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${rotulo}:`) }));
+    }
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: opcao }));
+  }
+
+  it("Prazo, Gravidade, Tipo e Setor filtram no cliente", async () => {
+    montar();
+    await linhaDe("2026-0008");
+    escolher("Prazo", "Prazo estourado");
+    expect(protocolosNaTela()).toEqual(["2026-0003"]);
+    escolher("Prazo", "Prazo estourado");
+    escolher("Gravidade", "Crítico");
+    expect(protocolosNaTela()).toEqual(["2026-0002"]);
+    escolher("Gravidade", "Crítico");
+    escolher("Tipo", "Elogio");
+    expect(protocolosNaTela()).toEqual(["2026-0008"]);
+    escolher("Tipo", "Elogio");
+    escolher("Setor", "Faturamento");
+    expect(protocolosNaTela()).toEqual(["2026-0002"]);
+  });
+
+  it("a busca acha por protocolo, assunto e pessoa, e a fila vazia diz o que fazer", async () => {
+    montar();
+    await linhaDe("2026-0008");
+    await screen.findAllByRole("button", { name: "Cobrar Carlos" });
+    const busca = screen.getByRole("searchbox", { name: "Protocolo, assunto, setor ou pessoa" });
+    fireEvent.change(busca, { target: { value: "grosseiro" } });
+    expect(protocolosNaTela()).toEqual(["2026-0003"]);
+    fireEvent.change(busca, { target: { value: "carlos" } });
+    expect(protocolosNaTela()).toEqual(["2026-0006", "2026-0001", "2026-0003", "2026-0004", "2026-0008", "2026-0005", "2026-0007"]);
+    fireEvent.change(busca, { target: { value: "nada disso existe" } });
+    expect(screen.getByText("Nenhum caso neste filtro. Limpe a busca ou troque o filtro.")).toBeTruthy();
+  });
+
+  it("Só com novidade mostra o que tem ponto, e Com os arquivados pede arquivados=todos e mostra o grupo Arquivados", async () => {
+    montar(FILA, [caso(9, "encerrado", { arquivado: true, nivel_do_prazo: 1, rotulo_do_selo: "Encerrado" })]);
+    await linhaDe("2026-0008");
+    fireEvent.click(screen.getByRole("button", { name: /^Exibir:/ }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Só com novidade" }));
+    expect(protocolosNaTela()).toEqual(["2026-0006", "2026-0002"]);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Exibir:/ }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Com os arquivados" }));
+    const arquivado = await linhaDe("2026-0009");
+    expect(pedidos).toContain("/api/ouvidoria/protocolos?arquivados=todos");
+    expect(within(arquivado).getByRole("button", { name: "Desarquivar" })).toBeTruthy();
+    const grupos = Array.from(document.querySelectorAll<HTMLElement>("[data-etapa]")).map(
+      (c) => c.querySelector("[id]")?.textContent
+    );
+    expect(grupos.at(-1)).toBe("Arquivados");
+  });
+});
+
+describe("com a chave ligada, no celular", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+  });
+
+  it("a linha vira cartão, os filtros ficam atrás do botão Filtros e a busca fica à vista", async () => {
     telaDoCelular();
     montar();
     const linha = await linhaDe("2026-0003");
     expect(linha.dataset.forma).toBe("cartao");
-    expect(screen.queryByRole("button", { name: /Arquivados/ })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Filtros da fila" })).toBeNull();
+    expect(screen.getByRole("searchbox")).toBeTruthy();
     const filtros = screen.getByRole("button", { name: /Filtros/ });
-    expect(filtros.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(filtros);
     expect(filtros.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("button", { name: /Arquivados/ })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Filtros da fila" })).toBeTruthy();
+  });
+});
+
+describe("com a chave ligada, a Ouvidoria do setor", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    sessao.perfilOuvidoria = null;
+    sessao.papelOuvidoria = "responsavel";
   });
 
-  it("no cartão, a primeira fileira leva só o selo e o ⋯, e a gravidade desce para a largura toda", async () => {
-    // A caixa do cartão em 390 px tem 284 px: selo de 152, vão de 12 e "⋯" de
-    // 48 cabem; com a etiqueta da gravidade e mais um vão, não.
-    telaDoCelular();
-    montar();
-    for (const protocolo of ["2026-0001", "2026-0002", "2026-0003"]) {
-      const linha = await linhaDe(protocolo);
-      expect(linha.style.gridTemplateColumns, protocolo).toBe("minmax(0, 1fr) auto");
-      const filhos = Array.from(linha.children) as HTMLElement[];
-      const naPrimeira = filhos.filter((f) => f.style.gridRow === "1");
-      // O selo, e o "⋯" quando o caso tem mais ações.
-      expect(naPrimeira.length, protocolo).toBeGreaterThanOrEqual(1);
-      expect(naPrimeira.length, protocolo).toBeLessThanOrEqual(2);
-      expect(naPrimeira[0].querySelector("[data-nivel]"), protocolo).toBeTruthy();
-      if (naPrimeira[1]) expect(naPrimeira[1].querySelector("button[aria-haspopup]"), protocolo).toBeTruthy();
-      const gravidade = linha.querySelector<HTMLElement>('[data-coluna="gravidade"]')!;
-      expect(gravidade.style.gridColumn, protocolo).toBe("1 / -1");
-      expect(gravidade.style.gridRow, protocolo).not.toBe("1");
-    }
+  const DO_SETOR = [
+    caso(3, "aguardando_area", {
+      assunto: undefined,
+      pode_responder: true,
+      prazo_area_em: "2026-08-24T20:00:00+00:00",
+      nivel_do_prazo: 5,
+      rotulo_do_selo: "Vencido há 1 dia",
+    }),
+    caso(8, "aguardando_area", {
+      assunto: undefined,
+      tipo_manifestacao: "elogio",
+      pode_responder: true,
+      nivel_do_prazo: 0,
+      rotulo_do_selo: "Sem prazo",
+    }),
+    caso(6, "respondido", {
+      assunto: undefined,
+      respondida_em: "2026-08-22T12:00:00Z",
+      area_estourou_em: null,
+      nivel_do_prazo: 3,
+      rotulo_do_selo: "Aguarda Ouvidoria",
+    }),
+  ];
+
+  it("abre com a faixa do setor, três números, as abas A responder e Respondidos e o botão que leva à resposta", async () => {
+    montar(DO_SETOR);
+    await screen.findByText("2026-0003");
+    const faixa = document.querySelector("[data-faixa-do-topo]") as HTMLElement;
+    expect(within(faixa).getByRole("heading", { level: 1 }).textContent).toBe("Ouvidoria do setor");
+    expect(faixa.textContent).toContain("2 casos esperam a resposta de Recepção.");
+    expect(screen.queryByRole("navigation", { name: "Telas da Ouvidoria" })).toBeNull();
+    const cartoes = Array.from(document.querySelectorAll<HTMLElement>("[data-cartao-de-numero]"));
+    expect(cartoes.map((c) => c.textContent)).toEqual(["A responder 02", "Prazo estourado 01", "Respondidos no prazo 100%"]);
+
+    const responder = screen.getByRole("link", { name: "Responder" });
+    expect(responder.getAttribute("href")).toBe("/ouvidoria/responder/uuid-3");
+    expect(screen.getByRole("link", { name: "Ver o elogio" }).getAttribute("href")).toBe("/ouvidoria/responder/uuid-8");
+
+    fireEvent.click(screen.getByRole("tab", { name: /Respondidos/ }));
+    expect(screen.getByRole("link", { name: "Ver a resposta" }).getAttribute("href")).toBe("/ouvidoria/responder/uuid-6");
   });
 
-  it("depois de cobrar, o Cobrar para de girar e fica desabilitado, com o aviso embaixo", async () => {
-    montar();
-    const linha = await linhaDe("2026-0003");
-    fireEvent.click(within(linha).getByRole("button", { name: "Cobrar" }));
-    await within(linha).findByRole("status");
-    await vi.waitFor(() => expect(within(linha).getByRole("status").textContent).toMatch(/Carlos Titular/));
-    const cobrar = within(linha).getByRole("button", { name: "Cobrar" });
-    expect(cobrar.getAttribute("aria-busy")).toBeNull();
-    expect(cobrar.querySelector("[data-giro]")).toBeNull();
-    expect(cobrar.getAttribute("aria-disabled")).toBe("true");
-  });
-
-  it("no computador os filtros ficam à vista, sem o botão Filtros", async () => {
-    montar();
-    const linha = await linhaDe("2026-0003");
-    expect(linha.dataset.forma).toBe("linha");
-    expect(screen.queryByRole("button", { name: /Filtros/ })).toBeNull();
-    expect(screen.getByRole("button", { name: /Arquivados/ })).toBeTruthy();
+  it("sem caso, a lista diz o que acontece quando chegar um", async () => {
+    montar([]);
+    await screen.findByText(
+      "Nada por aqui. Quando a Ouvidoria enviar um caso ao seu setor, ele aparece nesta lista e no seu Início."
+    );
   });
 });
 
@@ -444,7 +498,7 @@ describe("com a chave desligada, a fila fica como hoje", () => {
   });
 
   it("retrato da fila do ouvidor", async () => {
-    const { container } = montar();
+    const { container } = montar(FILA_DE_HOJE);
     await screen.findByText("2026-0008");
     await screen.findAllByText("Carlos Titular");
     expect(container.innerHTML).toMatchSnapshot();
@@ -461,3 +515,35 @@ describe("com a chave desligada, a fila fica como hoje", () => {
     expect(container.innerHTML).toMatchSnapshot();
   });
 });
+
+/**
+ * A fila do retrato de hoje: a mesma com que o retrato foi tirado, antes da
+ * fatia. Os campos novos (canal, assunto diferente) não mudam a tela de hoje,
+ * mas o retrato fica preso ao dado em que foi tirado.
+ */
+const FILA_DE_HOJE = [
+  caso(1, "novo", { gravidade: null, nivel_do_prazo: 2, rotulo_do_selo: "Vence 30/09" }),
+  caso(2, "em_classificacao", { gravidade: "critico", tem_novidade: true, nivel_do_prazo: 4, rotulo_do_selo: "Vence hoje" }),
+  caso(3, "aguardando_area", {
+    gravidade: "alto",
+    prazo_area_em: "2026-08-24T20:00:00+00:00",
+    prazo_estourado: true,
+    rotulo_prazo: "vencido há 1 dia útil",
+    minutos_uteis_restantes: 0,
+    nivel_do_prazo: 5,
+    rotulo_do_selo: "Vencido há 1 dia",
+  }),
+  caso(4, "aguardando_area", {
+    gravidade: "baixo",
+    sigilo_reforcado: true,
+    prazo_area_em: "2026-08-26T20:00:00+00:00",
+    rotulo_prazo: "vence em 1 dia útil",
+    minutos_uteis_restantes: 540,
+    nivel_do_prazo: 3,
+    rotulo_do_selo: "Vence 26/08",
+  }),
+  caso(5, "aguardando_manifestante", { nivel_do_prazo: 3, rotulo_do_selo: "Aguarda manifestante" }),
+  caso(6, "respondido", { tem_novidade: true, nivel_do_prazo: 3, rotulo_do_selo: "Aguarda Ouvidoria" }),
+  caso(7, "encerrado", { nivel_do_prazo: 1, rotulo_do_selo: "Encerrado" }),
+  caso(8, "aguardando_area", { tipo_manifestacao: "elogio", gravidade: "baixo", nivel_do_prazo: 0, rotulo_do_selo: "Sem prazo" }),
+];
