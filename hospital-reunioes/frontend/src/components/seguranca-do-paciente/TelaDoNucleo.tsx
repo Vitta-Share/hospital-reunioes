@@ -2,9 +2,12 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowLeft, FileSignature, Inbox, Lock } from "lucide-react";
 
+import { Abas, type AbaDeLink } from "@/components/ui/Abas";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
 
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
@@ -16,6 +19,38 @@ export interface VoltarDoNucleo {
 }
 
 const VOLTAR_PADRAO: VoltarDoNucleo = { href: "/seguranca-do-paciente", texto: "Núcleo de Segurança do Paciente" };
+
+/**
+ * As telas do Núcleo, que o menu de hoje lista no subgrupo Núcleo. No menu em
+ * seções do visual novo o Núcleo é um subitem só (issue #2462): a troca entre
+ * elas fica nestas abas, no alto de cada uma.
+ */
+const TELAS_DO_NUCLEO: readonly AbaDeLink[] = [
+  { id: "membros", rotulo: "Membros", href: "/seguranca-do-paciente/membros" },
+  { id: "documentos", rotulo: "Documentos", href: "/seguranca-do-paciente/documentos" },
+  { id: "capacitacoes", rotulo: "Capacitações", href: "/seguranca-do-paciente/capacitacoes" },
+  { id: "agenda", rotulo: "Agenda regulatória", href: "/seguranca-do-paciente/agenda" },
+];
+
+/**
+ * As abas do Núcleo, só com a chave ligada. Com ela desligada a tela não
+ * pergunta nem pelo endereço, e fica como hoje.
+ */
+function AbasDoNucleo() {
+  return useVisualNovo() ? <AbasDaTelaAberta /> : null;
+}
+
+/** As abas, numa tela do Núcleo; fora delas, nada. */
+function AbasDaTelaAberta() {
+  const pathname = usePathname() ?? "";
+  const atual = TELAS_DO_NUCLEO.find((tela) => pathname === tela.href || pathname.startsWith(`${tela.href}/`));
+  if (!atual) return null;
+  return (
+    <div className="mb-5">
+      <Abas variante="link" rotulo="Telas do Núcleo" abas={TELAS_DO_NUCLEO} atual={atual.id} />
+    </div>
+  );
+}
 
 interface MeuTermo {
   pendente: boolean;
@@ -111,6 +146,7 @@ export function TelaDoNucleo({ titulo, orientacao, recurso, children, larga = fa
       )}
       <h1 className="text-2xl font-bold text-slate-900">{titulo}</h1>
       <p className="text-slate-500 text-sm mt-0.5 mb-5">{orientacao}</p>
+      <AbasDoNucleo />
 
       {participante && !liberada && meuTermo?.pendente ? (
         <FaixaDoTermo documentoUrl={meuTermo.documento_url} />

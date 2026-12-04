@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+
 interface MobileDrawerProps {
   open: boolean;
   onClose: () => void;
@@ -9,6 +11,8 @@ interface MobileDrawerProps {
 }
 
 export function MobileDrawer({ open, onClose, children }: MobileDrawerProps) {
+  // A gaveta do visual novo (issue #2462, PLATAFORMA.md 3.3): min(290px, 86vw).
+  const largura = useVisualNovo() ? "w-[min(290px,86vw)]" : "w-72 max-w-[85vw]";
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -40,9 +44,10 @@ export function MobileDrawer({ open, onClose, children }: MobileDrawerProps) {
       />
       <aside
         role="dialog"
+        data-gaveta-do-menu=""
         aria-modal="true"
         aria-label="Menu de navegação"
-        className={`absolute left-0 top-0 h-full w-72 max-w-[85vw] bg-surface border-r border-border shadow-premium-strong transform transition-transform duration-300 ease-out ${
+        className={`absolute left-0 top-0 h-full ${largura} bg-surface border-r border-border shadow-premium-strong transform transition-transform duration-300 ease-out ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
         style={{

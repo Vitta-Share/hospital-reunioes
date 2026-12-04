@@ -25,6 +25,9 @@ vi.mock("@/lib/supabase/client", () => ({
 }));
 
 const sessao = vi.hoisted(() => ({ participante: null as CurrentParticipante | null }));
+const rota = vi.hoisted(() => ({ atual: "/seguranca-do-paciente/documentos" }));
+
+vi.mock("next/navigation", () => ({ usePathname: () => rota.atual }));
 
 vi.mock("@/hooks/useCurrentParticipante", () => ({
   useCurrentParticipante: () => ({ participante: sessao.participante, loading: false, error: null }),
@@ -50,6 +53,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  rota.atual = "/seguranca-do-paciente/documentos";
   sessao.participante = null;
 });
 
@@ -156,5 +161,65 @@ describe("o link de voltar", () => {
     tela();
 
     expect(screen.getByRole("link", { name: "Núcleo de Segurança do Paciente" })).toBeTruthy();
+  });
+});
+
+/**
+ * As abas do Núcleo (issue #2462): no menu em seções do visual novo o Núcleo
+ * é um subitem só, que abre Membros. Documentos, Capacitações e a Agenda
+ * regulatória, que o menu de hoje lista no subgrupo Núcleo, abrem pelas abas
+ * no alto de cada tela do Núcleo. Com a chave desligada, a tela fica como hoje.
+ */
+describe("as abas do Núcleo", () => {
+  function abas() {
+    const nav = screen.queryByRole("navigation", { name: "Telas do Núcleo" });
+    return nav ? Array.from(nav.querySelectorAll("a")) : null;
+  }
+
+  it("com a chave ligada, cada tela do Núcleo leva às quatro, com a aberta marcada", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    entrar(["ver_modulo", "documentos"]);
+
+    tela();
+
+    expect(abas()!.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["Membros", "/seguranca-do-paciente/membros"],
+      ["Documentos", "/seguranca-do-paciente/documentos"],
+      ["Capacitações", "/seguranca-do-paciente/capacitacoes"],
+      ["Agenda regulatória", "/seguranca-do-paciente/agenda"],
+    ]);
+    expect(abas()!.filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.textContent)).toEqual([
+      "Documentos",
+    ]);
+  });
+
+  it("a tela bloqueada também mostra as abas, para a pessoa seguir para outra", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    rota.atual = "/seguranca-do-paciente/agenda";
+    entrar(["ver_modulo"]);
+    meuTermo = { pendente: false, documento_url: null };
+
+    tela();
+
+    expect(abas()).toHaveLength(4);
+  });
+
+  it("fora das telas do Núcleo, as abas não aparecem", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    rota.atual = "/seguranca-do-paciente/notas-do-comite";
+    entrar(["ver_modulo", "documentos"]);
+
+    tela();
+
+    expect(abas()).toBeNull();
+  });
+
+  it("com a chave desligada, a tela fica como hoje, sem as abas", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    entrar(["ver_modulo", "documentos"]);
+
+    tela();
+
+    expect(abas()).toBeNull();
   });
 });
