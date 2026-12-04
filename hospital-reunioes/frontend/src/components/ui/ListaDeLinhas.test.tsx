@@ -436,3 +436,23 @@ describe("a caixa de data da linha (issue #2413)", () => {
     expect(caixa.style.justifySelf).toBe("end");
   });
 });
+
+describe("o grupo vazio (issue #2413)", () => {
+  it("com a mensagem de vazio, o grupo continua com o cabeçalho e diz a mensagem no lugar das linhas", () => {
+    naLargura(1440);
+    render(
+      <ListaDeLinhas
+        rotulo="Reuniões"
+        grupos={[
+          { chave: "a", titulo: "Precisam de você", etapa: "aguarda-comecar", itens: [], vazio: "Nada espera por você." },
+          { chave: "b", titulo: "Próximas", etapa: "em-andamento", itens: [item("x", 2, "Programada")] },
+        ]}
+      />,
+    );
+
+    const cabecalho = document.querySelector("[data-etapa='aguarda-comecar']") as HTMLElement;
+    expect(cabecalho.textContent).toBe("0Precisam de você");
+    expect(screen.getByText("Nada espera por você.")).toBeTruthy();
+    expect(screen.getAllByRole("list")).toHaveLength(1);
+  });
+});

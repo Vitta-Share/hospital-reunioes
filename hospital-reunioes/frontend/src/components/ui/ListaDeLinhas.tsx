@@ -116,6 +116,8 @@ export interface GrupoDaLista {
   /** A etapa que dá a cor do cabeçalho. Sem etapa (um setor), neutro. */
   etapa?: EtapaDoGrupo;
   itens: readonly ItemDaLista[];
+  /** A mensagem do grupo sem item (issue #2413): o cabeçalho fica e ela entra no lugar das linhas. */
+  vazio?: string;
 }
 
 type ListaDeLinhasProps = {
@@ -471,6 +473,14 @@ const CARTAO: CSSProperties = {
 
 const TEXTO: CSSProperties = { display: "flex", flexDirection: "column", minWidth: 0 };
 
+/** A mensagem do grupo vazio: corpo secundário, no respiro da linha. */
+const VAZIO: CSSProperties = {
+  margin: 0,
+  padding: "var(--espaco-3) var(--espaco-4)",
+  font: "var(--texto-corpo)",
+  color: "var(--cor-texto-secundario)",
+};
+
 /** A data no cartão: legenda com o calendário, numa linha própria abaixo do título. */
 const DATA: CSSProperties = {
   gridColumn: "1 / -1",
@@ -584,7 +594,13 @@ export function ListaDeLinhas(props: ListaDeLinhasProps) {
             return (
               <div key={grupo.chave} className="flex flex-col" style={{ gap: "var(--espaco-1)" }}>
                 <CabecalhoDeGrupo id={id} titulo={grupo.titulo} etapa={grupo.etapa} contador={grupo.itens.length} />
-                <Linhas itens={grupo.itens} idDoRotulo={id} {...comum} />
+                {grupo.itens.length === 0 && grupo.vazio ? (
+                  <p data-grupo-vazio="" style={VAZIO}>
+                    {grupo.vazio}
+                  </p>
+                ) : (
+                  <Linhas itens={grupo.itens} idDoRotulo={id} {...comum} />
+                )}
               </div>
             );
           })}

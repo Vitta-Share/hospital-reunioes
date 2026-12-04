@@ -20,10 +20,14 @@ export interface EventoCalendario {
   id_grupo_recorrencia?: string | null;
   nome_grupo_recorrencia?: string | null;
   participantes: { id: string; nome: string; cargo: string }[];
-  /** O Nível do prazo, quando o servidor manda. A agenda de hoje não manda. */
+  /** O Nível do prazo que o servidor calculou pelo estado da Ata (issue #2413). */
   nivel_do_prazo?: number | null;
   /** O rótulo curto do selo, que vem junto com o nível. */
   rotulo_do_selo?: string | null;
+  /** Se quem vê é Signatária e ainda não assinou (o Registro de Aceites). */
+  falta_minha_assinatura?: boolean;
+  /** O nome de quem conduz, quando ele não está entre os participantes. */
+  facilitador_nome?: string | null;
 }
 
 /**
