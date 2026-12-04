@@ -281,6 +281,12 @@ CAMPOS_DO_INDICE = {
     # resposta (test_ouvidoria_agente_triagem.py). Uma linha sem nome de
     # pessoa, mas descreve o caso.
     "assunto",
+    # O canal e o cartaz de origem (issue #2407): a linha da fila no visual
+    # novo diz por onde o caso chegou. Só a Ouvidoria os recebe na resposta
+    # (test_ouvidoria_telas_do_visual_novo.py). Enum e código do cartaz, sem
+    # dado pessoal.
+    "canal",
+    "canal_ponto",
 }
 
 
