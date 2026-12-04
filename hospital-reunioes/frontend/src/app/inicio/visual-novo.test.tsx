@@ -511,6 +511,36 @@ describe("o bloco Minhas pendências", () => {
     expect(titulosDaLista()).toEqual(["Agenda regulatória: relatório trimestral"]);
   });
 
+  it("a área escolhida que some depois de uma ação volta o filtro para Todas", async () => {
+    ligada();
+    await abrirOInicio();
+
+    fireEvent.click(within(bloco()).getByRole("button", { name: /Área/ }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Rotinas" }));
+    expect(titulosDaLista()).toEqual(["Ronda de higienização das mãos"]);
+
+    // A única Rotina é realizada: o Início volta sem nenhum item de Rotinas.
+    servidor({
+      inicio: {
+        ...INICIO,
+        contadores: { ...INICIO.contadores, ate_48_horas: 0 },
+        itens: INICIO.itens.filter((it) => it.area !== "Rotinas"),
+      },
+    });
+    fireEvent.click(within(bloco()).getByRole("button", { name: "Realizada: Ronda de higienização das mãos" }));
+    await esperar();
+
+    expect(within(bloco()).queryByText("Nenhuma pendência aberta. Você está em dia.")).toBeNull();
+    expect(titulosDaLista()).toEqual([
+      "Treinar a equipe da noite",
+      "Agenda regulatória: relatório trimestral",
+      "Ata a assinar: Reunião de Enfermagem",
+    ]);
+    expect(within(bloco()).getByRole("button", { name: /Área/ }).textContent).toContain("Todas");
+    fireEvent.click(within(bloco()).getByRole("button", { name: /Área/ }));
+    expect(screen.getByRole("menuitemradio", { name: "Todas" }).getAttribute("aria-checked")).toBe("true");
+  });
+
   it("o aviso do pé diz quantas estão atrasadas, ou que nenhuma está", async () => {
     ligada();
     await abrirOInicio({ inicio: MUITOS });

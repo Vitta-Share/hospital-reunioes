@@ -194,6 +194,10 @@ export function MinhasPendencias({
     { id: "sem_prazo", rotulo: "Sem prazo", contador: naFila.filter((item) => item.grupo === "sem_prazo").length },
   ];
   const areas = [...new Set(naFila.map((item) => item.area))];
+  // A área escolhida que sai da lista depois de uma ação (a única Rotina
+  // realizada, a única Pendência concluída no pop-up) volta o filtro para
+  // Todas: sem isso a lista ficaria vazia dizendo que a pessoa está em dia.
+  if (area !== TODAS_AS_AREAS && !areas.includes(area)) setArea(TODAS_AS_AREAS);
 
   const filtrada = naFila
     .filter((item) => aba === "todas" || item.grupo === aba)
