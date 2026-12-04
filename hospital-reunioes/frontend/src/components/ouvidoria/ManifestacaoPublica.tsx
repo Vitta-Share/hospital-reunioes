@@ -29,7 +29,19 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { CascaPublica, SoNoVisualDeHoje } from "@/components/publico/CascaPublica";
+import {
+  BlocoPublico,
+  CLASSE_DO_LINK_DO_PE,
+  CartaoDePasso,
+  ItensDaAbertura,
+} from "@/components/publico/CartaoDePasso";
+import { OpcoesGrandes } from "@/components/publico/OpcoesGrandes";
+import { TelaFinalPublica } from "@/components/publico/TelaFinalPublica";
+import { Aviso } from "@/components/ui/Aviso";
+import { Botao, classeDoBotao } from "@/components/ui/Botao";
+import { AreaDeTexto, Campo, CampoDeEscolha } from "@/components/ui/Campo";
 import { Select } from "@/components/ui/Select";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { useCanalDeCondutaAberto } from "@/hooks/useCanalDeCondutaAberto";
 import { ENDERECO_DO_CANAL } from "@/lib/conduta/publico";
 import { tomarTextoVindoDoCanal } from "@/lib/ouvidoria/texto-do-canal";
@@ -109,6 +121,13 @@ function CodigoDeAcompanhamento({ codigo }: { codigo: string }) {
 const LIMITE_RELATO = 10000;
 const TOTAL_DE_PASSOS = 5;
 const TITULOS = ["Identificação", "Sobre o quê", "Quando e onde", "O que aconteceu", "Contato"];
+/** A pergunta de cada passo no visual novo; a do quinto depende do anonimato. */
+const PERGUNTAS: (string | undefined)[] = [
+  "Como você quer falar com a gente?",
+  "O que você quer registrar?",
+  "Quando e onde aconteceu?",
+  "Conte o que aconteceu",
+];
 
 const SAIDA_DO_COLABORADOR = "Sou colaborador e quero relatar uma conduta";
 const TEXTO_DO_CANAL_JA_ESTA =
@@ -202,8 +221,17 @@ interface Origem {
   naturezaInicial?: NaturezaInformada | null;
 }
 
-function FormularioPublico({ codigoDoCartaz, avaliacaoId = null, naturezaInicial = null }: Origem) {
-  const [passo, setPasso] = useState(1);
+function FormularioPublico({
+  codigoDoCartaz,
+  avaliacaoId = null,
+  naturezaInicial = null,
+  aoRecomecar,
+}: Origem & { aoRecomecar?: () => void }) {
+  const visualNovo = useVisualNovo();
+  // No visual novo a Manifestação abre pelo cartão "Fale com a Ouvidoria", o
+  // passo zero (issue #2463). Quem chega pela nota já escolhida pula a
+  // abertura, como hoje pula para o passo certo.
+  const [passo, setPasso] = useState(visualNovo && !avaliacaoId ? 0 : 1);
 
   // M1: escolhida primeiro, e por isso guardada à parte do formulário: até a
   // pessoa escolher, ela não é nem identificada nem anônima.
@@ -389,6 +417,36 @@ function FormularioPublico({ codigoDoCartaz, avaliacaoId = null, naturezaInicial
     }
   }
 
+  if (recibo && visualNovo) {
+    return (
+      <TelaFinalPublica
+        titulo="Recebemos a sua manifestação"
+        texto={
+          recibo.codigo_acompanhamento
+            ? "Guarde o protocolo e o código. Sem eles não dá para acompanhar, porque não sabemos quem você é."
+            : `Registrada em ${formatarData(recibo.data_abertura)}. Vamos responder pelo contato que você deixou.`
+        }
+        protocolo={recibo.protocolo}
+        codigo={recibo.codigo_acompanhamento}
+        secundaria={
+          <Botao variante="contorno" onClick={aoRecomecar}>
+            Fazer outra manifestação
+          </Botao>
+        }
+        principal={
+          <a href={`/acompanhar?protocolo=${encodeURIComponent(recibo.protocolo)}`} className={classeDoBotao()}>
+            Acompanhar o caso
+          </a>
+        }
+      >
+        <BlocoPublico>
+          A Ouvidoria lê a manifestação, encaminha para a área responsável e acompanha a resposta. Você pode
+          consultar o andamento a qualquer momento.
+        </BlocoPublico>
+      </TelaFinalPublica>
+    );
+  }
+
   if (recibo) {
     return (
       <div className="bg-white rounded-2xl border border-emerald-200 shadow-premium px-5 py-8 text-center space-y-4">
@@ -421,6 +479,304 @@ function FormularioPublico({ codigoDoCartaz, avaliacaoId = null, naturezaInicial
       ? "Guarde o número do protocolo e o código que aparecerão na próxima tela."
       : "É por aqui que a Ouvidoria fala com você sobre este caso.",
   };
+
+  // O visual novo (issue #2463, `T.manifestacao` do protótipo): a abertura e
+  // os cinco passos no cartão de passo, com a pergunta de cada um, o Campo e
+  // o Botão do design system. A régua de cada passo é a mesma de hoje.
+  if (visualNovo) {
+    if (passo === 0) {
+      return (
+        <CartaoDePasso
+          titulo="Fale com a Ouvidoria"
+          texto="Reclamação, elogio, sugestão ou pedido sobre o atendimento no hospital. Leva uns 3 minutos."
+          voltar={
+            <a href="/acompanhar" className={CLASSE_DO_LINK_DO_PE}>
+              Já fiz uma: acompanhar
+            </a>
+          }
+          principal={<Botao onClick={() => setPasso(1)}>Começar</Botao>}
+        >
+          <ItensDaAbertura
+            itens={[
+              "Você pode se identificar ou fazer anônimo.",
+              "No fim, recebe um protocolo para acompanhar.",
+              "A Ouvidoria responde depois de ouvir a área envolvida.",
+            ]}
+          />
+        </CartaoDePasso>
+      );
+    }
+
+    const naturezaEscolhida = NATUREZAS_INFORMADAS.find((n) => n.valor === natureza)?.rotulo ?? "Manifestação";
+    const ultimo = passo === TOTAL_DE_PASSOS;
+    return (
+      <form onSubmit={handleEnviar} noValidate className="min-w-0">
+        <CartaoDePasso
+          passo={{ n: passo, total: TOTAL_DE_PASSOS, rotulo: TITULOS[passo - 1] }}
+          titulo={PERGUNTAS[passo - 1] ?? (anonimo ? "Antes de enviar" : "Como falamos com você?")}
+          texto={frases[passo]}
+          tituloRef={titulo}
+          voltar={
+            <Botao variante="contorno" onClick={() => setPasso(passo - 1)}>
+              Voltar
+            </Botao>
+          }
+          principal={
+            ultimo ? (
+              <Botao type="submit" desabilitado={!podeSeguir} carregando={enviando}>
+                {enviando ? "Enviando" : "Enviar manifestação"}
+              </Botao>
+            ) : (
+              <Botao desabilitado={!podeSeguir} onClick={() => setPasso(passo + 1)}>
+                Continuar
+              </Botao>
+            )
+          }
+        >
+          {veioDoCanal && (passo === 1 || passo === 4) && (
+            <Aviso estado="informacao" titulo="Do Canal de Conduta">
+              {TEXTO_DO_CANAL_JA_ESTA}
+            </Aviso>
+          )}
+
+          {passo === 1 && (
+            <>
+              <OpcoesGrandes
+                rotulo="Escolha uma opção"
+                opcoes={[
+                  { valor: "identificado", titulo: "Com identificação", explicacao: "A Ouvidoria responde diretamente a você." },
+                  {
+                    valor: "anonimo",
+                    titulo: "Anônimo",
+                    explicacao:
+                      "Você recebe um número de protocolo, sem se identificar. Não conseguimos responder diretamente a você.",
+                  },
+                ]}
+                escolhida={identificacao}
+                aoEscolher={setIdentificacao}
+              />
+              {canalDeCondutaAberto && (
+                <BlocoPublico titulo="Trabalha no hospital?">
+                  Para relatar a conduta de um colega ou da liderança, use o{" "}
+                  <a href={ENDERECO_DO_CANAL} className="text-[color:var(--cor-texto-link)] underline">
+                    Canal de Conduta
+                  </a>
+                  . Ele é sigiloso e vai direto ao Comitê.
+                </BlocoPublico>
+              )}
+            </>
+          )}
+
+          {passo === 2 && (
+            <>
+              <OpcoesGrandes
+                rotulo="Tipo (opcional): a Ouvidoria confirma ao ler o seu relato"
+                opcoes={NATUREZAS_INFORMADAS.map((n) => ({ valor: n.valor, titulo: n.rotulo }))}
+                escolhida={natureza}
+                aoEscolher={(valor) => setNatureza(natureza === valor ? null : valor)}
+              />
+              <OpcoesGrandes
+                rotulo="Este relato é sobre quem?"
+                opcoes={SOBRE_QUEM.map((s) => ({ valor: s.valor, titulo: s.rotulo }))}
+                escolhida={sobre}
+                aoEscolher={setSobre}
+              />
+            </>
+          )}
+
+          {passo === 3 && (
+            <>
+              <Campo
+                rotulo="Em que dia foi?"
+                id="data-ocorrencia"
+                type="date"
+                value={dataOcorrencia}
+                max={hoje()}
+                onChange={(e) => setDataOcorrencia(e.target.value)}
+              />
+              <OpcoesGrandes
+                rotulo="Em que período?"
+                opcoes={PERIODOS.map((p) => ({ valor: p.valor, titulo: p.rotulo }))}
+                escolhida={periodo}
+                aoEscolher={setPeriodo}
+              />
+              <Campo
+                rotulo="Hora aproximada (opcional)"
+                id="hora-aprox"
+                type="time"
+                value={horaAprox}
+                onChange={(e) => setHoraAprox(e.target.value)}
+              />
+              <CampoDeEscolha
+                rotulo="Onde foi?"
+                id="local"
+                value={local}
+                onChange={(e) => setLocal(e.target.value)}
+                vazio="Escolha o lugar"
+                opcoes={opcoesDeLocal.map((nomeDoLocal) => ({ valor: nomeDoLocal, rotulo: nomeDoLocal }))}
+                ajuda="A Ouvidoria define o setor responsável depois de ler seu relato."
+              />
+              {localEhAla && (
+                <Campo
+                  rotulo="Quarto ou leito (opcional)"
+                  id="quarto"
+                  value={quarto}
+                  onChange={(e) => setQuarto(e.target.value)}
+                  maxLength={40}
+                />
+              )}
+            </>
+          )}
+
+          {passo === 4 && (
+            <>
+              <AreaDeTexto
+                rotulo="Seu relato"
+                id="relato"
+                value={relato}
+                onChange={(e) => setRelato(e.target.value)}
+                maxLength={LIMITE_RELATO}
+                rows={7}
+                placeholder="O que aconteceu? O que você esperava? O que gostaria que fosse feito?"
+                ajuda={`${relato.length} / ${LIMITE_RELATO}`}
+              />
+              <Campo
+                rotulo="Profissionais envolvidos (opcional)"
+                id="profissionais"
+                value={profissionaisNaoSei ? "" : profissionais}
+                estado={profissionaisNaoSei ? "desabilitado" : "inativo"}
+                onChange={(e) => setProfissionais(e.target.value)}
+                maxLength={300}
+                ajuda="Nome ou função, se souber."
+              />
+              <label className="flex min-h-[44px] cursor-pointer select-none items-center gap-[var(--espaco-3)] [font:var(--texto-corpo)] text-[color:var(--cor-texto)]">
+                <input
+                  type="checkbox"
+                  checked={profissionaisNaoSei}
+                  onChange={(e) => {
+                    setProfissionaisNaoSei(e.target.checked);
+                    if (e.target.checked) setProfissionais("");
+                  }}
+                  className="size-[22px] shrink-0 accent-[var(--cor-acao)]"
+                />
+                Não sei
+              </label>
+              {sobre === "outra_pessoa" && (
+                <>
+                  <Campo
+                    rotulo="Nome do paciente (opcional)"
+                    id="paciente-nome"
+                    value={pacienteNome}
+                    onChange={(e) => setPacienteNome(e.target.value)}
+                    maxLength={200}
+                    ajuda={avisoDoPaciente(anonimo)}
+                  />
+                  <Campo
+                    rotulo="Data de nascimento do paciente (opcional)"
+                    id="paciente-nascimento"
+                    type="date"
+                    value={pacienteNascimento}
+                    max={hoje()}
+                    onChange={(e) => setPacienteNascimento(e.target.value)}
+                  />
+                </>
+              )}
+              {sobre === "mim" && !anonimo && (
+                <Campo
+                  rotulo="Sua data de nascimento (opcional)"
+                  id="paciente-nascimento"
+                  type="date"
+                  value={pacienteNascimento}
+                  max={hoje()}
+                  onChange={(e) => setPacienteNascimento(e.target.value)}
+                  ajuda="Serve para localizar o atendimento."
+                />
+              )}
+              <OpcoesGrandes
+                rotulo="O que você espera de nós?"
+                opcoes={EXPECTATIVAS.map((x) => ({ valor: x.valor, titulo: x.rotulo }))}
+                escolhida={expectativa}
+                aoEscolher={setExpectativa}
+              />
+            </>
+          )}
+
+          {ultimo && anonimo && (
+            <BlocoPublico titulo="Resumo">
+              {naturezaEscolhida} sobre {local || "o atendimento"}
+              {dataOcorrencia ? `, em ${formatarData(dataOcorrencia)}` : ""}.
+            </BlocoPublico>
+          )}
+
+          {ultimo && !anonimo && (
+            <>
+              <Campo
+                rotulo="Seu nome"
+                id="nome"
+                value={nome}
+                onChange={(e) => setNome(e.target.value)}
+                maxLength={200}
+                autoComplete="name"
+              />
+              <Campo
+                rotulo="Telefone"
+                id="telefone"
+                type="tel"
+                value={telefone}
+                onChange={(e) => setTelefone(e.target.value)}
+                maxLength={30}
+                inputMode="tel"
+                autoComplete="tel"
+              />
+              <Campo
+                rotulo="E-mail"
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                maxLength={200}
+                inputMode="email"
+                autoComplete="email"
+              />
+              {!podeSeguir && (
+                <p className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]">{FALTA_CONTATO}</p>
+              )}
+              {precisaDoAvisoDoEmail(form) && (
+                <Aviso estado="informacao" titulo="Sem e-mail">
+                  {AVISO_SO_TELEFONE}
+                </Aviso>
+              )}
+            </>
+          )}
+
+          {ultimo && (
+            <p className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]">
+              Seus dados são usados apenas para tratar sua manifestação, conforme a LGPD.
+            </p>
+          )}
+
+          {/* Armadilha para robô: pessoa nenhuma vê nem alcança este campo. */}
+          <div aria-hidden="true" className="hidden">
+            <label htmlFor="assunto-alternativo">Não preencha este campo</label>
+            <input
+              id="assunto-alternativo"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+              value={armadilha}
+              onChange={(e) => setArmadilha(e.target.value)}
+            />
+          </div>
+
+          {erro && (
+            <Aviso estado="atencao" titulo="Não deu para enviar">
+              {erro}
+            </Aviso>
+          )}
+        </CartaoDePasso>
+      </form>
+    );
+  }
 
   return (
     <form
@@ -844,6 +1200,29 @@ function FormularioPublico({ codigoDoCartaz, avaliacaoId = null, naturezaInicial
 }
 
 export function ManifestacaoPublica({ codigoDoCartaz, avaliacaoId = null, naturezaInicial = null }: Origem) {
+  // "Fazer outra manifestação" monta o formulário de novo, do zero.
+  const [vez, setVez] = useState(0);
+  const visualNovo = useVisualNovo();
+
+  if (visualNovo) {
+    return (
+      <CascaPublica
+        classeDeHoje=""
+        titulo="Ouvidoria"
+        proposito="Cuidar bem."
+        apoio="A sua opinião chega a quem pode resolver."
+      >
+        <FormularioPublico
+          key={vez}
+          codigoDoCartaz={codigoDoCartaz}
+          avaliacaoId={avaliacaoId}
+          naturezaInicial={naturezaInicial}
+          aoRecomecar={() => setVez((v) => v + 1)}
+        />
+      </CascaPublica>
+    );
+  }
+
   return (
     <CascaPublica
       classeDeHoje="min-h-screen bg-bg"

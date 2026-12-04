@@ -1,6 +1,12 @@
 "use client";
 
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
 import { Check, CircleX } from "lucide-react";
 
 import { ANEL_MOSTRADO, ANEL_NO_FOCO } from "./anelDeFoco";
@@ -125,6 +131,95 @@ export function Campo({
           }`}
         >
           {invalido && <CircleX aria-hidden size={16} strokeWidth={1.75} className="shrink-0" />}
+          {ajuda}
+        </span>
+      )}
+    </div>
+  );
+}
+
+const ROTULO_DO_CAMPO =
+  "[font:var(--texto-rotulo)] uppercase tracking-[var(--entreletra-caixa-alta)] text-[color:var(--cor-texto-titulo)]";
+const AJUDA_DO_CAMPO = "-mt-[var(--espaco-1)] [font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]";
+const CAIXA_DO_CAMPO =
+  "w-full min-w-0 px-[var(--espaco-3)] rounded-[var(--raio)] border-[length:var(--espessura-borda)] border-solid " +
+  "[font:var(--texto-corpo)] normal-case tracking-normal placeholder:text-[color:var(--cor-texto-secundario)] " +
+  `${INATIVO} ${AO_PASSAR} text-[color:var(--cor-texto)] ${ANEL_NO_FOCO} ` +
+  "disabled:bg-[var(--cor-acao-desabilitado)] disabled:text-[color:var(--cor-texto-sobre-desabilitado)] disabled:cursor-not-allowed";
+
+/**
+ * A área de texto do design system (issue #2463): a mesma pintura do `Campo`,
+ * com o rótulo fixo acima e a ajuda abaixo, para o relato das telas públicas.
+ */
+export function AreaDeTexto({
+  rotulo,
+  ajuda,
+  id,
+  className = "",
+  ...resto
+}: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "children"> & { rotulo: ReactNode; ajuda?: ReactNode }) {
+  const gerado = useId();
+  const idDoCampo = id ?? `area-${gerado}`;
+  return (
+    <div className="flex min-w-0 flex-col gap-[var(--espaco-2)]">
+      <label htmlFor={idDoCampo} className={ROTULO_DO_CAMPO}>
+        {rotulo}
+      </label>
+      <textarea
+        id={idDoCampo}
+        aria-describedby={ajuda ? `${idDoCampo}-ajuda` : undefined}
+        className={`${CAIXA_DO_CAMPO} min-h-[144px] resize-y py-[var(--espaco-3)] ${className}`}
+        {...resto}
+      />
+      {ajuda && (
+        <span id={`${idDoCampo}-ajuda`} className={AJUDA_DO_CAMPO}>
+          {ajuda}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A escolha numa lista, nativa, com a pintura do `Campo` (issue #2463): no
+ * celular abre a roda do sistema, como o `select` do protótipo.
+ */
+export function CampoDeEscolha({
+  rotulo,
+  ajuda,
+  id,
+  opcoes,
+  vazio = "Escolha",
+  className = "",
+  ...resto
+}: Omit<SelectHTMLAttributes<HTMLSelectElement>, "children"> & {
+  rotulo: ReactNode;
+  ajuda?: ReactNode;
+  opcoes: readonly { valor: string; rotulo: string }[];
+  vazio?: string;
+}) {
+  const gerado = useId();
+  const idDoCampo = id ?? `escolha-${gerado}`;
+  return (
+    <div className="flex min-w-0 flex-col gap-[var(--espaco-2)]">
+      <label htmlFor={idDoCampo} className={ROTULO_DO_CAMPO}>
+        {rotulo}
+      </label>
+      <select
+        id={idDoCampo}
+        aria-describedby={ajuda ? `${idDoCampo}-ajuda` : undefined}
+        className={`${CAIXA_DO_CAMPO} h-[var(--altura-campo)] max-md:h-[var(--altura-campo-celular)] ${className}`}
+        {...resto}
+      >
+        <option value="">{vazio}</option>
+        {opcoes.map((o) => (
+          <option key={o.valor} value={o.valor}>
+            {o.rotulo}
+          </option>
+        ))}
+      </select>
+      {ajuda && (
+        <span id={`${idDoCampo}-ajuda`} className={AJUDA_DO_CAMPO}>
           {ajuda}
         </span>
       )}
