@@ -70,18 +70,13 @@ function Vencidos({ pessoa }: { pessoa: PessoaQueResponde }) {
 }
 
 /**
- * Quem responde a você (issue #1943, ADR 0104 decisão 9): uma linha por
- * pessoa que quem olha acompanha, com os vencidos agora, os itens em aberto,
- * as entregas de 90 dias no prazo e fora (issue #1946) e o último acesso. Vem num pedido separado do resto do Início, e a falha dele
- * fica neste bloco. Quem não acompanha ninguém recebe `null` e não vê nada.
- * Clicar na linha, ou apertar Enter nela, abre ali mesmo o que venceu e não
- * foi entregue. No celular a tabela rola dentro do bloco.
+ * Quem responde a quem está olhando, num pedido próprio: `undefined` enquanto
+ * carrega, `null` para quem não acompanha ninguém (issue #2405: o bloco do
+ * Início no visual novo e a tela própria usam o mesmo pedido).
  */
-export function QuemRespondeAVoce() {
+export function useQuemResponde(): { dados: QuemResponde | null | undefined; falhou: boolean } {
   const [dados, setDados] = useState<QuemResponde | null | undefined>(undefined);
   const [falhou, setFalhou] = useState(false);
-  const [aberta, setAberta] = useState<string | null>(null);
-  const visualNovo = useVisualNovo();
 
   useEffect(() => {
     let vivo = true;
@@ -99,6 +94,22 @@ export function QuemRespondeAVoce() {
       vivo = false;
     };
   }, []);
+
+  return { dados, falhou };
+}
+
+/**
+ * Quem responde a você (issue #1943, ADR 0104 decisão 9): uma linha por
+ * pessoa que quem olha acompanha, com os vencidos agora, os itens em aberto,
+ * as entregas de 90 dias no prazo e fora (issue #1946) e o último acesso. Vem num pedido separado do resto do Início, e a falha dele
+ * fica neste bloco. Quem não acompanha ninguém recebe `null` e não vê nada.
+ * Clicar na linha, ou apertar Enter nela, abre ali mesmo o que venceu e não
+ * foi entregue. No celular a tabela rola dentro do bloco.
+ */
+export function QuemRespondeAVoce() {
+  const { dados, falhou } = useQuemResponde();
+  const [aberta, setAberta] = useState<string | null>(null);
+  const visualNovo = useVisualNovo();
 
   if (!falhou && !dados) return null;
 

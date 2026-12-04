@@ -49,16 +49,14 @@ function Numero({ valor, rotulo, testId }: { valor: number; rotulo: string; test
 }
 
 /**
- * Os próprios números dos últimos 90 dias (issue #1946, ADR 0104 decisões 7
- * e 9): as entregas no prazo e fora, com a régua do ranking, só de quem está
- * olhando. Quem está em dia (`emDia`, que vem do Início) vê também o que
- * entregou nos últimos 7 dias. Vem num pedido separado do resto do Início, e
- * a falha fica neste bloco. Quem não tem número recebe `null` e não vê nada.
+ * Os números de 90 dias e as entregas de 7 dias de quem está olhando, num
+ * pedido próprio: `undefined` enquanto carrega, `null` para quem não tem
+ * número. A falha fica com quem mostra (o bloco de hoje, ou o 4º cartão do
+ * Início no visual novo, issue #2405).
  */
-export function MeusNumeros({ emDia }: { emDia: boolean | null }) {
+export function useMeusNumeros(): { dados: MeusNumerosDaPessoa | null | undefined; falhou: boolean } {
   const [dados, setDados] = useState<MeusNumerosDaPessoa | null | undefined>(undefined);
   const [falhou, setFalhou] = useState(false);
-  const visualNovo = useVisualNovo();
 
   useEffect(() => {
     let vivo = true;
@@ -76,6 +74,20 @@ export function MeusNumeros({ emDia }: { emDia: boolean | null }) {
       vivo = false;
     };
   }, []);
+
+  return { dados, falhou };
+}
+
+/**
+ * Os próprios números dos últimos 90 dias (issue #1946, ADR 0104 decisões 7
+ * e 9): as entregas no prazo e fora, com a régua do ranking, só de quem está
+ * olhando. Quem está em dia (`emDia`, que vem do Início) vê também o que
+ * entregou nos últimos 7 dias. Vem num pedido separado do resto do Início, e
+ * a falha fica neste bloco. Quem não tem número recebe `null` e não vê nada.
+ */
+export function MeusNumeros({ emDia }: { emDia: boolean | null }) {
+  const { dados, falhou } = useMeusNumeros();
+  const visualNovo = useVisualNovo();
 
   if (!falhou && !dados) return null;
 

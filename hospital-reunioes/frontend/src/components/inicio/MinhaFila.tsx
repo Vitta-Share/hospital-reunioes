@@ -9,7 +9,7 @@ import { useVisualNovo } from "@/hooks/useVisualNovo";
 import type { Pendencia } from "@/types";
 
 import { cabecalhoDeAcesso, eCliqueComum, tokenDeAcesso } from "./acesso";
-import { MinhaFilaNoVisualNovo } from "./MinhaFilaNoVisualNovo";
+import { InicioNoVisualNovo } from "./InicioNoVisualNovo";
 import { Trilho, type ItemDoTrilho, type RotinaDoCiclo } from "./Trilho";
 
 export type GrupoDoInicio = "passou_do_prazo" | "ate_48_horas" | "proximos_7_dias";
@@ -39,6 +39,8 @@ export interface ItemDoInicio {
   nivel_do_prazo?: number | null;
   /** O que o selo de situação diz, em até 20 letras ("Vencido há 9 dias"). */
   rotulo_do_selo?: string | null;
+  /** A Reunião de onde o item veio: o "Ver a Reunião de origem" (issue #2405). */
+  id_reuniao?: string | null;
 }
 
 /** A linha de resumo de uma fila sem responsável nomeado (ADR 0104, decisão 6). */
@@ -53,7 +55,10 @@ export interface FilaDoPapel {
 
 export interface InicioDaPessoa {
   hoje: string;
-  frase: { titulo: string; apoio: string };
+  /** "Bom dia, Aurora!", pela hora de Brasília: o título do visual novo (issue #2405). */
+  saudacao?: string;
+  /** `situacao`: a frase inteira sem o nome na frente, para o visual novo (issue #2405). */
+  frase: { titulo: string; apoio: string; situacao?: string };
   /** Nada vencido nem para as próximas 48 horas, como na frase (issue #1946). */
   em_dia?: boolean;
   contadores: Record<GrupoDoInicio, number>;
@@ -359,9 +364,8 @@ export function MinhaFila({ aoCarregar }: { aoCarregar?: (inicio: InicioDaPessoa
   if (visualNovo) {
     return (
       <>
-        <MinhaFilaNoVisualNovo
+        <InicioNoVisualNovo
           inicio={inicio}
-          grupos={grupos}
           falhouAoAbrir={falhouAoAbrir}
           aoResolver={() => carregar()}
           aoAbrirPendencia={abrirPendencia}
