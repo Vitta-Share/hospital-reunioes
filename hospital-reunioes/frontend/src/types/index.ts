@@ -371,6 +371,16 @@ export interface Pendencia {
    */
   nivel_do_prazo?: number | null;
   rotulo_do_selo?: string | null;
+  /**
+   * A Lista, o Quadro e as Concluídas do visual novo (issue #2406), nas
+   * listas: a Reunião de origem, os dias de atraso da aberta vencida, a
+   * Contestação aberta e, na concluída, se a entrega foi no prazo.
+   */
+  reuniao_titulo?: string | null;
+  reuniao_data?: string | null;
+  dias_de_atraso?: number | null;
+  contestacao_aberta?: boolean;
+  entregue_no_prazo?: boolean | null;
   concluida_em?: string | null;
   total_comentarios?: number;
   created_at?: string;
@@ -385,6 +395,12 @@ export interface PendenciaStats {
   cancelado: number;
   repactuada: number;
   total: number;
+  // A faixa e os cartões do visual novo (issue #2406).
+  no_meu_nome?: number;
+  das_minhas_reunioes?: number;
+  vencem_48_horas?: number;
+  contestacoes_para_voce?: number;
+  no_prazo_90_dias?: number | null;
 }
 
 // === Comentário ===

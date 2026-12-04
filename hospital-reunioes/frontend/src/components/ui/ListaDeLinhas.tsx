@@ -78,6 +78,8 @@ export interface ItemDaLista {
    * ciclos da Rotina. No celular, ganha uma linha própria.
    */
   extra?: ReactNode;
+  /** O `id` da linha, para um link chegar nela (`/rotinas#rotina-<id>`, issue #2406). */
+  ancora?: string;
   /** O "⋯" com as outras ações. Sem ele, a linha mostra só o verbo. */
   aoAbrirMaisOpcoes?: () => void;
   /**
@@ -212,6 +214,7 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
     : { flex: "1 1 200px" };
   return (
     <li
+      id={item.ancora}
       data-forma={forma}
       className={
         "transition-colors duration-(--tempo-hover) motion-reduce:transition-none " +

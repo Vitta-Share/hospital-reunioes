@@ -28,16 +28,18 @@ const GRUPO_DO_ESTADO: Record<StatusPendencia, GrupoDaPendencia> = {
 };
 
 /**
- * As colunas do Kanban, na ordem dele. Atrasada e Repactuada não são etapa
- * (são o prazo de uma pendência aberta): o cabeçalho delas fica neutro.
+ * As colunas do Quadro, na ordem dele: começa pelas Atrasadas, como no site
+ * do diretor, e segue com as situações do app (issue #2406). Atrasada e
+ * Repactuada não são etapa (são o prazo de uma pendência aberta): o
+ * cabeçalho delas fica neutro.
  */
 export const COLUNAS_DO_KANBAN: readonly SituacaoPendencia[] = [
+  "ATRASADO",
   "PENDENTE",
   "EM_PROGRESSO",
-  "ATRASADO",
+  "REPACTUADA",
   "CONCLUIDO",
   "CANCELADO",
-  "REPACTUADA",
 ];
 
 export const GRUPO_DA_COLUNA: Record<SituacaoPendencia, GrupoDaPendencia> = {
@@ -78,7 +80,8 @@ interface ListaDasPendenciasProps {
 
 export function ListaDasPendencias({ rotulo, pendencias, agruparPor, setorDe, aoAbrir }: ListaDasPendenciasProps) {
   function item(p: Pendencia): ItemDaLista {
-    const contexto = [p.responsavel_nome, setorDe(p), p.id_reuniao ? `Reunião ${p.id_reuniao}` : undefined]
+    const reuniao = p.reuniao_titulo || (p.id_reuniao ? `Reunião ${p.id_reuniao}` : undefined);
+    const contexto = [p.responsavel_nome, setorDe(p), reuniao]
       .filter(Boolean)
       .join(" · ");
     const aberta = p.status === "PENDENTE" || p.status === "EM_PROGRESSO";
