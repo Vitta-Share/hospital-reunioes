@@ -10,6 +10,8 @@ saída) e leem o código dela atrás do que ela promete nunca fazer.
 from __future__ import annotations
 
 import ast
+import base64
+import json
 import re
 import subprocess
 import sys
@@ -552,3 +554,110 @@ def test_palavra_do_texto_inventado_nao_e_valor_original():
     assert trocada["grupo"] != "Geral"
     assert "geral" not in {o.casefold() for o in ficticio.originais()}
     assert conferencia.vazamentos(f"Exemplo geral\n{trocada['titulo']}", ficticio) == 0
+
+
+@pytest.mark.parametrize(
+    ("url", "campo"),
+    [
+        ("http://localhost:3101/api/participantes/setores", "setores"),
+        ("http://localhost:3101/api/participantes/setores?ativos=1", "setores"),
+        ("http://localhost:3101/api/casos/123/nomes/", "nomes"),
+        ("http://localhost:3101/api/casos/0b9f6a52-1c2d-4e5f-8a9b-0c1d2e3f4a5b", "casos"),
+        ("http://localhost:3101/", ""),
+    ],
+)
+def test_resposta_sem_chave_leva_o_nome_do_ultimo_pedaco_do_caminho(url, campo):
+    assert conferencia.campo_da_url(url) == campo
+
+
+def test_setor_guardado_no_grafico_e_na_lista_sem_chave_nao_descarta_a_foto():
+    # O gráfico do início mostra o setor como rótulo (campo `setor`), e a mesma
+    # lista chega solta, sem chave, de /api/participantes/setores (#2472).
+    setor = "Central de Material e Esterilização"
+    ficticio = conferencia.Ficticio()
+    ficticio.trocar([{"setor": setor, "total": 3}])
+    url = "http://localhost:3101/api/participantes/setores"
+    lista = ficticio.trocar([setor, "Comissão de Ética"], conferencia.campo_da_url(url))
+
+    assert lista[0] == setor
+    assert conferencia.vazamentos(f"Reuniões por setor\n{setor}\n3", ficticio) == 0
+
+
+class CdpComResposta:
+    """O Chrome devolvendo uma resposta da API do app, para a aba trocar."""
+
+    def __init__(self, corpo):
+        self.corpo = corpo
+        self.entregue = None
+
+    def enviar(self, metodo, params=None, sessao=None, espera=30):
+        if metodo == "Fetch.getResponseBody":
+            return {"body": json.dumps(self.corpo), "base64Encoded": False}
+        if metodo == "Fetch.fulfillRequest":
+            self.entregue = json.loads(base64.b64decode(params["body"]).decode("utf-8"))
+        return {}
+
+
+def test_a_aba_da_a_lista_sem_chave_o_nome_do_caminho():
+    setor = "Central de Material e Esterilização"
+    cdp = CdpComResposta([setor])
+    aba = conferencia._Aba(cdp, "s", conferencia.Ficticio(), "http://localhost:3101")
+    aba._pausado({
+        "requestId": "1", "resourceType": "Fetch", "responseStatusCode": 200,
+        "request": {"url": "http://localhost:3101/api/participantes/setores", "method": "GET"},
+        "responseHeaders": [{"name": "Content-Type", "value": "application/json"}],
+    })
+
+    assert cdp.entregue == [setor]
+
+
+@pytest.mark.parametrize(
+    ("pedida", "aberta", "desvio"),
+    [
+        ("http://localhost:3101/pops", "http://localhost:3101/dashboard", "/dashboard"),
+        ("http://localhost:3101/pops", "http://localhost:3101/login?next=%2Fpops", "/login"),
+        ("http://localhost:3101/pops", "http://localhost:3101/pops", ""),
+        ("http://localhost:3101/pops", "http://localhost:3101/pops/?aba=1#topo", ""),
+    ],
+)
+def test_tela_que_o_app_desvia_para_outra_rota_e_reconhecida(pedida, aberta, desvio):
+    assert conferencia.desvio(pedida, aberta) == desvio
+
+
+class CdpQueDesvia:
+    """O Chrome com a guarda do app mandando a tela pedida para /dashboard."""
+
+    def __init__(self):
+        self.fotografou = False
+
+    def esperar(self, segundos):
+        pass
+
+    def enviar(self, metodo, params=None, sessao=None, espera=30):
+        if metodo == "Page.captureScreenshot":
+            self.fotografou = True
+            return {"data": ""}
+        if metodo == "Runtime.evaluate":
+            valores = {"location.href": "http://localhost:3101/dashboard",
+                       "document.readyState": "complete"}
+            return {"result": {"value": valores.get(params["expression"], 900)}}
+        return {}
+
+
+def test_tela_desviada_pela_guarda_do_app_nao_vira_foto_com_o_nome_dela():
+    cdp = CdpQueDesvia()
+    aba = conferencia._Aba(cdp, "s", conferencia.Ficticio(), "http://localhost:3101")
+    aba.ultima_atividade -= 5
+
+    with pytest.raises(RuntimeError, match="a tela foi para /dashboard"):
+        aba.fotografar(conferencia.Foto("pops", 1440, "http://localhost:3101/pops"))
+    assert not cdp.fotografou
+
+
+def test_lista_sem_chave_de_caminho_sem_regra_continua_trocada_e_vigiada():
+    ficticio = conferencia.Ficticio()
+    url = "http://localhost:3101/api/conferencia/opcoes"
+    lista = ficticio.trocar(["Maria Aparecida Souza"], conferencia.campo_da_url(url))
+
+    assert lista[0] != "Maria Aparecida Souza"
+    assert conferencia.vazamentos("Maria Aparecida Souza", ficticio) > 0

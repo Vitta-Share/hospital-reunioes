@@ -19,7 +19,7 @@ A ferramenta acha o pacote de qualquer worktree.
 No worktree, dentro de `hospital-reunioes/frontend/`:
 
 1. Copie o `.env.local` do clone principal: `cp "<clone principal>/hospital-reunioes/frontend/.env.local" .env.local`.
-2. Acrescente a chave do visual novo ao `.env.local`: `NEXT_PUBLIC_VISUAL_NOVO=1`.
+2. Acrescente a chave do visual novo ao `.env.local`: `NEXT_PUBLIC_VISUAL_NOVO=1`. Se o `NEXT_PUBLIC_API_URL` dele aponta para o front de outra porta (o `localhost:3000` do clone principal), troque pela porta deste front (`http://localhost:3101/api`): a guarda de cada área pergunta ao backend por ali, e com a outra porta fechada a tela sai com "fetch failed".
 3. Instale e suba o front numa porta livre (cada worktree na sua): `pnpm install` e `pnpm dev --port 3101`.
 
 ## 3. Abrir a janela do Chrome e entrar uma vez
@@ -49,6 +49,8 @@ As fotos e a página ficam em `local/conferencia/<N>/` do clone principal (`app/
 
 - "valores originais apareceram na tela; foto descartada": algum dado real chegou à tela por um caminho que a troca não cobre. A ferramenta diz quantos e, embaixo, de onde veio cada um: o campo da resposta e o tamanho do valor (`campo nome, 16 caracteres`), nunca o valor. Campo cujo nome é o próprio dado sai como "campo sem nome de código". Avise no PR com essas linhas; não fotografe por fora.
 - A trava acusa o valor como palavra inteira, com a mesma régua da troca na tela: o setor "UTI" na tela conta, o "uti" dentro de "Executiva" não.
+- Resposta que chega sem chave (a lista solta de `/api/participantes/setores`) leva o nome do último pedaço do caminho (`setores`), e a regra do campo vale igual: o setor que o gráfico mostra como rótulo não é acusado só porque a mesma lista chegou sem chave.
+- "a tela foi para /dashboard; o login não abre esta tela": a guarda da área mandou o seu login para outra rota, e a foto seria a dessa outra tela com o nome da pedida. Ela não sai; entre com um login que abre a área.
 - "a página tem N px de altura; a foto mostra os primeiros 16000 px": a página passa do que o Chrome fotografa de uma vez. A foto sai recortada no alto da página, e a trava confere o texto da página inteira.
 - "Nenhuma janela do Chrome na porta": a janela do passo 3 não está aberta, ou foi aberta sem `--remote-debugging-port`.
 - "captura sem rota na tabela": o pacote ganhou captura nova. Ponha a rota dela em `tools/conferencia_telas.json`.

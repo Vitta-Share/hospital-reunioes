@@ -176,6 +176,18 @@ def _campo_e(campo: str, lista: tuple[str, ...]) -> bool:
     return False
 
 
+def campo_da_url(url: str) -> str:
+    """O nome da resposta que chega sem chave (a lista solta de
+    `/api/participantes/setores`): o último pedaço do caminho que não é número
+    nem id. Assim a regra do campo vale igual para o setor que vem como rótulo
+    num gráfico e para a mesma lista sem chave (#2472)."""
+    caminho = urllib.parse.urlparse(url).path
+    for pedaco in reversed([p for p in caminho.split("/") if p]):
+        if re.fullmatch(r"[A-Za-z_-]+", pedaco):
+            return pedaco
+    return ""
+
+
 def _sorteio(original: str) -> random.Random:
     return random.Random(hashlib.sha256(original.encode("utf-8")).digest())
 
@@ -914,6 +926,16 @@ GRAVA_NA_TELA = """((novos) => {
 })(%s)"""
 
 
+def desvio(pedida: str, aberta: str) -> str:
+    """A rota para onde o app mandou a tela pedida, ou "" quando abriu a
+    própria. A guarda do servidor manda para /dashboard quem não entra na área:
+    a foto seria a do início com o nome da tela pedida (#2472)."""
+    def caminho(url: str) -> str:
+        return urllib.parse.urlparse(url).path.rstrip("/") or "/"
+
+    return "" if caminho(pedida) == caminho(aberta) else caminho(aberta)
+
+
 def trocas_na_tela(textos: list, ficticio: Ficticio) -> list[list]:
     """Os textos da página que mudam, como [posição, texto novo]."""
     novos = []
@@ -1005,7 +1027,7 @@ class _Aba:
             except (RuntimeError, ValueError, UnicodeDecodeError):
                 dados = None
             if dados is not None:
-                trocados = self.ficticio.trocar(dados)
+                trocados = self.ficticio.trocar(dados, campo_da_url(url))
                 if acao == "trocar":
                     cabecalhos = [
                         h for h in p.get("responseHeaders", [])
@@ -1068,6 +1090,9 @@ class _Aba:
         self._colher_sessao()
         self._cmd("Page.navigate", {"url": foto.url})
         self._assentar()
+        destino = desvio(foto.url, self._js("location.href") or foto.url)
+        if destino:
+            raise RuntimeError(f"a tela foi para {destino}; o login não abre esta tela")
         altura_da_pagina = int(self._js(ALTURA_DA_PAGINA) or altura)
         metricas["height"] = min(altura_da_pagina, ALTURA_MAXIMA)
         self._cmd("Emulation.setDeviceMetricsOverride", metricas)
