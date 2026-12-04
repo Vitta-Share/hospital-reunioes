@@ -24,6 +24,8 @@ export interface PassoDoCartao {
 
 export interface CartaoDePassoProps {
   passo?: PassoDoCartao;
+  /** O rótulo acima do título, quando não há passo (o módulo do protocolo no Acompanhar). */
+  sobretitulo?: ReactNode;
   titulo: ReactNode;
   texto?: ReactNode;
   /** A ação da esquerda: "Voltar", um link ("Esqueci minha senha") ou nada. */
@@ -43,7 +45,7 @@ export const CLASSE_DO_ROTULO_PUBLICO =
 export const CLASSE_DO_LINK_DO_PE =
   "inline-flex min-h-[44px] items-center [font:var(--texto-corpo)] font-bold text-[color:var(--cor-texto-link)] no-underline hover:underline max-sm:justify-center";
 
-export function CartaoDePasso({ passo, titulo, texto, voltar, principal, tituloRef, children }: CartaoDePassoProps) {
+export function CartaoDePasso({ passo, sobretitulo, titulo, texto, voltar, principal, tituloRef, children }: CartaoDePassoProps) {
   return (
     <CartaoPublico className="!gap-0">
       {passo && (
@@ -72,6 +74,7 @@ export function CartaoDePasso({ passo, titulo, texto, voltar, principal, tituloR
           </p>
         </>
       )}
+      {sobretitulo}
       <h2
         ref={tituloRef}
         tabIndex={tituloRef ? -1 : undefined}
