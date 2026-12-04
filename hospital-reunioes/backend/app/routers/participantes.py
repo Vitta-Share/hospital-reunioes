@@ -295,29 +295,7 @@ async def get_me(
         "recursos_nsp": sorted(recursos_nsp_da_pessoa(supabase, me)),
         "papel_ouvidoria": _papel_ouvidoria(supabase, me),
         "ve_membros_do_comite": _ve_membros_do_comite(supabase, me),
-        "conduz_reunioes": _conduz_reunioes(supabase, me),
     }
-
-
-def _conduz_reunioes(supabase, me: dict) -> bool | None:
-    """Se a pessoa é Facilitador de alguma Reunião viva (issue #2462).
-
-    O menu do visual novo dá ao Colaborador, quem não conduz Reunião, só o
-    Início, Meu trabalho e os POPs. Decide o menu, não a rota. Falha de
-    leitura vira `None`, e o menu fica com o desenho do Facilitador."""
-    try:
-        rq = (
-            supabase.table("reunioes")
-            .select("id")
-            .eq("facilitador_id", me["id"])
-            .is_("deleted_at", "null")
-            .limit(1)
-            .execute()
-        )
-        return bool(rq.data)
-    except Exception as erro:  # noqa: BLE001
-        logger.warning(f"[me] Não deu para saber se a pessoa conduz Reuniões: {erro}")
-        return None
 
 
 def _ve_membros_do_comite(supabase, me: dict) -> bool:

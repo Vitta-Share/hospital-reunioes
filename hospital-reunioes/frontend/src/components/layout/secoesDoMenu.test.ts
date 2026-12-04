@@ -110,12 +110,12 @@ const COMBINACOES: [string, CurrentParticipante][] = [
   ["super admin com Ouvidoria", pessoa({ access_profile: "super_admin", perfil_ouvidoria: "ouvidor" })],
   ["regular com Ouvidoria", pessoa({ access_profile: "regular", perfil_ouvidoria: "ouvidor" })],
   ["Secretária sem outro papel", pessoa({ access_profile: "secretaria" })],
-  ["só POPs", pessoa({ access_profile: null, perfil_pop: "leitor" })],
+  ["só POPs", pessoa({ access_profile: null, perfil_pop: "coordenador" })],
   ["faturista sem POPs", pessoa({ access_profile: null, perfil_contas_medicas: "faturista" })],
   ["coordenadora de contas com Reuniões", pessoa({ access_profile: "regular", perfil_contas_medicas: "coordenadora" })],
   [
     "credenciamento com POPs",
-    pessoa({ access_profile: null, perfil_pop: "leitor", perfil_contas_medicas: "credenciamento" }),
+    pessoa({ access_profile: null, perfil_pop: "coordenador", perfil_contas_medicas: "credenciamento" }),
   ],
   ["super admin sem perfil em módulo", pessoa({ access_profile: "super_admin" })],
   ["regular sem outro papel", pessoa({ access_profile: "regular" })],
@@ -317,7 +317,7 @@ describe("Seção sem nenhum item não aparece", () => {
   });
 
   it("quem só tem POPs vê o Início e Qualidade e segurança, sem as seções que ficariam vazias", () => {
-    expect(desenho(pessoa({ access_profile: null, perfil_pop: "leitor" }))).toEqual([
+    expect(desenho(pessoa({ access_profile: null, perfil_pop: "coordenador" }))).toEqual([
       ["", ["Início"]],
       ["Qualidade e segurança", ["POPs"]],
     ]);
