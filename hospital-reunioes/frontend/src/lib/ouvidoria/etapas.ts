@@ -6,9 +6,9 @@ import type { StatusManifestacao } from "./prazo";
  */
 export const ETAPAS_DA_MANIFESTACAO = [
   "Recebida",
-  "Em classificação",
+  "Validada",
   "Com a área",
-  "Respondida",
+  "Resposta recebida",
   "Encerrada",
 ] as const;
 

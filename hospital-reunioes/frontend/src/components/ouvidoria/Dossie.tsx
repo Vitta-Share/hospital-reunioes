@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import {
   AlertCircle,
   CalendarClock,
@@ -26,7 +26,16 @@ import {
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { ReasonModal } from "@/components/admin/ReasonModal";
-import { AcaoDaFaixa, CabecalhoDoCaso, etapasPelaPosicao } from "@/components/ui/CabecalhoDoCaso";
+import { CabecalhoDoCaso, etapasPelaPosicao } from "@/components/ui/CabecalhoDoCaso";
+import { Abas } from "@/components/ui/Abas";
+import { Aviso } from "@/components/ui/Aviso";
+import { Botao } from "@/components/ui/Botao";
+import { Etiqueta } from "@/components/ui/Etiqueta";
+import { Ficha, type ItemDaFicha } from "@/components/ui/Ficha";
+import { CartaoDoCaso, LeiauteDoCaso } from "@/components/ui/LeiauteDoCaso";
+import { CartaoDeApoio, OQueFazerAgora, type AcaoDoQuadro } from "@/components/ui/OQueFazerAgora";
+import { ParesDeDados } from "@/components/ui/ParesDeDados";
+import { cobrarOSetor, textoDaCobranca, type ResultadoDaCobranca } from "@/lib/ouvidoria/cobranca";
 import type { NivelDoPrazo } from "@/components/ui/SeloDeSituacao";
 import { ETAPAS_DA_MANIFESTACAO, posicaoDaManifestacao } from "@/lib/ouvidoria/etapas";
 import { EncerrarModal } from "@/components/ouvidoria/EncerrarModal";
@@ -71,7 +80,7 @@ import { avisosDeDegradacao, calendarioUtilFoiLido } from "@/lib/ouvidoria/paine
 import { descreverNaturezaInformada } from "@/lib/ouvidoria/natureza-informada";
 import { oQueOPassoAPassoContou, type CamposDoPassoAPasso } from "@/lib/ouvidoria/publico";
 import { devolucaoAOuvidoria } from "@/lib/ouvidoria/devolucao-a-ouvidoria";
-import { podeRedirecionar } from "@/lib/ouvidoria/acoes";
+import { podeArquivar, podeCobrar, podeRedirecionar } from "@/lib/ouvidoria/acoes";
 import {
   redirecionamentoDoEvento,
   rotuloDoRedirecionamento,
@@ -192,6 +201,9 @@ export interface Dossie extends CamposDoPassoAPasso, CamposDoNucleo, CamposDoCan
   // fila, pela mesma conta no servidor. Opcional pelo mesmo motivo dos marcos.
   nivel_do_prazo?: NivelDoPrazo;
   rotulo_do_selo?: string;
+  // O assunto de uma linha (issue #1624): o título do cartão do caso no visual
+  // novo (issue #2408). Nulo quando o agente não o gerou.
+  assunto?: string | null;
 }
 
 /**
@@ -257,10 +269,183 @@ function seloDoDossie(dossie: Dossie): { nivel: NivelDoPrazo; rotulo: string } {
   return { nivel: dossie.nivel_do_prazo, rotulo: dossie.rotulo_do_selo ?? rotuloDoStatus(dossie.status) };
 }
 
-/** A linha de situação abaixo do título: o estado do caso e a área dele. */
-function detalheDoDossie(dossie: Dossie): string {
-  return dossie.setor ? `${rotuloDoStatus(dossie.status)}, ${dossie.setor}.` : `${rotuloDoStatus(dossie.status)}.`;
+/** O título do cartão do caso: o assunto, ou "Manifestação <protocolo>". */
+function tituloDoDossie(dossie: Dossie | null, protocolo: string): string {
+  const assunto = dossie?.assunto?.trim();
+  return assunto || `Manifestação ${dossie?.protocolo ?? protocolo}`;
 }
+
+/** O estado do caso numa etiqueta do cartão, como no site de referência. */
+const ESTADO_NA_ETIQUETA: Record<StatusManifestacao, string> = {
+  novo: "Recebida",
+  em_classificacao: "Em validação",
+  aguardando_area: "Com a área",
+  aguardando_manifestante: "Com o manifestante",
+  respondido: "Respondida",
+  encerrado: "Encerrada",
+};
+
+function rotuloDaGravidade(gravidade: string | null): string | null {
+  if (!gravidade) return null;
+  return LABEL_GRAVIDADE[gravidade as Gravidade] ?? gravidade;
+}
+
+/** As etiquetas do cartão do caso: o tipo, a gravidade e o estado. */
+function EtiquetasDoDossie({ dossie }: { dossie: Dossie }) {
+  const gravidade = rotuloDaGravidade(dossie.gravidade);
+  return (
+    <>
+      <Etiqueta>{rotuloDoTipo(dossie.tipo_manifestacao)}</Etiqueta>
+      {gravidade ? <Etiqueta tom="critico">{gravidade}</Etiqueta> : null}
+      <Etiqueta tom={dossie.status === "encerrado" ? "neutro" : "informacao"}>
+        {ESTADO_NA_ETIQUETA[dossie.status] ?? rotuloDoStatus(dossie.status)}
+      </Etiqueta>
+    </>
+  );
+}
+
+/** Há quanto tempo o caso foi aberto, em dias corridos. */
+function abertoHa(dataAbertura: string, hoje: Date = new Date()): string {
+  const aberto = new Date(`${dataAbertura.slice(0, 10)}T00:00:00`);
+  const dias = Math.max(0, Math.floor((hoje.getTime() - aberto.getTime()) / 86_400_000));
+  if (dias === 0) return "Hoje";
+  return dias === 1 ? "1 dia" : `${dias} dias`;
+}
+
+/** A ficha do Resumo: Tipo, Gravidade, Área, Chegou por e Aberto há. */
+function fichaDoDossie(dossie: Dossie): ItemDaFicha[] {
+  return [
+    { rotulo: "Tipo", valor: rotuloDoTipo(dossie.tipo_manifestacao) },
+    { rotulo: "Gravidade", valor: rotuloDaGravidade(dossie.gravidade) ?? "Ainda não classificada" },
+    { rotulo: "Área", valor: dossie.setor || "A definir" },
+    { rotulo: "Chegou por", valor: CANAL_NA_FICHA[dossie.canal ?? ""] ?? (dossie.canal || "Não informado") },
+    { rotulo: "Aberto há", valor: abertoHa(dossie.data_abertura) },
+  ];
+}
+
+const CANAL_NA_FICHA: Record<string, string> = {
+  qr: "QR do cartaz",
+  site: "Formulário do site",
+  ana: "Conversa com a Ana",
+  telefone: "Telefone",
+  presencial: "Presencial",
+  email: "E-mail",
+  whatsapp: "WhatsApp",
+  instagram: "Instagram",
+  reclame_aqui: "Reclame Aqui",
+  google: "Google",
+};
+
+const ABAS_DO_DOSSIE = [
+  { id: "resumo", rotulo: "Resumo" },
+  { id: "relato", rotulo: "Relato e anexos" },
+  { id: "resposta", rotulo: "Resposta da área" },
+  { id: "manifestante", rotulo: "Manifestante" },
+  { id: "linha", rotulo: "Linha do tempo" },
+] as const;
+
+type AbaDoDossie = (typeof ABAS_DO_DOSSIE)[number]["id"];
+
+interface QuadroDoDossieProps {
+  dossie: Dossie;
+  devolvido: boolean;
+  cobranca: ResultadoDaCobranca | null;
+  avisoDoArquivo: string | null;
+  arquivando: boolean;
+  arquivado: boolean;
+  aoValidar: () => void;
+  aoRedirecionar: () => void;
+  aoEncerrar: () => void;
+  aoCobrar: () => void;
+  aoArquivar: () => void;
+}
+
+/**
+ * O quadro "O que fazer agora" do caso da Ouvidoria (issue #2408), pelo
+ * estado: validar o caso em validação, cobrar a área do caso que está com
+ * ela, encerrar o respondido e arquivar o encerrado. As ações saíram do
+ * cabeçalho e vieram para cá; uma só é cheia.
+ */
+function QuadroDoDossie(props: QuadroDoDossieProps) {
+  const { dossie } = props;
+  const { status } = dossie;
+  const acoes: AcaoDoQuadro[] = [];
+  let titulo = "Acompanhe o caso";
+  let texto: string | undefined;
+
+  if (podeValidar(status)) {
+    titulo = props.devolvido ? "A área devolveu o caso: escolha outra" : "Validar e acionar a área";
+    acoes.push({ rotulo: props.devolvido ? "Encaminhar para outra área" : "Validar e acionar", aoClicar: props.aoValidar });
+  } else if (status === "aguardando_area") {
+    const vencido = dossie.nivel_do_prazo === 5 && dossie.rotulo_do_selo;
+    titulo = vencido
+      ? `A área estourou o prazo ${dossie.rotulo_do_selo!.replace(/^Vencid[oa]\s*/i, "")}`
+      : "Esperando a resposta da área";
+    if (podeCobrar(status)) {
+      acoes.push({
+        rotulo: `Cobrar ${dossie.setor || "a área"}`,
+        aoClicar: props.aoCobrar,
+        carregando: props.cobranca?.fase === "enviando",
+        desabilitado: props.cobranca?.fase === "reenviada",
+      });
+    }
+  } else if (status === "aguardando_manifestante") {
+    titulo = "Esperando o manifestante";
+    texto = "O prazo da área está parado até o manifestante responder.";
+  } else if (status === "respondido") {
+    titulo = "A área respondeu. Leia e encerre.";
+  } else if (status === "encerrado") {
+    titulo = "Caso encerrado";
+  }
+
+  if (podeRedirecionar(status)) acoes.push({ rotulo: "Redirecionar", aoClicar: props.aoRedirecionar, contorno: true });
+  if (podeEncerrar(status)) {
+    const rotulo =
+      status === "respondido" ? "Encerrar e responder" : status === "em_classificacao" ? "Encerrar" : "Encerrar sem resposta";
+    acoes.push({ rotulo, aoClicar: props.aoEncerrar, contorno: status !== "respondido" });
+  }
+  if (podeArquivar(status) && !props.arquivado) {
+    acoes.push({ rotulo: "Arquivar", aoClicar: props.aoArquivar, contorno: true, carregando: props.arquivando });
+  }
+
+  return (
+    <OQueFazerAgora titulo={titulo} texto={texto} acoes={acoes}>
+      {props.cobranca ? (
+        <p role="status" style={{ ...TEXTO_DA_PARTE, marginTop: "var(--espaco-3)" }}>
+          {textoDaCobranca(props.cobranca)}
+        </p>
+      ) : null}
+      {props.avisoDoArquivo ? (
+        <p role="status" style={{ ...TEXTO_DA_PARTE, marginTop: "var(--espaco-3)" }}>
+          {props.avisoDoArquivo}
+        </p>
+      ) : null}
+    </OQueFazerAgora>
+  );
+}
+
+const TITULO_DA_PARTE: CSSProperties = {
+  margin: "0 0 var(--espaco-2)",
+  font: "var(--texto-rotulo)",
+  textTransform: "uppercase",
+  letterSpacing: "var(--entreletra-caixa-alta)",
+  color: "var(--cor-texto-titulo)",
+};
+
+const TEXTO_DA_PARTE: CSSProperties = {
+  margin: 0,
+  font: "var(--texto-corpo)",
+  color: "var(--cor-texto)",
+};
+
+const CAMPO_DE_TEXTO: CSSProperties = {
+  marginTop: "var(--espaco-3)",
+  font: "var(--texto-corpo)",
+  color: "var(--cor-texto)",
+  background: "var(--cor-superficie)",
+  border: "var(--espessura-borda) solid var(--cor-borda-controle)",
+  borderRadius: "var(--raio)",
+};
 
 function formatarDataHora(iso: string): string {
   return new Date(iso).toLocaleString("pt-BR", {
@@ -375,6 +560,13 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
   // modal fecha, então ele mora na página.
   const [erroDoApagamento, setErroDoApagamento] = useState<string | null>(null);
   const [avisoApagamento, setAvisoApagamento] = useState<string | null>(null);
+  // O visual novo (issue #2408): a aba aberta, a cobrança à área e o Arquivo,
+  // que o quadro "O que fazer agora" oferece no próprio caso.
+  const [abaDoDossie, setAbaDoDossie] = useState<AbaDoDossie>("resumo");
+  const [cobranca, setCobranca] = useState<ResultadoDaCobranca | null>(null);
+  const [arquivando, setArquivando] = useState(false);
+  const [avisoDoArquivo, setAvisoDoArquivo] = useState<string | null>(null);
+  const [arquivado, setArquivado] = useState(false);
   // As duas ações que a lista oferecia e que passam a viver junto do caso
   // (issue #476). Elas mudam o caso inteiro, então o que vem depois delas é
   // uma leitura nova, e não um remendo no que está na tela.
@@ -952,6 +1144,49 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
     }
   }
 
+  /**
+   * Cobrar a área pelo quadro "O que fazer agora" (issue #2408): a mesma
+   * chamada da fila e do Painel (issue #1628), que reenvia o acionamento.
+   */
+  async function cobrar() {
+    if (!dossie || !token) return;
+    setCobranca({ fase: "enviando" });
+    setCobranca(await cobrarOSetor(dossie.id, token));
+  }
+
+  /**
+   * Arquivar o caso encerrado pelo quadro (issue #2408): a mesma rota da fila
+   * (issue #592, ADR 0047). Só a frase do servidor para 403, 409 e 503.
+   */
+  async function arquivar() {
+    if (!dossie || !token || arquivando) return;
+    setArquivando(true);
+    try {
+      const res = await fetch(`/api/ouvidoria/manifestacoes/${dossie.id}/arquivo`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const corpo = await res.json().catch(() => null);
+        const explicada = res.status === 403 || res.status === 409 || res.status === 503;
+        setAvisoDoArquivo(
+          explicada && typeof corpo?.detail === "string"
+            ? corpo.detail
+            : "Não foi possível arquivar o caso agora. Tente de novo em instantes."
+        );
+        return;
+      }
+      setArquivado(true);
+      setAvisoDoArquivo("Caso arquivado. Ele sai da fila e continua no Arquivo da Ouvidoria.");
+    } catch {
+      setAvisoDoArquivo("Não foi possível falar com o servidor. Tente de novo em instantes.");
+    } finally {
+      setArquivando(false);
+    }
+  }
+
+  const pedidoPendente = prorrogacoes.find((pedido) => pedido.status === "pendente") ?? null;
+
   const identificacao = dossie?.anonimo
     ? "Manifestação anônima"
     : dossie?.manifestante_nome || "Não informado";
@@ -1043,44 +1278,15 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
       </header>
   );
 
-  const corpo = (
-    <>
-      <ValidarModal
-        manifestacao={validando || redirecionando ? dossie : null}
-        token={token}
-        devolvidaPelaArea={devolucao?.setor ?? null}
-        modo={redirecionando ? "redirecionamento" : "acionamento"}
-        onClose={() => {
-          setValidando(false);
-          setRedirecionando(false);
-        }}
-        onAcionada={(aviso) => {
-          // `aviso` nulo é a falha que pode ter movido o caso no servidor:
-          // recarrega, sem anunciar um sucesso que não houve.
-          setAvisoDoRedirecionamento(aviso ?? null);
-          recarregarCaso();
-        }}
-      />
-
-      <EncerrarModal
-        manifestacao={encerrando ? dossie : null}
-        token={token}
-        onClose={() => setEncerrando(false)}
-        onEncerrada={recarregarCaso}
-      />
-
-      {carregando ? (
-        <div className="flex items-center justify-center py-12 gap-2 text-slate-400 text-sm">
-          <Loader2 className="w-5 h-5 animate-spin text-primary/40" />
-          Abrindo a manifestação...
-        </div>
-      ) : erro ? (
-        <div className="flex items-start gap-2 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          {erro}
-        </div>
-      ) : dossie ? (
-        <div className="space-y-5">
+  /**
+   * Os blocos do Dossiê, um a um (issue #2408). Com a chave desligada eles
+   * saem na ordem de sempre, numa coluna; no visual novo, cada um vai para a
+   * aba ou para a lateral do caso. O bloco é o mesmo nos dois.
+   */
+  function montarBlocos(dossie: Dossie) {
+    return {
+      avisoRedirecionamento: (
+        <>
           {/* O que o redirecionamento fez (issue #710). Carimbo do servidor
               sem par na tela some em silêncio: sem esta frase, o Dossiê
               recarregaria com a área nova no lugar da antiga e nada diria que
@@ -1095,7 +1301,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               <span>{avisoDoRedirecionamento}</span>
             </div>
           )}
-
+        </>
+      ),
+      sigilo: (
+        <>
           {dossie.sigilo_reforcado && (
             <div className="flex items-start gap-2 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">
               <Lock className="w-4 h-4 shrink-0 mt-0.5" />
@@ -1105,20 +1314,29 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               </span>
             </div>
           )}
-
+        </>
+      ),
+      nucleo: (
+        <>
           {/* O Núcleo de Segurança do Paciente (issue #1621): o alerta do
               agente, o selo e o botão Enviar ao NSP, sempre disponível
               enquanto o caso não foi ao Núcleo. O caso apagado não vai a
               lugar nenhum. */}
           {!apagado && <BlocoDoNucleo caso={dossie} token={token} onEnviado={recarregarCaso} />}
-
+        </>
+      ),
+      canalConduta: (
+        <>
           {/* A sinalização ao Canal de Conduta (issue #1849, ADR 0097 decisão
               14): a manifestação de paciente sobre conduta grave de um
               profissional abre um caso no Canal e segue aberta aqui. */}
           {!apagado && (
             <BlocoDoCanalDeConduta caso={dossie} token={token} onSinalizado={recarregarCaso} />
           )}
-
+        </>
+      ),
+      incompleto: (
+        <>
           {dossie.dados_incompletos && (
             <div className="flex items-start gap-2 px-4 py-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-sm">
               <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
@@ -1128,7 +1346,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               </span>
             </div>
           )}
-
+        </>
+      ),
+      devolucao: (
+        <>
           {/* A Devolução à Ouvidoria (issue #601, ADR 0048). Fica no topo dos
               blocos porque é o que o ouvidor tem a FAZER agora: o caso voltou
               para a fila dele esperando um despacho novo, e o motivo é o que
@@ -1174,7 +1395,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               </div>
             </div>
           )}
-
+        </>
+      ),
+      semPaciente: (
+        <>
           {/* Relato em nome de outra pessoa sem o nome do paciente (issue #662,
               ADR 0052 decisão 5). Fica DEPOIS da devolução: a devolução é a
               tarefa do ouvidor agora, e este aviso é contexto do caso. Só
@@ -1205,7 +1429,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
                 </span>
               </div>
             )}
-
+        </>
+      ),
+      trilhaIlegivel: (
+        <>
           {/* A trilha carrega a devolução, então trilha ilegível é informação
               FALTANDO na decisão de despachar, e não silêncio (issue #601). O
               aviso só aparece onde a decisão acontece: no caso que espera o
@@ -1220,7 +1447,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               </span>
             </div>
           )}
-
+        </>
+      ),
+      origem: (
+        <>
           {origem && (
             <div className="flex items-start gap-2 px-4 py-3 rounded-xl bg-slate-50 border border-border text-slate-700 text-sm">
               <MapPin className="w-4 h-4 shrink-0 mt-0.5 text-slate-500" />
@@ -1233,7 +1463,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               </div>
             </div>
           )}
-
+        </>
+      ),
+      natureza: (
+        <>
           {/* A natureza que o manifestante marcou no formulário público
               (issue #474). Fica junto da origem, no mesmo padrão de bloco, e
               antes da classificação de propósito: é dica de entrada, e o
@@ -1247,7 +1480,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               </div>
             </div>
           )}
-
+        </>
+      ),
+      dados: (
+        <>
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Linha rotulo="Quem manifestou" valor={identificacao} />
             <Linha rotulo="Contato" valor={dossie.manifestante_contato || "Não informado"} />
@@ -1272,7 +1508,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               }
             />
           </dl>
-
+        </>
+      ),
+      passoAPasso: (
+        <>
           {/* O que a pessoa contou na Manifestação guiada (issue #1620): quando,
               onde, quem atendeu, o nascimento do paciente, o que ela espera e o
               telefone. O caso de antes do passo a passo não desenha o bloco. */}
@@ -1288,7 +1527,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               </dl>
             </div>
           )}
-
+        </>
+      ),
+      marcos: (
+        <>
           {/* Os quatro marcos com o tempo decorrido em cada trecho (issue
               #480, RN-55, diagnóstico D-05 e D-10). O prazo da área e a data
               de validação saíram da grade acima e vieram para cá: eram os
@@ -1422,7 +1664,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               )}
             </div>
           )}
-
+        </>
+      ),
+      classificacao: (
+        <>
           {/* Classificação e sigilo (issue #372). É a única porta que sobe e
               desce o sigilo fora da validação: o caso que chegou pelo canal
               aberto ou pela Ana nasce sem tipo, logo sigiloso, e é aqui que ele
@@ -1482,16 +1727,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
             {avisoClassificacao && <p className="text-xs text-slate-500">{avisoClassificacao}</p>}
           </div>
           )}
-
-          {/* O caso apagado (issue #593). O aviso ocupa o lugar do resumo e do
-              relato, e não se soma a eles: o Dossiê do caso apagado é o aviso,
-              e um relato em branco ao lado dele leria como caso que ninguém
-              preencheu. O que sobra na página são os fatos que a Retenção
-              preserva de propósito, a ficha do caso e a linha do tempo.
-
-              Quem recusa a reabertura é o servidor; aqui a tela só deixa de
-              oferecer um caminho que termina em 409. */}
-          {apagado ? (
+        </>
+      ),
+      notaApagado: (
+        <>
             <div
               role="note"
               aria-label={TITULO_DO_CASO_APAGADO}
@@ -1519,15 +1758,20 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
                 ser reaberto: quem voltar a reclamar registra manifestação nova.
               </p>
             </div>
-          ) : (
-            <>
+        </>
+      ),
+      resumo: (
+        <>
               <div>
                 <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">
                   Resumo
                 </h3>
                 <p className="text-sm text-slate-700 whitespace-pre-line">{dossie.resumo}</p>
               </div>
-
+        </>
+      ),
+      relato: (
+        <>
               <div>
                 <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">
                   Relato integral
@@ -1536,9 +1780,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
                   {dossie.relato_integral || "O relato integral ainda não foi registrado."}
                 </p>
               </div>
-            </>
-          )}
-
+        </>
+      ),
+      anexos: (
+        <>
           {!apagado && anexos.length > 0 && (
             <div>
               <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">
@@ -1573,7 +1818,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               </ul>
             </div>
           )}
-
+        </>
+      ),
+      prorrogacoes: (
+        <>
           {/* A justificativa do pedido é texto livre sobre o caso, e a Retenção
               não a zera: ela troca o conteúdo pelo marcador interno da
               anonimização (migration 073). Sem esta porta, o caso apagado
@@ -1641,7 +1889,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               </div>
             </div>
           ))}
-
+        </>
+      ),
+      notificacoes: (
+        <>
           {notificacoes.length > 0 && (
             <div>
               <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">
@@ -1683,7 +1934,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               </ul>
             </div>
           )}
-
+        </>
+      ),
+      manifestante: (
+        <>
           {/* Tudo o que a Ouvidoria faz com o MANIFESTANTE (issue #335): parar
               o relógio quando falta dado dele, registrar as tentativas de
               contato, e reabrir o caso quando ele volta. Fica separado do
@@ -1830,7 +2084,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               {avisoDoManifestante && <p className="mt-2 text-xs text-slate-500">{avisoDoManifestante}</p>}
             </div>
           )}
-
+        </>
+      ),
+      resposta: (
+        <>
           {!apagado && dossie.resposta_da_area && (
             <div>
               <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">
@@ -1900,7 +2157,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               {avisoDevolucao && <p className="mt-2 text-xs text-slate-500">{avisoDevolucao}</p>}
             </div>
           )}
-
+        </>
+      ),
+      desfecho: (
+        <>
           {dossie.desfecho && (
             <div>
               <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">
@@ -1916,7 +2176,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               </p>
             </div>
           )}
-
+        </>
+      ),
+      linhaDoTempo: (
+        <>
           {/* A linha do tempo do caso (issue #485, RN-63 a RN-65). Vem por
               último de propósito: o topo da página responde "como está o caso
               agora", e esta seção responde "como ele chegou aqui". Ordem
@@ -1981,7 +2244,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               </ol>
             </div>
           )}
-
+        </>
+      ),
+      apagar: (
+        <>
           {/* Apagar pela Diretoria (issue #595, PRD #591, ADR 0047).
 
               Fica por último, e sozinho, porque é o único ato desta página que
@@ -2012,7 +2278,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               </p>
             </div>
           )}
-
+        </>
+      ),
+      avisoApagamento: (
+        <>
           {/* O aviso do ato fica FORA do bloco do botão de propósito. Dentro
               dele, a mensagem de sucesso nunca chegaria a ser lida: no sucesso
               a tela adota o caso já carimbado, o `podeApagar` vira falso no
@@ -2021,7 +2290,10 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
           {avisoApagamento && (
             <p className="pt-2 text-xs text-slate-500">{avisoApagamento}</p>
           )}
-
+        </>
+      ),
+      modalApagar: (
+        <>
           {confirmandoApagamento && (
             <ReasonModal
               title={`Apagar a manifestação ${dossie.protocolo}`}
@@ -2036,68 +2308,267 @@ export function Dossie({ protocolo, token, voltar = VOLTA_AO_PAINEL }: DossiePro
               onConfirm={apagarCaso}
             />
           )}
+        </>
+      ),
+    };
+  }
+
+  const blocos = dossie ? montarBlocos(dossie) : null;
+
+  const modais = (
+    <>
+      <ValidarModal
+        manifestacao={validando || redirecionando ? dossie : null}
+        token={token}
+        devolvidaPelaArea={devolucao?.setor ?? null}
+        modo={redirecionando ? "redirecionamento" : "acionamento"}
+        onClose={() => {
+          setValidando(false);
+          setRedirecionando(false);
+        }}
+        onAcionada={(aviso) => {
+          // `aviso` nulo é a falha que pode ter movido o caso no servidor:
+          // recarrega, sem anunciar um sucesso que não houve.
+          setAvisoDoRedirecionamento(aviso ?? null);
+          recarregarCaso();
+        }}
+      />
+
+      <EncerrarModal
+        manifestacao={encerrando ? dossie : null}
+        token={token}
+        onClose={() => setEncerrando(false)}
+        onEncerrada={recarregarCaso}
+      />
+    </>
+  );
+
+  const estadoDaLeitura = carregando ? (
+    <div className="flex items-center justify-center py-12 gap-2 text-slate-400 text-sm">
+      <Loader2 className="w-5 h-5 animate-spin text-primary/40" />
+      Abrindo a manifestação...
+    </div>
+  ) : erro ? (
+    <div className="flex items-start gap-2 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+      {erro}
+    </div>
+  ) : null;
+
+  const corpo = (
+    <>
+      {modais}
+
+      {carregando || erro ? (
+        estadoDaLeitura
+      ) : dossie && blocos ? (
+        <div className="space-y-5">
+          {blocos.avisoRedirecionamento}
+          {blocos.sigilo}
+          {blocos.nucleo}
+          {blocos.canalConduta}
+          {blocos.incompleto}
+          {blocos.devolucao}
+          {blocos.semPaciente}
+          {blocos.trilhaIlegivel}
+          {blocos.origem}
+          {blocos.natureza}
+          {blocos.dados}
+          {blocos.passoAPasso}
+          {blocos.marcos}
+          {blocos.classificacao}
+          {apagado ? blocos.notaApagado : (<>{blocos.resumo}{blocos.relato}</>)}
+          {blocos.anexos}
+          {blocos.prorrogacoes}
+          {blocos.notificacoes}
+          {blocos.manifestante}
+          {blocos.resposta}
+          {blocos.desfecho}
+          {blocos.linhaDoTempo}
+          {blocos.apagar}
+          {blocos.avisoApagamento}
+          {blocos.modalApagar}
         </div>
       ) : null}
     </>
   );
 
   if (visualNovo) {
-    // As mesmas ações do cabeçalho de hoje, agora na faixa (issue #2408). Uma
-    // só cheia: o próximo passo do caso (validar o em classificação, encerrar
-    // o respondido); as outras são de apoio.
-    const acaoPrincipal = dossie
-      ? podeValidar(dossie.status)
-        ? "validar"
-        : dossie.status === "respondido" && podeEncerrar(dossie.status)
-          ? "encerrar"
-          : null
-      : null;
-    const acoesNaFaixa = dossie ? (
-      <>
-        {podeValidar(dossie.status) && (
-          <AcaoDaFaixa variante={acaoPrincipal === "validar" ? "principal" : "apoio"} onClick={() => setValidando(true)}>
-            <Send aria-hidden="true" className="w-4 h-4 shrink-0" />
-            {devolucao ? "Encaminhar para outra área" : "Validar e acionar"}
-          </AcaoDaFaixa>
-        )}
-        {podeRedirecionar(dossie.status) && (
-          <AcaoDaFaixa
-            variante="apoio"
-            onClick={() => {
-              setAvisoDoRedirecionamento(null);
-              setRedirecionando(true);
-            }}
-          >
-            <Replace aria-hidden="true" className="w-4 h-4 shrink-0" />
-            Redirecionar
-          </AcaoDaFaixa>
-        )}
-        {podeEncerrar(dossie.status) && (
-          <AcaoDaFaixa variante={acaoPrincipal === "encerrar" ? "principal" : "apoio"} onClick={() => setEncerrando(true)}>
-            <CheckCircle2 aria-hidden="true" className="w-4 h-4 shrink-0" />
-            Encerrar
-          </AcaoDaFaixa>
-        )}
-      </>
-    ) : undefined;
-
     return (
       <div data-pagina-do-caso="" className="min-w-0">
         <CabecalhoDoCaso
           voltar={voltar}
-          titulo={`Manifestação ${dossie?.protocolo ?? protocolo}`}
+          sobrelinha={dossie?.protocolo ?? protocolo}
+          titulo={tituloDoDossie(dossie, protocolo)}
+          tituloEhConteudo={Boolean(dossie?.assunto?.trim())}
+          etiquetas={dossie ? <EtiquetasDoDossie dossie={dossie} /> : undefined}
           selo={dossie ? seloDoDossie(dossie) : undefined}
-          detalhe={dossie ? detalheDoDossie(dossie) : undefined}
           etapas={dossie ? etapasPelaPosicao(ETAPAS_DA_MANIFESTACAO, posicaoDaManifestacao(dossie.status)) : undefined}
-          acoes={acoesNaFaixa}
         />
-        <div className="px-5 md:px-6 lg:px-8 py-(--espaco-6) min-w-0">
-          <section
-            className="min-w-0 p-5 md:p-6 rounded-[var(--raio)] border-[length:var(--espessura-borda)] border-solid border-[color:var(--cor-borda-sutil)] bg-[var(--cor-superficie)]"
-          >
-            {corpo}
-          </section>
-        </div>
+        {modais}
+        {carregando || erro || !dossie || !blocos ? (
+          <div style={{ marginTop: "var(--espaco-4)" }}>{carregando || erro ? estadoDaLeitura : null}</div>
+        ) : (
+          <LeiauteDoCaso
+            principal={
+              <CartaoDoCaso rotulo="Conteúdo do caso">
+                <Abas rotulo="Partes do caso" abas={ABAS_DO_DOSSIE} ativa={abaDoDossie} aoTrocar={(id) => setAbaDoDossie(id as AbaDoDossie)} idDoPainel="painel-do-dossie" />
+                <div
+                  id="painel-do-dossie"
+                  role="tabpanel"
+                  aria-labelledby={`aba-${abaDoDossie}`}
+                  className="space-y-5"
+                  style={{ marginTop: "var(--espaco-5)", minWidth: 0 }}
+                >
+                  {abaDoDossie === "resumo" && (
+                    <>
+                      {blocos.devolucao}
+                      {blocos.avisoRedirecionamento}
+                      {blocos.sigilo}
+                      {blocos.incompleto}
+                      {blocos.semPaciente}
+                      {blocos.trilhaIlegivel}
+                      {apagado ? blocos.notaApagado : null}
+                      <Ficha itens={fichaDoDossie(dossie)} />
+                      {apagado ? null : (
+                        <div>
+                          <h3 style={TITULO_DA_PARTE}>Resumo da Ouvidoria</h3>
+                          <p className="whitespace-pre-line" style={TEXTO_DA_PARTE}>
+                            {dossie.resumo}
+                          </p>
+                        </div>
+                      )}
+                      {blocos.classificacao}
+                      {blocos.canalConduta}
+                    </>
+                  )}
+                  {abaDoDossie === "relato" && (
+                    <>
+                      {apagado ? blocos.notaApagado : blocos.relato}
+                      {blocos.origem}
+                      {blocos.natureza}
+                      {blocos.passoAPasso}
+                      {blocos.anexos}
+                    </>
+                  )}
+                  {abaDoDossie === "resposta" && (
+                    <>
+                      {blocos.resposta}
+                      {blocos.notificacoes}
+                      {blocos.desfecho}
+                      {!dossie.resposta_da_area && notificacoes.length === 0 && !dossie.desfecho ? (
+                        <p style={TEXTO_DA_PARTE}>A área ainda não respondeu.</p>
+                      ) : null}
+                    </>
+                  )}
+                  {abaDoDossie === "manifestante" && (
+                    <>
+                      <ParesDeDados
+                        pares={[
+                          { rotulo: "Quem manifestou", valor: identificacao },
+                          { rotulo: "Contato", valor: dossie.manifestante_contato || "Não informado" },
+                          { rotulo: "Vínculo", valor: dossie.manifestante_vinculo || "Não informado" },
+                          { rotulo: "Paciente", valor: dossie.paciente_nome || "Não informado" },
+                          { rotulo: "Referência do atendimento", valor: dossie.paciente_referencia || "Não informado" },
+                        ]}
+                      />
+                      {blocos.manifestante}
+                    </>
+                  )}
+                  {abaDoDossie === "linha" && (
+                    <>
+                      {blocos.linhaDoTempo}
+                      {blocos.marcos}
+                      {movimentos.length === 0 && !dossie.marcos?.length ? (
+                        <p style={TEXTO_DA_PARTE}>A linha do tempo ainda não tem registros.</p>
+                      ) : null}
+                    </>
+                  )}
+                </div>
+              </CartaoDoCaso>
+            }
+            lateral={
+              <>
+                <QuadroDoDossie
+                  dossie={dossie}
+                  devolvido={Boolean(devolucao)}
+                  cobranca={cobranca}
+                  avisoDoArquivo={avisoDoArquivo}
+                  arquivando={arquivando}
+                  arquivado={arquivado}
+                  aoValidar={() => setValidando(true)}
+                  aoRedirecionar={() => {
+                    setAvisoDoRedirecionamento(null);
+                    setRedirecionando(true);
+                  }}
+                  aoEncerrar={() => setEncerrando(true)}
+                  aoCobrar={() => void cobrar()}
+                  aoArquivar={() => void arquivar()}
+                />
+                {pedidoPendente && !apagado ? (
+                  <CartaoDeApoio
+                    rotulo="Prorrogação pedida"
+                    texto={`${pedidoPendente.solicitante_nome} pede mais ${pedidoPendente.dias_uteis_pedidos} ${
+                      pedidoPendente.dias_uteis_pedidos === 1 ? "dia útil" : "dias úteis"
+                    }: ${pedidoPendente.justificativa}`}
+                  >
+                    {pedidoPendente.aprovacao_possivel === false && pedidoPendente.motivo_da_aprovacao ? (
+                      <Aviso estado="atencao">{pedidoPendente.motivo_da_aprovacao}</Aviso>
+                    ) : null}
+                    <textarea
+                      value={justificativaDaDecisao}
+                      onChange={(e) => setJustificativaDaDecisao(e.target.value)}
+                      rows={2}
+                      aria-label="Motivo da decisão"
+                      placeholder="Motivo da decisão (opcional, vai no email ao setor)"
+                      className="w-full resize-y px-3 py-2"
+                      style={CAMPO_DE_TEXTO}
+                    />
+                    <div className="flex flex-wrap gap-(--espaco-2)" style={{ marginTop: "var(--espaco-3)" }}>
+                      <Botao
+                        variante="cheio"
+                        carregando={decidindo}
+                        desabilitado={pedidoPendente.aprovacao_possivel === false}
+                        onClick={() => void decidirProrrogacao(pedidoPendente, true)}
+                      >
+                        Aprovar
+                      </Botao>
+                      <Botao variante="contorno" desabilitado={decidindo} onClick={() => void decidirProrrogacao(pedidoPendente, false)}>
+                        Negar
+                      </Botao>
+                    </div>
+                    {avisoDecisao ? <p style={{ ...TEXTO_DA_PARTE, marginTop: "var(--espaco-2)" }}>{avisoDecisao}</p> : null}
+                  </CartaoDeApoio>
+                ) : null}
+                {!apagado && (
+                  <CartaoDeApoio
+                    rotulo="Segurança do paciente"
+                    texto="Se o caso envolve dano ou risco ao paciente, o Núcleo recebe só o necessário, sem quem manifestou."
+                  >
+                    {blocos.nucleo}
+                  </CartaoDeApoio>
+                )}
+                {podeApagar(participante?.perfil_ouvidoria, dossie.status, dossie.anonimizada_em) ? (
+                  <div>
+                    <Botao
+                      variante="texto"
+                      className="text-[color:var(--cor-critico-texto)]!"
+                      onClick={() => {
+                        setErroDoApagamento(null);
+                        setAvisoApagamento(null);
+                        setConfirmandoApagamento(true);
+                      }}
+                    >
+                      Apagar o caso
+                    </Botao>
+                  </div>
+                ) : null}
+                {blocos.avisoApagamento}
+                {blocos.modalApagar}
+              </>
+            }
+          />
+        )}
       </div>
     );
   }

@@ -12,6 +12,8 @@
 
 import { useState } from "react";
 import { AlertCircle, Loader2, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Botao } from "@/components/ui/Botao";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import {
   ALERTA_DO_NUCLEO,
   estaComONucleo,
@@ -33,6 +35,9 @@ export function BlocoDoNucleo({ caso, token, onEnviado }: BlocoDoNucleoProps) {
   const [confirmando, setConfirmando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  // No visual novo o bloco mora no cartão Segurança do paciente da lateral
+  // do caso (issue #2408), e o botão é o de contorno do design system.
+  const visualNovo = useVisualNovo();
 
   const comONucleo = estaComONucleo(caso);
   const alerta = pedeDecisaoDoNucleo(caso);
@@ -109,7 +114,17 @@ export function BlocoDoNucleo({ caso, token, onEnviado }: BlocoDoNucleoProps) {
 
       {!comONucleo && (
         <div className="flex flex-wrap items-center gap-2">
-          {!confirmando ? (
+          {!confirmando && visualNovo ? (
+            <Botao
+              variante="contorno"
+              onClick={() => {
+                setErro(null);
+                setConfirmando(true);
+              }}
+            >
+              Enviar ao NSP
+            </Botao>
+          ) : !confirmando ? (
             <button
               type="button"
               onClick={() => {
