@@ -16,6 +16,7 @@ pessoa real.
 from __future__ import annotations
 
 import datetime as dt
+import json
 import os
 import sys
 from datetime import timedelta
@@ -34,8 +35,8 @@ from test_conduta_triagem import (  # noqa: E402
 )
 from test_ouvidoria_pagina_do_caso import OUVIDOR, _abrir, _client, _manifestacao, _SupabaseFake  # noqa: E402
 from test_seguranca_do_paciente_notificacoes import PRESIDENTE  # noqa: E402
-from test_seguranca_do_paciente_suplente_em_exercicio import _banco, _cliente  # noqa: E402
-from test_seguranca_do_paciente_triagem import _notificacao  # noqa: E402
+from test_seguranca_do_paciente_suplente_em_exercicio import DIRETOR, _banco, _cliente  # noqa: E402
+from test_seguranca_do_paciente_triagem import OBITO, _notificacao, _sugestao  # noqa: E402
 
 from app.routers import seguranca_do_paciente_notificacoes as nsp_router  # noqa: E402
 
@@ -184,3 +185,70 @@ def test_o_dossie_sem_assunto_devolve_nulo(monkeypatch):
     corpo = _abrir(client, "2026-0007").json()
 
     assert "assunto" in corpo and corpo["assunto"] is None
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 5. O cartão do caso do Núcleo: a faixa, o tipo do incidente e a linha do tempo
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+def _abrir_o_caso(pessoa, caso: dict, triagens: list[dict]) -> dict:
+    resposta = _cliente(_banco([caso], triagens), pessoa).get(f"/api/nsp/notificacoes/{caso['id']}")
+    assert resposta.status_code == 200, resposta.text
+    return resposta.json()
+
+
+def test_o_caso_em_triagem_traz_a_faixa_sugerida_e_o_tipo_do_incidente():
+    caso = _notificacao(3, estado="em_triagem")
+    sugestao = _sugestao(caso, **OBITO, criado_em="2026-11-03T10:05:00+00:00")
+
+    corpo = _abrir_o_caso(PRESIDENTE, caso, [sugestao])
+
+    assert corpo["faixa_sugerida"] == "A"
+    assert corpo["faixa"] is None
+    assert corpo["categoria"] == "Equipamentos e materiais"
+    assert corpo["linha_do_tempo"] == [
+        {"marco": "registrada", "em": caso["criado_em"], "origem": "qr"},
+        {"marco": "sugestao", "em": "2026-11-03T10:05:00+00:00", "faixa": "A"},
+    ]
+
+
+def test_o_caso_triado_traz_a_faixa_confirmada_e_quem_decidiu():
+    caso = _notificacao(4, estado="classificada")
+    sugestao = _sugestao(caso, **OBITO)
+    decisao = _sugestao(
+        caso, versao=2, autor_tipo="pessoa", autor_id="P1", faixa="B", criado_em="2026-11-04T15:00:00+00:00"
+    )
+
+    corpo = _abrir_o_caso(PRESIDENTE, caso, [sugestao, decisao])
+
+    assert (corpo["faixa"], corpo["faixa_sugerida"]) == ("B", "A")
+    assert corpo["linha_do_tempo"][-1] == {
+        "marco": "triagem",
+        "em": "2026-11-04T15:00:00+00:00",
+        "faixa": "B",
+        "quem": "Pessoa de Teste P1",
+    }
+
+
+def test_sem_triagem_o_caso_vem_sem_faixa_e_so_com_o_registro():
+    caso = _notificacao(5, estado="recebida")
+
+    corpo = _abrir_o_caso(PRESIDENTE, caso, [])
+
+    assert (corpo["faixa"], corpo["faixa_sugerida"], corpo["categoria"]) == (None, None, None)
+    assert [m["marco"] for m in corpo["linha_do_tempo"]] == ["registrada"]
+
+
+def test_a_diretoria_recebe_os_mesmos_campos_sem_quem_notificou_nem_quem_decidiu():
+    caso = _notificacao(6, estado="classificada")
+    decisao = _sugestao(caso, versao=2, autor_tipo="pessoa", autor_id="P1", **OBITO)
+
+    corpo = _abrir_o_caso(DIRETOR, caso, [_sugestao(caso, **OBITO), decisao])
+
+    assert corpo["faixa"] == "A"
+    assert corpo["categoria"] == "Equipamentos e materiais"
+    assert [m["marco"] for m in corpo["linha_do_tempo"]] == ["registrada", "sugestao", "triagem"]
+    assert "quem" not in corpo["linha_do_tempo"][-1]
+    assert "notificante" not in corpo
+    assert "Pessoa de Teste P1" not in json.dumps(corpo)

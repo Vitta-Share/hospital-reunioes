@@ -590,6 +590,9 @@ async def caso_do_nucleo(
             # O selo do cabeçalho do caso (issue #2408), pela mesma conta da
             # lista: o prazo mais próximo, o nível e o rótulo.
             prazos.com_o_nivel_do_prazo(supabase, [caso], agora_utc())
+            # A faixa, o tipo do incidente e a linha do tempo do cartão do
+            # caso (issue #2408), com o mesmo corte de identidade.
+            caso.update(triagem.cartao_do_caso(supabase, caso, com_identidade=com_identidade))
     except (APIError, httpx.HTTPError) as erro:
         logger.error("Falha ao abrir o caso do Núcleo: %s", type(erro).__name__)
         raise HTTPException(
