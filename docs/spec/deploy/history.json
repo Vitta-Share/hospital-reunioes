@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-03T23:08:40-03:00",
+      "sha": "dba842eea4156f9db13518b72183f5ac5f0d79be",
+      "app_version": "0.404.0",
+      "subject": "Onda design-onda0-onda2: Casca do app igual à referência no visual novo",
+      "raw_subject": "chore(deploy): registro da onda design-onda0-onda2 (#2471)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 436,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda0-onda2: PR #2471 (issue #2462), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 134,
+          "frontend": 406
+        },
+        "health_s": 0
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
       "at": "2026-12-02T15:52:55-03:00",
       "sha": "547763774b3775cc25fdea8a95f943ca79908f87",
       "app_version": "0.403.0",
