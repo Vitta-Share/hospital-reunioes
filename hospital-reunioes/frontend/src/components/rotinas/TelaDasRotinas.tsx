@@ -187,16 +187,10 @@ export function TelaDasRotinas() {
         <FaixaDoTopo modulo="meu-trabalho" sobre="Meu trabalho" titulo="Rotinas" situacao={situacao} cartoes={cartoes} />
       }
     >
-      <section
-        aria-label="Rotinas"
-        className="flex flex-col gap-(--espaco-4) p-(--espaco-5) max-md:p-(--espaco-4)"
-        style={{
-          minWidth: 0,
-          border: "var(--espessura-borda) solid var(--cor-borda)",
-          borderRadius: "var(--raio)",
-          background: "var(--cor-superficie)",
-        }}
-      >
+      {/* Sem borda nem respiro: a `ListaDeLinhas` já é o cartão (a lista
+          solta no computador, um cartão por Rotina no celular), como na
+          referência. Um invólucro com borda faria cartão dentro de cartão. */}
+      <section aria-label="Rotinas" className="flex flex-col gap-(--espaco-4)" style={{ minWidth: 0 }}>
         {erro && (
           <p role="alert" style={{ margin: 0, font: "var(--texto-corpo)", color: "var(--cor-critico-texto)" }}>
             {erro}

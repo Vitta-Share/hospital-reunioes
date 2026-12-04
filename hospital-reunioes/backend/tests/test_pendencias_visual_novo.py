@@ -290,6 +290,18 @@ def test_a_linha_diz_se_ha_contestacao_aberta(cliente):
     assert linhas["A2"]["contestacao_aberta"] is False
 
 
+def test_a_linha_diz_quem_conduz_a_reuniao_de_origem(cliente):
+    """Só quem conduz a Reunião responde a Contestação: a tela troca o verbo
+    para "Responder" só para ele, nunca para o co-responsável ou o Super
+    admin que não conduz."""
+    client, _ = cliente
+
+    linhas = _linhas(client)
+
+    assert linhas["A3"]["reuniao_facilitador_id"] == "P_FAC"
+    assert linhas["A4"]["reuniao_facilitador_id"] == "P_OUT"
+
+
 def test_a_concluida_diz_se_a_entrega_foi_no_prazo(cliente):
     client, _ = cliente
 

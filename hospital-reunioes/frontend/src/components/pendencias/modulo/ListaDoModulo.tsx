@@ -36,12 +36,15 @@ export function aberta(p: Pendencia): boolean {
 
 /**
  * O verbo da linha: "Resolver" na Pendência minha; "Responder" na
- * Contestação aberta de uma Reunião que eu conduzo; "Abrir" nas outras.
+ * Contestação aberta de uma Reunião que eu conduzo (só o Facilitador dela
+ * responde, `PERMISSOES` em `pendencia_ciclo.py`); "Abrir" nas outras,
+ * inclusive para o co-responsável e o Super admin que não conduz a Reunião.
  * Os três abrem o detalhe, onde ficam as ações.
  */
 export function verboDaLinha(p: Pendencia, meuId?: string): string {
-  if (meuId && p.responsavel_id === meuId) return "Resolver";
-  if (p.contestacao_aberta) return "Responder";
+  if (!meuId) return "Abrir";
+  if (p.responsavel_id === meuId) return "Resolver";
+  if (p.contestacao_aberta && p.reuniao_facilitador_id === meuId) return "Responder";
   return "Abrir";
 }
 

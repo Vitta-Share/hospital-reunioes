@@ -119,8 +119,8 @@ def entregue_no_prazo(linha: dict) -> bool | None:
 
 
 def com_os_campos_da_linha(supabase, linhas: list[dict], agora: datetime) -> list[dict]:
-    """A Reunião de origem, os dias de atraso, a Contestação aberta e a
-    entrega no prazo de cada linha."""
+    """A Reunião de origem (com quem a conduz), os dias de atraso, a
+    Contestação aberta e a entrega no prazo de cada linha."""
     if not linhas:
         return linhas
     ids_reunioes = sorted({r["id_reuniao"] for r in linhas if r.get("id_reuniao")})
@@ -129,7 +129,7 @@ def com_os_campos_da_linha(supabase, linhas: list[dict], agora: datetime) -> lis
         reunioes = {
             r["id_reuniao"]: r
             for r in supabase.table("reunioes")
-            .select("id_reuniao, titulo, data")
+            .select("id_reuniao, titulo, data, facilitador_id")
             .in_("id_reuniao", ids_reunioes)
             .execute()
             .data
@@ -141,6 +141,9 @@ def com_os_campos_da_linha(supabase, linhas: list[dict], agora: datetime) -> lis
         reuniao = reunioes.get(r.get("id_reuniao")) or {}
         r["reuniao_titulo"] = reuniao.get("titulo")
         r["reuniao_data"] = as_data(reuniao.get("data"))
+        # Só quem conduz a Reunião responde a Contestação: a tela mostra
+        # "Responder" só para ele (issue #2406).
+        r["reuniao_facilitador_id"] = reuniao.get("facilitador_id")
         aberta = r.get("status") in ABERTOS
         r["dias_de_atraso"] = dias_de_atraso(as_data(r.get("prazo")), agora) if aberta else None
         r["contestacao_aberta"] = r.get("id_acao") in contestadas

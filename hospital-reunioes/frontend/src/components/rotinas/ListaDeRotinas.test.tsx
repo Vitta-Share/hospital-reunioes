@@ -324,6 +324,17 @@ describe("as Rotinas no visual novo", () => {
     expect(screen.queryByRole("list", { name: "Ciclos em aberto de Reunir a equipe" })).toBeNull();
   });
 
+  it("a lista é o único cartão: nada em volta dela desenha outra borda", async () => {
+    const { container } = render(<ListaDeRotinas />);
+
+    const lista = await screen.findByRole("list", { name: "Rotinas" });
+    // Na referência a lista solta é o cartão (no celular, cada Rotina é um);
+    // um invólucro com borda faria cartão dentro de cartão.
+    for (let el = lista.parentElement; el && el !== container; el = el.parentElement) {
+      expect(el.style.border, el.outerHTML.slice(0, 80)).toBe("");
+    }
+  });
+
   it("os últimos ciclos são traços com a cor de cada resultado", async () => {
     render(<ListaDeRotinas />);
 

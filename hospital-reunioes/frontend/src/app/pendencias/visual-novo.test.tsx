@@ -83,6 +83,8 @@ const PENDENCIAS: Pendencia[] = [
     nivel_do_prazo: 4,
     rotulo_do_selo: "Vence hoje",
     contestacao_aberta: true,
+    // Quem entrou (P_FACIL) conduz a A1142: a Contestação é para ele responder.
+    reuniao_facilitador_id: "P_FACIL",
   },
   {
     id_acao: "AC_1",
@@ -278,6 +280,22 @@ describe.each(ABAS)("o topo comum, na aba $nome", ({ Pagina, caminho, nome }) =>
     expect(screen.queryByText("Filtros Dinâmicos")).toBeNull();
     expect(screen.queryByText(/Todos os status/)).toBeNull();
   });
+
+  it("a busca fica à direita, na mesma linha do De quem; os filtros quebram dentro do espaço deles", async () => {
+    const container = await montarNovo(Pagina, caminho);
+
+    // O jsdom não tem layout: a prova na tela é a foto do PR. Aqui, a regra
+    // que a garante: a barra não quebra a busca para baixo, e o bloco dos
+    // filtros encolhe (base 0) em vez de pedir a largura de todas as pílulas.
+    const barra = container.querySelector("[data-barra-de-ferramentas]") as HTMLElement;
+    const filtros = barra.querySelector("[data-filtros-da-barra]") as HTMLElement;
+    const busca = screen.getByRole("searchbox").closest("[data-busca-da-barra]") as HTMLElement;
+    expect(barra.className.split(" ")).not.toContain("flex-wrap");
+    expect(filtros.className.split(" ")).toEqual(expect.arrayContaining(["md:flex-1", "min-w-0", "flex-wrap"]));
+    expect(busca.parentElement).toBe(barra);
+    expect(barra.lastElementChild).toBe(busca);
+    expect(busca.className.split(" ")).toEqual(expect.arrayContaining(["md:w-85", "md:shrink-0"]));
+  });
 });
 
 describe("a Lista com a chave ligada", () => {
@@ -322,6 +340,14 @@ describe("a Lista com a chave ligada", () => {
       return `${botao?.textContent}:${botao?.dataset.acao}`;
     });
     expect(acoes).toEqual(["Resolver:cheia", "Abrir:contorno", "Responder:contorno", "Abrir:contorno"]);
+  });
+
+  it("a Contestação aberta de uma Reunião que outra pessoa conduz fica em Abrir", async () => {
+    servir(PENDENCIAS.map((p) => (p.id_acao === "AC_2" ? { ...p, reuniao_facilitador_id: "P_OUTRO" } : p)));
+    await montarNovo(ListaPage);
+
+    const linha = linhasDaTabela().find((tr) => tr.textContent?.includes("Trocar o carrinho de emergência"));
+    expect(linha?.querySelector<HTMLElement>("[data-acao]")?.textContent).toBe("Abrir");
   });
 
   it("a linha traz a Reunião de origem, Você e os dias de atraso em vermelho", async () => {

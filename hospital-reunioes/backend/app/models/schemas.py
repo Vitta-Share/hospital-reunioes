@@ -260,6 +260,8 @@ class PendenciaResponse(PendenciaBase):
     # prazo. Vêm nas listas, calculados pelo servidor.
     reuniao_titulo: str | None = None
     reuniao_data: date | None = None
+    # Quem conduz a Reunião de origem: só ele responde a Contestação.
+    reuniao_facilitador_id: str | None = None
     dias_de_atraso: int | None = None
     contestacao_aberta: bool = False
     entregue_no_prazo: bool | None = None

@@ -378,6 +378,8 @@ export interface Pendencia {
    */
   reuniao_titulo?: string | null;
   reuniao_data?: string | null;
+  /** Quem conduz a Reunião de origem: só ele responde a Contestação. */
+  reuniao_facilitador_id?: string | null;
   dias_de_atraso?: number | null;
   contestacao_aberta?: boolean;
   entregue_no_prazo?: boolean | null;

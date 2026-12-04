@@ -78,7 +78,7 @@ export function BarraDasPendencias({ modulo }: { modulo: ModuloDasPendencias }) 
   );
 
   const filtrosDaEsquerda = (
-    <div data-filtros-da-barra="" className="flex flex-wrap items-center gap-(--espaco-2) min-w-0">
+    <div data-filtros-da-barra="" className="flex flex-wrap items-center gap-(--espaco-2) min-w-0 md:flex-1">
       <FiltroEmPilula
         rotulo="De quem"
         opcoes={DE_QUEM}
@@ -160,14 +160,17 @@ export function BarraDasPendencias({ modulo }: { modulo: ModuloDasPendencias }) 
     </div>
   );
 
+  // A busca fica à direita, na linha do "De quem" (a captura): a barra não
+  // quebra, e o bloco dos filtros ocupa o que sobra e quebra dentro dele, em
+  // vez de pedir a largura de todas as pílulas e empurrar a busca para baixo.
   return (
     <div className="flex flex-col gap-(--espaco-3)">
       <div
         data-barra-de-ferramentas=""
-        className="flex flex-wrap items-start justify-between gap-(--espaco-3) max-md:flex-col max-md:items-stretch"
+        className="flex items-start justify-between gap-(--espaco-3) max-md:flex-col max-md:items-stretch"
       >
         <FiltrosNoCelular>{filtrosDaEsquerda}</FiltrosNoCelular>
-        <div className="w-full md:w-85 md:shrink-0">
+        <div data-busca-da-barra="" className="w-full md:w-85 md:shrink-0">
           <Busca rotulo="Buscar por título, pessoa ou setor" valor={modulo.busca} aoMudar={modulo.setBusca} />
         </div>
       </div>
