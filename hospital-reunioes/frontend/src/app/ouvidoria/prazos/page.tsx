@@ -8,6 +8,8 @@
  * quem o define é ela. O backend recusa de novo, para quem chamar a API direto.
  */
 
+import { TopoDaOuvidoria } from "@/components/ouvidoria/TopoDaOuvidoria";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -78,6 +80,7 @@ function chave(gravidade: Gravidade, marco: Marco): string {
 
 export default function PrazosDaOuvidoriaPage() {
   const { participante, loading: carregandoPerfil } = useCurrentParticipante();
+  const visualNovo = useVisualNovo();
   const podeEditar = podeEditarPrazos(participante?.perfil_ouvidoria);
 
   const [token, setToken] = useState<string | null>(null);
@@ -226,7 +229,18 @@ export default function PrazosDaOuvidoriaPage() {
   const porCelula = new Map(prazos.map((p) => [chave(p.gravidade, p.marco), p]));
 
   return (
+    <>
+      {visualNovo && (
+        <TopoDaOuvidoria
+          aba="prazos"
+          perfil={participante?.perfil_ouvidoria}
+          titulo="Tabela de prazos"
+          situacao="Prazos por gravidade, contados em calendário útil. Alterar aqui vale para as validações novas."
+        />
+      )}
     <div className="p-4 md:p-8 max-w-5xl mx-auto">
+      {!visualNovo && (
+      <>
       <Link
         href="/ouvidoria"
         className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 mb-4"
@@ -242,6 +256,8 @@ export default function PrazosDaOuvidoriaPage() {
         parede. Alterar aqui vale para as validações novas: caso já despachado mantém o prazo que o
         setor recebeu.
       </p>
+      </>
+      )}
 
       {erro && (
         <div className="flex items-center gap-2 mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
@@ -447,5 +463,6 @@ export default function PrazosDaOuvidoriaPage() {
         )}
       </div>
     </div>
+    </>
   );
 }
