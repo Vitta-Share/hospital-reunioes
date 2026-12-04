@@ -59,7 +59,7 @@ export default function ElogioRecebidoPage() {
         titulo="Um elogio para a sua equipe"
         proposito="Cuidar bem."
         apoio="Confirme que o elogio chegou à sua equipe."
-        classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+        classeDoConteudo="flex min-w-0 justify-center"
       >
         <div
           data-testid="elogio-confirmado"
@@ -92,7 +92,7 @@ export default function ElogioRecebidoPage() {
       titulo="Um elogio para a sua equipe"
       proposito="Cuidar bem."
       apoio="Confirme que o elogio chegou à sua equipe."
-      classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+      classeDoConteudo="flex min-w-0 justify-center"
     >
       <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-premium p-8 text-center space-y-4">
         <SoNoVisualDeHoje>

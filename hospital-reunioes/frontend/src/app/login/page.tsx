@@ -3,12 +3,15 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { login } from "@/app/actions/auth";
-import { Mail, Lock, AlertTriangle, Eye, EyeOff } from "lucide-react";
+import { Mail, Lock, AlertTriangle, Eye, EyeOff, MessageSquare, Scale, Search, TriangleAlert } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { Aviso } from "@/components/ui/Aviso";
 import { Botao } from "@/components/ui/Botao";
 import { Campo } from "@/components/ui/Campo";
-import { CLASSE_DO_LINK, CartaoPublico, CascaPublica } from "@/components/publico/CascaPublica";
+import { CascaPublica } from "@/components/publico/CascaPublica";
+import { CLASSE_DO_LINK_DO_PE, CartaoDePasso } from "@/components/publico/CartaoDePasso";
+import { PortasPublicas, type PortaPublica } from "@/components/publico/PortasPublicas";
+import { useCanalDeCondutaAberto } from "@/hooks/useCanalDeCondutaAberto";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { PARAM_DESTINO, caminhoInternoOuNulo } from "@/lib/login/destino";
 
@@ -35,6 +38,32 @@ function CampoDeDestino() {
   return <input type="hidden" name={PARAM_DESTINO} value={destino} />;
 }
 
+const ROTULO_DAS_PORTAS = "Não trabalha no hospital?";
+
+/** As quatro portas de quem chega sem login; o Canal de Conduta só com o canal aberto. */
+function PortasDeQuemNaoTrabalhaNoHospital() {
+  const canalAberto = useCanalDeCondutaAberto();
+  const portas: PortaPublica[] = [
+    { href: "/manifestacao", titulo: "Falar com a Ouvidoria", icone: <MessageSquare size={20} strokeWidth={1.75} /> },
+    { href: "/notificar", titulo: "Notificar um incidente", icone: <TriangleAlert size={20} strokeWidth={1.75} /> },
+    { href: "/acompanhar", titulo: "Acompanhar um protocolo", icone: <Search size={20} strokeWidth={1.75} /> },
+  ];
+  if (canalAberto) {
+    portas.push({ href: "/conduta", titulo: "Canal de Conduta", icone: <Scale size={20} strokeWidth={1.75} /> });
+  }
+  return (
+    <section
+      data-cartao-publico
+      className="flex min-w-0 flex-col gap-[14px] rounded-[var(--raio)] border-[length:var(--espessura-borda)] border-solid border-[color:var(--cor-borda-sutil)] bg-[var(--cor-superficie)] p-[var(--espaco-5)] max-sm:px-[var(--espaco-4)] max-sm:py-[18px]"
+    >
+      <h2 className="[font:var(--texto-titulo-bloco)] uppercase tracking-[var(--entreletra-caixa-alta)] text-[color:var(--cor-texto-titulo)]">
+        {ROTULO_DAS_PORTAS}
+      </h2>
+      <PortasPublicas rotulo={ROTULO_DAS_PORTAS} portas={portas} />
+    </section>
+  );
+}
+
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -51,29 +80,45 @@ export default function LoginPage() {
     }
   }
 
-  // A entrada da plataforma no visual novo (issue #2404, PLATAFORMA.md 5.6):
-  // a faixa de marca e o formulário com o Campo e o Botão do design system.
+  // A entrada da plataforma no visual novo (issues #2404 e #2463, `T.login`
+  // do protótipo): a faixa "Hospital Reuniões", o cartão "Entre no app" com o
+  // Mostrar ao lado da senha, Esqueci à esquerda e Entrar à direita, e as
+  // portas de quem não trabalha no hospital.
   if (visualNovo) {
     return (
       <CascaPublica
         classeDeHoje=""
-        titulo="Entrar"
+        titulo="Hospital Reuniões"
         proposito="Crescer juntos."
-        apoio="A plataforma de gestão do hospital: reuniões, POPs e Ouvidoria."
+        apoio="Reuniões, Pendências, POPs e a Ouvidoria do Hospital São Matheus num lugar só."
+        classeDoConteudo="flex min-w-0 flex-col gap-[14px]"
       >
-        <CartaoPublico>
-          <form action={handleSubmit} className="flex min-w-0 flex-col gap-[var(--espaco-5)]">
+        <form action={handleSubmit} className="min-w-0">
+          <CartaoDePasso
+            titulo="Entre no app"
+            texto="Use o e-mail e a senha do hospital."
+            voltar={
+              <a href="/reset-password" className={CLASSE_DO_LINK_DO_PE}>
+                Esqueci minha senha
+              </a>
+            }
+            principal={
+              <Botao type="submit" carregando={loading}>
+                {loading ? "Entrando" : "Entrar"}
+              </Botao>
+            }
+          >
             <Suspense fallback={null}>
               <CampoDeDestino />
             </Suspense>
             <Campo
-              rotulo="Email"
+              rotulo="E-mail"
               id="email"
               name="email"
               type="email"
-              placeholder="seu@email.com"
+              placeholder="nome@saomatheus.com.br"
               required
-              autoComplete="email"
+              autoComplete="username"
             />
             <Campo
               rotulo="Senha"
@@ -82,30 +127,27 @@ export default function LoginPage() {
               type={showPassword ? "text" : "password"}
               required
               autoComplete="current-password"
+              aoLado={
+                <Botao
+                  variante="contorno"
+                  aria-pressed={showPassword}
+                  aria-label={showPassword ? "Esconder a senha" : "Mostrar a senha"}
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="shrink-0"
+                >
+                  {showPassword ? <EyeOff aria-hidden size={16} /> : <Eye aria-hidden size={16} />}
+                  {showPassword ? "Esconder" : "Mostrar"}
+                </Botao>
+              }
             />
-            <div className="flex flex-wrap items-center justify-between gap-[var(--espaco-3)]">
-              <Botao
-                variante="texto"
-                tamanho="linha"
-                aria-pressed={showPassword}
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? "Ocultar senha" : "Mostrar senha"}
-              </Botao>
-              <a href="/reset-password" className={CLASSE_DO_LINK}>
-                Esqueci minha senha
-              </a>
-            </div>
             {error && (
               <Aviso estado="critico" titulo="Não deu para entrar">
                 {error}
               </Aviso>
             )}
-            <Botao type="submit" tamanho="celular" carregando={loading} className="w-full">
-              {loading ? "Entrando" : "Entrar"}
-            </Botao>
-          </form>
-        </CartaoPublico>
+          </CartaoDePasso>
+        </form>
+        <PortasDeQuemNaoTrabalhaNoHospital />
       </CascaPublica>
     );
   }

@@ -18,8 +18,21 @@
  */
 
 import { SoNoVisualDeHoje, TituloDaTela } from "@/components/publico/CascaPublica";
+import {
+  BlocoPublico,
+  CLASSE_DO_LINK_DO_PE,
+  CLASSE_DO_ROTULO_PUBLICO,
+  CartaoDePasso,
+  ItensDaAbertura,
+} from "@/components/publico/CartaoDePasso";
+import { OpcoesGrandes } from "@/components/publico/OpcoesGrandes";
+import { TelaFinalPublica } from "@/components/publico/TelaFinalPublica";
+import { Aviso } from "@/components/ui/Aviso";
+import { Botao, classeDoBotao } from "@/components/ui/Botao";
+import { AreaDeTexto, Campo } from "@/components/ui/Campo";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, Loader2, ShieldCheck } from "lucide-react";
+import { Check, Copy, Loader2, Paperclip, ShieldCheck } from "lucide-react";
 import {
   ACEITOS,
   ASSUNTOS,
@@ -170,6 +183,8 @@ function CampoDeTexto({
  * lista: o relato segue sem ele. O nome aparece só aqui, no aparelho. */
 export function Anexos({ arquivos, aoMudar }: { arquivos: File[]; aoMudar: (arquivos: File[]) => void }) {
   const [recusas, setRecusas] = useState<string[]>([]);
+  const visualNovo = useVisualNovo();
+  const entrada = useRef<HTMLInputElement>(null);
 
   function escolher(escolhidos: FileList | null) {
     const novos: File[] = [];
@@ -184,6 +199,71 @@ export function Anexos({ arquivos, aoMudar }: { arquivos: File[]; aoMudar: (arqu
     }
     setRecusas(recusados);
     aoMudar([...arquivos, ...novos]);
+  }
+
+  // No visual novo (issue #2463): o botão "Anexar prova" em contorno, a lista e
+  // as recusas com as peças do design system. O input fica escondido e quem
+  // abre a escolha é um botão de verdade, que recebe foco pelo teclado.
+  if (visualNovo) {
+    return (
+      <div className="flex min-w-0 flex-col gap-[var(--espaco-2)]">
+        <Botao
+          variante="contorno"
+          className="self-start"
+          aria-describedby="anexos-tipos anexos-aviso"
+          onClick={() => entrada.current?.click()}
+        >
+          <Paperclip aria-hidden size={16} />
+          Anexar prova (print, áudio, foto)
+        </Botao>
+        <input
+          ref={entrada}
+          id="anexos"
+          type="file"
+          multiple
+          hidden
+          tabIndex={-1}
+          aria-label="Anexar prova"
+          accept={ACEITOS}
+          aria-describedby="anexos-tipos anexos-aviso"
+          onChange={(e) => {
+            escolher(e.target.files);
+            e.target.value = "";
+          }}
+        />
+        <span id="anexos-tipos" className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]">
+          Opcional. Foto (JPG, PNG ou WEBP), PDF ou áudio (MP3, M4A, OGG ou WAV).
+        </span>
+        <span id="anexos-aviso" className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]">
+          {AVISO_DOS_ANEXOS}
+        </span>
+        {recusas.length > 0 && (
+          <Aviso estado="critico" titulo="Arquivo recusado">
+            {recusas.join(" ")}
+          </Aviso>
+        )}
+        {arquivos.length > 0 && (
+          <ul aria-label="Arquivos anexados" className="flex flex-col gap-[var(--espaco-2)]">
+            {arquivos.map((arquivo, indice) => (
+              <li
+                key={`${indice}-${arquivo.name}`}
+                className="flex min-w-0 items-center justify-between gap-[var(--espaco-2)] [font:var(--texto-corpo)] text-[color:var(--cor-texto)]"
+              >
+                <span className="min-w-0 break-all normal-case">{arquivo.name}</span>
+                <Botao
+                  variante="texto"
+                  tamanho="linha"
+                  aria-label={`Remover ${arquivo.name}`}
+                  onClick={() => aoMudar(arquivos.filter((_, outro) => outro !== indice))}
+                >
+                  Remover
+                </Botao>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
   }
 
   return (
@@ -341,7 +421,44 @@ function Entrada({ aoComecar }: { aoComecar: () => void }) {
   );
 }
 
+/** O rótulo, a pergunta e o texto de cada passo no visual novo (issue #2463, `T.conduta`). */
+const PASSOS_NO_VISUAL_NOVO: { rotulo: string; pergunta: string; texto?: string }[] = [
+  { rotulo: "Antes de começar", pergunta: "Como o seu relato é tratado" },
+  { rotulo: "Como relatar", pergunta: "Como você quer relatar?" },
+  { rotulo: "Sobre o quê", pergunta: "Sobre o que é o relato?" },
+  {
+    rotulo: "O que aconteceu",
+    pergunta: "Conte o que aconteceu",
+    texto: "Conte com suas palavras. Não precisa ter provas nem certeza. Datas e lugares ajudam o Comitê a apurar.",
+  },
+  { rotulo: "Revisão", pergunta: "Confira antes de enviar" },
+];
+
+/** A caixa de marcar das telas públicas (`pub-check` do protótipo). */
+function CaixaDeMarcar({
+  marcada,
+  aoMudar,
+  children,
+}: {
+  marcada: boolean;
+  aoMudar: (marcada: boolean) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="flex cursor-pointer items-start gap-[var(--espaco-3)] rounded-[var(--raio)] border-[length:var(--espessura-borda)] border-solid border-[color:var(--cor-borda-controle)] bg-[var(--cor-superficie)] px-[14px] py-[var(--espaco-3)] normal-case [font:var(--texto-corpo)] text-[color:var(--cor-texto)]">
+      <input
+        type="checkbox"
+        className="m-0 size-[22px] shrink-0 accent-[var(--cor-acao)]"
+        checked={marcada}
+        onChange={(e) => aoMudar(e.target.checked)}
+      />
+      <span>{children}</span>
+    </label>
+  );
+}
+
 export function RelatoEmPassos() {
+  const visualNovo = useVisualNovo();
   const [passo, setPasso] = useState(0);
   const [rascunho, setRascunho] = useState<Rascunho>(RASCUNHO_VAZIO);
   const [avisos, setAvisos] = useState<Partial<Record<TextoDaTela, TextoVigente>>>({});
@@ -442,6 +559,327 @@ export function RelatoEmPassos() {
     3: { ok: rascunho.direcao !== null, falta: "Responda se o relato envolve a Direção para continuar." },
     4: { ok: rascunho.relato.trim() !== "", falta: "Conte o que aconteceu para continuar." },
   };
+
+  // O visual novo (issue #2463, `T.conduta` do protótipo): a abertura e os
+  // cinco passos no cartão de passo, com o Campo e o Botão do design system.
+  // A régua de cada passo e o envio são os mesmos de hoje.
+  const seguirNoNovo = podeSeguir[passo] ?? { ok: true, falta: "" };
+  if (visualNovo) {
+    if (passo === 0) {
+      return (
+        <CartaoDePasso
+          titulo="Relate uma conduta que fere o Código"
+          texto="Assédio, discriminação, desrespeito ou conflito de interesse envolvendo quem trabalha no hospital."
+          voltar={
+            <a href="/conduta/acompanhar" className={CLASSE_DO_LINK_DO_PE}>
+              Já relatei: acompanhar
+            </a>
+          }
+          principal={<Botao onClick={() => setPasso(1)}>Começar</Botao>}
+        >
+          <ItensDaAbertura
+            itens={[
+              "O relato vai só para o Comitê de Conduta.",
+              "Você pode relatar sem se identificar.",
+              "Quem relata de boa-fé está protegido contra retaliação.",
+            ]}
+          />
+        </CartaoDePasso>
+      );
+    }
+
+    if (passo === 6 && protocolo) {
+      return (
+        <TelaFinalPublica
+          titulo="Relato registrado"
+          texto="O Comitê de Conduta recebeu o relato com sigilo. Guarde o protocolo e o código: são o único jeito de acompanhar e de responder às perguntas do Comitê."
+          protocolo={protocolo.protocolo}
+          codigo={protocolo.codigo}
+          rotuloDoCodigo="Código"
+          secundaria={
+            <Botao
+              variante="contorno"
+              onClick={() => {
+                setProtocolo(null);
+                setNota(null);
+                setAnexosGuardados(0);
+                setAnexosRecusados([]);
+                lido.current = null;
+                setPasso(0);
+              }}
+            >
+              Fazer outro relato
+            </Botao>
+          }
+          principal={
+            <a href="/conduta/acompanhar" className={classeDoBotao()}>
+              Acompanhar o relato
+            </a>
+          }
+        >
+          <Aviso estado="atencao" titulo="Anote agora">
+            Não há como recuperar o protocolo e o código. Volte a esta página a partir de{" "}
+            {dataLegivel(protocolo.voltar_a_partir_de)}: é por aqui que o Comitê fala com você.
+          </Aviso>
+          {anexosGuardados > 0 && (
+            <p className="[font:var(--texto-corpo)] text-[color:var(--cor-texto-secundario)]">
+              {anexosGuardados === 1 ? "1 anexo guardado." : `${anexosGuardados} anexos guardados.`}
+            </p>
+          )}
+          {anexosRecusados.length > 0 && (
+            <Aviso estado="critico" titulo="Anexos não guardados">
+              O relato foi registrado, mas estes anexos não foram guardados: {anexosRecusados.join("; ")}
+            </Aviso>
+          )}
+          <div role="group" aria-labelledby="confianca" className="flex min-w-0 flex-col gap-[var(--espaco-2)]">
+            <p id="confianca" className={CLASSE_DO_ROTULO_PUBLICO}>
+              Como foi relatar por aqui? (opcional)
+            </p>
+            <div className="flex flex-wrap gap-[var(--espaco-2)]">
+              {[1, 2, 3, 4, 5].map((valor) => (
+                <button
+                  key={valor}
+                  type="button"
+                  aria-pressed={nota === valor}
+                  aria-label={`Nota ${valor}`}
+                  disabled={nota !== null}
+                  onClick={() => responderConfianca(valor)}
+                  className={`size-[48px] rounded-[var(--raio)] border-[length:var(--espessura-borda)] border-solid text-[18px] ${
+                    nota === valor
+                      ? "border-[color:var(--cor-acao)] bg-[var(--cor-acao)] text-[color:var(--cor-texto-sobre-cor)]"
+                      : "border-[color:var(--cor-borda-controle)] bg-[var(--cor-superficie)] text-[color:var(--cor-texto-titulo)]"
+                  }`}
+                >
+                  {valor}
+                </button>
+              ))}
+            </div>
+            {nota !== null && (
+              <p className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]">Obrigado pela nota.</p>
+            )}
+          </div>
+        </TelaFinalPublica>
+      );
+    }
+
+    const ultimo = passo === 5;
+    const doPasso = PASSOS_NO_VISUAL_NOVO[passo - 1];
+    return (
+      <CartaoDePasso
+        passo={{ n: passo, total: 5, rotulo: doPasso.rotulo }}
+        titulo={doPasso.pergunta}
+        texto={doPasso.texto}
+        tituloRef={titulo}
+        voltar={
+          <Botao variante="contorno" desabilitado={enviando} onClick={() => setPasso(passo - 1)}>
+            Voltar
+          </Botao>
+        }
+        principal={
+          ultimo ? (
+            <Botao carregando={enviando} onClick={enviar}>
+              {aviso ? "Registrar mesmo assim" : "Registrar o relato"}
+            </Botao>
+          ) : (
+            <Botao desabilitado={!seguirNoNovo.ok} onClick={() => setPasso(passo + 1)}>
+              Continuar
+            </Botao>
+          )
+        }
+      >
+        {passo === 1 && (
+          <>
+            <BlocoPublico titulo="Sigilo">
+              <ul className="m-0 flex list-none flex-col gap-[var(--espaco-2)] p-0">
+                {AVISOS_DO_PASSO_1.map((chave) => (
+                  <li key={chave}>{avisos[chave]?.texto ?? AVISOS_PADRAO[chave]}</li>
+                ))}
+              </ul>
+            </BlocoPublico>
+            <BlocoPublico titulo="Privacidade">
+              <p>{LINHA_DA_IA}</p>
+              <p className="mt-[var(--espaco-2)]">
+                Não guardamos IP, identificação do aparelho nem localização de quem relata ou acompanha. Os dados de
+                origem dos anexos são apagados antes de o arquivo ser guardado.
+              </p>
+            </BlocoPublico>
+            <CaixaDeMarcar marcada={rascunho.ciente} aoMudar={marcarCiencia}>
+              Li as orientações. Relato o que acredito ser verdade.
+            </CaixaDeMarcar>
+          </>
+        )}
+
+        {passo === 2 && (
+          <>
+            <OpcoesGrandes
+              rotulo="Identificação"
+              escolhida={rascunho.identificacao}
+              aoEscolher={(v) => mudar("identificacao", v)}
+              opcoes={[
+                { valor: "anonimo", titulo: "Anônimo", explicacao: "Acompanho só pelo protocolo e pelo código." },
+                {
+                  valor: "identificado",
+                  titulo: "Com identificação",
+                  explicacao: "O Comitê pode falar comigo. A identidade fica restrita ao Comitê.",
+                },
+              ]}
+            />
+            {rascunho.identificacao === "identificado" && (
+              <Campo
+                rotulo="Seu nome"
+                id="nome"
+                value={rascunho.nome}
+                maxLength={200}
+                autoComplete="off"
+                onChange={(e) => mudar("nome", e.target.value)}
+              />
+            )}
+          </>
+        )}
+
+        {passo === 3 && (
+          <>
+            <OpcoesGrandes
+              rotulo="Assunto (opcional)"
+              escolhida={rascunho.assunto}
+              aoEscolher={(v) => mudar("assunto", rascunho.assunto === v ? null : v)}
+              opcoes={ASSUNTOS.map((a) => ({ valor: a.codigo, titulo: a.nome, explicacao: a.exemplos || undefined }))}
+            />
+            <OpcoesGrandes
+              rotulo="O relato envolve a Direção, a Presidência ou a família proprietária?"
+              escolhida={rascunho.direcao}
+              aoEscolher={(v) => mudar("direcao", v)}
+              opcoes={SIM_NAO_NAO_SEI.map((o) => ({
+                valor: o.valor,
+                titulo: o.rotulo,
+                explicacao: o.valor === "sim" ? "O caso segue uma rota especial, sem a Direção" : undefined,
+              }))}
+            />
+            <OpcoesGrandes
+              rotulo="Você (opcional)"
+              escolhida={rascunho.posicao}
+              aoEscolher={(v) => mudar("posicao", rascunho.posicao === v ? null : v)}
+              opcoes={[
+                { valor: "sofreu", titulo: "Sofreu" },
+                { valor: "presenciou", titulo: "Presenciou" },
+                { valor: "ficou_sabendo", titulo: "Ficou sabendo" },
+              ]}
+            />
+          </>
+        )}
+
+        {passo === 4 && (
+          <>
+            {rascunho.identificacao === "anonimo" && (
+              <Aviso estado="atencao" titulo="No anônimo">
+                Evite detalhes que só você saberia.
+              </Aviso>
+            )}
+            <AreaDeTexto
+              rotulo="O que aconteceu?"
+              id="relato"
+              value={rascunho.relato}
+              maxLength={LIMITE_DO_RELATO}
+              onChange={(e) => mudar("relato", e.target.value)}
+              ajuda={`O que aconteceu? Quem estava envolvido? Quando e onde? Ainda acontece? ${rascunho.relato.length.toLocaleString("pt-BR")} de ${LIMITE_DO_RELATO.toLocaleString("pt-BR")}`}
+            />
+            <Campo
+              rotulo="Quando (opcional)"
+              id="quando"
+              value={rascunho.quando}
+              maxLength={200}
+              placeholder="Ex.: semana passada, no plantão da noite"
+              autoComplete="off"
+              onChange={(e) => mudar("quando", e.target.value)}
+            />
+            <CaixaDeMarcar marcada={rascunho.ainda_acontece} aoMudar={(v) => mudar("ainda_acontece", v)}>
+              Ainda está acontecendo
+            </CaixaDeMarcar>
+            <Campo
+              rotulo="Onde (opcional)"
+              id="onde"
+              value={rascunho.onde}
+              maxLength={200}
+              placeholder="Ex.: posto do 3º andar"
+              autoComplete="off"
+              onChange={(e) => mudar("onde", e.target.value)}
+            />
+            <Campo
+              rotulo="Quem estava envolvido (opcional)"
+              id="quem"
+              value={rascunho.quem}
+              maxLength={500}
+              placeholder="Nome ou função"
+              autoComplete="off"
+              onChange={(e) => mudar("quem", e.target.value)}
+            />
+            <Campo
+              rotulo="Alguém mais viu (opcional)"
+              id="testemunhas"
+              value={rascunho.testemunhas}
+              maxLength={500}
+              autoComplete="off"
+              onChange={(e) => mudar("testemunhas", e.target.value)}
+            />
+            <OpcoesGrandes
+              rotulo="A sua liderança sabe? (opcional)"
+              escolhida={rascunho.lideranca_sabe}
+              aoEscolher={(v) => mudar("lideranca_sabe", rascunho.lideranca_sabe === v ? null : v)}
+              opcoes={SIM_NAO_NAO_SEI.map((o) => ({ valor: o.valor, titulo: o.rotulo }))}
+            />
+            {rascunho.lideranca_sabe === "sim" && (
+              <Campo
+                rotulo="O que foi feito? (opcional)"
+                id="o-que-foi-feito"
+                value={rascunho.o_que_foi_feito}
+                maxLength={1000}
+                autoComplete="off"
+                onChange={(e) => mudar("o_que_foi_feito", e.target.value)}
+              />
+            )}
+            <Campo
+              rotulo="Evidências (opcional)"
+              id="evidencias"
+              value={rascunho.evidencias}
+              maxLength={1000}
+              placeholder="Existe algo que comprove? Onde pode ser encontrado?"
+              autoComplete="off"
+              onChange={(e) => mudar("evidencias", e.target.value)}
+            />
+            <Anexos arquivos={anexos} aoMudar={setAnexos} />
+          </>
+        )}
+
+        {ultimo && (
+          <>
+            <Resumo rascunho={rascunho} anexos={anexos.length} />
+            <BlocoPublico>
+              Seu relato pode iniciar a apuração da conduta de uma pessoa. Confira se descreve o que você viu, viveu ou
+              soube. O Comitê lê em até 5 dias úteis.
+            </BlocoPublico>
+            {aviso && (
+              <AvisoForaDoCanal
+                destino={aviso}
+                contatoDoDp={contatoDoDp ? (avisos.contato_dp?.texto ?? null) : undefined}
+                orientacaoDoNsp={avisos.orientacao_nsp?.texto ?? null}
+                aoVerContatoDoDp={() => setContatoDoDp(true)}
+                aoIrParaAOuvidoria={() => guardarTextoParaAOuvidoria(rascunho.relato.trim())}
+              />
+            )}
+            {erro && (
+              <Aviso estado="critico" titulo="Não deu para registrar">
+                {erro}
+              </Aviso>
+            )}
+          </>
+        )}
+
+        {!ultimo && !seguirNoNovo.ok && (
+          <p className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]">{seguirNoNovo.falta}</p>
+        )}
+      </CartaoDePasso>
+    );
+  }
 
   // O logo, o <main> e a largura da tela vêm da MolduraDoCanal do layout
   // (issue #1846): aqui fica só o conteúdo do passo.
@@ -799,6 +1237,36 @@ function AvisoForaDoCanal({
   aoVerContatoDoDp: () => void;
   aoIrParaAOuvidoria: () => void;
 }) {
+  if (useVisualNovo()) {
+    return (
+      <section
+        aria-label="Aviso sobre o assunto"
+        className="flex flex-col gap-[var(--espaco-3)] rounded-[var(--raio)] bg-[var(--cor-alerta-fundo)] px-[var(--espaco-4)] py-[14px] [font:var(--texto-corpo)] text-[color:var(--cor-alerta-texto)]"
+      >
+        <p>{TEXTOS_DO_AVISO[destino]}</p>
+        {destino === "NSP" && orientacaoDoNsp && <p className="whitespace-pre-line">{orientacaoDoNsp}</p>}
+        {destino === "DP" &&
+          (contatoDoDp === undefined ? (
+            <Botao variante="contorno" onClick={aoVerContatoDoDp} className="self-start">
+              Ver contato do DP
+            </Botao>
+          ) : (
+            <p className="whitespace-pre-line rounded-[var(--raio)] bg-[var(--cor-superficie)] px-[var(--espaco-4)] py-[var(--espaco-3)] text-[color:var(--cor-texto)]">
+              {contatoDoDp ?? "Procure o Departamento Pessoal do hospital."}
+            </p>
+          ))}
+        {destino === "OUVIDORIA" && (
+          <a
+            href={ENDERECO_DA_OUVIDORIA}
+            onClick={aoIrParaAOuvidoria}
+            className={classeDoBotao({ variante: "contorno", className: "self-start" })}
+          >
+            Ir para a Ouvidoria
+          </a>
+        )}
+      </section>
+    );
+  }
   return (
     <section aria-label="Aviso sobre o assunto" className="space-y-3 rounded-xl bg-amber-50 px-4 py-4">
       <p className="text-base text-amber-900">{TEXTOS_DO_AVISO[destino]}</p>
@@ -830,6 +1298,7 @@ const POSICOES: Record<string, string> = { sofreu: "Sofreu", presenciou: "Presen
 const RESPOSTAS: Record<string, string> = { sim: "Sim", nao: "Não", nao_sei: "Não sei" };
 
 function Resumo({ rascunho: r, anexos }: { rascunho: Rascunho; anexos: number }) {
+  const novo = useVisualNovo();
   const linhas: [string, string][] = [
     ["Como relata", r.identificacao === "identificado" ? `${NOMES.identificado}: ${r.nome.trim()}` : NOMES.anonimo],
     ["Envolve a Direção", r.direcao ? RESPOSTAS[r.direcao] : ""],
@@ -855,8 +1324,24 @@ function Resumo({ rascunho: r, anexos }: { rascunho: Rascunho; anexos: number })
         .filter(([, valor]) => valor)
         .map(([rotulo, valor]) => (
           <div key={rotulo} className="space-y-0.5">
-            <dt className="text-sm font-semibold text-slate-500">{rotulo}</dt>
-            <dd className="text-base text-slate-800 whitespace-pre-line break-words">{valor}</dd>
+            <dt
+              className={
+                novo
+                  ? CLASSE_DO_ROTULO_PUBLICO
+                  : "text-sm font-semibold text-slate-500"
+              }
+            >
+              {rotulo}
+            </dt>
+            <dd
+              className={
+                novo
+                  ? "whitespace-pre-line break-words [font:var(--texto-corpo)] text-[color:var(--cor-texto)]"
+                  : "text-base text-slate-800 whitespace-pre-line break-words"
+              }
+            >
+              {valor}
+            </dd>
           </div>
         ))}
     </dl>

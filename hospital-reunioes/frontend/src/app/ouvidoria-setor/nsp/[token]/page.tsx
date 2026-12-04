@@ -124,9 +124,8 @@ export default function NucleoPage() {
       <CascaPublica
         classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
         titulo="Manifestação para o NSP"
-        largura="media"
         apoio="A Ouvidoria encaminhou esta manifestação ao Núcleo de Segurança do Paciente."
-        classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+        classeDoConteudo="flex min-w-0 justify-center"
       >
         <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-premium p-8 text-center space-y-4">
           <SoNoVisualDeHoje>
@@ -147,9 +146,8 @@ export default function NucleoPage() {
       <CascaPublica
         classeDeHoje="min-h-screen bg-slate-50 flex items-center justify-center p-4"
         titulo="Manifestação para o NSP"
-        largura="media"
         apoio="A Ouvidoria encaminhou esta manifestação ao Núcleo de Segurança do Paciente."
-        classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+        classeDoConteudo="flex min-w-0 justify-center"
       >
         <Loader2 className="w-6 h-6 animate-spin text-primary/40" aria-label="Abrindo o caso" />
       </CascaPublica>
@@ -169,9 +167,8 @@ export default function NucleoPage() {
     <CascaPublica
       classeDeHoje="min-h-screen bg-slate-50 p-4 flex justify-center"
       titulo="Manifestação para o NSP"
-      largura="media"
       apoio="A Ouvidoria encaminhou esta manifestação ao Núcleo de Segurança do Paciente."
-      classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+      classeDoConteudo="flex min-w-0 justify-center"
     >
       <div className="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-premium p-6 md:p-8 space-y-5">
         <SoNoVisualDeHoje>

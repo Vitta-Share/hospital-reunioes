@@ -9,10 +9,13 @@
  * estado em palavras simples, e a mesma recusa para todo dado que não confere.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AlertCircle, Loader2, Search, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { AcompanharProtocolo } from "@/components/publico/AcompanharProtocolo";
 import { CascaPublica, SoNoVisualDeHoje } from "@/components/publico/CascaPublica";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import {
   PerguntasDeEsclarecimento,
   usePerguntasDeEsclarecimento,
@@ -59,7 +62,25 @@ function corDoEstado(estado: string): string {
   return ESTADOS.find((e) => e.nome === estado)?.cor ?? "bg-slate-400";
 }
 
+/**
+ * No visual novo, o acompanhamento da notificação mora no Acompanhar único
+ * (issue #2463): esta rota leva para `/acompanhar`, com o que vier no endereço,
+ * e os links já enviados por e-mail continuam abrindo a consulta. Sem a chave,
+ * a página de hoje.
+ */
 export default function AcompanharNotificacaoPage() {
+  return useVisualNovo() ? <LevaAoAcompanharUnico /> : <AcompanharNotificacaoDeHoje />;
+}
+
+function LevaAoAcompanharUnico() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace(`/acompanhar${window.location.search}`);
+  }, [router]);
+  return <AcompanharProtocolo />;
+}
+
+function AcompanharNotificacaoDeHoje() {
   const [caminho, setCaminho] = useState<Caminho | null>(null);
   const [protocolo, setProtocolo] = useState("");
   const [chave, setChave] = useState("");

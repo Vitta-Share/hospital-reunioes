@@ -5,9 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, AlertTriangle, CheckCircle, Eye, EyeOff } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { Aviso } from "@/components/ui/Aviso";
-import { Botao } from "@/components/ui/Botao";
+import { Botao, classeDoBotao } from "@/components/ui/Botao";
 import { Campo } from "@/components/ui/Campo";
-import { CLASSE_DO_LINK, CartaoPublico, CascaPublica } from "@/components/publico/CascaPublica";
+import { CascaPublica } from "@/components/publico/CascaPublica";
+import { CartaoDePasso } from "@/components/publico/CartaoDePasso";
+import { IconeDeCerto } from "@/components/publico/TelaFinalPublica";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { createClient } from "@/lib/supabase/client";
 
@@ -107,78 +109,97 @@ function UpdatePasswordContent() {
     }
   }
 
-  // A nova senha no visual novo (issue #2404, PLATAFORMA.md 5.6).
+  // A nova senha no visual novo (issues #2404 e #2463): o mesmo cartão da
+  // entrada, com o Mostrar ao lado da senha e o pé de Voltar e Salvar.
   if (visualNovo) {
+    const voltar = (
+      <a href="/login" className={classeDoBotao({ variante: "contorno" })}>
+        Voltar
+      </a>
+    );
     return (
       <CascaPublica
         classeDeHoje=""
-        titulo="Redefinir senha"
+        titulo="Hospital Reuniões"
         proposito="Crescer juntos."
-        apoio="Escolha uma nova senha para acessar a plataforma."
+        apoio="Reuniões, Pendências, POPs e a Ouvidoria do Hospital São Matheus num lugar só."
       >
-        <CartaoPublico>
-          {verifying ? (
+        {verifying ? (
+          <CartaoDePasso titulo="Criar uma senha nova">
             <Aviso estado="informacao" titulo="Validando link">
               Aguarde enquanto verificamos seu link de redefinição.
             </Aviso>
-          ) : verifyError ? (
-            <>
-              <Aviso estado="critico" titulo="Link inválido">
-                {verifyError}
-              </Aviso>
-              <a href="/reset-password" className={CLASSE_DO_LINK}>
-                Solicitar novo link
+          </CartaoDePasso>
+        ) : verifyError ? (
+          <CartaoDePasso
+            titulo="Criar uma senha nova"
+            voltar={voltar}
+            principal={
+              <a href="/reset-password" className={classeDoBotao()}>
+                Pedir outro link
               </a>
-            </>
-          ) : success ? (
-            <Aviso estado="sucesso" titulo="Senha redefinida">
-              Você será redirecionado para o login em instantes.
+            }
+          >
+            <Aviso estado="critico" titulo="Link inválido">
+              {verifyError}
             </Aviso>
-          ) : (
-            <form onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-[var(--espaco-5)]">
+          </CartaoDePasso>
+        ) : success ? (
+          <CartaoDePasso titulo="Senha nova salva" texto="Você será levado para entrar em instantes.">
+            <IconeDeCerto />
+          </CartaoDePasso>
+        ) : (
+          <form onSubmit={handleSubmit} className="min-w-0">
+            <CartaoDePasso
+              titulo="Criar uma senha nova"
+              texto="Escolha a senha nova para entrar no app."
+              voltar={voltar}
+              principal={
+                <Botao type="submit" carregando={loading}>
+                  {loading ? "Salvando" : "Salvar a senha"}
+                </Botao>
+              }
+            >
               <Campo
-                rotulo="Nova senha"
+                rotulo="Senha nova"
                 id="nova_senha"
                 name="nova_senha"
                 type={showPassword ? "text" : "password"}
                 ajuda="Pelo menos 8 caracteres."
                 required
                 autoComplete="new-password"
+                aoLado={
+                  <Botao
+                    variante="contorno"
+                    aria-pressed={showPassword}
+                    aria-label={showPassword ? "Esconder as senhas" : "Mostrar as senhas"}
+                    onClick={() => {
+                      setShowPassword(!showPassword);
+                      setShowConfirm(!showPassword);
+                    }}
+                    className="shrink-0"
+                  >
+                    {showPassword ? <EyeOff aria-hidden size={16} /> : <Eye aria-hidden size={16} />}
+                    {showPassword ? "Esconder" : "Mostrar"}
+                  </Botao>
+                }
               />
               <Campo
-                rotulo="Confirmar senha"
+                rotulo="Confirmar a senha"
                 id="confirmar_senha"
                 name="confirmar_senha"
                 type={showConfirm ? "text" : "password"}
                 required
                 autoComplete="new-password"
               />
-              <Botao
-                variante="texto"
-                tamanho="linha"
-                aria-pressed={showPassword}
-                onClick={() => {
-                  setShowPassword(!showPassword);
-                  setShowConfirm(!showPassword);
-                }}
-                className="self-start"
-              >
-                {showPassword ? "Ocultar senhas" : "Mostrar senhas"}
-              </Botao>
               {error && (
-                <Aviso estado="critico" titulo="Não deu para redefinir">
+                <Aviso estado="critico" titulo="Não deu para salvar">
                   {error}
                 </Aviso>
               )}
-              <Botao type="submit" tamanho="celular" carregando={loading} className="w-full">
-                {loading ? "Salvando" : "Redefinir senha"}
-              </Botao>
-              <a href="/login" className={CLASSE_DO_LINK}>
-                Voltar ao login
-              </a>
-            </form>
-          )}
-        </CartaoPublico>
+            </CartaoDePasso>
+          </form>
+        )}
       </CascaPublica>
     );
   }
