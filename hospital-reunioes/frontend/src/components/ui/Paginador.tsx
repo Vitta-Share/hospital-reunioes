@@ -4,12 +4,15 @@
 // 4.16): o `.paginador` do site do diretor. À esquerda, "Mostrar [10] por
 // página · N itens"; à direita, "Página X de Y" com os botões de voltar e de
 // avançar. Controles de 32 px, como na linha; 44 px no celular, o alvo de
-// toque. Em tela estreita os dois lados quebram em duas linhas.
+// toque. Em tela estreita os dois lados quebram em duas linhas. O "por
+// página" é um menu de escolha única do kit (`MenuSuspenso`), não o <select>
+// nativo (ADR 0012).
 
-import { useId, type CSSProperties } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { CSSProperties } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { ANEL_NO_FOCO } from "./anelDeFoco";
+import { CaixaDoMenu, CLASSE_DO_ITEM, TEXTO_DO_ITEM, useMenuSuspenso } from "./MenuSuspenso";
 
 /** As opções de "por página" da referência. */
 export const OPCOES_POR_PAGINA = [5, 10, 20, 50] as const;
@@ -82,7 +85,7 @@ export function Paginador({
   aoMudarPorPagina,
   nomeDoItem = ["item", "itens"],
 }: PaginadorProps) {
-  const idDaCaixa = useId();
+  const menu = useMenuSuspenso();
   const paginas = totalDePaginas(total, porPagina);
   return (
     <nav
@@ -92,22 +95,44 @@ export function Paginador({
       style={TEXTO}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor={idDaCaixa}>Mostrar</label>
-        <select
-          id={idDaCaixa}
-          aria-label="Mostrar por página"
-          value={porPagina}
-          onChange={(evento) => aoMudarPorPagina(Number(evento.target.value))}
-          className={`${CONTROLE} px-(--espaco-2)`}
-          style={{ ...BORDA, font: "var(--texto-legenda)", fontVariantNumeric: "tabular-nums" }}
-        >
-          {OPCOES_POR_PAGINA.map((opcao) => (
-            <option key={opcao} value={opcao}>
-              {opcao}
-            </option>
-          ))}
-        </select>
-        <span>por página</span>
+        <span aria-hidden>Mostrar</span>
+        <div ref={menu.raiz} style={{ position: "relative", display: "inline-flex" }}>
+          <button
+            ref={menu.botao}
+            type="button"
+            aria-label={`Mostrar por página: ${porPagina}`}
+            aria-haspopup="menu"
+            aria-expanded={menu.aberto}
+            aria-controls={menu.aberto ? menu.idDoMenu : undefined}
+            onClick={menu.alternar}
+            className={`${CONTROLE} inline-flex items-center gap-(--espaco-2) px-(--espaco-2)`}
+            style={{ ...BORDA, font: "var(--texto-legenda)", fontVariantNumeric: "tabular-nums" }}
+          >
+            {porPagina}
+            <ChevronDown aria-hidden size={14} strokeWidth={2.2} />
+          </button>
+          {menu.aberto ? (
+            <CaixaDoMenu menu={menu} rotulo="Mostrar por página">
+              {OPCOES_POR_PAGINA.map((opcao) => (
+                <button
+                  key={opcao}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={opcao === porPagina}
+                  onClick={() => {
+                    aoMudarPorPagina(opcao);
+                    menu.fechar(true);
+                  }}
+                  className={CLASSE_DO_ITEM}
+                  style={{ ...TEXTO_DO_ITEM, color: opcao === porPagina ? "var(--cor-acao)" : TEXTO_DO_ITEM.color }}
+                >
+                  {opcao}
+                </button>
+              ))}
+            </CaixaDoMenu>
+          ) : null}
+        </div>
+        <span aria-hidden>por página</span>
         <span>{`· ${total} ${total === 1 ? nomeDoItem[0] : nomeDoItem[1]}`}</span>
       </div>
       <div className="flex items-center gap-2">

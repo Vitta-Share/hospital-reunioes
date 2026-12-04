@@ -473,7 +473,7 @@ describe("o bloco Minhas pendências", () => {
     await abrirOInicio({ inicio: MUITOS });
 
     const paginador = within(bloco()).getByRole("navigation", { name: "Páginas" });
-    expect((within(paginador).getByRole("combobox", { name: "Mostrar por página" }) as HTMLSelectElement).value).toBe("10");
+    expect(within(paginador).getByRole("button", { name: "Mostrar por página: 10" })).toBeTruthy();
     expect(paginador.textContent).toContain("13 pendências");
     expect(paginador.textContent).toContain("Página 1 de 2");
     expect(titulosDaLista()).toHaveLength(10);
@@ -487,7 +487,8 @@ describe("o bloco Minhas pendências", () => {
     expect(titulosDaLista()).toEqual(["Vencida 11", "Vencida 12"]);
     expect((within(paginador).getByRole("button", { name: "Próxima página" }) as HTMLButtonElement).disabled).toBe(true);
 
-    fireEvent.change(within(paginador).getByRole("combobox", { name: "Mostrar por página" }), { target: { value: "20" } });
+    fireEvent.click(within(paginador).getByRole("button", { name: /Mostrar por página/ }));
+    fireEvent.click(within(paginador).getByRole("menuitemradio", { name: "20" }));
     expect(paginador.textContent).toContain("Página 1 de 1");
     expect(titulosDaLista()).toHaveLength(12);
   });

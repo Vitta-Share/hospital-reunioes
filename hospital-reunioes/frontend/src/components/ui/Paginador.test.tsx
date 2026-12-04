@@ -33,9 +33,11 @@ describe("o paginador", () => {
       />,
     );
 
-    const caixa = within(paginador()).getByRole("combobox", { name: "Mostrar por página" }) as HTMLSelectElement;
-    expect(caixa.value).toBe("10");
-    expect([...caixa.options].map((opcao) => opcao.value)).toEqual(["5", "10", "20", "50"]);
+    fireEvent.click(within(paginador()).getByRole("button", { name: "Mostrar por página: 10" }));
+    const opcoes = within(paginador()).getAllByRole("menuitemradio");
+    expect(opcoes.map((opcao) => opcao.textContent)).toEqual(["5", "10", "20", "50"]);
+    expect(opcoes.map((opcao) => opcao.getAttribute("aria-checked"))).toEqual(["false", "true", "false", "false"]);
+    expect(paginador().querySelector("select")).toBeNull();
     expect(paginador().textContent).toContain("· 13 pendências");
     expect(paginador().textContent).toContain("Página 1 de 2");
   });
@@ -78,7 +80,8 @@ describe("o paginador", () => {
     const aoMudarPorPagina = vi.fn();
     render(<Paginador total={25} pagina={1} porPagina={10} aoMudarPagina={() => {}} aoMudarPorPagina={aoMudarPorPagina} />);
 
-    fireEvent.change(within(paginador()).getByRole("combobox", { name: "Mostrar por página" }), { target: { value: "50" } });
+    fireEvent.click(within(paginador()).getByRole("button", { name: /Mostrar por página/ }));
+    fireEvent.click(within(paginador()).getByRole("menuitemradio", { name: "50" }));
 
     expect(aoMudarPorPagina).toHaveBeenCalledWith(50);
   });
