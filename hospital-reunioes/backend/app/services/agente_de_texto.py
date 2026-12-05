@@ -36,6 +36,10 @@ JSON_ILEGIVEL = "json"
 
 _PARADAS = {"refusal": RECUSA, "max_tokens": CORTE}
 
+# Os motivos em que o agente nem respondeu. Os outros (recusa, corte, JSON
+# ilegível) são uma resposta que veio, mas fora do formato.
+FORA_DO_AR = frozenset({SEM_CHAVE, REDE})
+
 # O nome de um prompt, ou os nomes de vários, que vão juntos na instrução de
 # sistema, nessa ordem.
 Prompt = str | tuple[str, ...]

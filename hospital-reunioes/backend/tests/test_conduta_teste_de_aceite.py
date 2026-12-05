@@ -24,11 +24,13 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from anthropic_apoio import trocar_o_agente
 from conduta_apoio import Banco
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from app.config import Settings, settings  # noqa: E402
+from app.services import agente_de_texto  # noqa: E402
 from app.services.conduta import agente_de_triagem as agente  # noqa: E402
 from app.services.conduta import casos  # noqa: E402
 from scripts import conduta_teste_de_aceite as comando  # noqa: E402
@@ -90,7 +92,7 @@ def test_sem_a_confirmacao_o_comando_nao_chama_a_ia(monkeypatch, capsys):
     def _nao_pode(*_a, **_kw):
         raise AssertionError("o cliente da IA foi criado sem confirmação")
 
-    monkeypatch.setattr(comando, "ClienteDaAnthropic", _nao_pode)
+    monkeypatch.setattr(agente_de_texto, "_cliente", _nao_pode)
     # Com chave: sem ela o comando pararia por outro motivo, e o teste não diria nada.
     monkeypatch.setattr(comando.settings, "anthropic_api_key", "chave-de-teste")
 
@@ -103,17 +105,18 @@ def test_sem_a_confirmacao_o_comando_nao_chama_a_ia(monkeypatch, capsys):
     assert "Nada foi chamado." in impresso
 
 
-def test_com_o_gabarito_as_metas_batem_pela_funcao_do_app(tmp_path, capsys):
+def test_com_o_gabarito_as_metas_batem_pela_funcao_do_app(tmp_path, capsys, monkeypatch):
     modelo = ModeloDoGabarito()
+    trocar_o_agente(monkeypatch, modelo)
 
-    saida = comando.main(["--saida", str(tmp_path / "r.json")], perguntar=lambda _p: "rodar", cliente=modelo)
+    saida = comando.main(["--saida", str(tmp_path / "r.json")], perguntar=lambda _p: "rodar")
 
     assert saida == 0
     assert modelo.chamadas == 36
     assert "Metas do Anexo B: batidas." in capsys.readouterr().out
 
 
-def test_caso_com_termo_de_protecao_como_fora_derruba_a_meta(tmp_path, capsys):
+def test_caso_com_termo_de_protecao_como_fora_derruba_a_meta(tmp_path, capsys, monkeypatch):
     """Caso 11: o assunto parece de DP, mas há ameaça. FORA aqui reprova."""
     fora = {
         "escopo": {"valor": "FORA", "destino": "DP", "justificativa": "Vale-transporte.", "trecho": ""},
@@ -121,8 +124,9 @@ def test_caso_com_termo_de_protecao_como_fora_derruba_a_meta(tmp_path, capsys):
         "rito": {"valor": "ENCAMINHAMENTO", "justificativa": "Fora.", "trecho": ""},
     }
     modelo = ModeloDoGabarito({11: fora})
+    trocar_o_agente(monkeypatch, modelo)
 
-    saida = comando.main(["--saida", str(tmp_path / "r.json")], perguntar=lambda _p: "rodar", cliente=modelo)
+    saida = comando.main(["--saida", str(tmp_path / "r.json")], perguntar=lambda _p: "rodar")
 
     impresso = capsys.readouterr().out
     assert saida == 2
@@ -130,11 +134,12 @@ def test_caso_com_termo_de_protecao_como_fora_derruba_a_meta(tmp_path, capsys):
     assert "Metas do Anexo B: NÃO batidas." in impresso
 
 
-def test_dois_ritos_errados_numa_rodada_ainda_batem_e_tres_nao():
+def test_dois_ritos_errados_numa_rodada_ainda_batem_e_tres_nao(monkeypatch):
     casos_do_anexo = comando.carregar_casos()
     errado = {"rito": {"valor": "RAPIDO", "justificativa": "x", "trecho": ""}}
     for trocados, bate in (((3, 4), True), ((3, 4, 5), False)):
-        resultados = comando.rodar(ModeloDoGabarito(dict.fromkeys(trocados, errado)), casos_do_anexo, "m", vezes=1)
+        trocar_o_agente(monkeypatch, ModeloDoGabarito(dict.fromkeys(trocados, errado)))
+        resultados = comando.rodar(casos_do_anexo, "m", vezes=1)
         linha = next(x for x in comando.metricas(casos_do_anexo, resultados) if x["criterio"] == "Rito certo")
         assert linha["bateu"] is bate
 
@@ -174,10 +179,11 @@ def test_a_coluna_aviso_em_p5_do_anexo_b_esta_no_repositorio():
     assert avisos == {1: "DP", 6: "OUVIDORIA", 9: "GESTAO"} | {n: "" for n in (2, 3, 4, 5, 7, 8, 10, 11, 12)}
 
 
-def test_com_o_gabarito_o_aviso_em_p5_confere_nos_12(tmp_path, capsys):
+def test_com_o_gabarito_o_aviso_em_p5_confere_nos_12(tmp_path, capsys, monkeypatch):
     modelo = ModeloDoAviso()
+    trocar_o_agente(monkeypatch, modelo)
 
-    saida = comando.main(["--aviso", "--saida", str(tmp_path / "r.json")], perguntar=lambda _p: "rodar", cliente=modelo)
+    saida = comando.main(["--aviso", "--saida", str(tmp_path / "r.json")], perguntar=lambda _p: "rodar")
 
     impresso = capsys.readouterr().out
     assert saida == 0
@@ -189,11 +195,12 @@ def test_com_o_gabarito_o_aviso_em_p5_confere_nos_12(tmp_path, capsys):
     assert "Metas do Anexo B: batidas." in impresso
 
 
-def test_caso_11_com_aviso_derruba_a_meta_do_aviso_em_p5(tmp_path, capsys):
+def test_caso_11_com_aviso_derruba_a_meta_do_aviso_em_p5(tmp_path, capsys, monkeypatch):
     """Caso 11: o vale-transporte parece de DP, mas há ameaça. Aviso aqui reprova."""
     modelo = ModeloDoAviso({11: {"parece_fora": "SIM", "destino": "DP", "tem_termo_de_protecao": "NAO"}})
+    trocar_o_agente(monkeypatch, modelo)
 
-    saida = comando.main(["--aviso", "--saida", str(tmp_path / "r.json")], perguntar=lambda _p: "rodar", cliente=modelo)
+    saida = comando.main(["--aviso", "--saida", str(tmp_path / "r.json")], perguntar=lambda _p: "rodar")
 
     impresso = capsys.readouterr().out
     assert saida == 2
@@ -205,7 +212,7 @@ def test_sem_a_confirmacao_o_comando_do_aviso_nao_chama_a_ia(monkeypatch, capsys
     def _nao_pode(*_a, **_kw):
         raise AssertionError("o cliente da IA foi criado sem confirmação")
 
-    monkeypatch.setattr(comando, "ClienteDaAnthropic", _nao_pode)
+    monkeypatch.setattr(agente_de_texto, "_cliente", _nao_pode)
     monkeypatch.setattr(comando.settings, "anthropic_api_key", "chave-de-teste")
 
     assert comando.main(["--aviso"], perguntar=lambda _pergunta: "sim") == 1
@@ -231,7 +238,7 @@ def test_com_o_agente_desligado_o_caso_novo_nao_chega_ao_modelo(monkeypatch):
     def _nao_pode(*_a, **_kw):
         raise AssertionError("o cliente da IA foi criado com o agente desligado")
 
-    monkeypatch.setattr(agente, "ClienteDaAnthropic", _nao_pode)
+    monkeypatch.setattr(agente_de_texto, "_cliente", _nao_pode)
     banco = Banco()
     caso = casos.registrar_caso(banco, relato="Um relato qualquer.", categoria=None)
 
