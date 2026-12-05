@@ -27,15 +27,14 @@ from dataclasses import dataclass, field
 from postgrest.exceptions import APIError
 
 from app.config import settings
-from app.services import storage
+from app.services import agente_de_texto, storage
+from app.services.agente_de_texto import AgenteDeTextoError
 from app.services.conduta import assinaturas, cifra, codigo, depoimentos, membros, trilha
 from app.services.conduta.acesso import hoje_em_sao_paulo
 from app.services.conduta.impedimento import citados_para_a_tela, membros_do_caso
 from app.services.conduta.portao import CasoAberto
 from app.services.conduta.ritos import agora_utc
-from app.services.ia_chaves import ClienteDaAnthropic
 from app.services.ouvidoria_pseudonimizacao import pseudonimizar
-from app.services.prompt_loader import load_prompt
 from app.utils.text_sanitizer import sanitizar_travessao
 
 logger = logging.getLogger(__name__)
@@ -51,6 +50,7 @@ _TAMANHO_DO_MATERIAL = 60000
 
 MAX_TOKENS = 4096
 TEMPO_LIMITE_S = 90.0
+NAO_DEVOLVEU_O_TEXTO = "O agente não devolveu o texto. Gere de novo."
 
 
 @dataclass(frozen=True)
@@ -361,37 +361,34 @@ def montar_mensagem_da_apuracao(supabase, caso: dict) -> tuple[str, Marcadores]:
     return "\n\n".join(partes), marcadores
 
 
-def _cliente_do_agente_da_apuracao() -> ClienteDaAnthropic:
-    return ClienteDaAnthropic(max_retries=0, timeout=TEMPO_LIMITE_S)
-
-
-def _pedir_ao_agente_da_apuracao(cliente, sistema: str, mensagens: list[dict]) -> str | None:
-    """Uma chamada ao modelo. None quando ele recusa ou corta no teto."""
-    resposta = cliente.messages.create(
-        model=settings.conduta_agente_modelo, max_tokens=MAX_TOKENS, system=sistema, messages=mensagens
-    )
-    if resposta.stop_reason in ("refusal", "max_tokens"):
-        return None
-    return "".join(bloco.text for bloco in resposta.content if bloco.type == "text").strip()
+def recusa_do_agente(erro: AgenteDeTextoError, nao_devolveu: str) -> tuple[int, str]:
+    """O status e a frase da tela para a falha do agente de texto: sem chave
+    ou sem resposta é 503; recusa, corte e resposta torta, `nao_devolveu`."""
+    if erro.motivo == agente_de_texto.SEM_CHAVE:
+        return 503, "O agente está fora do ar agora. Tente de novo em instantes."
+    if erro.motivo == agente_de_texto.REDE:
+        return 503, "O agente não respondeu. Tente de novo em instantes."
+    return 502, nao_devolveu
 
 
 def _texto_do_agente_da_apuracao(tipo: str, mensagem: str, marcadores: Marcadores) -> str:
     """O texto do agente, com os nomes de volta, que cabe no limite do tipo. O
     que passa é pedido de novo uma vez, mais curto."""
     regra = TIPOS[tipo]
-    if not settings.anthropic_api_key:
-        raise RelatorioRecusadoError(503, "O agente está fora do ar agora. Tente de novo em instantes.")
-    cliente = _cliente_do_agente_da_apuracao()
-    sistema = load_prompt(regra.prompt)
     mensagens = [{"role": "user", "content": mensagem}]
     for _ in range(2):
         try:
-            bruto = _pedir_ao_agente_da_apuracao(cliente, sistema, list(mensagens))
-        except Exception as exc:  # noqa: BLE001 (o erro da API vira a recusa da tela)
-            logger.warning("[Conduta] Agente da apuração não respondeu (%s)", type(exc).__name__)
-            raise RelatorioRecusadoError(503, "O agente não respondeu. Tente de novo em instantes.") from exc
+            bruto = agente_de_texto.pedir_texto(
+                regra.prompt,
+                list(mensagens),
+                modelo=settings.conduta_agente_modelo,
+                max_tokens=MAX_TOKENS,
+                tempo_limite=TEMPO_LIMITE_S,
+            )
+        except AgenteDeTextoError as erro:
+            raise RelatorioRecusadoError(*recusa_do_agente(erro, NAO_DEVOLVEU_O_TEXTO)) from erro
         if not bruto:
-            raise RelatorioRecusadoError(502, "O agente não devolveu o texto. Gere de novo.")
+            raise RelatorioRecusadoError(502, NAO_DEVOLVEU_O_TEXTO)
         texto = sanitizar_travessao(marcadores.desmarcar(bruto)).strip()
         if len(texto) <= regra.limite:
             return texto

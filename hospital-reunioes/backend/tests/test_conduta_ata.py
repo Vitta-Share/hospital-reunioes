@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from anthropic_apoio import FALHAS_DO_AGENTE, derrubar_o_agente
 from fastapi.testclient import TestClient
 from test_conduta_voto import (
     BASE,
@@ -36,7 +37,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from app.config import settings  # noqa: E402
 from app.routers import conduta_ata  # noqa: E402
-from app.services import clicksign_service  # noqa: E402
+from app.services import agente_de_texto, clicksign_service  # noqa: E402
 from app.services.conduta import assinaturas, ata, cifra  # noqa: E402
 from app.services.conhecimento import CONHECIMENTO_DIR  # noqa: E402
 
@@ -134,7 +135,7 @@ class ModeloQueLe(Modelo):
 @pytest.fixture
 def modelo(monkeypatch) -> Modelo:
     falso = ModeloQueLe()
-    monkeypatch.setattr(ata, "_cliente_do_agente_da_ata", lambda: falso)
+    monkeypatch.setattr(agente_de_texto, "_cliente", lambda tempo_limite: falso)
     return falso
 
 
@@ -197,6 +198,21 @@ class TestAtaDoRitoRapido:
         comite.abrir(COORDENACAO, caso)
 
         assert modelo.pedidos == []
+
+    @pytest.mark.parametrize("falha", FALHAS_DO_AGENTE)
+    def test_o_agente_fora_do_ar_da_a_mesma_frase_e_nao_grava_nada(self, comite, modelo, monkeypatch, falha):
+        caso = comite.caso_no_rito("rapido")
+        comite.tres_votos(caso)
+        derrubar_o_agente(monkeypatch, falha)
+
+        resposta = comite.gerar(caso)
+
+        assert (resposta.status_code, resposta.json()["detail"]) == {
+            "sem_chave": (503, "O agente está fora do ar agora. Tente de novo em instantes."),
+            "rede": (503, "O agente não respondeu. Tente de novo em instantes."),
+            "recusa": (502, "O agente não devolveu a ata. Gere de novo."),
+        }[falha]
+        assert comite.banco.tabelas.get("conduta_atas", []) == []
 
     def test_a_ata_espera_os_tres_votos(self, comite, modelo):
         caso = comite.caso_no_rito("rapido")
@@ -311,7 +327,7 @@ class TestVotosDaAta:
         comite.votar(LEITOR, caso, resultado="procedente", medida="suspensao", dias_de_suspensao=5)
         comite.votar(COORDENACAO, caso, resultado="improcedente", medida=None, justificativa="Faltou prova.")
         falso = Modelo(_ata_do_agente(deliberacao="Improcedente", votos=[{"membro": "x", "resultado": "Improcedente"}]))
-        monkeypatch.setattr(ata, "_cliente_do_agente_da_ata", lambda: falso)
+        monkeypatch.setattr(agente_de_texto, "_cliente", lambda tempo_limite: falso)
 
         assert comite.gerar(caso).status_code == 200
 

@@ -160,6 +160,38 @@ class ClienteFalso:
         return resposta_de_texto(self.texto)
 
 
+class ClienteQueParou(ClienteFalso):
+    """Responde com o `stop_reason` dado: `refusal` (recusa) ou `max_tokens`
+    (corte no teto)."""
+
+    def __init__(self, parada: str, texto: str = "{}"):
+        super().__init__(texto)
+        self.parada = parada
+
+    def _create(self, **kwargs):
+        resposta = super()._create(**kwargs)
+        resposta.stop_reason = self.parada
+        return resposta
+
+
+# As três falhas do agente de texto (issue #2495), para o teste da tela:
+# sem chave, sem resposta (rede) e recusa.
+FALHAS_DO_AGENTE = ("sem_chave", "rede", "recusa")
+
+
+def derrubar_o_agente(monkeypatch, falha: str) -> None:
+    """Põe o agente de texto (`app.services.agente_de_texto`) na `falha` dada."""
+    from app.config import settings
+    from app.services import agente_de_texto
+
+    if falha == "sem_chave":
+        monkeypatch.setattr(settings, "anthropic_api_key", "")
+        return
+    monkeypatch.setattr(settings, "anthropic_api_key", "chave-de-teste")
+    cliente = ClienteFalso(ConnectionError("a rede caiu")) if falha == "rede" else ClienteQueParou("refusal")
+    monkeypatch.setattr(agente_de_texto, "_cliente", lambda tempo_limite: cliente)
+
+
 def resposta_de_texto(texto: str, stop_reason: str = "end_turn"):
     """A mensagem já como objeto, com o mesmo formato que o SDK devolve."""
     return SimpleNamespace(
