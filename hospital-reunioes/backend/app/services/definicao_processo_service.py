@@ -39,7 +39,7 @@ def _texto(valor) -> str:
 def nascer_definicoes(supabase, id_reuniao: str, quadro: list[dict]) -> int:
     """Cria um item por linha de Processo do quadro. Idempotente pela posição
     no quadro: Reenviar e a reconciliação das 5h30 não duplicam."""
-    from app.services.pendencia_service import _e_conflito_unicidade
+    from app.services.acesso_a_dados import e_conflito
 
     linhas = [
         (posicao, item)
@@ -68,7 +68,7 @@ def nascer_definicoes(supabase, id_reuniao: str, quadro: list[dict]) -> int:
             criadas += 1
         except Exception as e:
             # Dois envios ao mesmo tempo: o outro já criou este item.
-            if not _e_conflito_unicidade(e):
+            if not e_conflito(e):
                 raise
     if criadas:
         logger.info("[Processo] %s definição(ões) de processo da Reunião %s", criadas, id_reuniao)

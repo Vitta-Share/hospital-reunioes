@@ -20,7 +20,7 @@ from datetime import UTC, datetime
 
 from app.config import settings
 from app.services import clicksign_service, pendencia_service, storage
-from app.services.pendencia_service import _e_conflito_unicidade
+from app.services.acesso_a_dados import e_conflito
 from app.services.quadro_classificacao import ACAO, tipo_da_linha
 
 logger = logging.getLogger(__name__)
@@ -125,7 +125,7 @@ def registrar_assinatura_clicksign(
                         "id", aceite["id"]
                     ).execute()
                 except Exception as e:
-                    if not _e_conflito_unicidade(e):
+                    if not e_conflito(e):
                         raise
                     logger.info(f"[AceiteService] Participante {participante_id} já tem aceite em {id_reuniao}.")
     else:
@@ -141,7 +141,7 @@ def registrar_assinatura_clicksign(
         try:
             supabase.table("reuniao_aceites").insert(registro).execute()
         except Exception as e:
-            if not _e_conflito_unicidade(e):
+            if not e_conflito(e):
                 raise
             # Webhook duplicado em paralelo já gravou o mesmo aceite.
             logger.info(f"[AceiteService] Aceite de {signer_key or email_norm} em {id_reuniao} já registrado.")
@@ -212,7 +212,7 @@ def _reconciliar_aceites_do_fechamento(supabase, id_reuniao: str, signers: list[
         try:
             supabase.table("reuniao_aceites").insert(registro).execute()
         except Exception as e:
-            if not _e_conflito_unicidade(e):
+            if not e_conflito(e):
                 raise
             logger.info(f"[AceiteService] Aceite de {signer_key or email_norm} em {id_reuniao} já registrado.")
     return assinaram
@@ -492,7 +492,7 @@ def iniciar_coleta_interna(supabase, id_reuniao: str) -> dict:
                 {"id_reuniao": id_reuniao, "participante_id": pid, "token_hash": token_hash}
             ).execute()
         except Exception as e:
-            if not _e_conflito_unicidade(e):
+            if not e_conflito(e):
                 raise
             # Link já emitido numa coleta anterior (redelivery): não reenvia.
             logger.info(f"[AceiteService] Token de Aceite interno de {pid} em {id_reuniao} já emitido.")
@@ -658,7 +658,7 @@ def registrar_aceite_interno(supabase, token: str) -> dict:
                 }
             ).execute()
         except Exception as e:
-            if not _e_conflito_unicidade(e):
+            if not e_conflito(e):
                 raise
             # Aceite já registrado por outra via (ex.: super admin).
             logger.info(f"[AceiteService] Aceite de {participante_id} em {id_reuniao} já registrado por outra via.")
@@ -734,7 +734,7 @@ def registrar_aceite_manual(supabase, id_reuniao: str, participante_id: str) -> 
                 }
             ).execute()
         except Exception as e:
-            if not _e_conflito_unicidade(e):
+            if not e_conflito(e):
                 raise
             # Corrida com outra via (Aceite interno ou webhook): já registrado.
             ja_registrado = True
