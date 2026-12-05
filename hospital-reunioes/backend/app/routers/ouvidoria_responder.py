@@ -51,7 +51,7 @@ async def _caso_e_ator(
     """O caso do setor de quem está logado, e o ator dele. Recusa com 403 tudo
     o que não é caso acionado para um setor em que a pessoa está vigente, sem
     dizer se o caso existe."""
-    from app.routers.ouvidoria import ESTADOS_ACIONADOS
+    from app.services.ouvidoria_leitura import ESTADOS_ACIONADOS
 
     me = await get_participante_for_user(current_user, supabase)
     barrar_desligado(me)
