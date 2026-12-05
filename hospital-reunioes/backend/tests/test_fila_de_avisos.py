@@ -149,10 +149,10 @@ class TestTerceiraFalha:
         assert [e.destinatario for e in transporte_falso.enviados] == ["pessoa@hsm.test"]
 
 
-class TestNaoSai:
+class TestNaoSaiError:
     def test_o_dominio_que_recusa_a_linha_marca_falha_sem_insistir_nem_avisar(self, transporte_falso):
         def _montar_sem_email(linha):
-            raise fila.NaoSai("Sem e-mail.")
+            raise fila.NaoSaiError("Sem e-mail.")
 
         banco = _banco()
 

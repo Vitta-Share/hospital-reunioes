@@ -14,7 +14,7 @@ do resto, igual para todos:
 
 O adaptador (`Tabela`) diz o nome da tabela, das colunas e dos estados: as
 tabelas ficam como estão. O domínio que decide que a linha não deve sair
-(`NaoSai`) a marca como falha sem nova tentativa e sem alerta.
+(`NaoSaiError`) a marca como falha sem nova tentativa e sem alerta.
 
 A trava de cota da Resend (ADR 0117) não está aqui; se um dia entrar, é aqui.
 """
@@ -72,7 +72,7 @@ class Email:
     depois_de_aceito: Callable[[], None] | None = None
 
 
-class NaoSai(Exception):
+class NaoSaiError(Exception):
     """O domínio decidiu que a linha não sai: vira falha com o motivo, sem
     nova tentativa e sem alerta."""
 
@@ -132,7 +132,7 @@ def despachar(supabase, tabela: Tabela, linha: dict, agora: datetime, *, montar:
         erro = None if enviar_email(email.para, email.assunto, email.html, email.texto) else tabela.recusa
         if erro is None and email.depois_de_aceito:
             email.depois_de_aceito()
-    except NaoSai as recusa:
+    except NaoSaiError as recusa:
         _gravar(
             supabase,
             tabela,
@@ -208,7 +208,9 @@ def despachar_pendentes(
         try:
             desfecho = despachar(supabase, tabela, linha, agora, montar=montar, alerta=alerta)
         except Exception as falha:  # noqa: BLE001 (uma linha que falha não para as outras)
-            logger.error("[%s] Registro %s falhou no despacho: %s", tabela.rotulo, linha.get("id"), type(falha).__name__)
+            logger.error(
+                "[%s] Registro %s falhou no despacho: %s", tabela.rotulo, linha.get("id"), type(falha).__name__
+            )
             desfecho = tabela.falhou
         if desfecho == tabela.enviado:
             resultado["enviados"] += 1

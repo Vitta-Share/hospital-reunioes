@@ -275,25 +275,45 @@ class TestNasceComoRegistro:
             _registrar(_banco(), modelo="email_ouvidoria_aviso_admin.html")
 
 
-# O detector: quem chama o provedor de e-mail no módulo do Núcleo.
+# O detector: quem chama o provedor de e-mail, ou despacha por conta própria,
+# no módulo do Núcleo. Desde a issue #2498 o Núcleo só monta o e-mail; quem
+# reivindica, envia e tenta de novo é a Fila de avisos.
 _APP = Path(__file__).resolve().parents[1] / "app"
+_FILA = _APP / "services" / "fila_de_avisos.py"
+_DESPACHO_PROPRIO = re.compile(r"^def (_reivindicar|despachar)\(|\bproxima_tentativa\b", re.MULTILINE)
 
 
-def _chamam_o_provedor() -> list[str]:
-    arquivos = sorted((_APP / "services" / "seguranca_do_paciente").glob("*.py")) + sorted(
+def _arquivos_do_nucleo() -> list[Path]:
+    return sorted((_APP / "services" / "seguranca_do_paciente").glob("*.py")) + sorted(
         (_APP / "routers").glob("seguranca_do_paciente*.py")
     )
+
+
+def _chamam_o_provedor(arquivos: list[Path]) -> list[str]:
     return [a.name for a in arquivos if re.search(r"\benviar_email\b", a.read_text(encoding="utf-8"))]
+
+
+def _despacham_por_conta(arquivos: list[Path]) -> list[str]:
+    return [a.name for a in arquivos if _DESPACHO_PROPRIO.search(a.read_text(encoding="utf-8"))]
 
 
 class TestUmCaminhoSo:
     def test_o_detector_acha_quem_chama_o_provedor(self):
-        """Piso do detector: o próprio registro chama o provedor."""
-        assert "emails.py" in _chamam_o_provedor()
+        """Piso do detector: a Fila de avisos chama o provedor."""
+        assert _chamam_o_provedor([_FILA]) == ["fila_de_avisos.py"]
 
-    def test_so_o_registro_chama_o_provedor_de_email_no_nucleo(self):
+    def test_ninguem_no_nucleo_chama_o_provedor_de_email(self):
         """Mutante: a convocação volta a chamar o `enviar_email` direto."""
-        assert _chamam_o_provedor() == ["emails.py"]
+        assert _chamam_o_provedor(_arquivos_do_nucleo()) == []
+
+    def test_o_detector_acha_quem_despacha_por_conta(self):
+        """Piso do detector: a Fila reivindica, despacha e agenda a próxima tentativa."""
+        assert _despacham_por_conta([_FILA]) == ["fila_de_avisos.py"]
+
+    def test_o_nucleo_despacha_pela_fila_de_avisos(self):
+        """Nenhum `_reivindicar` nem `despachar` próprio, e nada de
+        `proxima_tentativa` da Ouvidoria (issue #2498)."""
+        assert _despacham_por_conta(_arquivos_do_nucleo()) == []
 
 
 # ═══════════════════════════════════════════════════════════════════════════

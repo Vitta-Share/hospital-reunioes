@@ -49,6 +49,7 @@ from test_seguranca_do_paciente_triagem import (  # noqa: E402
 from app.dependencies import get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.routers import seguranca_do_paciente_recebimento as recebimento_router  # noqa: E402
+from app.services import ouvidoria_notificacoes  # noqa: E402
 from app.services.seguranca_do_paciente import emails, encaminhamento, recebimento  # noqa: E402
 
 SEGURANCA_DO_TRABALHO = {"id": "55555555-5555-5555-5555-555555555555", "nome": "Segurança do Trabalho", "ativo": True}
@@ -392,7 +393,7 @@ def test_sem_o_clique_no_prazo_o_email_e_reenviado_uma_unica_vez(enviados):
 def _o_reenvio_falha_nas_tres_tentativas(banco, monkeypatch) -> None:
     """O provedor recusa o reenvio em todas as tentativas da fila."""
     instalar_transporte_falso(monkeypatch).responde(lambda para, assunto, html, texto: False)
-    monkeypatch.setattr(emails, "avisar_admins_tecnicos", lambda *args, **kwargs: None)
+    monkeypatch.setattr(ouvidoria_notificacoes, "avisar_admins_tecnicos", lambda *args, **kwargs: None)
     assert recebimento.reenviar_os_esquecidos(banco, NA_SEGUNDA, frozenset()) == 1
     for dia in range(6):
         emails.despachar_pendentes(banco, NA_SEGUNDA + timedelta(days=dia))
