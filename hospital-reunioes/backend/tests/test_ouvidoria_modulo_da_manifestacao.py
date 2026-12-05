@@ -212,6 +212,37 @@ class TestAcionarAArea:
 
         assert recusa.value.frase == "Manifestação não encontrada"
 
+    @pytest.mark.parametrize("operacao", ["validar", "enviar"])
+    def test_a_leitura_da_manifestacao_sem_resposta_e_fora_do_ar_e_nao_caso_inexistente(self, operacao):
+        banco = _banco()
+        original = banco.table
+
+        def _tabela(nome):
+            if nome == "ouvidoria_protocolos":
+                raise httpx.ReadTimeout("a resposta não voltou no tempo")
+            return original(nome)
+
+        banco.table = _tabela
+
+        with pytest.raises(ForaDoAr) as falha:
+            _validar(banco) if operacao == "validar" else _enviar(banco)
+
+        assert falha.value.frase == "Não foi possível ler a manifestação agora. Tente de novo em instantes."
+
+    def test_a_leitura_que_o_banco_recusa_segue_como_caso_inexistente(self):
+        banco = _banco()
+        original = banco.table
+
+        def _tabela(nome):
+            if nome == "ouvidoria_protocolos":
+                raise APIError({"code": "22P02", "message": "invalid input syntax for type uuid"})
+            return original(nome)
+
+        banco.table = _tabela
+
+        with pytest.raises(ManifestacaoNaoEncontrada):
+            _validar(banco)
+
     def test_a_transicao_que_o_banco_recusa_volta_como_recusa_do_dominio(self):
         banco = _banco()
 

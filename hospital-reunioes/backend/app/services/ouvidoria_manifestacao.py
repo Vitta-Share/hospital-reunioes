@@ -126,6 +126,10 @@ def _manifestacao_pedida(supabase, manifestacao_id: str, campos: str) -> dict:
     try:
         linhas = _no_banco(lambda: supabase.table("ouvidoria_protocolos").select(campos).eq("id", manifestacao_id))
     except acesso_a_dados.ErroDoBanco as exc:
+        # O banco que não respondeu não diz que o caso não existe: só a recusa
+        # do PostgREST vira 404, como no router antigo.
+        if _sem_resposta(exc):
+            raise ForaDoAr("Não foi possível ler a manifestação agora. Tente de novo em instantes.") from exc
         raise ManifestacaoNaoEncontrada("Manifestação não encontrada") from exc
     if not linhas:
         raise ManifestacaoNaoEncontrada("Manifestação não encontrada")
