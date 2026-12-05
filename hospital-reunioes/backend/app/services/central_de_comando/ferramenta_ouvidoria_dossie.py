@@ -27,7 +27,7 @@ from fastapi.encoders import jsonable_encoder
 from httpx import HTTPError
 from postgrest.exceptions import APIError
 
-from app.services import ouvidoria_respostas
+from app.services import ouvidoria_respostas, relogio
 
 NOME = "get_ouvidoria_dossie"
 
@@ -86,7 +86,7 @@ def executar(argumentos: dict, participante: dict, supabase) -> dict:
     except (APIError, HTTPError) as exc:
         raise PedidoRecusadoError("Não foi possível ler o caso agora. Tente de novo em instantes.") from exc
 
-    dossie = ouvidoria.dossie_completo(supabase, row, ouvidoria.agora_utc())
+    dossie = ouvidoria.dossie_completo(supabase, row, relogio.agora())
     if dossie.get("anonimizada_em"):
         dossie = _no_lugar_do_relato(dossie)
     payload = {

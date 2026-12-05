@@ -28,6 +28,7 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_ouvidoria_validacao_acionamento import (  # noqa: E402
     DENTRO_DO_EXPEDIENTE,
     OUVIDOR,
@@ -125,8 +126,7 @@ def _client(monkeypatch, supabase: _SupabaseFake | None = None, agora: dt.dateti
         return OUVIDOR
 
     monkeypatch.setattr(ouvidoria_router, "get_participante_for_user", _fake_participante)
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: agora)
-    monkeypatch.setattr(ouvidoria_setor_router, "agora_utc", lambda: agora)
+    parar_relogio(monkeypatch, lambda: agora)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "u@hsm.br"}
     app.dependency_overrides[get_supabase_client] = lambda: supabase
     return TestClient(app), supabase

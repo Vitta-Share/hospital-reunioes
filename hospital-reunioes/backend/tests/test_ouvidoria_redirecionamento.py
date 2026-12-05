@@ -38,6 +38,7 @@ from app.services.ouvidoria_prorrogacao import CARIMBOS_DEPENDENTES_DO_PRAZO  # 
 
 sys.path.insert(0, os.path.dirname(__file__))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_ouvidoria_validacao_acionamento import (  # noqa: E402
     EXTRATO,
     OUVIDOR,
@@ -197,7 +198,7 @@ def _com_o_caso_na_recepcao(monkeypatch, emails, supabase=None, estado: str = "a
         caso.update(dict(CARIMBO_T2_DA_RECEPCAO))
     emails.clear()
     # O relógio anda: daqui para frente é o dia seguinte.
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: UM_DIA_DEPOIS)
+    parar_relogio(monkeypatch, UM_DIA_DEPOIS)
     return client, supabase
 
 

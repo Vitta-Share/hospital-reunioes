@@ -69,6 +69,7 @@ GRAVADOS_PELO_PROPRIO_ATO = (
     "arquivada_em",
     "arquivada_por",
 )
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 
 # O que o manifestante escreveu, espalhado pelos cinco lugares que a política
 # varre. Nenhum deles pode sobreviver ao apagamento.
@@ -521,7 +522,7 @@ def _client(
         return quem
 
     monkeypatch.setattr(ouvidoria_router, "get_participante_for_user", _fake_participante)
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: INICIO)
+    parar_relogio(monkeypatch, INICIO)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "u@hsm.br"}
     app.dependency_overrides[get_supabase_client] = lambda: supabase
     if tolerar_erro_do_servidor:

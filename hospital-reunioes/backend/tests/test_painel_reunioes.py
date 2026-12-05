@@ -724,14 +724,14 @@ def _atrasadas_da_semana(banco: _Banco, semana: str) -> dict:
     return {f["participante_id"]: f["atrasadas"] for f in banco.painel_fotografias if str(f["semana"]) == semana}
 
 
-def test_rodar_o_job_duas_vezes_na_mesma_semana_grava_uma_fotografia_so(painel, monkeypatch):
+def test_rodar_o_job_duas_vezes_na_mesma_semana_grava_uma_fotografia_so(painel, monkeypatch, relogio_parado):
     from app.cron import scheduler as cron
     from app.services import fotografia_do_painel
 
     banco = _com_login(_banco_de_papeis())
     dia = {"hoje": HOJE}
     monkeypatch.setattr(cron, "_supabase", lambda: banco)
-    monkeypatch.setattr(cron, "_hoje", lambda: dia["hoje"])
+    relogio_parado(lambda: dia["hoje"])
     monkeypatch.setattr(fotografia_do_painel, "recorte_das_pendencias_de", _recorte_pelo_vinculo)
 
     cron.fotografar_painel_de_reunioes()

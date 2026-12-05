@@ -75,6 +75,7 @@ DESFECHO_AO_MANIFESTANTE = (
     "Apuramos a demora com a chefia da recepcao: a escala do plantao noturno foi refeita e "
     "um guiche a mais passou a abrir das 7h as 10h. Pedimos desculpas pela espera."
 )
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -351,7 +352,7 @@ def _client(monkeypatch, participante: dict | None, supabase: _SupabaseFake | No
         return _SESSAO["participante"]
 
     monkeypatch.setattr(ouvidoria_router, "get_participante_for_user", _fake_participante)
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: supabase.relogio["agora"])
+    parar_relogio(monkeypatch, lambda: supabase.relogio["agora"])
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "u@hsm.br"}
     app.dependency_overrides[get_supabase_client] = lambda: supabase
     return TestClient(app), supabase

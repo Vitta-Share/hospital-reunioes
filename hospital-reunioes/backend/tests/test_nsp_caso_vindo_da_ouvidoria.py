@@ -32,6 +32,7 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_ouvidoria_nucleo_seguranca_paciente import (  # noqa: E402
     JUSTIFICATIVA_TECNICA,
     NUCLEO,
@@ -184,8 +185,7 @@ def _client(monkeypatch, supabase: _Banco | None = None, recursos=("casos",)):
     monkeypatch.setattr(ouvidoria_router, "get_participante_for_user", _ouvidor)
     monkeypatch.setattr(dependencies, "get_participante_for_user", _membro)
     monkeypatch.setattr(dependencies, "recursos_nsp_da_pessoa", lambda _sb, _me: frozenset(recursos))
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: DENTRO_DO_EXPEDIENTE)
-    monkeypatch.setattr(ouvidoria_setor_router, "agora_utc", lambda: DENTRO_DO_EXPEDIENTE)
+    parar_relogio(monkeypatch, DENTRO_DO_EXPEDIENTE)
     monkeypatch.setattr(nsp_router, "agora_utc", lambda: DENTRO_DO_EXPEDIENTE, raising=False)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "u@hsm.br"}
     app.dependency_overrides[get_supabase_client] = lambda: supabase

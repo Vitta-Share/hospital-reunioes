@@ -31,6 +31,7 @@ from app.services import (
     ouvidoria_prorrogacao,
     ouvidoria_setor_tokens,
     ouvidoria_tela_do_responsavel,
+    relogio,
 )
 from app.services.ouvidoria_tela_do_responsavel import FALHAS_DO_POSTGREST, indisponivel
 
@@ -46,11 +47,6 @@ _CAMPOS_DO_PORTAL = ouvidoria_tela_do_responsavel.CAMPOS_DO_CASO
 # separada da frase do link usado porque as duas contam coisas diferentes: lá
 # alguém respondeu por este link, aqui o caso mudou de dono.
 LINK_REVOGADO = "Este caso foi encaminhado a outra área; este link não vale mais"
-
-
-def agora_utc() -> dt.datetime:
-    """O relógio do módulo, num ponto só (mesmo padrão do painel)."""
-    return dt.datetime.now(dt.UTC)
 
 
 def _carregar_caso(supabase, token: str, agora: dt.datetime) -> tuple[dict, dict]:
@@ -139,7 +135,7 @@ async def abrir_portal(
 ):
     """O que o titular vê ao abrir o link do email: extrato, prazo e se o caso
     ainda aceita resposta."""
-    agora = agora_utc()
+    agora = relogio.agora()
     vinculo, caso = _carregar_caso(supabase, token, agora)
     return await ouvidoria_tela_do_responsavel.abrir(supabase, caso=caso, ator=_ator_do_link(vinculo), agora=agora)
 
@@ -156,7 +152,7 @@ async def responder(
     """A resposta da área pelo link do email. O token é de uso único, com
     claim atômico: a segunda tentativa pelo mesmo link não duplica resposta nem
     quebra o estado (critério 6)."""
-    agora = agora_utc()
+    agora = relogio.agora()
     vinculo, caso = _carregar_caso(supabase, token, agora)
     return await ouvidoria_tela_do_responsavel.responder(
         supabase,
@@ -190,7 +186,7 @@ async def devolver_a_ouvidoria(
 ):
     """A Devolução à Ouvidoria pelo link do email (issue #600): este caso não é
     do meu setor. O link deixa de valer."""
-    agora = agora_utc()
+    agora = relogio.agora()
     vinculo, caso = _carregar_caso(supabase, token, agora)
     return await ouvidoria_tela_do_responsavel.devolver_a_ouvidoria(
         supabase,
@@ -230,7 +226,7 @@ async def pedir_prorrogacao(
     # corpo que já sabemos recusar não custa nem o token nem o caso.
     justificativa = ouvidoria_tela_do_responsavel.justificativa_valida(pedido.justificativa)
 
-    agora = agora_utc()
+    agora = relogio.agora()
     vinculo, caso = _carregar_caso(supabase, token, agora)
     return await ouvidoria_tela_do_responsavel.pedir_prorrogacao(
         supabase,
@@ -297,7 +293,7 @@ async def confirmar_elogio(
     link do email abre a tela, e é o botão da tela que chama esta rota."""
     from app.services.ouvidoria_retencao import barrar_caso_apagado
 
-    agora = agora_utc()
+    agora = relogio.agora()
     try:
         ciencia = ouvidoria_acionamentos.carregar_pelo_token(supabase, token)
     except ouvidoria_acionamentos.LinkInvalidoError:
@@ -467,7 +463,7 @@ async def confirmar_recebido_pelo_nucleo(
     Não mexe no estado do caso: a ciência do Núcleo corre em paralelo, e a
     resposta e o encerramento seguem o caminho de sempre. O uso único é da
     ciência, que só passa de `pendente` para `ciente` uma vez."""
-    agora = agora_utc()
+    agora = relogio.agora()
     ciencia = _ciencia_do_link_do_nucleo(supabase, token)
     if ciencia.get("status") == ouvidoria_acionamentos.CIENTE:
         raise HTTPException(status_code=status.HTTP_410_GONE, detail=NUCLEO_JA_RECEBEU)

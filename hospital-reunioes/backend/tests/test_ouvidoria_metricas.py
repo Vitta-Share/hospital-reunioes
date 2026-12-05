@@ -27,6 +27,8 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
@@ -340,7 +342,7 @@ def _client(monkeypatch, supabase: _SupabaseFake, participante: dict = OUVIDOR) 
         return participante
 
     monkeypatch.setattr(ouvidoria_router, "get_participante_for_user", _fake_participante)
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: AGORA)
+    parar_relogio(monkeypatch, AGORA)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "u@hsm.br"}
     app.dependency_overrides[get_supabase_client] = lambda: supabase
     return TestClient(app)
@@ -372,7 +374,7 @@ DEPOIS_DA_VIRADA = dt.datetime(2026, 9, 2, 13, 0, tzinfo=dt.UTC)
 
 def _cliente_depois_da_virada(monkeypatch, supabase: _SupabaseFake) -> TestClient:
     client = _client(monkeypatch, supabase)
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: DEPOIS_DA_VIRADA)
+    parar_relogio(monkeypatch, DEPOIS_DA_VIRADA)
     return client
 
 
@@ -1762,11 +1764,11 @@ class TestFimNoFuturo:
 
         assert resposta.status_code == 200, resposta.text
 
-    def test_o_hoje_da_recusa_e_o_dia_do_hospital_e_nao_o_do_relogio_em_utc(self, monkeypatch):
+    def test_o_hoje_da_recusa_e_o_dia_do_hospital_e_nao_o_do_relogio_em_utc(self, monkeypatch, relogio_parado):
         # 23h de Brasília do dia 26, que em UTC já é o dia 27: pedir o 27 é
         # pedir amanhã, e só o dia do hospital sabe disso.
         client = _client(monkeypatch, _SupabaseFake())
-        monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: dt.datetime(2026, 8, 27, 2, 0, tzinfo=dt.UTC))
+        relogio_parado(dt.datetime(2026, 8, 27, 2, 0, tzinfo=dt.UTC))
 
         resposta = _metricas(client, inicio="2026-08-01", fim="2026-08-27")
 
