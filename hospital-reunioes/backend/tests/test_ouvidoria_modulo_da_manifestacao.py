@@ -1,8 +1,8 @@
 """O módulo da Manifestação, testado pela própria interface (issue #2487, PRD
 #2491, ADR 0120).
 
-Acionar a área, dar ciência do elogio e mandar ao Núcleo de Segurança do
-Paciente, chamados direto no módulo com o banco em memória da casa e o relógio
+Acionar a área, dar ciência do elogio, mandar ao Núcleo de Segurança do
+Paciente e, desde a issue #2502, pausar, retomar e redirecionar, chamados direto no módulo com o banco em memória da casa e o relógio
 parado: sem `TestClient` e sem trocar `get_participante_for_user`. A recusa sai
 como erro do domínio, com a frase da tela; o status HTTP é do router, e os
 testes de rota (`test_ouvidoria_validacao_acionamento` e os vizinhos) seguem
@@ -373,3 +373,191 @@ class TestMandarAoNucleo:
 
         assert recusa.value.frase.startswith("O agente apontou este caso ao Núcleo de Segurança do Paciente.")
         assert _o_caso(banco)["status"] == "em_classificacao"
+
+
+# =====================================================================
+# Pausar e retomar (issue #2502)
+# =====================================================================
+
+# Sexta 28/08, 15h em Brasília: duas horas antes do fechamento do expediente.
+PRAZO_DA_AREA = "2026-08-28T18:00:00+00:00"
+# Terça 25/08, 10h em Brasília: quatro horas úteis antes de AGORA.
+PAUSOU_AS_DEZ = "2026-08-25T13:00:00+00:00"
+
+
+def _na_area(**mudancas) -> dict:
+    na_area = {
+        "status": "aguardando_area",
+        "setor": "Recepcao",
+        "prazo_area_em": PRAZO_DA_AREA,
+        "pausada_em": None,
+        "minutos_pausados": 0,
+        "reaberta_em": None,
+    }
+    return _caso(**(na_area | mudancas))
+
+
+def _transicao(estado: str, **mudancas) -> SimpleNamespace:
+    pedido = {"estado": estado, "observacao": None, "desfecho": None, "desfecho_descricao": None}
+    pedido.update(mudancas)
+    return SimpleNamespace(**pedido)
+
+
+def _mover(banco: Banco, pedido: SimpleNamespace) -> dict:
+    return ouvidoria_manifestacao.mover_de_estado(banco, OUVIDOR, CASO, pedido, relogio.agora(), BackgroundTasks())
+
+
+class TestPausarERetomar:
+    def test_pausar_carimba_a_hora_da_pausa_e_deixa_o_prazo_onde_esta(self):
+        banco = _banco(_na_area())
+
+        dossie = _mover(banco, _transicao("aguardando_manifestante", observacao="Pedimos o numero do prontuario"))
+
+        caso = _o_caso(banco)
+        assert caso["status"] == "aguardando_manifestante"
+        assert caso["pausada_em"] == "2026-08-25T17:00:00+00:00"
+        assert caso["prazo_area_em"] == PRAZO_DA_AREA
+        assert dossie["status"] == "aguardando_manifestante"
+
+    def test_pausar_sem_dizer_o_que_falta_e_pedido_incompleto(self):
+        banco = _banco(_na_area())
+
+        with pytest.raises(PedidoIncompleto):
+            _mover(banco, _transicao("aguardando_manifestante"))
+
+        assert _o_caso(banco)["status"] == "aguardando_area"
+        assert _o_caso(banco)["pausada_em"] is None
+
+    def test_retomar_devolve_a_area_o_expediente_que_ficou_parado(self):
+        banco = _banco(_na_area(status="aguardando_manifestante", pausada_em=PAUSOU_AS_DEZ, minutos_pausados=30))
+
+        _mover(banco, _transicao("aguardando_area"))
+
+        caso = _o_caso(banco)
+        assert caso["status"] == "aguardando_area"
+        assert caso["pausada_em"] is None
+        # Das 10h às 14h de terça: 240 minutos úteis, somados aos 30 de antes.
+        assert caso["minutos_pausados"] == 270
+        # Sobravam 2h na sexta; as outras 2h caem na segunda 31/08, das 8h às 10h.
+        assert caso["prazo_area_em"] == "2026-08-31T13:00:00+00:00"
+
+    def test_o_prazo_que_estourou_antes_da_pausa_nao_anda_na_retomada(self):
+        banco = _banco(
+            _na_area(
+                status="aguardando_manifestante",
+                prazo_area_em="2026-08-24T18:00:00+00:00",
+                pausada_em=PAUSOU_AS_DEZ,
+            )
+        )
+
+        _mover(banco, _transicao("aguardando_area"))
+
+        caso = _o_caso(banco)
+        assert caso["prazo_area_em"] == "2026-08-24T18:00:00+00:00"
+        assert caso["minutos_pausados"] == 240
+
+    def test_encerrar_sem_retorno_sem_as_tentativas_de_contato_e_recusado(self):
+        banco = _banco(_na_area(status="aguardando_manifestante", pausada_em=PAUSOU_AS_DEZ))
+
+        with pytest.raises(PedidoIncompleto) as recusa:
+            _mover(
+                banco,
+                _transicao(
+                    "encerrado",
+                    desfecho="sem_retorno_do_manifestante",
+                    desfecho_descricao="Sem retorno apos as tentativas",
+                ),
+            )
+
+        assert recusa.value.frase.startswith("Encerrar por sem retorno exige duas tentativas de contato")
+        assert _o_caso(banco)["status"] == "aguardando_manifestante"
+
+    def test_tirar_o_caso_da_area_pela_transicao_e_recusado(self):
+        banco = _banco(_na_area())
+
+        with pytest.raises(AtoRecusado) as recusa:
+            _mover(banco, _transicao("em_classificacao", observacao="area errada"))
+
+        assert recusa.value.frase.startswith("Tirar o caso da área não é transição de estado")
+        assert _o_caso(banco)["status"] == "aguardando_area"
+
+    def test_o_caso_apagado_nao_muda_de_estado(self):
+        banco = _banco(_na_area(anonimizada_em="2026-08-20T10:00:00+00:00"))
+
+        with pytest.raises(AtoRecusado):
+            _mover(banco, _transicao("aguardando_manifestante", observacao="Pedimos o numero do prontuario"))
+
+        assert _o_caso(banco)["status"] == "aguardando_area"
+
+
+# =====================================================================
+# Redirecionar (issue #2502)
+# =====================================================================
+
+
+def _banco_com_farmacia(caso: dict) -> Banco:
+    banco = _banco(caso)
+    banco.tabelas["setores"].append({"id": "s3", "nome": "Farmacia", "ativo": True})
+    banco.tabelas["ouvidoria_setor_responsaveis"].append(_titular("Farmacia", "ana@hsm.br"))
+    return banco
+
+
+def _redirecionar(banco: Banco, **mudancas) -> dict:
+    pedido = _pedido(setor="Farmacia", motivo="O atendimento foi na farmacia, nao na recepcao")
+    for chave, valor in mudancas.items():
+        setattr(pedido, chave, valor)
+    return ouvidoria_manifestacao.redirecionar(banco, OUVIDOR, CASO, pedido, relogio.agora())
+
+
+class TestRedirecionar:
+    def test_o_caso_sai_da_area_antiga_e_entra_na_nova_com_o_motivo_na_trilha(self):
+        banco = _banco_com_farmacia(_na_area(respondida_em=None, respondida_por_nome=None, area_estourou_em=None))
+
+        dossie = _redirecionar(banco)
+
+        caso = _o_caso(banco)
+        assert caso["status"] == "aguardando_area"
+        assert caso["setor"] == "Farmacia"
+        saida, entrada = banco.tabelas["ouvidoria_movimentos"]
+        assert (saida["estado_anterior"], saida["estado_novo"]) == ("aguardando_area", "em_classificacao")
+        assert saida["observacao"] == (
+            "Redirecionado pelo ouvidor (de Recepcao): O atendimento foi na farmacia, nao na recepcao"
+        )
+        assert entrada["estado_novo"] == "aguardando_area"
+        assert dossie["setor"] == "Farmacia"
+
+    def test_redirecionar_para_a_area_que_ja_esta_com_o_caso_e_recusado(self):
+        banco = _banco_com_farmacia(_na_area())
+
+        with pytest.raises(AtoRecusado) as recusa:
+            _redirecionar(banco, setor="Recepcao")
+
+        assert recusa.value.frase == ouvidoria_manifestacao.RECUSA_DA_MESMA_AREA
+        assert _o_caso(banco)["prazo_area_em"] == PRAZO_DA_AREA
+
+    def test_redirecionar_sem_motivo_e_pedido_incompleto(self):
+        banco = _banco_com_farmacia(_na_area())
+
+        with pytest.raises(PedidoIncompleto):
+            _redirecionar(banco, motivo="   ")
+
+        assert _o_caso(banco)["setor"] == "Recepcao"
+
+    def test_o_caso_em_classificacao_nao_e_redirecionado(self):
+        banco = _banco_com_farmacia(_caso())
+
+        with pytest.raises(AtoRecusado):
+            _redirecionar(banco)
+
+        assert _o_caso(banco)["status"] == "em_classificacao"
+
+    def test_a_area_nova_sem_responsavel_recusa_antes_de_parar_o_relogio(self):
+        banco = _banco(_na_area())
+        banco.tabelas["setores"].append({"id": "s3", "nome": "Farmacia", "ativo": True})
+
+        with pytest.raises(AtoRecusado) as recusa:
+            _redirecionar(banco)
+
+        assert recusa.value.frase.startswith("O setor Farmacia não tem titular nem gestor vigente.")
+        assert _o_caso(banco)["prazo_area_em"] == PRAZO_DA_AREA
+        assert banco.tabelas.get("ouvidoria_movimentos", []) == []

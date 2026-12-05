@@ -3118,6 +3118,7 @@ async def salvaguardar_resposta(
 # Redirecionamento pelo ouvidor (issue #708, PRD #706, ADR 0055)
 # =====================================================================
 
+
 class PedidoRedirecionamento(PedidoValidacao):
     """O corpo da validação mais o motivo (ADR 0055): a tela do
     redirecionamento É a Validação e acionamento pré-preenchida, com a área em

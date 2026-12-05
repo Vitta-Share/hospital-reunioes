@@ -28,7 +28,6 @@ from postgrest.exceptions import APIError
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
 from app.services import (  # noqa: E402
     ouvidoria_estados,
     ouvidoria_manifestacao,
