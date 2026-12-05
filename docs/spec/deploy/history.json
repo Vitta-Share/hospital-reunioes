@@ -2,6 +2,51 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-05T19:51:24-03:00",
+      "sha": "9bbca2e5c93c6b3fedaa2d9a791ae6833b0af90e",
+      "app_version": "0.406.8",
+      "subject": "Onda arq-a-onda3: Redirecionar, pausar e retomar saem do router",
+      "raw_subject": "chore(deploy): registro da onda arq-a-onda3 (#2521)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2491
+      ],
+      "result": "healthy",
+      "duration_seconds": 50,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta arq-a-onda3: PR #2521 (issue #2502), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 22
+        },
+        "health_s": 10
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-05T19:33:25-03:00",
       "sha": "bf0ab0edef29effbd01e3d3110fd50054cc3bc7c",
       "app_version": "0.406.7",
