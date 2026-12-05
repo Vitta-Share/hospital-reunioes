@@ -26,11 +26,11 @@ from app.dependencies import get_supabase_client
 from app.limiter import limiter
 from app.routers.ouvidoria import (
     EXPIRACAO_URL_ANEXO_SEGUNDOS,
-    barrar_caso_apagado,
     require_perfil_ouvidoria,
 )
 from app.services import ouvidoria_triagem_email as triagem
 from app.services import storage
+from app.services.ouvidoria_retencao import barrar_caso_apagado
 
 logger = logging.getLogger(__name__)
 

@@ -325,8 +325,8 @@ def despachar_notificacoes_ouvidoria() -> None:
     Duas filas caem aqui: a que esperou a janela comercial (notificação não
     crítica gerada fora do expediente) e a que falhou e voltou com backoff.
     Idempotente: o que já saiu está marcado como enviada e não é lido de novo."""
-    from app.routers.ouvidoria import carregar_feriados
     from app.services import ouvidoria_notificacoes
+    from app.services.feriados import carregar_feriados
 
     supabase = _supabase()
     try:
@@ -346,8 +346,8 @@ def cobrar_prazos_ouvidoria() -> None:
     O degrau do vencimento: titular e substituto recebem PRAZO_ROMPIDO e o
     movimento entra na trilha uma única vez por caso. Idempotente: o carimbo
     `prazo_rompido_em` impede cobrança dupla."""
-    from app.routers.ouvidoria import carregar_feriados
     from app.services import ouvidoria_cobranca
+    from app.services.feriados import carregar_feriados
 
     supabase = _supabase()
     try:
@@ -368,8 +368,8 @@ def escalonar_prazos_ouvidoria() -> None:
     gestor da área (ou a Diretoria, quando o setor não tem gestor); 48h úteis
     levam o caso à Diretoria Executiva. Idempotente: cada degrau tem carimbo
     próprio e não sobe duas vezes."""
-    from app.routers.ouvidoria import carregar_feriados
     from app.services import ouvidoria_escalonamento
+    from app.services.feriados import carregar_feriados
 
     supabase = _supabase()
     try:
@@ -403,8 +403,8 @@ def reenviar_elogios_ouvidoria() -> None:
     """Reenvia, uma vez só, o elogio que o setor não confirmou em 5 dias úteis
     (issue #1618, ADR 0088). Idempotente: o carimbo `reenviado_em` impede o
     segundo reenvio."""
-    from app.routers.ouvidoria import carregar_feriados
     from app.services import ouvidoria_acionamentos
+    from app.services.feriados import carregar_feriados
 
     supabase = _supabase()
     try:
@@ -593,7 +593,7 @@ def avisar_termo_e_vigencia_nsp() -> None:
     """Os avisos do Termo sem assinatura e do fim da vigência do Núcleo (issue
     #1770). Os marcos, os destinatários e a guarda de um aviso por marco vivem
     no serviço; aqui, só o relógio."""
-    from app.routers.ouvidoria import carregar_feriados
+    from app.services.feriados import carregar_feriados
     from app.services.seguranca_do_paciente import avisos
 
     try:

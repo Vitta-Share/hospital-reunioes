@@ -700,13 +700,12 @@ class TestSemIa:
         assert resultado == {"enviados": 2, "falhas": 0}
 
     def test_o_job_le_o_dia_em_sao_paulo_e_chama_o_servico(self, monkeypatch):
-        from app.routers import ouvidoria as ouvidoria_router
 
         chamadas: list = []
         feriados = frozenset({date(2026, 12, 25)})
         monkeypatch.setattr(scheduler, "_supabase", lambda: "banco")
         monkeypatch.setattr(scheduler, "_hoje_em_sao_paulo", lambda: DIA)
-        monkeypatch.setattr(ouvidoria_router, "carregar_feriados", lambda _banco: feriados)
+        monkeypatch.setattr("app.services.feriados.carregar_feriados", lambda _banco: feriados)
         monkeypatch.setattr(
             avisos, "avisar", lambda _banco, hoje, **kw: chamadas.append((hoje, kw["feriados"])) or {"enviados": 0}
         )

@@ -213,7 +213,7 @@ O relógio em que os prazos da Ouvidoria correm: segunda a sexta, das 08h às 17
 _Evitar_: contar em dias corridos; contar madrugada e fim de semana; embutir feriado no código.
 
 **Motor de prazos**:
-A função pura que, dada a gravidade, a [Tabela de prazos] e os feriados, devolve o vencimento (em UTC) e o rótulo em linguagem natural ("vence em 2 dias úteis", "vencido há 3 horas úteis"). Não lê banco nem consulta o relógio: quem carrega os parâmetros é a rota, quem grava o vencimento é quem valida a [Manifestação]. O vencimento fica **congelado** no caso desde o acionamento: mudar a tabela de prazos depois não recalcula caso já despachado. O painel e o email do setor mostram o mesmo rótulo porque saem do mesmo motor.
+A função pura que, dada a gravidade, a [Tabela de prazos] e os feriados, devolve o vencimento (em UTC) e o rótulo em linguagem natural ("vence em 2 dias úteis", "vencido há 3 horas úteis"). Não lê banco nem consulta o relógio: quem carrega os parâmetros é a rota, quem grava o vencimento é quem valida a [Manifestação]. O vencimento fica **congelado** no caso desde o acionamento: mudar a tabela de prazos depois não recalcula caso já despachado. O painel e o email do setor mostram o mesmo rótulo porque saem do mesmo motor. O motor também projeta o caso gravado no que a tela mostra (rótulo, vencimento formatado, estouro, minutos úteis restantes e os indicadores de cumprimento, resolução e resposta conclusiva), e é dele que o Dossiê, a Tela do responsável e as métricas leem; o router, os services e o cron não guardam cópia dessa regra.
 _Evitar_: recalcular prazo de caso já despachado; calcular calendário útil no navegador; prazo em dias corridos.
 
 **Tabela de prazos**:

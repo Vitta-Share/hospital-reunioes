@@ -295,7 +295,7 @@ async def confirmar_elogio(
     É POST, e não o GET do próprio link: leitor de email que abre link sozinho
     para conferir se é seguro gastaria o uso único antes de a pessoa clicar. O
     link do email abre a tela, e é o botão da tela que chama esta rota."""
-    from app.routers.ouvidoria import barrar_caso_apagado
+    from app.services.ouvidoria_retencao import barrar_caso_apagado
 
     agora = agora_utc()
     try:
@@ -405,7 +405,7 @@ def _ciencia_do_link_do_nucleo(supabase, token: str) -> dict:
 
 def _caso_do_nucleo(supabase, ciencia: dict, acao: str) -> dict:
     """O caso da ciência, barrado quando foi apagado."""
-    from app.routers.ouvidoria import barrar_caso_apagado
+    from app.services.ouvidoria_retencao import barrar_caso_apagado
 
     try:
         result = (
