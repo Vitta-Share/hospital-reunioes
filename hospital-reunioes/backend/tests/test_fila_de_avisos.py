@@ -180,3 +180,67 @@ class TestNaoSaiError:
             banco, TABELA, dict(_linha(banco)), AGORA + timedelta(minutes=5), montar=_montar_com_depois, alerta=_alerta
         )
         assert aceitos == ["L1"]
+
+
+class _BancoQueCaiNaGravacao(Banco):
+    """O UPDATE cai: na reivindicação (`quebra_a_reivindicacao`) ou na
+    gravação do desfecho, depois que a linha já está em envio."""
+
+    def __init__(self, *, quebra_a_reivindicacao: bool = False):
+        super().__init__(_banco().tabelas)
+        self.quebra_a_reivindicacao = quebra_a_reivindicacao
+
+    def table(self, nome):
+        consulta = super().table(nome)
+        if nome != "fila_de_teste":
+            return consulta
+        banco = self
+        executar = consulta.execute
+
+        def _execute():
+            em_envio = banco.tabelas["fila_de_teste"][0]["status"] == "enviando"
+            if getattr(consulta, "_atualizar", None) is not None and (banco.quebra_a_reivindicacao or em_envio):
+                raise RuntimeError("o banco caiu")
+            return executar()
+
+        consulta.execute = _execute
+        return consulta
+
+
+class TestGravacaoQueCai:
+    def test_a_reivindicacao_que_cai_nao_envia_nem_sobe_o_erro(self, transporte_falso):
+        banco = _BancoQueCaiNaGravacao(quebra_a_reivindicacao=True)
+
+        assert _despachar(banco, dict(_linha(banco))) is None
+        assert transporte_falso.enviados == []
+        assert _linha(banco)["status"] == "agendada"
+
+    def test_o_aceito_que_nao_grava_fica_em_envio_e_nao_volta_a_fila(self, transporte_falso):
+        """O provedor aceitou e o UPDATE caiu: a linha fica em envio, e o job
+        não a manda de novo."""
+        banco = _BancoQueCaiNaGravacao()
+
+        assert _despachar(banco, dict(_linha(banco))) == "enviada"
+        assert _linha(banco)["status"] == "enviando"
+
+        fila.despachar_pendentes(banco, TABELA, AGORA + timedelta(minutes=10), montar=_montar, alerta=_alerta)
+        assert [e.destinatario for e in transporte_falso.enviados] == ["pessoa@hsm.test"]
+
+    def test_a_recusa_que_nao_grava_nao_sobe_o_erro(self, transporte_falso):
+        transporte_falso.responde(False)
+        banco = _BancoQueCaiNaGravacao()
+
+        assert _despachar(banco, dict(_linha(banco))) == "falha"
+        assert _linha(banco)["status"] == "enviando"
+
+
+class TestEnderecoForaDoLog:
+    @pytest.mark.parametrize("fora", [True, False])
+    def test_o_email_leva_ao_envio_o_endereco_fora_do_log(self, transporte_falso, fora):
+        def _montar_de_fora(linha):
+            return fila.Email("quem@fora.test", "A", "<p/>", "t", endereco_fora_do_log=fora)
+
+        banco = _banco()
+        fila.despachar(banco, TABELA, dict(_linha(banco)), AGORA, montar=_montar_de_fora, alerta=_alerta)
+
+        assert [e.endereco_fora_do_log for e in transporte_falso.enviados] == [fora]

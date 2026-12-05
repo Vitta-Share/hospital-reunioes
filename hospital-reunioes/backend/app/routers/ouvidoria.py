@@ -5270,7 +5270,7 @@ async def decidir_prorrogacao(
     # o primeiro acha linha para atualizar. O check em Python lá em cima dá a
     # mensagem boa no caso comum, mas não serve de trava: entre ele e este
     # update há uma viagem ao banco, e é nela que a corrida acontece. Mesmo
-    # idioma de `ouvidoria_notificacoes._reivindicar` e
+    # idioma de `fila_de_avisos.reivindicar` e
     # `ouvidoria_cobranca._reivindicar_caso`.
     #
     # Tudo que tem efeito visível (mover o prazo, trilha, email) vem DEPOIS
