@@ -79,7 +79,7 @@ def _madrugada_de_sabado(monkeypatch):
 
 
 @pytest.fixture
-def enviados(monkeypatch) -> list[dict[str, str]]:
+def enviados(monkeypatch, transporte_falso) -> list[dict[str, str]]:
     """O provedor de e-mail dublado: anota cada envio."""
     caixa: list[dict[str, str]] = []
 
@@ -87,7 +87,7 @@ def enviados(monkeypatch) -> list[dict[str, str]]:
         caixa.append({"para": destino, "assunto": assunto, "html": html, "texto": texto})
         return True
 
-    monkeypatch.setattr(emails, "_enviar_email", _enviar)
+    transporte_falso.responde(_enviar)
     return caixa
 
 

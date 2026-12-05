@@ -43,7 +43,7 @@ from app.config import settings
 from app.services.conduta.acesso import CAMPOS_DA_LISTA, hoje_em_sao_paulo, pessoa_no_comite, pode_abrir
 from app.services.conduta.membros import ids_dos_membros_vigentes
 from app.services.conduta.ritos import ACOES_DA_MINHA_VEZ, Olhar, o_que_fazer_agora, votante
-from app.services.email_service import _enviar_email, jinja_env
+from app.services.email_service import enviar_email, jinja_env
 
 logger = logging.getLogger(__name__)
 
@@ -294,7 +294,7 @@ def despachar(supabase, hoje: date, *, so_na_hora: bool = False) -> dict[str, in
             logger.warning("[conduta_avisos] Membro %s sem e-mail: o aviso fica pendente", pid)
             continue
         try:
-            saiu = _enviar_email(enderecos[pid], FRASE, html, texto, endereco_fora_do_log=True)
+            saiu = enviar_email(enderecos[pid], FRASE, html, texto, endereco_fora_do_log=True)
         except Exception:  # noqa: BLE001 (um aviso que falha não para os outros)
             logger.warning("[conduta_avisos] Aviso para %s não saiu", pid, exc_info=True)
             saiu = False

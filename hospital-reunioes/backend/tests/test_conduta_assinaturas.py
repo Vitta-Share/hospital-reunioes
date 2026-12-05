@@ -41,7 +41,6 @@ from app.limiter import limiter  # noqa: E402
 from app.routers import conduta_comite, conduta_membros, webhooks  # noqa: E402
 from app.services import clicksign_service  # noqa: E402
 from app.services.conduta import assinaturas, casos, cifra  # noqa: E402
-from app.services.conduta import membros as servico_de_membros  # noqa: E402
 from app.services.conduta.acesso import hoje_em_sao_paulo  # noqa: E402
 
 ROTA = "/api/comite-de-conduta/membros"
@@ -146,11 +145,10 @@ def clicksign(monkeypatch) -> _ClickSign:
 
 
 @pytest.fixture(autouse=True)
-def _ambiente(monkeypatch):
+def _ambiente(monkeypatch, transporte_falso):
     limiter._storage.reset()
     monkeypatch.setattr(settings, "conduta_chave_cifra", base64.b64encode(secrets.token_bytes(32)).decode())
     monkeypatch.setattr(settings, "clicksign_webhook_secret", SEGREDO_DO_WEBHOOK)
-    monkeypatch.setattr(servico_de_membros, "_enviar_email", lambda *_a, **_kw: True)
     yield
     limiter._storage.reset()
 

@@ -226,7 +226,7 @@ class TestAsPortasDeSaida:
         assert "tests/conftest.py" in mensagem, "A mensagem não diz onde a trava mora"
 
     def test_a_trava_nao_silencia_o_envio(self):
-        """A diferença entre falhar e silenciar. `_enviar_email` sem provedor
+        """A diferença entre falhar e silenciar. `enviar_email` sem provedor
         configurado devolve `True` sem nada ter saído (modo mock, issue #435);
         uma trava que engolisse a chamada devolveria esse mesmo `True` com o
         provedor configurado, e o teste seguiria em frente achando que o email
@@ -295,13 +295,13 @@ class TestHTTPParaFora:
         próprio SDK do Resend faz o mesmo por dentro. Com uma trava capturável,
         estes dois `except` transformariam a tentativa de rede em
         `logger.error` + `return False`: teste verde, pacote saindo. Aqui o
-        caminho é o do app, do `_enviar_email` até o transporte, e o que se
+        caminho é o do app, do `enviar_email` até o transporte, e o que se
         exige é que a trava ATRAVESSE os dois."""
         monkeypatch.setattr(email_service, "_resend_configurado", lambda: True)
         monkeypatch.setattr(email_service.settings, "resend_api_key", "chave-de-teste", raising=False)
 
         with pytest.raises(TentativaDeRedeNoTeste) as erro:
-            email_service._enviar_email("alguem@exemplo.com", "Assunto", "<p>html</p>", "texto")
+            email_service.enviar_email("alguem@exemplo.com", "Assunto", "<p>html</p>", "texto")
 
         assert "resend.com" in str(erro.value), "A trava pegou, mas não sabe dizer com quem o teste falaria"
 

@@ -32,7 +32,7 @@ from postgrest.exceptions import APIError
 
 from app.dependencies import selecionar_participantes
 from app.services.email_constants import get_logo_data_uri
-from app.services.email_service import _enviar_email, jinja_env
+from app.services.email_service import enviar_email, jinja_env
 from app.services.ouvidoria_contato import email_utilizavel
 from app.services.ouvidoria_notificacoes import avisar_admins_tecnicos, proxima_tentativa
 from app.services.ouvidoria_prazos import inicio_da_contagem
@@ -201,7 +201,7 @@ def despachar(supabase, registro: dict, agora: datetime) -> str | None:
         html = jinja_env.get_template(registro["modelo"]).render(
             **(registro.get("contexto") or {}), logo_base64=get_logo_data_uri()
         )
-        erro = None if _enviar_email(email, registro["assunto"], html, registro["texto"]) else FALHA_DO_ENVIO
+        erro = None if enviar_email(email, registro["assunto"], html, registro["texto"]) else FALHA_DO_ENVIO
         if erro is None and token:
             # Só o envio aceito troca o link: o que falha deixa valer o anterior.
             recebimento.gravar_o_link(supabase, registro, token, agora)

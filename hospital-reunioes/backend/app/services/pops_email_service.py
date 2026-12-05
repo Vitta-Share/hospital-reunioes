@@ -1,6 +1,6 @@
 """Emails do contexto POPs: gatilhos imediatos de transição (PRD #76).
 
-Todos os envios passam pelo email_service._enviar_email, que já resolve
+Todos os envios passam pelo email_service.enviar_email, que já resolve
 Resend → SMTP → mock. Falha de email nunca quebra a ação que a disparou.
 """
 
@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 
 from app.config import settings
-from app.services.email_service import _enviar_email, jinja_env
+from app.services.email_service import enviar_email, jinja_env
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +53,7 @@ def send_pop_criado_notification(supabase, pop: dict, setor: dict, criador_nome:
             f"Acesse: {link}\n"
         )
         assunto = f"Novo POP para elaborar: {pop['codigo']} ({pop['nome']})"
-        return _enviar_email(elaborador["email"], assunto, html, texto)
+        return enviar_email(elaborador["email"], assunto, html, texto)
     except Exception as e:  # noqa: BLE001 (email nunca quebra a criação)
         logger.warning(f"[pop_criado] Falha ao notificar Elaborador do POP {pop.get('codigo')}: {e}")
         return False
@@ -102,7 +102,7 @@ def send_elaboracao_concluida_notification(
             f"Acesse: {link}\n"
         )
         assunto = f"POP aguardando sua revisão: {pop['codigo']} ({pop['nome']})"
-        return _enviar_email(revisor["email"], assunto, html, texto)
+        return enviar_email(revisor["email"], assunto, html, texto)
     except Exception as e:  # noqa: BLE001 (email nunca quebra a transição)
         logger.warning(f"[pop_revisao] Falha ao notificar Revisor do POP {pop.get('codigo')}: {e}")
         return False
@@ -147,7 +147,7 @@ def send_validacao_pendente_notification(supabase, pop: dict, setor: dict, remet
             f"Acesse: {link}\n"
         )
         assunto = f"POP aguardando sua validação: {pop['codigo']} ({pop['nome']})"
-        return _enviar_email(validador["email"], assunto, html, texto)
+        return enviar_email(validador["email"], assunto, html, texto)
     except Exception as e:  # noqa: BLE001 (email nunca quebra a transição)
         logger.warning(f"[pop_validacao] Falha ao notificar Validador do POP {pop.get('codigo')}: {e}")
         return False
@@ -196,7 +196,7 @@ def send_devolucao_notification(
             f"Acesse: {link}\n"
         )
         assunto = f"POP devolvido na {etapa_label}: {pop['codigo']} ({pop['nome']})"
-        return _enviar_email(elaborador["email"], assunto, html, texto)
+        return enviar_email(elaborador["email"], assunto, html, texto)
     except Exception as e:  # noqa: BLE001 (email nunca quebra a transição)
         logger.warning(f"[pop_devolucao] Falha ao notificar Elaborador do POP {pop.get('codigo')}: {e}")
         return False
@@ -264,7 +264,7 @@ def send_pop_publicado_notification(supabase, pop: dict, setor: dict, numero_ver
             f"Acesse: {link}\n"
         )
         assunto = f"POP publicado: {pop['codigo']} ({pop['nome']})"
-        return _enviar_email(criador["email"], assunto, html, texto)
+        return enviar_email(criador["email"], assunto, html, texto)
     except Exception as e:  # noqa: BLE001 (email nunca quebra a publicação)
         logger.warning(f"[pop_publicado] Falha ao notificar criador do POP {pop.get('codigo')}: {e}")
         return False

@@ -32,7 +32,7 @@ from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
 from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
 from app.routers import ouvidoria_publica  # noqa: E402
-from app.services import ouvidoria_metricas, ouvidoria_notificacoes  # noqa: E402
+from app.services import ouvidoria_metricas  # noqa: E402
 from app.services.ouvidoria_estados import DESTINO_DA_DEVOLUCAO  # noqa: E402
 from app.services.ouvidoria_taxonomia import (  # noqa: E402
     CATEGORIA_PENDENTE,
@@ -1038,7 +1038,7 @@ class TestCadaMarcadorSoValeNoCampoDele:
 
 
 @pytest.fixture
-def _nunca_envia_email_de_verdade(monkeypatch):
+def _nunca_envia_email_de_verdade(monkeypatch, transporte_falso):
     """O pytest do backend carrega o .env real (Resend de produção): a
     reabertura notifica o setor, e a notificação passa pelo mock."""
     enviados: list[dict] = []
@@ -1047,7 +1047,7 @@ def _nunca_envia_email_de_verdade(monkeypatch):
         enviados.append({"destinatario": destinatario, "assunto": assunto})
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 

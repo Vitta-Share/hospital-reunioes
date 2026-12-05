@@ -33,7 +33,7 @@ from app.services.conduta import configuracoes, depoimentos, membros, trilha, tr
 from app.services.conduta.portao import CasoAberto
 from app.services.conduta.ritos import agora_utc
 from app.services.conduta.triagem import AcaoRecusadaError
-from app.services.email_service import _enviar_email, jinja_env
+from app.services.email_service import enviar_email, jinja_env
 
 logger = logging.getLogger(__name__)
 
@@ -342,7 +342,7 @@ def avisar_vencimento(supabase, caso: dict, hoje: date) -> bool:
         if not linha.get("email"):
             continue
         try:
-            saiu = _enviar_email(linha["email"], FRASE_DO_AVISO, html, texto, endereco_fora_do_log=True) or saiu
+            saiu = enviar_email(linha["email"], FRASE_DO_AVISO, html, texto, endereco_fora_do_log=True) or saiu
         except Exception:  # noqa: BLE001 (um e-mail que falha não para os outros)
             logger.warning("[conduta_guarda] Aviso da guarda para %s não saiu", linha["id"], exc_info=True)
     if saiu:

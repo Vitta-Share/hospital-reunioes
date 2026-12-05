@@ -60,8 +60,8 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
-def emails(monkeypatch) -> list[dict]:
-    """Toda saída de email do módulo passa por `_enviar_email`. Nenhum teste
+def emails(monkeypatch, transporte_falso) -> list[dict]:
+    """Toda saída de email do módulo passa por `enviar_email`. Nenhum teste
     deste arquivo encosta no provedor de verdade."""
     enviados: list[dict] = []
 
@@ -69,7 +69,7 @@ def emails(monkeypatch) -> list[dict]:
         enviados.append({"destinatario": destinatario, "assunto": assunto, "html": html, "texto": texto})
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 

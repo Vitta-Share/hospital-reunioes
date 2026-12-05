@@ -26,6 +26,8 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from email_apoio import instalar_transporte_falso
+
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
@@ -76,7 +78,7 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
-def _nunca_envia_email_de_verdade(monkeypatch):
+def _nunca_envia_email_de_verdade(monkeypatch, transporte_falso):
     """O pytest do backend carrega o .env real (Resend de produção). Todo teste
     deste arquivo passa pelo mock, mesmo os que não olham o email."""
     enviados: list[dict] = []
@@ -92,7 +94,7 @@ def _nunca_envia_email_de_verdade(monkeypatch):
         )
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 
@@ -984,7 +986,7 @@ class TestRetentativa:
             tentativas.append(destinatario)
             return False
 
-        monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _recusa)
+        instalar_transporte_falso(monkeypatch).responde(_recusa)
         return tentativas
 
     def test_falha_devolve_a_notificacao_para_a_fila_com_espera(self, monkeypatch):
@@ -1700,7 +1702,7 @@ class TestNotificacaoEmVoo:
         assert registro is not None
         return registro
 
-    def test_job_nao_pega_notificacao_que_ja_esta_em_envio(self, monkeypatch):
+    def test_job_nao_pega_notificacao_que_ja_esta_em_envio(self, monkeypatch, transporte_falso):
         """Durante a chamada ao provedor a linha está reivindicada, e a
         varredura da fila passa por ela sem tocar."""
         supabase = _SupabaseFake()
@@ -1713,14 +1715,14 @@ class TestNotificacaoEmVoo:
                 ouvidoria_notificacoes.despachar_pendentes(supabase, DENTRO_DO_EXPEDIENTE, frozenset())
             return True
 
-        monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _envia_enquanto_o_cron_varre)
+        transporte_falso.responde(_envia_enquanto_o_cron_varre)
 
         ouvidoria_notificacoes.despachar(supabase, registro, DENTRO_DO_EXPEDIENTE, frozenset())
 
         assert enviados == ["carlos@hsm.br"], "O setor recebeu a mesma cobrança duas vezes"
         assert supabase.tabelas["ouvidoria_notificacoes"][0]["status"] == "enviada"
 
-    def test_falha_ao_marcar_enviada_nao_devolve_a_linha_para_a_fila(self, monkeypatch):
+    def test_falha_ao_marcar_enviada_nao_devolve_a_linha_para_a_fila(self, monkeypatch, transporte_falso):
         """Resend aceitou e o UPDATE caiu: a linha fica em envio, não volta a
         `agendada`. Reenviar vira decisão do ouvidor, não do job."""
         supabase = _SupabaseComMarcacaoQuebrada()
@@ -1731,7 +1733,7 @@ class TestNotificacaoEmVoo:
             enviados.append(destinatario)
             return True
 
-        monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _envia)
+        transporte_falso.responde(_envia)
 
         ouvidoria_notificacoes.despachar(supabase, registro, DENTRO_DO_EXPEDIENTE, frozenset())
         linha = supabase.tabelas["ouvidoria_notificacoes"][0]
@@ -2057,12 +2059,12 @@ class TestCobrancaDoSetorPelaFila:
         assert movimentos[0]["estado_anterior"] == movimentos[0]["estado_novo"] == "aguardando_area"
         assert movimentos[0]["autor_nome"] == "Marta Ouvidora"
 
-    def test_a_trilha_nao_afirma_entrega_que_o_provedor_recusou(self, monkeypatch):
+    def test_a_trilha_nao_afirma_entrega_que_o_provedor_recusou(self, monkeypatch, transporte_falso):
         """Provedor que recusou na hora não virou cobrança recebida: a linha do
         tempo diz que a cobrança ficou na fila, e a resposta diz `entregue`
         falso para a tela não prometer o que não saiu."""
         client, supabase = self._acionado(monkeypatch)
-        monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", lambda *_a, **_kw: False)
+        transporte_falso.responde(False)
 
         r = client.post("/api/ouvidoria/manifestacoes/uuid-7/cobrar-setor")
 

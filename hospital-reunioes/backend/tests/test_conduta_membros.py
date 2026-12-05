@@ -7,7 +7,7 @@ todo perfil dado ou tirado avisa os membros vigentes (sino e e-mail sem
 conteúdo de caso) e entra no registro do módulo, com autor e data.
 
 As pessoas daqui são de teste. O banco é o dublê de `conduta_apoio`, e o
-e-mail é capturado na borda (`_enviar_email`), sem sair para fora.
+e-mail é capturado na borda (`enviar_email`), sem sair para fora.
 """
 
 from __future__ import annotations
@@ -70,14 +70,14 @@ def _termo_sem_clicksign(monkeypatch) -> list[str]:
 
 
 @pytest.fixture
-def emails(monkeypatch) -> list[dict]:
+def emails(monkeypatch, transporte_falso) -> list[dict]:
     enviados: list[dict] = []
 
     def _capturar(destinatario, assunto, html, texto, *_a, **_kw):
         enviados.append({"para": destinatario, "assunto": assunto, "html": html, "texto": texto})
         return True
 
-    monkeypatch.setattr(servico, "_enviar_email", _capturar)
+    transporte_falso.responde(_capturar)
     return enviados
 
 

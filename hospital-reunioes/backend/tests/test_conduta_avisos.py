@@ -54,14 +54,14 @@ def _chave(monkeypatch):
 
 
 @pytest.fixture
-def emails(monkeypatch) -> list[dict]:
+def emails(monkeypatch, transporte_falso) -> list[dict]:
     enviados: list[dict] = []
 
     def _enviar(destinatario, assunto, html, texto, **kw):
         enviados.append({"para": destinatario, "assunto": assunto, "html": html, "texto": texto, **kw})
         return True
 
-    monkeypatch.setattr(avisos, "_enviar_email", _enviar)
+    transporte_falso.responde(_enviar)
     return enviados
 
 
@@ -144,13 +144,15 @@ class TestTarefaNova:
         assert _para(emails) == [_email(COORDENACAO)]
         assert {a["situacao"] for a in comite.banco.tabelas["conduta_avisos"]} == {"enviado"}
 
-    def test_o_aviso_que_falha_fica_pendente_e_sai_na_rodada_seguinte(self, comite, emails, monkeypatch):
+    def test_o_aviso_que_falha_fica_pendente_e_sai_na_rodada_seguinte(
+        self, comite, emails, monkeypatch, transporte_falso
+    ):
         comite.caso()
-        monkeypatch.setattr(avisos, "_enviar_email", lambda *_a, **_kw: False)
+        transporte_falso.responde(False)
         avisos.rodada_do_dia(comite.banco, HOJE)
         assert {a["situacao"] for a in comite.banco.tabelas["conduta_avisos"]} == {"pendente"}
 
-        monkeypatch.setattr(avisos, "_enviar_email", lambda para, *_a, **_kw: emails.append({"para": para}) or True)
+        transporte_falso.responde(lambda para, *_a, **_kw: emails.append({"para": para}) or True)
         avisos.rodada_do_dia(comite.banco, HOJE + timedelta(days=1))
 
         assert _para(emails) == [_email(COORDENACAO)]

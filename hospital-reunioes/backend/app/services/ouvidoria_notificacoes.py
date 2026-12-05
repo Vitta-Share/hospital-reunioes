@@ -28,7 +28,7 @@ from httpx import HTTPError
 from postgrest.exceptions import APIError
 
 from app.config import settings
-from app.services.email_service import ENDERECO_OMITIDO, _enviar_email, jinja_env
+from app.services.email_service import ENDERECO_OMITIDO, enviar_email, jinja_env
 from app.services.ouvidoria_blocos import (
     SEM_EXTRATO,
     aviso_do_caso,
@@ -1757,7 +1757,7 @@ def avisar_admins_tecnicos(supabase, assunto: str, texto: str) -> int:
     entregues = 0
     for admin in destinos:
         try:
-            if _enviar_email(admin["email"], assunto, html, texto):
+            if enviar_email(admin["email"], assunto, html, texto):
                 entregues += 1
         except Exception:  # noqa: BLE001
             logger.exception("[Ouvidoria] Falha ao alertar o admin técnico %s", admin.get("id"))
@@ -1923,13 +1923,13 @@ def despachar(supabase, notificacao: dict, agora: dt.datetime, feriados: frozens
         # a lista, o retorno novo ao manifestante nascia vazando até alguém
         # lembrar de cadastrá-lo (issue #547).
         if destinatario_e_o_manifestante(notificacao.get("papel_destinatario")):
-            entregue = _enviar_email(notificacao["destinatario_email"], assunto, html, texto, endereco_fora_do_log=True)
+            entregue = enviar_email(notificacao["destinatario_email"], assunto, html, texto, endereco_fora_do_log=True)
         else:
             # O envio interno continua com a chamada de quatro argumentos, e não
             # com `endereco_fora_do_log=False`: é a forma que os dublês de email
             # do app inteiro reproduzem, e mudá-la aqui quebraria mais de duas
             # centenas de testes sem trocar uma linha de comportamento.
-            entregue = _enviar_email(notificacao["destinatario_email"], assunto, html, texto)
+            entregue = enviar_email(notificacao["destinatario_email"], assunto, html, texto)
         erro = None if entregue else "O provedor de email recusou a mensagem"
     except Exception as exc:  # noqa: BLE001
         entregue = False

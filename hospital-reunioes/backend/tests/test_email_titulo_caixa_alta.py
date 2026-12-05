@@ -94,13 +94,7 @@ class _Supabase:
         return _Consulta([{"id": "p-1", "nome_completo": "Carla Dias", "email": "carla@hsm.test"}])
 
 
-def test_email_do_pop_criado_tem_titulo_em_caixa_alta_e_assunto_e_corpo_como_antes(monkeypatch):
-    enviados = []
-    monkeypatch.setattr(
-        pops_email_service,
-        "_enviar_email",
-        lambda destinatario, assunto, html, texto: enviados.append((assunto, html)) or True,
-    )
+def test_email_do_pop_criado_tem_titulo_em_caixa_alta_e_assunto_e_corpo_como_antes(transporte_falso):
     pop = {
         "codigo": "POP-001",
         "nome": "Higienização das mãos",
@@ -110,7 +104,8 @@ def test_email_do_pop_criado_tem_titulo_em_caixa_alta_e_assunto_e_corpo_como_ant
 
     assert pops_email_service.send_pop_criado_notification(_Supabase(), pop, {"nome": "Enfermagem"}, "Diretoria")
 
-    assunto, html = enviados[0]
+    enviado = transporte_falso.enviados[0]
+    assunto, html = enviado.assunto, enviado.html
     assert _titulo(html) == "GESTÃO DE POPS"
     assert assunto == "Novo POP para elaborar: POP-001 (Higienização das mãos)"
     assert "Carla Dias" in html
