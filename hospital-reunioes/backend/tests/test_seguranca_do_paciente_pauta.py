@@ -19,7 +19,7 @@ rota nova (decisão 4), pelo código e pelo corpo.
 
 O banco é um dublê em memória; o e-mail é dublado. Nenhum nome, registro ou
 e-mail de pessoa real: as pessoas daqui são de teste. As datas relativas saem de
-`hoje_em_sao_paulo()`; as regras de dia útil são provadas com datas fixas.
+`relogio.hoje()`; as regras de dia útil são provadas com datas fixas.
 """
 
 from __future__ import annotations
@@ -40,17 +40,19 @@ from postgrest.exceptions import APIError
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.routers import seguranca_do_paciente_reunioes as nsp_reunioes_router  # noqa: E402
+from app.services import relogio  # noqa: E402
 from app.services.seguranca_do_paciente import emails, pauta  # noqa: E402
-from app.services.seguranca_do_paciente.permissao import hoje_em_sao_paulo  # noqa: E402
 
 ROTA = "/api/nsp/reunioes"
 RECUSA = {"detail": "Conteúdo restrito ao Núcleo de Segurança do Paciente"}
 FUSO = ZoneInfo("America/Sao_Paulo")
 
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 NUCLEO = {"id": "col-nsp", "slug": "nsp", "nome": "Núcleo de Segurança do Paciente", "setor_id": None}
 ORDINARIA = "Ordinária mensal"
 
@@ -402,7 +404,7 @@ def relogio(monkeypatch):
     """Fixa o agora das rotas do módulo num instante de São Paulo."""
 
     def _fixar(dia: date, hora: time = time(10, 0)) -> None:
-        monkeypatch.setattr(nsp_reunioes_router, "_agora", lambda: datetime.combine(dia, hora, tzinfo=FUSO))
+        parar_relogio(monkeypatch, datetime.combine(dia, hora, tzinfo=FUSO))
 
     return _fixar
 

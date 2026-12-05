@@ -43,16 +43,19 @@ from app.dependencies import (  # noqa: E402
 )
 from app.limiter import limiter  # noqa: E402
 from app.routers import conduta_comite, conduta_convites, webhooks  # noqa: E402
-from app.services import auth_provisioning, clicksign_service  # noqa: E402
+from app.services import (  # noqa: E402
+    auth_provisioning,
+    clicksign_service,
+    relogio,  # noqa: E402
+)
 from app.services.conduta import assinaturas, casos, convites, trilha  # noqa: E402
-from app.services.conduta.acesso import hoje_em_sao_paulo  # noqa: E402
 
 ROTA_DOS_CASOS = "/api/comite-de-conduta/casos"
 RELATO = "O encarregado da manutenção ameaçou demitir quem reclamasse das horas extras."
 RECUSA = {"detail": "Sem acesso a este conteúdo do Canal de Conduta"}
 SEGREDO_DO_WEBHOOK = "segredo-de-teste-do-webhook"
 
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 COMITE = {"id": "col-conduta", "slug": "conduta", "nome": "Comitê de Conduta"}
 
 

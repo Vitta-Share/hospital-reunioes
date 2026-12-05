@@ -15,8 +15,8 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Respon
 from supabase import Client
 
 from app.dependencies import get_supabase_client
+from app.services import relogio
 from app.services.conduta import codigo
-from app.services.conduta.acesso import hoje_em_sao_paulo
 from app.services.conduta.portao import portao_da_coordenacao
 
 router = APIRouter(prefix="/comite-de-conduta/codigo-de-conduta", tags=["canal-de-conduta"])
@@ -53,7 +53,7 @@ async def publicar_versao(
     me: dict = Depends(portao_da_coordenacao),
     supabase: Client = Depends(get_supabase_client),
 ) -> dict:
-    hoje = hoje_em_sao_paulo()
+    hoje = relogio.hoje()
     conteudo = await arquivo.read(codigo.LIMITE_BYTES + 1)
     try:
         return codigo.publicar(

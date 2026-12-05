@@ -31,13 +31,13 @@ from typing import Any
 from postgrest.exceptions import APIError
 
 from app.config import settings
-from app.services import agente_de_texto
+from app.services import agente_de_texto, relogio
 from app.services.agente_de_texto import AgenteDeTextoError
 from app.services.conduta import afastamento, cifra, depoimentos, direcao, membros, relatorio, trilha
 from app.services.conduta.acesso import RESULTADOS_QUE_VAO_A_DIRECAO
 from app.services.conduta.marcadores import Marcacao
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import CATEGORIAS, agora_utc, votante
+from app.services.conduta.ritos import CATEGORIAS, votante
 from app.utils.text_sanitizer import sanitizar_estrutura
 
 RETORNOS = "conduta_retornos"
@@ -327,7 +327,7 @@ def _gravar_versao(supabase, aberto: CasoAberto, denunciante: str, acusado: str,
                     "acusado_cifrado": cifra.cifrar_texto(acusado),
                     "origem": origem,
                     "autor_id": aberto.autor_id,
-                    "criado_em": agora_utc().isoformat(),
+                    "criado_em": relogio.agora().isoformat(),
                 }
             )
             .execute()
@@ -454,7 +454,7 @@ def aprovar_retorno(supabase, aberto: CasoAberto) -> dict:
         "aprovou_retorno",
         f"aprovou o retorno, versão {ultima['versao']}, e concluiu o caso",
     )
-    agora = agora_utc().isoformat()
+    agora = relogio.agora().isoformat()
     linhas = (
         supabase.table("conduta_casos")
         .update(
@@ -530,7 +530,7 @@ def sugerir_correcoes_de_processo(supabase, aberto: CasoAberto) -> list[str]:
             "versao": versao,
             "itens_cifrado": cifra.cifrar_texto(json.dumps(itens, ensure_ascii=False)),
             "autor_id": aberto.autor_id,
-            "criado_em": agora_utc().isoformat(),
+            "criado_em": relogio.agora().isoformat(),
         }
     ).execute()
     return itens
@@ -567,7 +567,7 @@ def escolher_correcao(
                 "responsavel_cifrado": cifra.cifrar_texto(responsavel),
                 "prazo_em": prazo_em.isoformat(),
                 "escolhida_por": aberto.autor_id,
-                "escolhida_em": agora_utc().isoformat(),
+                "escolhida_em": relogio.agora().isoformat(),
             }
         )
         .execute()

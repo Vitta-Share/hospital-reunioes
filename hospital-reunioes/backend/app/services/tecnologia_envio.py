@@ -20,10 +20,10 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from typing import Any
 
-from app.services import github_client
+from app.services import github_client, relogio
 from app.services.tecnologia import TABELA_DEMANDAS, instante_do_banco
 from app.services.tecnologia_sincronizacao import mudanca_da_foto
 from app.services.tecnologia_vinculo import titulo_da_issue
@@ -70,10 +70,6 @@ class Envio:
         return self.demanda is not None
 
 
-def _agora() -> str:
-    return datetime.now(UTC).isoformat()
-
-
 def envio_falhou(demanda: dict[str, Any]) -> bool:
     """Se a Demanda esta em "Envio falhou": a falha gravada e nenhuma issue.
 
@@ -99,7 +95,7 @@ def _em_andamento(demanda: dict[str, Any]) -> bool:
     carimbo = instante_do_banco(demanda.get("envio_em"))
     if carimbo is None:
         return False
-    return datetime.now(UTC) - carimbo < JANELA_DA_CRIACAO
+    return relogio.agora() - carimbo < JANELA_DA_CRIACAO
 
 
 def _tomar_a_vez(supabase, *, demanda_id: str, carimbo_lido: str | None, responsavel_id: str | None) -> bool:
@@ -121,7 +117,7 @@ def _tomar_a_vez(supabase, *, demanda_id: str, carimbo_lido: str | None, respons
             {
                 "envio_estado": ESTADO_ENVIANDO,
                 "envio_motivo": None,
-                "envio_em": _agora(),
+                "envio_em": relogio.agora().isoformat(),
                 "responsavel_id": responsavel_id,
             }
         )
@@ -134,7 +130,7 @@ def _tomar_a_vez(supabase, *, demanda_id: str, carimbo_lido: str | None, respons
 
 def _gravar_a_falha(supabase, *, demanda_id: str, motivo: str) -> None:
     supabase.table(TABELA_DEMANDAS).update(
-        {"envio_estado": ESTADO_FALHOU, "envio_motivo": motivo, "envio_em": _agora()}
+        {"envio_estado": ESTADO_FALHOU, "envio_motivo": motivo, "envio_em": relogio.agora().isoformat()}
     ).eq("id", demanda_id).execute()
 
 
@@ -208,7 +204,7 @@ def enviar(
         "responsavel_id": responsavel_id,
         "envio_estado": None if designada else ESTADO_DESIGNACAO_FALHOU,
         "envio_motivo": None if designada else motivo_da_designacao(numero, assignees),
-        "envio_em": _agora(),
+        "envio_em": relogio.agora().isoformat(),
     }
     result = supabase.table(TABELA_DEMANDAS).update(mudanca).eq("id", demanda_id).execute()
     if not result.data:

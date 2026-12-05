@@ -16,8 +16,8 @@ from pydantic import BaseModel, Field
 from supabase import Client
 
 from app.dependencies import get_supabase_client
+from app.services import relogio
 from app.services.conduta import cifra, direcao
-from app.services.conduta.acesso import hoje_em_sao_paulo
 from app.services.conduta.portao import (
     INDISPONIVEL,
     NaDirecao,
@@ -90,7 +90,7 @@ async def registrar_decisao(
         decisao=corpo.decisao,
         justificativa=corpo.justificativa,
         decidida_em=corpo.decidida_em,
-        hoje=hoje_em_sao_paulo(),
+        hoje=relogio.hoje(),
     )
     return {"decisao": linha["decisao"]}
 

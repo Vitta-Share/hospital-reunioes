@@ -19,8 +19,9 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
+from app.services import relogio
 from app.services.conduta import cifra, trilha
-from app.services.conduta.acesso import _atribuicoes_e_citacoes, hoje_em_sao_paulo, papel_no_caso
+from app.services.conduta.acesso import _atribuicoes_e_citacoes, papel_no_caso
 from app.services.conduta.portao import CasoAberto, NoComite
 from app.services.conduta.ritos import (
     CATEGORIAS,
@@ -28,7 +29,6 @@ from app.services.conduta.ritos import (
     FUSO,
     Olhar,
     acao_pendente,
-    agora_utc,
     chave_de_urgencia,
     data_do_envio,
     erro_da_triagem,
@@ -103,7 +103,7 @@ def _com_a_verificacao(supabase, olhar: Olhar, caso: dict, hoje: date) -> Olhar:
 def olhar_do_caso(supabase, aberto: CasoAberto) -> Olhar:
     contestacao = _contestacoes(supabase, [aberto.caso["id"]]).get(aberto.caso["id"])
     olhar = _olhar(supabase, aberto.autor_id, aberto.pessoa.papel, aberto.atribuicoes, contestacao)
-    olhar = _com_a_verificacao(supabase, olhar, aberto.caso, hoje_em_sao_paulo())
+    olhar = _com_a_verificacao(supabase, olhar, aberto.caso, relogio.hoje())
     if aberto.caso.get("etapa") == "voto":
         # O voto (issue #1833). Import aqui, como o do relatório.
         from app.services.conduta import voto
@@ -338,7 +338,7 @@ def confirmar_triagem(supabase, aberto: CasoAberto, *, escopo, categoria, rito, 
             "rito": rito,
             "destino": destino or None,
             "triagem_por": aberto.autor_id,
-            "triagem_em": agora_utc().isoformat(),
+            "triagem_em": relogio.agora().isoformat(),
             "prazo_em": _prazo(supabase, caso, rito),
             "etapa": ETAPA_DO_RITO[rito],
         },
@@ -363,7 +363,7 @@ def conferir_triagem(supabase, aberto: CasoAberto) -> dict:
         supabase,
         aberto.caso,
         etapa,
-        {"conferida_por": aberto.autor_id, "conferida_em": agora_utc().isoformat()},
+        {"conferida_por": aberto.autor_id, "conferida_em": relogio.agora().isoformat()},
     )
 
 
@@ -414,7 +414,7 @@ def decidir_contestacao(supabase, aberto: CasoAberto, *, escolha: str) -> dict:
     resultado = resultado_da_contestacao(_votos(supabase, contestacao["id"]))
     if resultado is None:
         return caso
-    agora = agora_utc().isoformat()
+    agora = relogio.agora().isoformat()
     trilha.registrar(supabase, caso["id"], None, "triagem_decidida", f"contestação {resultado} pelos três")
     supabase.table("conduta_contestacoes").update({"resultado": resultado, "decidida_em": agora}).eq(
         "id", contestacao["id"]
@@ -450,7 +450,7 @@ def prorrogar_prazo(supabase, aberto: CasoAberto, *, justificativa: str, hoje: d
         caso.get("etapa") or "triagem",
         {
             "prorrogado_por": aberto.autor_id,
-            "prorrogado_em": agora_utc().isoformat(),
+            "prorrogado_em": relogio.agora().isoformat(),
             "prorrogacao_cifrada": cifra.cifrar_texto(justificativa),
             "prazo_em": _prazo(supabase, caso, "completo", prorrogado=True),
         },
@@ -472,7 +472,7 @@ def enviar_orientacao(supabase, aberto: CasoAberto, *, hoje: date) -> dict:
         etapa,
         {
             "orientacao_cifrada": cifra.cifrar_texto(orientacao_do_encaminhamento(caso["destino"])),
-            "encerrado_em": agora_utc().isoformat(),
+            "encerrado_em": relogio.agora().isoformat(),
             "desfecho": "encaminhado",
             "etapa": "encerrado",
         },

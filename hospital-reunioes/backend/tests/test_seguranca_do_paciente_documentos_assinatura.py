@@ -23,7 +23,7 @@ import os
 import re
 import sys
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any
 
@@ -35,21 +35,25 @@ from postgrest.exceptions import APIError
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
 from app.config import settings  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.routers import seguranca_do_paciente_documentos as documentos_router  # noqa: E402
 from app.routers import seguranca_do_paciente_documentos_assinatura as assinatura_router  # noqa: E402
 from app.routers import webhooks as webhooks_router  # noqa: E402
-from app.services import clicksign_service  # noqa: E402
-from app.services.seguranca_do_paciente import assinatura_dos_documentos, permissao  # noqa: E402
+from app.services import (
+    clicksign_service,  # noqa: E402
+    relogio,
+)
 
 ENVIAR = "/api/nsp/documentos/assinatura"
 SITUACAO = "/api/nsp/assinaturas-dos-documentos"
 RECUSA_DO_CONTEUDO = {"detail": "Conteúdo restrito ao Núcleo de Segurança do Paciente"}
 SEGREDO_DO_WEBHOOK = "segredo-de-teste"
 
-HOJE = permissao.hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 NUCLEO = {"id": "col-nsp", "slug": "nsp", "nome": "Núcleo de Segurança do Paciente", "setor_id": None}
 ASSINADO = "2026-01-10T12:00:00+00:00"
 
@@ -65,8 +69,7 @@ def _reset_rate_limiter():
 
 @pytest.fixture(autouse=True)
 def _dia_fixo(monkeypatch):
-    monkeypatch.setattr(permissao, "hoje_em_sao_paulo", lambda: HOJE)
-    monkeypatch.setattr(assinatura_dos_documentos, "hoje_em_sao_paulo", lambda: HOJE)
+    parar_relogio(monkeypatch, HOJE)
 
 
 @pytest.fixture(autouse=True)
@@ -1316,8 +1319,8 @@ class TestDataDaRevisaoMaterial:
             "/api/nsp/documentos", json={**_versao(tipo="regimento"), "natureza_revisao": "redacao"}
         ).json()
         # O dublê data toda publicação às 13h de hoje; a conclusão da
-        # assinatura sai com o relógio de verdade, que pode estar antes.
-        cenario.documento(redacao["id"])["publicado_em"] = (datetime.now(UTC) - timedelta(minutes=1)).isoformat()
+        # assinatura sai com o relógio do hospital, que pode estar antes.
+        cenario.documento(redacao["id"])["publicado_em"] = (relogio.agora() - timedelta(minutes=1)).isoformat()
         cenario.retorno_da_assinatura("doc-env-1", "auto_close")
 
         assert termo.revisao_material_em(cenario.banco) == REGIMENTO_VIGENTE["publicado_em"]

@@ -14,8 +14,8 @@ fica registrado como retirado.
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
 
+from app.services import relogio
 from app.services.quadro_classificacao import PROCESSO, tipo_da_linha
 
 logger = logging.getLogger(__name__)
@@ -197,7 +197,7 @@ def retirar(
         raise JaRetirada("Este item já saiu da lista.")
     mudanca = {
         "status": RETIRADA,
-        "retirada_em": datetime.now(UTC).isoformat(),
+        "retirada_em": relogio.agora().isoformat(),
         "retirada_por_id": me_id,
         "retirada_por_nome": autor_nome,
         "anotacao_retirada": texto,

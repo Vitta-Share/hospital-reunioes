@@ -16,7 +16,7 @@ rota das capacitações (decisão 4), pelo código e pelo corpo.
 
 O banco é um dublê em memória. Nenhum nome, registro ou e-mail de pessoa real:
 as pessoas daqui são de teste. As datas são fixas ou saem de
-`hoje_em_sao_paulo()`.
+`relogio.hoje()`.
 """
 
 from __future__ import annotations
@@ -38,12 +38,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.routers import seguranca_do_paciente_capacitacoes as capacitacoes_router  # noqa: E402
-from app.services.seguranca_do_paciente.permissao import hoje_em_sao_paulo  # noqa: E402
+from app.services import relogio  # noqa: E402
 
 ROTA = "/api/nsp/capacitacoes"
 RECUSA_DO_CONTEUDO = {"detail": "Conteúdo restrito ao Núcleo de Segurança do Paciente"}
 
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 NUCLEO = {"id": "col-nsp", "slug": "nsp", "nome": "Núcleo de Segurança do Paciente", "setor_id": None}
 
 # A chave única de cada tabela, como a migration declara.

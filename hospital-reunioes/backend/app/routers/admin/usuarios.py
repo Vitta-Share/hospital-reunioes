@@ -43,10 +43,9 @@ from app.models.admin_schemas import (
     PromoteExternoPayload,
     ReasonRequest,
 )
-from app.services import audit, ouvidoria_escalonamento
+from app.services import audit, ouvidoria_escalonamento, relogio
 from app.services.auth_provisioning import definir_login_liberado
 from app.services.conduta import membros as membros_do_comite
-from app.services.conduta.acesso import hoje_em_sao_paulo
 from app.services.tecnologia_vinculo import (
     motivo_github_login_invalido,
     motivo_github_login_repetido,
@@ -682,7 +681,7 @@ def _avisar_o_comite_do_perfil(
             f"{nome} {'recebeu' if deu else 'perdeu'} o perfil "
             f"{_PERFIS_DO_CANAL.get(perfil or '', 'do Canal de Conduta')}."
         ),
-        hoje=hoje_em_sao_paulo(),
+        hoje=relogio.hoje(),
     )
     if tarefas is None:
         membros_do_comite.enviar_emails(supabase, avisados)

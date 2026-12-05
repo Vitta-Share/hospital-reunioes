@@ -11,6 +11,8 @@ from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
 from app.cron import scheduler  # noqa: E402
 
 AGORA = datetime(2026, 11, 26, 20, 0, tzinfo=scheduler._TZ)
@@ -79,12 +81,7 @@ def _reuniao(rid: str, *, criada_antes_do_inicio: timedelta) -> dict:
 def _rodar(monkeypatch, banco: _Banco) -> list[str]:
     lembradas: list[str] = []
 
-    class _Relogio(datetime):
-        @classmethod
-        def now(cls, tz=None):
-            return AGORA.astimezone(tz) if tz else AGORA
-
-    monkeypatch.setattr(scheduler, "datetime", _Relogio)
+    parar_relogio(monkeypatch, AGORA)
     monkeypatch.setattr(scheduler, "_supabase", lambda: banco)
     monkeypatch.setattr(
         scheduler.reuniao_email_service, "enviar_lembrete_24h", lambda _sb, rid: lembradas.append(rid) or True

@@ -9,6 +9,8 @@ pelo nome do módulo.
 from __future__ import annotations
 
 import datetime as dt
+import re
+from pathlib import Path
 
 from app.services import relogio
 
@@ -80,3 +82,35 @@ def test_a_ouvidoria_e_o_cron_nao_tem_relogio_proprio():
     for nome in ("app.routers.ouvidoria", "app.routers.ouvidoria_setor", "app.routers.ouvidoria_responder"):
         fonte = inspect.getsource(importlib.import_module(nome))
         assert "datetime.now(" not in fonte, nome
+
+
+_APP = Path(__file__).resolve().parent.parent / "app"
+_MODULO_DO_RELOGIO = _APP / "services" / "relogio.py"
+_COPIAS = re.compile(r"^\s*def (agora_utc|_agora|_hoje|hoje_em_sao_paulo|hoje_no_hospital|_hoje_em_sao_paulo)\(", re.M)
+
+
+def _fontes_do_app() -> list[Path]:
+    return [p for p in sorted(_APP.rglob("*.py")) if p != _MODULO_DO_RELOGIO]
+
+
+def test_nenhum_arquivo_do_app_le_a_hora_fora_do_relogio():
+    """Só o relógio do hospital chama `datetime.now(` (issue #2493): quem
+    precisa da hora pede `relogio.agora()` ou `relogio.hoje()`."""
+    fontes = _fontes_do_app()
+    assert len(fontes) > 100
+
+    quem_le = [str(p.relative_to(_APP)) for p in fontes if "datetime.now(" in p.read_text(encoding="utf-8")]
+
+    assert quem_le == []
+
+
+def test_nenhum_modulo_do_app_tem_copia_do_relogio():
+    """Nenhuma definição de `agora_utc`, `_agora`, `_hoje`,
+    `hoje_em_sao_paulo` ou `hoje_no_hospital` fora do relógio (issue #2493)."""
+    copias = [
+        f"{p.relative_to(_APP)}: {m.group(1)}"
+        for p in _fontes_do_app()
+        for m in _COPIAS.finditer(p.read_text(encoding="utf-8"))
+    ]
+
+    assert copias == []

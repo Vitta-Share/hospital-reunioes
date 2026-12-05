@@ -27,10 +27,9 @@ from typing import Any
 
 from postgrest.exceptions import APIError
 
-from app.services import storage
+from app.services import relogio, storage
 from app.services.conduta import cifra, trilha
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import agora_utc
 
 logger = logging.getLogger(__name__)
 
@@ -492,7 +491,7 @@ def adicionar_pessoa(supabase, aberto: CasoAberto, *, nome: str, cargo: str, pap
                 "cargo_cifrado": cargo_cifrado,
                 "papel": papel,
                 "criado_por": aberto.autor_id,
-                "criado_em": agora_utc().isoformat(),
+                "criado_em": relogio.agora().isoformat(),
             }
         )
         .execute()
@@ -530,7 +529,7 @@ def anexar(supabase, aberto: CasoAberto, depoimento_id: str, tipo: str, recebido
             _tirar_do_bucket(supabase, caminhos)
             raise DepoimentoRecusadoError(503, "O arquivo não foi guardado. Tente de novo.")
         caminhos.append(caminho)
-    agora = agora_utc().isoformat()
+    agora = relogio.agora().isoformat()
     linhas = [
         {
             "depoimento_id": depoimento["id"],
@@ -604,7 +603,7 @@ def marcar_item(supabase, aberto: CasoAberto, depoimento_id: str, item: str) -> 
                 "depoimento_id": depoimento["id"],
                 "item": item,
                 "marcado_por": aberto.autor_id,
-                "marcado_em": agora_utc().isoformat(),
+                "marcado_em": relogio.agora().isoformat(),
             }
         ).execute()
     except APIError as erro:
@@ -646,7 +645,7 @@ def registrar_sem_gravacao(supabase, aberto: CasoAberto, depoimento_id: str, *, 
         supabase,
         depoimento,
         {
-            "sem_gravacao_em": agora_utc().isoformat(),
+            "sem_gravacao_em": relogio.agora().isoformat(),
             "sem_gravacao_por": aberto.autor_id,
             "sem_gravacao_motivo_cifrado": motivo_cifrado,
             "pontos_cifrados": pontos_cifrados,
@@ -675,4 +674,4 @@ def concluir(supabase, aberto: CasoAberto, depoimento_id: str) -> dict:
     if bloqueio:
         raise DepoimentoRecusadoError(409, bloqueio)
     trilha.registrar(supabase, caso["id"], aberto.autor_id, "concluiu_depoimento", "concluiu o depoimento")
-    return _mudar(supabase, depoimento, {"concluido_em": agora_utc().isoformat(), "concluido_por": aberto.autor_id})
+    return _mudar(supabase, depoimento, {"concluido_em": relogio.agora().isoformat(), "concluido_por": aberto.autor_id})

@@ -25,8 +25,9 @@ from pydantic import BaseModel, Field
 from supabase import Client
 
 from app.dependencies import get_supabase_client
+from app.services import relogio
 from app.services.conduta import cifra, dossie, guarda
-from app.services.conduta.acesso import CAMPOS_DA_LISTA, hoje_em_sao_paulo
+from app.services.conduta.acesso import CAMPOS_DA_LISTA
 from app.services.conduta.portao import INDISPONIVEL, RECUSA, CasoAberto, portao_da_acao
 from app.services.conduta.triagem import AcaoRecusadaError
 from app.services.conduta.trilha_do_caso import pode_baixar_dossie
@@ -99,7 +100,7 @@ async def imprimir_etiqueta(
 async def registrar_lacre(
     corpo: Lacre, aberto: CasoAberto = Depends(portao_da_acao), supabase: Client = Depends(get_supabase_client)
 ) -> dict:
-    hoje = hoje_em_sao_paulo()
+    hoje = relogio.hoje()
     return _guarda(guarda.registrar_lacre, supabase, aberto, dia=corpo.data or hoje, local=corpo.local, hoje=hoje)
 
 

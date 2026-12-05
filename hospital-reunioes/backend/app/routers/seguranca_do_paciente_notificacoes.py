@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Literal
 from uuid import UUID
 
@@ -43,7 +43,7 @@ from app.dependencies import (
     require_recurso_nsp,
 )
 from app.limiter import limiter
-from app.services import limite_sem_ip, ouvidoria_nucleo
+from app.services import limite_sem_ip, ouvidoria_nucleo, relogio
 from app.services.ouvidoria_anexos import AnexoGrandeDemaisError, AnexoRecusadoError, TipoNaoPermitidoError
 from app.services.seguranca_do_paciente import (
     agente_de_triagem,
@@ -54,7 +54,7 @@ from app.services.seguranca_do_paciente import (
     prazos,
     triagem,
 )
-from app.services.seguranca_do_paciente.permissao import FAIXAS_DA_DIRETORIA, hoje_em_sao_paulo
+from app.services.seguranca_do_paciente.permissao import FAIXAS_DA_DIRETORIA
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +98,7 @@ class RelatoDoIncidente(BaseModel):
     @field_validator("data_ocorrencia")
     @classmethod
     def _nao_e_futura(cls, valor: date) -> date:
-        if valor > hoje_em_sao_paulo():
+        if valor > relogio.hoje():
             raise ValueError("A data do incidente não pode ser depois de hoje.")
         return valor
 
@@ -324,7 +324,7 @@ class RegistroRapido(BaseModel):
     @field_validator("data_ocorrencia")
     @classmethod
     def _data_ate_hoje(cls, valor: date) -> date:
-        if valor > hoje_em_sao_paulo():
+        if valor > relogio.hoje():
             raise ValueError("A data do incidente não pode ser depois de hoje.")
         return valor
 
@@ -514,14 +514,14 @@ async def lista_de_casos(
         casos = notificacoes.listar(supabase, com_identidade=False)
         faixas = triagem.faixas_vigentes(supabase, [caso["id"] for caso in casos])
         casos = [{**caso, "anexos": []} for caso in casos if faixas.get(caso["id"]) in FAIXAS_DA_DIRETORIA]
-        prazos.com_o_nivel_do_prazo(supabase, casos, agora_utc())
+        prazos.com_o_nivel_do_prazo(supabase, casos, relogio.agora())
         return {"notificacoes": casos}
     com_identidade = "identidade_notificante" in me["recursos_nsp"]
     casos = notificacoes.listar(supabase, com_identidade=com_identidade)
     por_caso = anexos.anexos_dos_casos(supabase, [caso["id"] for caso in casos])
     for caso in casos:
         caso["anexos"] = por_caso.get(caso["id"], [])
-    prazos.com_o_nivel_do_prazo(supabase, casos, agora_utc())
+    prazos.com_o_nivel_do_prazo(supabase, casos, relogio.agora())
     return {"notificacoes": casos}
 
 
@@ -556,10 +556,6 @@ async def abrir_anexo_do_caso(
             "Cache-Control": "private, no-store",
         },
     )
-
-
-def agora_utc() -> datetime:
-    return datetime.now(UTC)
 
 
 @router.get("/notificacoes/{caso_id}")
@@ -612,6 +608,6 @@ def _marcar_o_recebido_na_ouvidoria(supabase, caso_id: str, me: dict) -> None:
     try:
         manifestacao_id = notificacoes.manifestacao_do_caso(supabase, caso_id)
         if manifestacao_id:
-            ouvidoria_nucleo.receber_pelo_modulo(supabase, manifestacao_id, me, agora_utc())
+            ouvidoria_nucleo.receber_pelo_modulo(supabase, manifestacao_id, me, relogio.agora())
     except (APIError, httpx.HTTPError) as erro:
         logger.error("Falha ao marcar o Recebido do Núcleo na Ouvidoria: %s", type(erro).__name__)

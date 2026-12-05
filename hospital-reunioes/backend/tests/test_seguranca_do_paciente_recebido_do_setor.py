@@ -35,6 +35,7 @@ from slowapi.errors import RateLimitExceeded
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from email_apoio import instalar_transporte_falso
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_seguranca_do_paciente_triagem import (  # noqa: E402
     PRESIDENTE,
     _banco,
@@ -153,8 +154,7 @@ def _publico(banco) -> TestClient:
 @pytest.fixture(autouse=True)
 def _relogio(monkeypatch):
     """O encaminhamento acontece em AGORA, dentro do expediente."""
-    monkeypatch.setattr(encaminhamento, "_agora", lambda: AGORA)
-    monkeypatch.setattr(recebimento_router, "agora_utc", lambda: AGORA)
+    parar_relogio(monkeypatch, AGORA)
 
 
 @pytest.fixture(autouse=True)

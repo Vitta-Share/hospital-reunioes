@@ -23,9 +23,11 @@ Regras puras: nenhuma função daqui fala com rede, banco ou relógio, exceto
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Literal, get_args
 from zoneinfo import ZoneInfo
+
+from app.services import relogio
 
 Periodo = Literal["7d", "28d", "90d"]
 
@@ -62,7 +64,7 @@ def hoje_utc(agora: datetime | None = None) -> date:
     fixo dos testes chamam por ele. `agora` (com fuso) fixa o instante; sem
     ele, vale o relógio do servidor.
     """
-    instante = agora if agora is not None else datetime.now(UTC)
+    instante = agora if agora is not None else relogio.agora()
     return instante.astimezone(FUSO_DO_HOSPITAL).date()
 
 

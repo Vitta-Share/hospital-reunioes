@@ -24,10 +24,10 @@ from __future__ import annotations
 import logging
 import os
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
 from app.config import settings
-from app.services import storage
+from app.services import relogio, storage
 from app.services.assistente_tecnologia import (
     MOTIVO_IMAGEM_GRANDE,
     MOTIVO_TIPO_FORA_DA_LISTA,
@@ -169,7 +169,7 @@ def apagar_todos(supabase, demanda_id: str) -> int:
             continue
         sairam += 1
         try:
-            supabase.table(TABELA_ANEXOS).update({"apagado_em": datetime.now(UTC).isoformat()}).eq(
+            supabase.table(TABELA_ANEXOS).update({"apagado_em": relogio.agora().isoformat()}).eq(
                 "id", linha["id"]
             ).execute()
         except Exception:
@@ -209,7 +209,7 @@ def apagar_vencidos(supabase, agora: datetime | None = None) -> int:
 
     Devolve quantos binarios sairam.
     """
-    agora = agora or datetime.now(UTC)
+    agora = agora or relogio.agora()
     guardados = supabase.table(TABELA_ANEXOS).select("demanda_id").is_("apagado_em", "null").execute().data or []
     ids = sorted({str(linha["demanda_id"]) for linha in guardados})
     if not ids:

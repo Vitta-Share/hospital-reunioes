@@ -6,7 +6,7 @@ import json
 import logging
 import re
 import time
-from datetime import UTC, datetime
+from datetime import datetime
 
 import anyio
 import anyio.to_thread
@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from app.config import settings
 from app.dependencies import get_supabase_client
 from app.limiter import limiter
+from app.services import relogio
 from app.services.github_client import IssueNaoEncontradaError
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
@@ -349,7 +350,7 @@ def _processar_versao_pop(supabase, versao: dict, event_name: str) -> None:
                 return
             pop = pop_q.data[0]
 
-            agora = datetime.now(UTC)
+            agora = relogio.agora()
 
             # PDF assinado: na API v3 o download é pelo Envelope (não pela
             # document key). Nome travado do DRF com status ASSINADO e a

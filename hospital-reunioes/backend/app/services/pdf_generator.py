@@ -3,10 +3,10 @@
 import copy
 import logging
 import os
-from datetime import datetime
 
 from jinja2 import Environment, FileSystemLoader
 
+from app.services import relogio
 from app.services.pdf import gerar_pdf
 
 logger = logging.getLogger(__name__)
@@ -44,7 +44,7 @@ def gerar_pdf_ata(reuniao_record: dict, json_ata: dict) -> bytes:
         template = env.get_template("ata_template.html")
 
         # Formatar a data local e de geração para o PDF
-        data_geracao = datetime.now().strftime("%d/%m/%Y às %H:%M")
+        data_geracao = relogio.agora().astimezone().strftime("%d/%m/%Y às %H:%M")
 
         # Formata a data da reunião se estiver no formato YYYY-MM-DD
         reuniao_dict = dict(reuniao_record)

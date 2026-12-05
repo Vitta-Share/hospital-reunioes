@@ -40,6 +40,7 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_seguranca_do_paciente_notificacoes import ANONIMO, DIRETOR, PUBLICO, _pessoa  # noqa: E402
 from test_seguranca_do_paciente_prazos import (  # noqa: E402
     DO_CASO,
@@ -226,7 +227,7 @@ def _ordinaria(mes: str) -> dict[str, Any]:
 
 @pytest.fixture
 def com_as_ordinarias(monkeypatch):
-    monkeypatch.setattr(reunioes_router, "_agora", lambda: datetime(2027, 1, 4, 10, 0, tzinfo=SP))
+    parar_relogio(monkeypatch, datetime(2027, 1, 4, 10, 0, tzinfo=SP))
 
     def _cenario(item: int = 9, **sugestao) -> tuple[_Banco, dict]:
         caso = _notificacao(3, **DO_CASO)

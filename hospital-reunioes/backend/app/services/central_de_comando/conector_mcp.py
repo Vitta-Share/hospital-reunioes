@@ -67,6 +67,7 @@ import httpx
 import jwt
 
 from app.config import settings
+from app.services import relogio
 from app.services.central_de_comando import (
     cache,
     ferramenta_ouvidoria_dossie,
@@ -641,7 +642,7 @@ def _ferramenta_site(argumentos: dict) -> dict:
     except provedor_google.GoogleError as exc:
         return _resultado_de_erro(str(exc))
     frescor = _frescor_do_site(chave_visitantes, periodo)
-    return _resultado_estruturado(serializar_site(periodo, visitantes, google, frescor, cache.agora_utc()))
+    return _resultado_estruturado(serializar_site(periodo, visitantes, google, frescor, relogio.agora()))
 
 
 def _frescor_do_site(chave_visitantes: tuple | None, periodo: str) -> dict:
@@ -671,7 +672,7 @@ def _ferramenta_instagram(argumentos: dict) -> dict:
         return _resultado_estruturado(serializar_instagram_indisponivel(periodo, _INSTAGRAM_NAO_CONFIGURADO))
     except provedor_instagram.InstagramError as exc:
         return _resultado_estruturado(serializar_instagram_indisponivel(periodo, str(exc)))
-    return _resultado_estruturado(serializar_instagram_disponivel(periodo, tela, cache.agora_utc()))
+    return _resultado_estruturado(serializar_instagram_disponivel(periodo, tela, relogio.agora()))
 
 
 def _periodo_valido(argumentos: dict, permitidos: tuple[str, ...]) -> str | None:

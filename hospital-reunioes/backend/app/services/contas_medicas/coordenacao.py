@@ -16,12 +16,13 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
+from app.services import relogio
 from app.services.contas_medicas import ia
 from app.services.contas_medicas.painel import _em_lotes, _filtrar, _meia_noite, segunda_da_semana
 from app.services.paginacao import ler_tudo
@@ -67,10 +68,6 @@ class LembreteNaoEncontradoError(Exception):
 
 class LembreteJaMarcadoError(Exception):
     """O lembrete já saiu de aberto."""
-
-
-def _agora() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 # ----------------------------------------------------------------------------------
@@ -187,7 +184,7 @@ def _registrar(supabase, autor_id: str | None, cenario_id: str, antes: dict | No
     supabase.table("cm_registro").insert(
         {
             "autor_id": autor_id,
-            "data": _agora(),
+            "data": relogio.agora().isoformat(),
             "entidade": ENTIDADE_CENARIO,
             "entidade_id": cenario_id,
             "antes_json": antes,
@@ -444,7 +441,7 @@ def marcar_lembrete(
                 "estado": estado,
                 "observacao": (observacao or "").strip() or None,
                 "marcado_por": autor_id,
-                "marcado_em": _agora(),
+                "marcado_em": relogio.agora().isoformat(),
             }
         )
         .eq("id", lembrete_id)
