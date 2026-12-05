@@ -18,7 +18,6 @@ cancelado (pelo reenvio ou por uma versão mais nova) não muda nada.
 
 from __future__ import annotations
 
-import io
 import logging
 import os
 from collections.abc import Callable
@@ -176,10 +175,8 @@ def signatarios_do_tipo(supabase, tipo: str) -> list[dict]:
 def _pdf(documento: dict, signatarios: list[dict], envio_id: str) -> bytes:
     """O PDF da versão (WeasyPrint, como a Ata, o POP e o Termo). O texto vem
     de quem digitou e passa pelo sanitizador: o PDF não sai com travessão."""
-    from weasyprint import HTML
-
+    from app.services.pdf import gerar_pdf
     from app.services.pdf_generator import env
-    from app.services.pdf_url_fetcher import criar_pdf_url_fetcher
 
     dados = sanitizar_estrutura(
         {
@@ -202,10 +199,7 @@ def _pdf(documento: dict, signatarios: list[dict], envio_id: str) -> bytes:
     html = env.get_template("nsp_documento_para_assinatura.html").render(
         **dados, logo_path=logo_uri, font_path=font_uri
     )
-    alvo = io.BytesIO()
-    permitidos = frozenset(uri for uri in (logo_uri, font_uri) if uri)
-    HTML(string=html, url_fetcher=criar_pdf_url_fetcher(permitidos)).write_pdf(target=alvo)
-    return alvo.getvalue()
+    return gerar_pdf(html, (logo_uri, font_uri))
 
 
 def _mandar_envelope(pdf: bytes, documento: dict, envio_id: str, signatarios: list[dict]) -> tuple | None:

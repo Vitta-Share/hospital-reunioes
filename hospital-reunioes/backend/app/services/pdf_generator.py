@@ -1,15 +1,13 @@
 """Serviço de Geração de PDF usando WeasyPrint."""
 
 import copy
-import io
 import logging
 import os
 from datetime import datetime
 
 from jinja2 import Environment, FileSystemLoader
-from weasyprint import HTML
 
-from app.services.pdf_url_fetcher import criar_pdf_url_fetcher
+from app.services.pdf import gerar_pdf
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +76,6 @@ def gerar_pdf_ata(reuniao_record: dict, json_ata: dict) -> bytes:
 
         logo_uri = f"file://{logo_path}"
         font_uri = f"file://{font_path}" if font_path else None
-        assets_permitidos = frozenset(uri for uri in (logo_uri, font_uri) if uri)
 
         # Renderiza HTML
         html_content = template.render(
@@ -89,15 +86,9 @@ def gerar_pdf_ata(reuniao_record: dict, json_ata: dict) -> bytes:
             font_path=font_uri,
         )
 
-        # Converte HTML para PDF usando WeasyPrint em memória. O url_fetcher
-        # (issue #633) recusa file:// fora dos assets do template e host
-        # privado/loopback/multicast. Ele vai no construtor do `HTML`, que é
-        # quem busca os recursos: o `write_pdf` descarta opção que não conhece,
-        # então passá-lo ali desligaria a guarda em silêncio (issue #625).
-        pdf_file = io.BytesIO()
-        HTML(string=html_content, url_fetcher=criar_pdf_url_fetcher(assets_permitidos)).write_pdf(target=pdf_file)
-
-        pdf_bytes = pdf_file.getvalue()
+        # A operação única do PDF (issue #2494) recusa file:// fora dos assets
+        # do template e host privado/loopback/multicast.
+        pdf_bytes = gerar_pdf(html_content, (logo_uri, font_uri))
         logger.info(f"PDF gerado com sucesso para reunião {reuniao_dict.get('id_reuniao')} ({len(pdf_bytes)} bytes)")
 
         return pdf_bytes

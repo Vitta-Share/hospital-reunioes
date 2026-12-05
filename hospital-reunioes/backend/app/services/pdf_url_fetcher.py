@@ -9,9 +9,8 @@ Como usar, e é a parte que morde: o fetcher vai no CONSTRUTOR do `HTML`, que é
 quem busca os recursos. O `write_pdf` do WeasyPrint 70 descarta opção que não
 conhece (só loga "Unknown rendering option"), então passá-lo ali desliga a
 guarda em silêncio, com o PDF saindo igual. Foi assim que a guarda do POP viveu
-inerte da #152 até o PR #630.
-
-    HTML(string=html, url_fetcher=criar_pdf_url_fetcher(assets)).write_pdf(...)
+inerte da #152 até o PR #630. Desde a issue #2494 quem monta isso é só a
+operação única `app/services/pdf.gerar_pdf`; gerador nenhum chama o WeasyPrint.
 
 A allowlist de `file://` é casamento EXATO da URI, e o WeasyPrint NÃO normaliza a
 URL no caminho até aqui: para URL absoluta o `url_join` devolve `iri_to_uri(url)`,
