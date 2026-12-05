@@ -2,6 +2,51 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-05T19:00:51-03:00",
+      "sha": "85df5e3434ee51e0aab1654eb924b57cf39157a5",
+      "app_version": "0.406.4",
+      "subject": "Onda arq-a-onda1: Relógio do hospital, módulo único usado pela Ouvidoria e pelo cron; Acesso a dados traduz o erro do banco, e um banco em memória da casa; Leitura da Manifestação sai do router, e a C",
+      "raw_subject": "chore(deploy): registro da onda arq-a-onda1 (#2512 #2510 #2514)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2491
+      ],
+      "result": "healthy",
+      "duration_seconds": 633,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta arq-a-onda1: PR #2512 (issue #2492), PR #2510 (issue #2500), PR #2514 (issue #2501), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 10,
+        "build_s": {
+          "backend": 19
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-05T18:42:25-03:00",
       "sha": "f2691311137bc50622aae1eb8bead103aa735ea5",
       "app_version": "0.406.3",
