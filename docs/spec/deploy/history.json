@@ -2,6 +2,51 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-05T19:28:19-03:00",
+      "sha": "6b647a769b9e3a5ff3d9a9652d25e82279c4cf8a",
+      "app_version": "0.406.6",
+      "subject": "Onda arq-b-onda4: A Ouvidoria despacha pela Fila de avisos",
+      "raw_subject": "chore(deploy): registro da onda arq-b-onda4 (#2520)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2491
+      ],
+      "result": "healthy",
+      "duration_seconds": 51,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta arq-b-onda4: PR #2520 (issue #2499), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 19
+        },
+        "health_s": 10
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-05T19:06:09-03:00",
       "sha": "2fb3b54f15e4cd3213d99750a37b4c9a014241ae",
       "app_version": "0.406.5",
