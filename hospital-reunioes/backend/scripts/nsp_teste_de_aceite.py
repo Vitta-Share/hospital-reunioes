@@ -31,7 +31,6 @@ from datetime import datetime
 from pathlib import Path
 
 from app.config import settings
-from app.services.ia_chaves import ClienteDaAnthropic
 from app.services.seguranca_do_paciente import agente_de_triagem, triagem_do_agente
 
 CASOS = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "nsp" / "casos-teste-triagem-nsp.json"
@@ -83,12 +82,12 @@ def estimativa(casos: list[dict], modelo: str, vezes: int = VEZES) -> dict:
     return {"chamadas": chamadas, "tokens_do_sistema": round(sistema), "custo_usd": custo}
 
 
-def rodar(cliente, casos: list[dict], modelo: str, vezes: int = VEZES, paralelo: int = PARALELO) -> list[dict]:
+def rodar(casos: list[dict], modelo: str, vezes: int = VEZES, paralelo: int = PARALELO) -> list[dict]:
     """Cada caso `vezes` vezes, pela função do app, sem a cota do banco."""
 
     def uma(caso: dict, rodada: int) -> dict:
         triagem = agente_de_triagem.classificar_pelo_agente_do_nucleo(
-            cliente, triagem_do_agente.entrada_do_caso_de_teste(caso), modelo=modelo
+            triagem_do_agente.entrada_do_caso_de_teste(caso), modelo=modelo
         )
         return {
             "id": caso["id"],
@@ -345,7 +344,7 @@ def main(argv: list[str] | None = None, *, perguntar: Callable[[str], str] = inp
         print("Sem ANTHROPIC_API_KEY no ambiente. Nada foi chamado.")
         return 1
 
-    resultados = rodar(ClienteDaAnthropic(max_retries=2, timeout=agente_de_triagem.TEMPO_LIMITE_S), casos, args.modelo)
+    resultados = rodar(casos, args.modelo)
     Path(args.saida).write_text(json.dumps(resultados, ensure_ascii=False, indent=1), encoding="utf-8")
     linhas = metricas(casos, resultados)
     print(relatorio(linhas, args.modelo))

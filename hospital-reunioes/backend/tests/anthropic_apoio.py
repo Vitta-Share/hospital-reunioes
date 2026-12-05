@@ -179,6 +179,16 @@ class ClienteQueParou(ClienteFalso):
 FALHAS_DO_AGENTE = ("sem_chave", "rede", "recusa")
 
 
+def trocar_o_agente(monkeypatch, cliente) -> None:
+    """Liga o agente de texto com a chave de teste e põe `cliente` no lugar
+    da Anthropic: é o dublê único dos agentes que chamam a IA por ele."""
+    from app.config import settings
+    from app.services import agente_de_texto
+
+    monkeypatch.setattr(settings, "anthropic_api_key", "chave-de-teste")
+    monkeypatch.setattr(agente_de_texto, "_cliente", lambda tempo_limite: cliente)
+
+
 def derrubar_o_agente(monkeypatch, falha: str) -> None:
     """Põe o agente de texto (`app.services.agente_de_texto`) na `falha` dada."""
     from app.config import settings

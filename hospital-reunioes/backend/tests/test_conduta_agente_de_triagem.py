@@ -18,6 +18,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from anthropic_apoio import trocar_o_agente
 from conduta_apoio import Banco
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -70,9 +71,10 @@ class Modelo:
     """O dublê do cliente da Anthropic: guarda cada mensagem e devolve a
     resposta combinada, ou levanta quando `falha` é uma exceção."""
 
-    def __init__(self, resposta: dict | str | None = None, falha: Exception | None = None):
+    def __init__(self, resposta: dict | str | None = None, falha: Exception | None = None, parada: str = "end_turn"):
         self.resposta = resposta if resposta is not None else resposta_valida()
         self.falha = falha
+        self.parada = parada
         self.chamadas: list[dict] = []
         self.messages = self
 
@@ -81,7 +83,7 @@ class Modelo:
         if self.falha:
             raise self.falha
         texto = self.resposta if isinstance(self.resposta, str) else json.dumps(self.resposta, ensure_ascii=False)
-        return SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text=texto)])
+        return SimpleNamespace(stop_reason=self.parada, content=[SimpleNamespace(type="text", text=texto)])
 
     def texto_enviado(self) -> str:
         return "\n".join(m["content"] for chamada in self.chamadas for m in chamada["messages"])
@@ -172,8 +174,15 @@ class Comite:
         linha["recebido_em"] = datetime.now(UTC).isoformat()
         for funcao, argumentos in tarefas.agendadas:
             assert funcao is agente.triar_caso_fora_do_loop
-            agente.triar_caso(*argumentos, cliente=self.modelo)
+            self.triar(*argumentos)
         return caso["id"]
+
+    def triar(self, banco, caso_id: str) -> None:
+        """A triagem com o `modelo` no lugar da Anthropic, pelo dublê único
+        do agente de texto."""
+        with pytest.MonkeyPatch.context() as troca:
+            trocar_o_agente(troca, self.modelo)
+            agente.triar_caso(banco, caso_id)
 
     def cliente(self, pid: str) -> TestClient:
         app = FastAPI()
@@ -217,11 +226,19 @@ class TestSugestaoNaEntrada:
         assert sugestao["rito"]["valor"] == "RAPIDO"
         assert ("sugestao_do_agente", "o agente sugeriu a triagem") in comite.trilha(caso_id)
 
+    def test_o_prompt_vai_com_o_cache_no_fim(self):
+        comite = Comite()
+        comite.novo_caso()
+
+        assert comite.modelo.chamadas[0]["system"] == [
+            {"type": "text", "text": load_prompt(agente.PROMPT), "cache_control": {"type": "ephemeral"}}
+        ]
+
     def test_o_agente_le_o_caso_uma_unica_vez(self):
         comite = Comite()
         caso_id = comite.novo_caso()
 
-        agente.triar_caso(comite.banco, caso_id, cliente=comite.modelo)
+        comite.triar(comite.banco, caso_id)
 
         assert len(comite.modelo.chamadas) == 1
         assert len(comite.sugestoes(caso_id)) == 1
@@ -298,6 +315,14 @@ class TestSemSugestao:
         assert len(comite.modelo.chamadas) == 1
         assert comite.sugestoes(caso_id)[0]["motivo_manual"] == "agente_fora"
         assert ("triagem_manual", "sem sugestão do agente: o agente está fora do ar") in comite.trilha(caso_id)
+
+    @pytest.mark.parametrize("parada", ["refusal", "max_tokens"])
+    def test_recusa_e_corte_no_teto_contam_como_resposta_fora_do_formato(self, parada):
+        comite = Comite(modelo=Modelo(parada=parada))
+        caso_id = comite.novo_caso()
+
+        assert len(comite.modelo.chamadas) == 1
+        assert comite.sugestoes(caso_id)[0]["motivo_manual"] == "validacao"
 
     def test_resposta_fora_do_formato_nao_vira_sugestao(self):
         comite = Comite(modelo=Modelo(resposta=resposta_valida(rito=_item("ENCAMINHAMENTO"))))

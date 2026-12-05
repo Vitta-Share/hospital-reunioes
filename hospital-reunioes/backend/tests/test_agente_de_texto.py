@@ -11,6 +11,7 @@ from anthropic_apoio import ClienteFalso, ClienteQueParou
 from app.config import settings
 from app.services import agente_de_texto
 from app.services.agente_de_texto import AgenteDeTextoError
+from app.services.prompt_loader import load_prompt
 
 PROMPT = "conduta_trava_de_robustez"
 
@@ -137,3 +138,52 @@ def test_conversa_inteira_vai_como_veio(monkeypatch):
     agente_de_texto.pedir_texto(PROMPT, conversa, modelo="m", max_tokens=1, tempo_limite=1.0)
 
     assert falso.chamadas[0]["messages"] == conversa
+
+
+def test_o_prompt_vai_com_a_marca_de_cache_quando_pedida(monkeypatch):
+    falso = ClienteFalso("{}")
+    _trocar(monkeypatch, falso)
+
+    agente_de_texto.pedir_json(
+        (PROMPT, "conduta_aviso_fora_do_canal"),
+        "a mensagem",
+        modelo="m",
+        max_tokens=1,
+        tempo_limite=1.0,
+        cache=True,
+    )
+
+    assert falso.chamadas[0]["system"] == [
+        {"type": "text", "text": load_prompt(PROMPT)},
+        {"type": "text", "text": load_prompt("conduta_aviso_fora_do_canal"), "cache_control": {"type": "ephemeral"}},
+    ]
+
+
+def test_sem_cache_o_prompt_vai_como_texto(monkeypatch):
+    falso = ClienteFalso("{}")
+    _trocar(monkeypatch, falso)
+
+    _pedir_json()
+
+    assert falso.chamadas[0]["system"] == load_prompt(PROMPT)
+
+
+AGENTES_DE_TRIAGEM = (
+    "ouvidoria_agente_triagem.py",
+    "seguranca_do_paciente/agente_de_triagem.py",
+    "conduta/agente_de_triagem.py",
+    "conduta/aviso_fora_do_canal.py",
+)
+
+
+@pytest.mark.parametrize("caminho", AGENTES_DE_TRIAGEM)
+def test_os_agentes_de_triagem_chamam_a_ia_so_pelo_agente_de_texto(caminho):
+    """Issue #2496: nenhum cliente próprio, nenhum teste de `stop_reason` e
+    nenhum recorte de JSON sobra nos agentes de triagem."""
+    arvore = ast.parse((Path(agente_de_texto.__file__).parent / caminho).read_text(encoding="utf-8"))
+    nomes = {n.id for n in ast.walk(arvore) if isinstance(n, ast.Name)}
+    nomes |= {n.attr for n in ast.walk(arvore) if isinstance(n, ast.Attribute)}
+    nomes |= {a.name for n in ast.walk(arvore) if isinstance(n, ast.ImportFrom) for a in n.names}
+
+    assert {"messages", "ClienteDaAnthropic", "stop_reason", "rfind"} & nomes == set()
+    assert "agente_de_texto" in nomes
