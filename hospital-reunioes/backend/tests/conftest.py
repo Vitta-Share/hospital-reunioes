@@ -326,6 +326,16 @@ def transporte_falso(monkeypatch):
 
 
 @pytest.fixture
+def relogio_parado(monkeypatch):
+    """Para o relógio do hospital (`app.services.relogio`) num instante, num
+    dia ou numa função que anda (issue #2492). Chame de novo para mudar a
+    hora. Detalhes em `relogio_apoio.parar`."""
+    from relogio_apoio import parar
+
+    return lambda quando: parar(monkeypatch, quando)
+
+
+@pytest.fixture
 def sem_transporte_de_email(monkeypatch):
     """Põe o `email_service` no modo mock, sem provedor nenhum configurado.
 
