@@ -2,6 +2,51 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-05T18:33:12-03:00",
+      "sha": "fa584785f319e55dabdb786974a52a1f74489706",
+      "app_version": "0.406.2",
+      "subject": "Onda arq-b-onda1: Uma operação só gera todos os PDFs; Envio de e-mail público, com transporte falso para os testes; Agente de texto, uma chamada de IA usada pelo Canal de Conduta",
+      "raw_subject": "chore(deploy): registro da onda arq-b-onda1 (#2509 #2511 #2513)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2491
+      ],
+      "result": "healthy",
+      "duration_seconds": 265,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta arq-b-onda1: PR #2509 (issue #2494), PR #2511 (issue #2497), PR #2513 (issue #2495), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 10,
+        "build_s": {
+          "backend": 27
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-05T16:38:44-03:00",
       "sha": "2081e7f91165107bcbed3f27d992fc07ca61a87e",
       "app_version": "0.406.1",
