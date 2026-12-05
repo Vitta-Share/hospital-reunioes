@@ -2,7 +2,8 @@
 #2491, ADR 0120).
 
 Acionar a área, dar ciência do elogio, mandar ao Núcleo de Segurança do
-Paciente e, desde a issue #2502, pausar, retomar e redirecionar, chamados direto no módulo com o banco em memória da casa e o relógio
+Paciente e, desde a issue #2502, pausar, retomar e redirecionar, chamados
+direto no módulo com o banco em memória da casa e o relógio
 parado: sem `TestClient` e sem trocar `get_participante_for_user`. A recusa sai
 como erro do domínio, com a frase da tela; o status HTTP é do router, e os
 testes de rota (`test_ouvidoria_validacao_acionamento` e os vizinhos) seguem
