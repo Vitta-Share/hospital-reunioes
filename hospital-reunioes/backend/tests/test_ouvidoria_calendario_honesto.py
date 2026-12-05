@@ -36,6 +36,7 @@ from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
 from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
+from app.services import feriados as servico_de_feriados  # noqa: E402
 
 OUVIDOR = {"id": "P10", "nome_completo": "Marta Ouvidora", "access_profile": None, "perfil_ouvidoria": "ouvidor"}
 
@@ -237,7 +238,7 @@ class TestOLogDizOQueFoiEngolido:
         foi o banco, a rede ou um bug."""
         supabase = _SupabaseFake(CALENDARIO, indisponiveis={"ouvidoria_feriados"})
         with caplog.at_level(logging.WARNING, logger="app.routers.ouvidoria"):
-            feriados, degradado = ouvidoria_router.carregar_feriados_ou_degradado(supabase)
+            feriados, degradado = servico_de_feriados.carregar_feriados_ou_degradado(supabase)
         assert feriados == frozenset(), "o fail-open é a promessa da função e não mudou"
         assert degradado == ["feriados"]
         assert "Falha ao carregar feriados" in caplog.text
@@ -249,8 +250,8 @@ class TestVazioNaoEIlegivel:
     def test_a_funcao_separa_calendario_vazio_de_calendario_ilegivel(self):
         """Os dois casos devolvem o MESMO conjunto vazio, e é por isso que o
         número nunca vai poder distingui-los. Quem distingue é o `degradado`."""
-        vazio, marca_do_vazio = ouvidoria_router.carregar_feriados_ou_degradado(_SupabaseFake([]))
-        ilegivel, marca_do_ilegivel = ouvidoria_router.carregar_feriados_ou_degradado(
+        vazio, marca_do_vazio = servico_de_feriados.carregar_feriados_ou_degradado(_SupabaseFake([]))
+        ilegivel, marca_do_ilegivel = servico_de_feriados.carregar_feriados_ou_degradado(
             _SupabaseFake(CALENDARIO, indisponiveis={"ouvidoria_feriados"})
         )
         assert vazio == ilegivel == frozenset()
@@ -318,7 +319,7 @@ class TestFalhaDeRedeNaoDerrubaAPagina:
     @pytest.mark.parametrize("falha", FALHAS_DE_TRANSPORTE)
     def test_a_funcao_devolve_o_fail_open_marcado_e_loga_a_causa(self, caplog, falha):
         with caplog.at_level(logging.WARNING, logger="app.routers.ouvidoria"):
-            feriados, degradado = ouvidoria_router.carregar_feriados_ou_degradado(
+            feriados, degradado = servico_de_feriados.carregar_feriados_ou_degradado(
                 _SupabaseFake(CALENDARIO, falha_de_transporte=falha)
             )
         assert (feriados, degradado) == (frozenset(), ["feriados"])
@@ -340,19 +341,19 @@ class TestErroDeProgramacaoSobe:
         teste ficaram verdes rodando com calendário vazio porque o `except`
         largo engoliu justamente este erro."""
         with pytest.raises(AttributeError):
-            ouvidoria_router.carregar_feriados_ou_degradado(_SupabaseFake(CALENDARIO, sem_recorte=True))
+            servico_de_feriados.carregar_feriados_ou_degradado(_SupabaseFake(CALENDARIO, sem_recorte=True))
 
     def test_o_mesmo_fake_com_range_le_o_calendario(self):
         """A outra ponta do teste acima: o cenário não é vermelho por estar
         quebrado de fábrica, e o caminho feliz devolve o feriado."""
-        feriados, degradado = ouvidoria_router.carregar_feriados_ou_degradado(_SupabaseFake(CALENDARIO))
+        feriados, degradado = servico_de_feriados.carregar_feriados_ou_degradado(_SupabaseFake(CALENDARIO))
         assert feriados == frozenset({dt.date.fromisoformat(FERIADO_NO_MEIO)})
         assert degradado == []
 
     def test_data_malformada_no_banco_continua_no_fail_open(self):
         """Onde o `except` continua largo de propósito: uma data que não parseia
         é dado ruim, não bug de código, e a promessa é a tela abrir."""
-        feriados, degradado = ouvidoria_router.carregar_feriados_ou_degradado(
+        feriados, degradado = servico_de_feriados.carregar_feriados_ou_degradado(
             _SupabaseFake([{"data": "31/12/2026", "nome": "Malformada", "abrangencia": "nacional"}])
         )
         assert feriados == frozenset()

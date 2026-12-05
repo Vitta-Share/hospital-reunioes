@@ -93,10 +93,10 @@ def _reuniao_do_caso(supabase, caso_id: str) -> dict[str, Any] | None:
 
 
 def _criar_a_reuniao(supabase, caso: dict, dia: date, nucleo_id: str, autor_id: str) -> dict[str, Any]:
-    from app.routers.reunioes import _generate_reuniao_id
+    from app.services import id_da_reuniao
 
     linha = {
-        "id_reuniao": _generate_reuniao_id(dia),
+        "id_reuniao": id_da_reuniao.gerar(dia),
         "titulo": f"Análise do caso {caso['protocolo']}",
         "data": dia.isoformat(),
         "hora_inicio": None,

@@ -45,6 +45,7 @@ from app.models.schemas import (
     TipoReuniao,
 )
 from app.services import audit, participantes_ata_service, reuniao_email_service
+from app.services.id_da_reuniao import gerar as _generate_reuniao_id
 from app.services.quadro_classificacao import classificar_quadro, rotinas_incompletas
 from app.services.reunioes_consulta import consultar_reunioes, participantes_por_reuniao
 from app.services.seguranca_do_paciente import ata as ata_do_nucleo
@@ -88,14 +89,6 @@ _DETALHE_SEM_SETOR = "Escolha o setor da reunião na lista de setores."
 
 class CorrecaoInternaRequest(BaseModel):
     texto: str
-
-
-def _generate_reuniao_id(data: date) -> str:
-    import uuid
-
-    ts = datetime.now().strftime("%H%M%S")
-    uid = uuid.uuid4().hex[:2].upper()
-    return f"RD_{data.strftime('%Y%m%d')}_{ts}{uid}"
 
 
 # Campos da reunião que carregam conteúdo de ata (ou ponteiros pra ele) e

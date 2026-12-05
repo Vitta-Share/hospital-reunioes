@@ -334,7 +334,7 @@ class TestPapeisInternos:
     def test_a_lista_cobre_os_perfis_do_modulo_da_ouvidoria(self):
         """`ouvidor` e `diretoria_executiva` são os `PERFIS_OUVIDORIA` do router,
         e `setor` é quem responde pelo portal tokenizado."""
-        from app.routers.ouvidoria import PERFIS_OUVIDORIA
+        from app.services.ouvidoria_papel import PERFIS_OUVIDORIA
 
         assert set(PERFIS_OUVIDORIA) <= PAPEIS_INTERNOS
         assert "setor" in PAPEIS_INTERNOS
