@@ -316,6 +316,16 @@ def pytest_collection_modifyitems(config, items):
 
 
 @pytest.fixture
+def transporte_falso(monkeypatch):
+    """Captura os e-mails do app num transporte falso (issue #2497). Ver
+    `email_apoio.py`: `enviados` guarda o que sairia e `responde` decide o
+    que o provedor diria."""
+    from email_apoio import instalar_transporte_falso
+
+    return instalar_transporte_falso(monkeypatch)
+
+
+@pytest.fixture
 def sem_transporte_de_email(monkeypatch):
     """Põe o `email_service` no modo mock, sem provedor nenhum configurado.
 
