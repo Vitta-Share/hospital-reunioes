@@ -68,11 +68,12 @@ sequenceDiagram
 ## 3. Rotas (API) (auto)
 
 <!-- AUTO:rotas:start -->
-**526 endpoints** em 31 áreas:
+**527 endpoints** em 32 áreas:
 
 | Área | Endpoints |
 |---|---|
 | `aceite` | 3 |
+| `acesso` | 1 |
 | `admin` | 65 |
 | `ana` | 5 |
 | `assistente-do-app` | 4 |
