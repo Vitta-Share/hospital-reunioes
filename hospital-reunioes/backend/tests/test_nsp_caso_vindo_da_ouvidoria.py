@@ -25,7 +25,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 from anthropic_apoio import trocar_o_agente
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from postgrest.exceptions import APIError
 from slowapi import _rate_limit_exceeded_handler
@@ -59,7 +59,7 @@ from app.middleware.request_context import RequestContextMiddleware  # noqa: E40
 from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
 from app.routers import ouvidoria_setor as ouvidoria_setor_router  # noqa: E402
 from app.routers import seguranca_do_paciente_notificacoes as nsp_router  # noqa: E402
-from app.services import ouvidoria_acionamentos, ouvidoria_nucleo  # noqa: E402
+from app.services import ouvidoria_acionamentos, ouvidoria_manifestacao, ouvidoria_nucleo  # noqa: E402
 from app.services.seguranca_do_paciente import agente_de_triagem  # noqa: E402
 
 SETOR_ID = "11111111-1111-1111-1111-111111111111"
@@ -772,7 +772,7 @@ class TestOAgenteTriaOQueNascePelaPonte:
         então a leitura do agente tem de sair da primeira."""
         modelo = _com_modelo(monkeypatch, SUGESTAO_DA_QUEDA)
         client, supabase = _client(monkeypatch, _banco_com_cota(_caso_apontado(setor_id=SETOR_ID)))
-        acionador_original = ouvidoria_router.acionador_do_tipo
+        acionador_original = ouvidoria_manifestacao.acionador_do_tipo
         quedas = [1]
 
         def _acionador(pedido):
@@ -780,12 +780,12 @@ class TestOAgenteTriaOQueNascePelaPonte:
                 quedas[0] -= 1
 
                 def _caiu(*_a, **_kw):
-                    raise HTTPException(status_code=503, detail="O acionamento da área caiu.")
+                    raise ouvidoria_manifestacao.ForaDoAr("O acionamento da área caiu.")
 
                 return _caiu
             return acionador_original(pedido)
 
-        monkeypatch.setattr(ouvidoria_router, "acionador_do_tipo", _acionador)
+        monkeypatch.setattr(ouvidoria_manifestacao, "acionador_do_tipo", _acionador)
 
         primeira = _validar(client, nsp_decisao="confirmado")
 
