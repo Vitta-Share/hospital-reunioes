@@ -23,7 +23,6 @@ Núcleo, e o comportamento do Núcleo é o de antes.
 
 from __future__ import annotations
 
-import io
 import logging
 import os
 from datetime import UTC, date, datetime
@@ -231,10 +230,8 @@ def dados_do_termo(
 def gerar_pdf_do_termo(dados: dict) -> bytes:
     """O PDF do Termo com o Regimento no fim (WeasyPrint, como a Ata e o POP),
     no modelo que veio em `dados`."""
-    from weasyprint import HTML
-
+    from app.services.pdf import gerar_pdf
     from app.services.pdf_generator import env
-    from app.services.pdf_url_fetcher import criar_pdf_url_fetcher
 
     base = os.path.join(os.path.dirname(__file__), "..", "..", "static")
     logo_path = os.path.abspath(os.path.join(base, "images", "logo_hospital.png"))
@@ -243,10 +240,7 @@ def gerar_pdf_do_termo(dados: dict) -> bytes:
     font_uri = f"file://{font_path}" if os.path.exists(font_path) else None
 
     html = env.get_template(dados["modelo"]).render(**dados, logo_path=logo_uri, font_path=font_uri)
-    alvo = io.BytesIO()
-    permitidos = frozenset(uri for uri in (logo_uri, font_uri) if uri)
-    HTML(string=html, url_fetcher=criar_pdf_url_fetcher(permitidos)).write_pdf(target=alvo)
-    return alvo.getvalue()
+    return gerar_pdf(html, (logo_uri, font_uri))
 
 
 # ---------------------------------------------------------------------------

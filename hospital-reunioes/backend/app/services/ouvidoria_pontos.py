@@ -13,7 +13,7 @@ import logging
 import os
 import secrets
 
-from app.services.pdf_url_fetcher import criar_pdf_url_fetcher
+from app.services.pdf import gerar_pdf
 
 logger = logging.getLogger(__name__)
 
@@ -368,15 +368,9 @@ def pdf_do_cartaz(ponto: dict, formato: str = "a4") -> bytes:
     A allowlist de `file://` do A5 é VAZIA de propósito: logo e QR entram
     embutidos como `data:`. A do A4 tem só a fonte HP Simplified, que vai
     embutida no PDF.
-
-    O fetcher (issue #633) vai no construtor do `HTML`, que é quem busca os
-    recursos: o `write_pdf` descarta opção que não conhece, então passá-lo ali
-    desligaria a guarda em silêncio (issue #625).
     """
-    from weasyprint import HTML
-
     assets = _assets_do_cartaz_a4() if formato == "a4" else frozenset()
-    return HTML(string=html_do_cartaz(ponto, formato), url_fetcher=criar_pdf_url_fetcher(assets)).write_pdf()
+    return gerar_pdf(html_do_cartaz(ponto, formato), assets)
 
 
 def por_id(supabase, ponto_id: str) -> dict | None:

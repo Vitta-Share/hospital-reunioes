@@ -51,7 +51,6 @@ bloco da seção de pendências, e não de leitura própria deste módulo.
 from __future__ import annotations
 
 import datetime as dt
-import io
 import logging
 import os
 from dataclasses import dataclass
@@ -59,7 +58,6 @@ from dataclasses import dataclass
 import httpx
 from jinja2 import Environment, FileSystemLoader
 from postgrest.exceptions import APIError
-from weasyprint import HTML
 
 from app.services import ai_processor, ouvidoria_metricas, ouvidoria_nota_externa, ouvidoria_notificacoes
 from app.services.audit import log_action
@@ -68,7 +66,7 @@ from app.services.ouvidoria_metricas import Periodo
 from app.services.ouvidoria_prazos import FUSO as FUSO_HOSPITAL
 from app.services.ouvidoria_pseudonimizacao import pseudonimizar
 from app.services.ouvidoria_taxonomia import LIMITE_SETOR, ROTULO_TIPO
-from app.services.pdf_url_fetcher import criar_pdf_url_fetcher
+from app.services.pdf import gerar_pdf
 
 logger = logging.getLogger(__name__)
 
@@ -718,17 +716,11 @@ def montar_html(registro: dict) -> str:
 
 
 def renderizar_pdf(registro: dict) -> bytes:
-    """Os bytes do PDF, pelo mesmo caminho da Ata: Jinja2 mais WeasyPrint.
-
-    O url_fetcher (issue #633) recusa file:// fora dos assets do template e
-    host privado/loopback/multicast. Ele vai no construtor do `HTML`, que é quem
-    busca os recursos: o `write_pdf` descarta opção que não conhece, então
-    passá-lo ali desligaria a guarda em silêncio (issue #625).
+    """Os bytes do PDF, pelo mesmo caminho da Ata: Jinja2 mais a operação única
+    do PDF (issue #2494), que recusa file:// fora dos assets do template e host
+    privado/loopback/multicast.
     """
-    saida = io.BytesIO()
-    assets_permitidos = frozenset(uri for uri in _assets_do_template() if uri)
-    HTML(string=montar_html(registro), url_fetcher=criar_pdf_url_fetcher(assets_permitidos)).write_pdf(target=saida)
-    return saida.getvalue()
+    return gerar_pdf(montar_html(registro), _assets_do_template())
 
 
 def nome_do_arquivo(registro: dict) -> str:

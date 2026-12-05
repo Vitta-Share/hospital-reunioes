@@ -13,14 +13,11 @@ Nomenclatura travada do DRF §3.3:
 
 from __future__ import annotations
 
-import io
 import logging
 import os
 import re
 import unicodedata
 from datetime import datetime
-
-from app.services.pdf_url_fetcher import criar_pdf_url_fetcher
 
 logger = logging.getLogger(__name__)
 
@@ -176,15 +173,6 @@ def markdown_secao_html(conteudo: str) -> str:
     )
 
 
-# ─── url_fetcher do PDF: defesa em profundidade contra file:// / SSRF ────────
-
-# A guarda saiu daqui para `app/services/pdf_url_fetcher.py` (issue #633): Ata,
-# relatório da Ouvidoria e cartaz dos Pontos de escuta passaram a usar a mesma,
-# e lá ela também recusa multicast. O nome privado continua sendo o ponto de
-# entrada do POP para o `gerar_pdf_pop` (e para o teste que espia o render).
-_criar_pdf_url_fetcher = criar_pdf_url_fetcher
-
-
 # ─── Geração do PDF ──────────────────────────────────────────────────────────
 
 
@@ -195,8 +183,7 @@ def gerar_pdf_pop(*, pop: dict, setor: dict, versao: dict, nomes_designados: dic
     # Lazy como no pipeline (orchestrator): o WeasyPrint exige libs nativas
     # (glib/pango) que não existem em todo ambiente de teste — só quem gera
     # PDF de fato paga o import.
-    from weasyprint import HTML
-
+    from app.services.pdf import gerar_pdf
     from app.services.pdf_generator import env, formatar_data
 
     template = env.get_template("pop_template.html")
@@ -249,7 +236,6 @@ def gerar_pdf_pop(*, pop: dict, setor: dict, versao: dict, nomes_designados: dic
 
     logo_uri = f"file://{logo_path}"
     font_uri = f"file://{font_path}" if font_path else None
-    assets_permitidos = frozenset(uri for uri in (logo_uri, font_uri) if uri)
 
     html_content = template.render(
         pop=pop,
@@ -268,14 +254,9 @@ def gerar_pdf_pop(*, pop: dict, setor: dict, versao: dict, nomes_designados: dic
         font_path=font_uri,
     )
 
-    # Defesa em profundidade: além do bleach no conteúdo, o fetcher recusa
-    # qualquer file:// fora dos assets do template e qualquer host privado.
-    # O fetcher vai no construtor do `HTML`, que é quem busca os recursos: o
-    # `write_pdf` do WeasyPrint 70 descarta opção que não conhece (só loga
-    # "Unknown rendering option"), então passá-lo ali desligaria a guarda em
-    # silêncio.
-    pdf_file = io.BytesIO()
-    HTML(string=html_content, url_fetcher=_criar_pdf_url_fetcher(assets_permitidos)).write_pdf(target=pdf_file)
-    pdf_bytes = pdf_file.getvalue()
+    # Defesa em profundidade: além do bleach no conteúdo, a operação única do
+    # PDF (issue #2494) recusa qualquer file:// fora dos assets do template e
+    # qualquer host privado.
+    pdf_bytes = gerar_pdf(html_content, (logo_uri, font_uri))
     logger.info(f"PDF do POP {pop.get('codigo')} v{versao.get('numero_versao')} gerado ({len(pdf_bytes)} bytes)")
     return pdf_bytes
