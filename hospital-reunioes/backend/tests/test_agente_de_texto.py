@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import ast
+from pathlib import Path
+
 import pytest
-from anthropic_apoio import ClienteFalso
+from anthropic_apoio import ClienteFalso, ClienteQueParou
 
 from app.config import settings
 from app.services import agente_de_texto
@@ -44,23 +47,10 @@ def _pedir_json():
     )
 
 
-class _ClienteQueParou(ClienteFalso):
-    """Responde com o `stop_reason` dado (recusa ou corte no teto)."""
-
-    def __init__(self, parada: str):
-        super().__init__("{}")
-        self.parada = parada
-
-    def _create(self, **kwargs):
-        resposta = super()._create(**kwargs)
-        resposta.stop_reason = self.parada
-        return resposta
-
-
 @pytest.mark.parametrize("pedir", [_pedir_texto, _pedir_json])
 @pytest.mark.parametrize(("parada", "motivo"), [("refusal", "recusa"), ("max_tokens", "corte")])
 def test_recusa_e_corte_no_teto_viram_o_erro_do_agente(monkeypatch, pedir, parada, motivo):
-    _trocar(monkeypatch, _ClienteQueParou(parada))
+    _trocar(monkeypatch, ClienteQueParou(parada))
 
     with pytest.raises(AgenteDeTextoError) as erro:
         pedir()
@@ -119,6 +109,20 @@ def test_travessao_sai_do_texto(monkeypatch):
     _trocar(monkeypatch, ClienteFalso("O caso — grave — segue. Pág. 3–5."))
 
     assert _pedir_texto() == "O caso, grave, segue. Pág. 3-5."
+
+
+def test_o_canal_de_conduta_nao_tem_cliente_nem_chamada_propria_ao_agente():
+    """Os agentes do Canal chamam a IA só pelo agente de texto: nenhuma
+    função `_cliente_do_agente_*` ou `_pedir_ao_agente_*` sobra lá."""
+    pasta = Path(agente_de_texto.__file__).parent / "conduta"
+    proprias = [
+        f"{arquivo.name}:{no.name}"
+        for arquivo in sorted(pasta.glob("*.py"))
+        for no in ast.walk(ast.parse(arquivo.read_text(encoding="utf-8")))
+        if isinstance(no, ast.FunctionDef) and no.name.startswith(("_cliente_do_agente", "_pedir_ao_agente"))
+    ]
+
+    assert proprias == []
 
 
 def test_conversa_inteira_vai_como_veio(monkeypatch):
