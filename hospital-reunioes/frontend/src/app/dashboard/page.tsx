@@ -18,6 +18,10 @@ import type { SemanaDaEvolucao } from "@/components/dashboard/EvolucaoSemanal";
 import type { LinhaDoRanking, SetorDosAtrasos } from "@/components/dashboard/RankingDeAtrasos";
 import type { SetorBarEntry } from "@/components/dashboard/SetorBarChart";
 import type { PieEntry } from "@/components/dashboard/StatusPieChart";
+import { DashboardNoVisualNovo, type PainelNoVisualNovo } from "@/components/dashboard/DashboardNoVisualNovo";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { prazosDoPeriodo, type PeriodoDoPainel } from "@/lib/dashboard/painelNovo";
+import { chaveDoDia } from "@/lib/reunioes/calendario";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -76,7 +80,7 @@ interface PainelDoServidor {
   ranking?: LinhaDoRanking[] | null;
   // A fotografia de segunda (issue #1873): a evolução e os cards da semana
   // anterior, que dão a seta. Sem a fotografia da semana anterior, null.
-  evolucao?: SemanaDaEvolucao[];
+  evolucao?: (SemanaDaEvolucao & { conformidade?: number | null })[];
   semana_anterior?: CardsDoServidor | null;
 }
 
@@ -94,6 +98,10 @@ const STATUS_COLORS: Record<string, string> = {
 
 export default function DashboardPage() {
   const router = useRouter();
+  const visualNovo = useVisualNovo();
+  // O painel inteiro, que o visual novo lê como veio (issue #2413).
+  const [painelNovo, setPainelNovo] = useState<PainelNoVisualNovo | null>(null);
+  const [periodo, setPeriodo] = useState<PeriodoDoPainel>("todo");
 
   const [stats, setStats] = useState<Stats | null>(null);
   const [statsAnteriores, setStatsAnteriores] = useState<Stats | null>(null);
@@ -247,6 +255,7 @@ export default function DashboardPage() {
           "aguardam-assinatura": painel.aguardam_assinatura,
         });
 
+        setPainelNovo(painel);
         setStats(paraStats(painel.cards));
         setStatsAnteriores(painel.semana_anterior ? paraStats(painel.semana_anterior) : null);
         setEvolucao(painel.evolucao ?? []);
@@ -383,6 +392,40 @@ export default function DashboardPage() {
     [participantesFiltrados]
   );
 
+  const modalDaLista = listaAberta && (
+    <ListaAtasModal
+      titulo={listaAberta === "atas-paradas" ? "Atas Paradas" : "Aguardam Assinatura"}
+      atas={listasDeAtas[listaAberta]}
+      token={listaAberta === "aguardam-assinatura" ? token : null}
+      onClose={() => setListaAberta(null)}
+    />
+  );
+
+  if (visualNovo) {
+    return (
+      <>
+        <DashboardNoVisualNovo
+          painel={painelNovo}
+          periodo={periodo}
+          aoMudarPeriodo={(novo) => {
+            const { prazoDe, prazoAte } = prazosDoPeriodo(novo, chaveDoDia(new Date()));
+            setPeriodo(novo);
+            setFiltroPrazoDe(prazoDe);
+            setFiltroPrazoAte(prazoAte);
+          }}
+          setores={listaSetores.map((s) => ({ valor: s, texto: s }))}
+          setoresEscolhidos={filtroSetores}
+          aoMudarSetores={setFiltroSetores}
+          responsaveis={participantesFiltrados.map((p) => ({ valor: p.id, texto: p.nome_completo }))}
+          responsaveisEscolhidos={filtroResponsaveis}
+          aoMudarResponsaveis={setFiltroResponsaveis}
+          aoAbrirLista={setListaAberta}
+        />
+        {modalDaLista}
+      </>
+    );
+  }
+
   return (
     <div className="max-w-7xl mx-auto animate-fade-in-up pb-10">
       {/* Welcome */}
@@ -408,14 +451,7 @@ export default function DashboardPage() {
         onAbrirLista={setListaAberta}
       />
 
-      {listaAberta && (
-        <ListaAtasModal
-          titulo={listaAberta === "atas-paradas" ? "Atas Paradas" : "Aguardam Assinatura"}
-          atas={listasDeAtas[listaAberta]}
-          token={listaAberta === "aguardam-assinatura" ? token : null}
-          onClose={() => setListaAberta(null)}
-        />
-      )}
+      {modalDaLista}
 
       {/* Filtros Dinâmicos */}
       <DashboardFilters

@@ -44,7 +44,7 @@ from app.models.schemas import (
     ReuniaoResponse,
     TipoReuniao,
 )
-from app.services import audit, participantes_ata_service, reuniao_email_service
+from app.services import agenda_das_reunioes, audit, participantes_ata_service, reuniao_email_service
 from app.services.quadro_classificacao import classificar_quadro, rotinas_incompletas
 from app.services.reunioes_consulta import consultar_reunioes, participantes_por_reuniao
 from app.services.seguranca_do_paciente import ata as ata_do_nucleo
@@ -306,6 +306,7 @@ async def agendar_reuniao(
 async def list_reunioes_calendario(
     data_inicio: date | None = Query(None),
     data_fim: date | None = Query(None),
+    incluir_abertas: bool = Query(False),
     current_user: dict = Depends(get_current_user),
     supabase=Depends(get_supabase_client),
 ):
@@ -315,32 +316,52 @@ async def list_reunioes_calendario(
     veem tudo (None = sem filtro); regular vê só as reuniões em que aparece como
     participante. O select abaixo é uma whitelist explícita de colunas — não
     expõe json_ata/url_pdf_*. Nenhuma redação extra necessária pra secretária.
-    """
-    query = (
-        supabase.table("reunioes")
-        .select(
-            "id_reuniao, data, hora_inicio, tipo, titulo, objetivo, status_ata, facilitador_id, criada_por, id_grupo_recorrencia, nome_grupo_recorrencia"  # noqa: E501
-        )
-        .neq("status_ata", "CANCELADA")
-    )
-    if data_inicio:
-        query = query.gte("data", str(data_inicio))
-    if data_fim:
-        query = query.lte("data", str(data_fim))
 
+    A lista de Reuniões do visual novo (issue #2413) pede `incluir_abertas`: a
+    Ata ainda aberta de antes de `data_inicio` vem junto. Cada linha traz o
+    Nível do prazo, se falta a assinatura de quem vê e o nome de quem conduz
+    (`agenda_das_reunioes`).
+    """
     # O calendário mostra a reunião do Núcleo a quem tem `calendario` no módulo,
     # o membro sem Termo inclusive, que vê a data e não abre a ata (#1772).
     visibilidade = await get_visibilidade_das_reunioes(current_user, supabase, recurso="calendario")
     allowed_ids = visibilidade.permitidas
-    if allowed_ids is not None:
-        if not allowed_ids:
-            return []
-        query = query.in_("id_reuniao", allowed_ids)
-    if visibilidade.ocultas:
-        query = query.not_.in_("id_reuniao", visibilidade.ocultas)
+    if allowed_ids is not None and not allowed_ids:
+        return []
 
-    result = query.order("data", desc=False).execute()
-    reunioes = result.data
+    def _consulta():
+        query = (
+            supabase.table("reunioes")
+            .select(
+                "id_reuniao, data, hora_inicio, tipo, titulo, objetivo, status_ata, facilitador_id, criada_por, id_grupo_recorrencia, nome_grupo_recorrencia, colegiado_id, updated_at"  # noqa: E501
+            )
+            .neq("status_ata", "CANCELADA")
+        )
+        if allowed_ids is not None:
+            query = query.in_("id_reuniao", allowed_ids)
+        if visibilidade.ocultas:
+            query = query.not_.in_("id_reuniao", visibilidade.ocultas)
+        return query
+
+    query = _consulta()
+    if data_inicio:
+        query = query.gte("data", str(data_inicio))
+    if data_fim:
+        query = query.lte("data", str(data_fim))
+    reunioes = query.order("data", desc=False).execute().data or []
+
+    if incluir_abertas and data_inicio:
+        vistas = {r["id_reuniao"] for r in reunioes}
+        antes = (
+            _consulta()
+            .lte("data", str(data_inicio - timedelta(days=1)))
+            .not_.in_("status_ata", list(agenda_das_reunioes.FECHADAS))
+            .order("data", desc=False)
+            .execute()
+            .data
+            or []
+        )
+        reunioes = [r for r in antes if r["id_reuniao"] not in vistas] + reunioes
 
     # Enriquecer com participantes (a mesma consulta do Conector, issue #1610)
     participantes_map = participantes_por_reuniao(supabase, [r["id_reuniao"] for r in reunioes])
@@ -348,6 +369,8 @@ async def list_reunioes_calendario(
     for r in reunioes:
         r["participantes"] = participantes_map.get(r["id_reuniao"], [])
 
+    me = await get_participante_for_user(current_user, supabase)
+    agenda_das_reunioes.enriquecer(supabase, reunioes, me, agenda_das_reunioes.agora())
     return reunioes
 
 
