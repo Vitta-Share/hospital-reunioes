@@ -21,7 +21,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from anthropic_apoio import ClienteFalso  # noqa: E402
+from anthropic_apoio import ClienteFalso, trocar_o_agente  # noqa: E402
 from test_ouvidoria_nucleo_seguranca_paciente import _banco, _caso, _client  # noqa: E402
 
 from app.services import ouvidoria_agente_triagem  # noqa: E402
@@ -49,7 +49,7 @@ APONTAMENTO = json.dumps(
 def modelo(monkeypatch):
     """O agente simulado. O teste troca `modelo.texto` para mudar a resposta."""
     cliente = ClienteFalso(APONTAMENTO)
-    monkeypatch.setattr(ouvidoria_agente_triagem, "_cliente", lambda: cliente)
+    trocar_o_agente(monkeypatch, cliente)
     return cliente
 
 
