@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.dependencies import get_supabase_client, require_ana_api_key
 from app.limiter import limiter
 from app.services import ouvidoria_acuse, ouvidoria_agente_triagem
+from app.services.ouvidoria_leitura import CAMPOS_PROTOCOLO_TUPLA
 from app.services.ouvidoria_taxonomia import colunas_do_setor, nasce_sigilosa
 from app.utils.ana_resposta import filtrar_por_termo, montar_resposta
 from app.utils.text_sanitizer import sanitizar_travessao, texto_ou_nulo
@@ -131,21 +132,9 @@ _DICAS_CIRURGIA = {
     ),
 }
 
-# Índice, não dossiê (ADR 0031 decisão 3): nenhuma coluna de dado pessoal existe.
-# Contrato fechado nas DUAS respostas (registro e consulta): coluna futura na
-# tabela não vaza pela API sem decisão revisada.
-_CAMPOS_PROTOCOLO_TUPLA = (
-    "id",
-    "numero",
-    "protocolo",
-    "data_abertura",
-    "prazo_resposta",
-    "status",
-    "categoria",
-    "setor",
-    "resumo",
-    "conversa_id",
-)
+# Índice, não dossiê (ADR 0031 decisão 3): a tupla mora na leitura da
+# Manifestação desde a issue #2501, porque a fila e o Dossiê partem dela.
+_CAMPOS_PROTOCOLO_TUPLA = CAMPOS_PROTOCOLO_TUPLA
 _CAMPOS_PROTOCOLO = ", ".join(_CAMPOS_PROTOCOLO_TUPLA)
 
 # O que sai de um caso sigiloso: o andamento, e nada mais (issue #372). Quem

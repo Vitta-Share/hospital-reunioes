@@ -27,7 +27,7 @@ from fastapi.encoders import jsonable_encoder
 from httpx import HTTPError
 from postgrest.exceptions import APIError
 
-from app.services import ouvidoria_respostas, relogio
+from app.services import ouvidoria_leitura, ouvidoria_respostas, relogio
 
 NOME = "get_ouvidoria_dossie"
 
@@ -72,29 +72,27 @@ def executar(argumentos: dict, participante: dict, supabase) -> dict:
     """O caso pelo protocolo, como a página do caso o entrega. Levanta
     `PedidoRecusadoError` para protocolo inválido ou inexistente e para falha
     de leitura do caso ou da trilha."""
-    from app.routers import ouvidoria
-
     protocolo = argumentos.get("protocolo")
     if not isinstance(protocolo, str) or not protocolo.strip():
         raise PedidoRecusadoError("Informe o protocolo do caso, como 2026-0123.")
     protocolo = protocolo.strip()
     try:
-        row = ouvidoria.ler_caso_por_protocolo(supabase, protocolo)
+        row = ouvidoria_leitura.ler_caso_por_protocolo(supabase, protocolo)
         if row is None:
             raise PedidoRecusadoError(f"Nenhum caso da Ouvidoria tem o protocolo {protocolo}.")
-        movimentos = ouvidoria.ler_movimentos_do_caso(supabase, row["id"])
+        movimentos = ouvidoria_leitura.ler_movimentos_do_caso(supabase, row["id"])
     except (APIError, HTTPError) as exc:
         raise PedidoRecusadoError("Não foi possível ler o caso agora. Tente de novo em instantes.") from exc
 
-    dossie = ouvidoria.dossie_completo(supabase, row, relogio.agora())
+    dossie = ouvidoria_leitura.dossie_completo(supabase, row, relogio.agora())
     if dossie.get("anonimizada_em"):
         dossie = _no_lugar_do_relato(dossie)
     payload = {
         "dossie": dossie,
-        "trilha": ouvidoria.linha_do_tempo_do_caso(supabase, movimentos),
+        "trilha": ouvidoria_leitura.linha_do_tempo_do_caso(supabase, movimentos),
         "respostas": ouvidoria_respostas.historico(supabase, row["id"]),
     }
-    ouvidoria.registrar_acesso(supabase, participante, row["id"], ACAO_DO_ACESSO)
+    ouvidoria_leitura.registrar_acesso(supabase, participante, row["id"], ACAO_DO_ACESSO)
     return jsonable_encoder(payload)
 
 
