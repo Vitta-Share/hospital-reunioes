@@ -15,7 +15,6 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
-from zoneinfo import ZoneInfo
 
 from fastapi import (
     APIRouter,
@@ -78,9 +77,8 @@ from app.services.conduta import cifra as cifra_do_canal
 from app.services.feriados import carregar_feriados, carregar_feriados_ou_degradado
 from app.services.nivel_do_prazo import ATENCAO, CONCLUIDO_NIVEL, Situacao, nivel_do_prazo
 from app.services.ouvidoria_anexos import (
-    AnexoGrandeDemaisError,
     AnexoRecusadoError,
-    TipoNaoPermitidoError,
+    recusa_de_anexo,
     validar_anexo,
 )
 from app.services.ouvidoria_estados import (
@@ -95,23 +93,21 @@ from app.services.ouvidoria_estados import (
     e_pausa,
     e_redirecionamento,
     e_retomada,
-    entra_no_indicador_de_resolucao,
     entra_no_indicador_de_resposta_conclusiva,
     validar_transicao,
 )
+from app.services.ouvidoria_papel import PERFIS_OUVIDORIA
+from app.services.ouvidoria_prazos import FUSO as FUSO_HOSPITAL
 from app.services.ouvidoria_prazos import (
     HORAS_CORRIDAS,
     Prazo,
     calcular_vencimento,
     contato_suficiente_para_encerrar,
-    cumprimento_da_area,
     esta_vencido,
     estouro_consumado,
-    formatar_vencimento,
     ler_instante,
-    minutos_uteis_entre,
     minutos_uteis_pausados,
-    rotular_vencimento,
+    projetar_prazo,
     vencimento_apos_devolucao,
     vencimento_apos_retomada,
 )
@@ -122,6 +118,7 @@ from app.services.ouvidoria_responsaveis import (
     escolher_destinatario,
     quem_responde_hoje,
 )
+from app.services.ouvidoria_retencao import barrar_caso_apagado
 from app.services.ouvidoria_taxonomia import (
     LIMITE_SETOR,
     ROTULO_TIPO,
@@ -138,7 +135,6 @@ from app.utils.text_sanitizer import sanitizar_travessao, texto_ou_nulo
 
 # O T0 é hora de relógio de parede do hospital: o ouvidor digita "14/08 16h50"
 # pensando em Brasília, e a persistência é em UTC.
-FUSO_HOSPITAL = ZoneInfo("America/Sao_Paulo")
 
 # Folga para relógio de máquina adiantado, ao recusar contato "no futuro".
 TOLERANCIA_RELOGIO = timedelta(minutes=5)
@@ -270,64 +266,6 @@ LEITURA_DO_ACUSE = "acuse"
 # A leitura do aviso de encerramento (issue #494), pela mesma razão: "não deu
 # para olhar" e "ainda está na fila" desenham a mesma linha na página do caso.
 LEITURA_DO_AVISO = "aviso_encerramento"
-
-
-def _projetar_prazo(row: dict, agora: dt.datetime, feriados: frozenset[dt.date]) -> dict:
-    """Traduz o que está persistido no caso nos números que a tela mostra: o
-    prazo e os dois indicadores que saem dele. O prazo é lido, nunca
-    recalculado: caso já despachado mantém o que o setor recebeu.
-
-    `minutos_uteis_restantes` sai daqui porque o destaque visual precisa da
-    mesma régua do rótulo: medir a proximidade em dias corridos no navegador
-    apagaria o alerta justo quando o vencimento atravessa fim de semana.
-
-    Caso parado aguardando o manifestante mede tudo no instante em que parou,
-    não em `agora` (issue #335). O vencimento só é empurrado na retomada, então
-    medir contra o relógio de parede faria um caso parado atravessar o próprio
-    vencimento e aparecer estourado, com `cumprimento` carimbando falha contra
-    a área por uma espera que não é dela. A escada de cobrança escapa disso
-    porque filtra o status; esta projeção precisa da guarda própria."""
-    vencimento = ler_instante(row.get("prazo_area_em"))
-    medido_em = ler_instante(row.get("pausada_em")) or agora
-    estourado = esta_vencido(vencimento, medido_em)
-    if vencimento is None or estourado:
-        restantes = None if vencimento is None else 0
-    else:
-        restantes = minutos_uteis_entre(medido_em, vencimento, feriados)
-    return {
-        "rotulo_prazo": rotular_vencimento(vencimento, medido_em, feriados),
-        # A data e a hora do vencimento, formatadas pela MESMA função que monta
-        # o email de acionamento (issue #513): a tela do responsável dizia só
-        # "vence em N dias úteis" porque a projeção nunca devolveu o vencimento
-        # absoluto, e as duas superfícies do mesmo prazo discordavam. O texto
-        # vem pronto do servidor porque o navegador não tem o fuso do hospital.
-        # `None` quando a gravidade não define prazo: aí o rótulo já diz isso, e
-        # repetir a mesma frase duas vezes na tela não informa nada.
-        "vencimento_formatado": formatar_vencimento(vencimento) if vencimento else None,
-        "prazo_estourado": estourado,
-        "minutos_uteis_restantes": restantes,
-        # O indicador de prazo da área (PRD #318, história 5). A régua é o
-        # vencimento vigente, então prorrogação aprovada conta como cumprido
-        # sem nenhum caso especial aqui. `area_estourou_em` é a memória do
-        # estouro que a área já consumou num ciclo anterior: sem ela, a
-        # devolução por insuficiência (que limpa o marco T2 e empurra o prazo)
-        # fazia quem respondeu ATRASADO voltar a ler `em_prazo` (issue #374).
-        "cumprimento": cumprimento_da_area(
-            vencimento,
-            ler_instante(row.get("respondida_em")),
-            medido_em,
-            estouro_consumado_em=ler_instante(row.get("area_estourou_em")),
-        ),
-        # O indicador de resolução (PRD #318, história 12). Caso encerrado por
-        # "sem retorno do manifestante" fica de fora: ninguém apurou, e contá-lo
-        # de qualquer um dos lados mentiria sobre o número (issue #335).
-        "conta_no_indicador_de_resolucao": entra_no_indicador_de_resolucao(row.get("desfecho")),
-        # O indicador de resposta conclusiva ao manifestante (RN-81, ADR 0042).
-        # Caso anônimo ou sem email utilizável sai do denominador: ele nunca teve
-        # canal, e contá-lo ali carimbaria como falha do hospital a escolha de
-        # quem manifestou (issue #494).
-        "conta_no_indicador_de_resposta_conclusiva": entra_no_indicador_de_resposta_conclusiva(row),
-    }
 
 
 # A tabela situação para nível da fila da Ouvidoria (ADR 0118, decisão 2;
@@ -556,7 +494,7 @@ def ler_fila(
         feriados, degradado = carregar_feriados_ou_degradado(supabase)
     else:
         feriados, degradado = frozenset(), []
-    projetados = [(row, _projetar_prazo(row, agora, feriados)) for row in linhas]
+    projetados = [(row, projetar_prazo(row, agora, feriados)) for row in linhas]
     return [
         (row, prazo | _nivel_na_fila(row, prazo, agora, feriados)) for row, prazo in projetados
     ], degradado_dos_casos + degradado
@@ -728,9 +666,6 @@ def dossie_completo(supabase, row: dict, agora: dt.datetime) -> dict:
         # pelo NSP (issue #1997).
         | {"nsp_estado": ouvidoria_nucleo.estado_no_nucleo(supabase, row)}
     )
-
-
-PERFIS_OUVIDORIA = ("ouvidor", "diretoria_executiva")
 
 
 def tem_perfil_ouvidoria(participante: dict | None) -> bool:
@@ -1265,96 +1200,6 @@ _CAMPOS_DA_PAUSA = (
 )
 
 
-# A frase única das portas que o caso apagado não atravessa (issue #593). Ela
-# não nomeia a causa do apagamento de propósito: o carimbo é um só e ainda vai
-# ser gravado por outra porta (a Diretoria, issue #595), e culpar a retenção
-# seria a API afirmar o que o código não distingue. O fecho é o mesmo em todas:
-# depois do apagamento, o que voltar é caso novo.
-_CASO_APAGADO = (
-    "Este caso foi apagado e não pode mais ser {acao}. O que voltar a ser trazido entra como manifestação nova."
-)
-
-# E a frase do caso que está NO MEIO do apagamento: o pedido da Diretoria já
-# está gravado e o carimbo ainda não. Ela é outra de propósito, porque o fato é
-# outro: ali o Dossiê ainda existe, e dizer "foi apagado" seria a API afirmar o
-# que ainda não aconteceu. O que ela promete é o que o código cumpre: a fila do
-# cron termina o serviço (`concluir_apagamentos_pendentes`).
-_CASO_EM_APAGAMENTO = (
-    "Este caso está sendo apagado por pedido da Diretoria Executiva e não pode ser {acao}. "
-    "O apagamento é concluído automaticamente; o que voltar a ser trazido entra como manifestação nova."
-)
-
-# E a MESMA recusa dita no canal sem login (issue #631). A frase de cima conta
-# quem pediu o apagamento e por qual ato; ela nasceu para o painel, onde quem lê
-# é a Ouvidoria. O portal do setor é link por token, sem login, e quem responde
-# por lá é o titular da área, que numa manifestação de ouvidoria costuma ser a
-# parte reclamada: entregar a ele que a Diretoria Executiva mandou apagar o caso
-# é entregar decisão de governança do hospital a quem o caso investiga.
-#
-# O que sobra é o que basta para o responsável agir: esta porta não recebe mais,
-# e o que voltar a ser trazido é caso novo. Sem causa e sem órgão, no espírito do
-# `_CASO_APAGADO`, que também não nomeia a causa de propósito. E sem "foi
-# apagado", que aqui ainda não é verdade.
-_CASO_EM_APAGAMENTO_NO_CANAL_PUBLICO = (
-    "Este caso não aceita mais ser {acao}. O que voltar a ser trazido entra como manifestação nova."
-)
-
-
-def barrar_caso_apagado(caso: dict, acao: str, *, canal_publico: bool = False) -> None:
-    """Recusa qualquer mudança num caso cujo relato já foi apagado, ou cujo
-    apagamento a Diretoria já mandou fazer.
-
-    São dois estados e uma regra só. O segundo entrou na issue #595, e o motivo
-    é o efeito que ele destrava (achado da revisão de segurança do PR #632): o
-    pedido gravado sem o carimbo é um caso que a fila do cron vai concluir. Se
-    ele puder ser reaberto nesse intervalo, ganha um ciclo NOVO (área acionada,
-    resposta nova, encerramento novo) e a fila apaga esse ciclo, que ninguém
-    mandou apagar e que nem existia quando a Diretoria escreveu o motivo. A
-    porta humana já recusava esse mesmo caso com 409; era só o robô que dizia
-    sim.
-
-    Barrar aqui também resolve o outro lado do mesmo nó: reaberto, o caso saía
-    da fila (que exige `status = encerrado`) e o pedido ficava pendurado para
-    sempre, com a trilha afirmando que um apagamento começou num caso que
-    seguiu vivo.
-
-    É coerente com a ADR 0047: apagar não tem volta, e o caso que a Diretoria
-    mandou apagar não volta à tramitação enquanto o ato não termina.
-
-    A regra mora aqui, e não dentro de uma rota, porque ela vale para toda
-    porta que escreve no caso, e a primeira versão dela (só na reabertura) era
-    contornável: `POST /transicoes` chama a MESMA RPC `ouvidoria_transicionar`
-    com o mesmo par `encerrado -> aguardando_area`, e a classificação grava
-    texto livre em `categoria` em qualquer estado. Pior: caso que sai do
-    encerramento por essas portas nunca mais é revisitado pela retenção, que só
-    varre `anonimizada_em IS NULL`.
-
-    O caso apagado não perde nada de legítimo com isso. Do encerramento a única
-    saída é a reabertura, e classificar um caso sem relato é classificar o quê.
-
-    `acao` completa a frase com o que aquela porta faria ("reaberto", "movido de
-    estado", "classificado"): a recusa precisa dizer o que foi recusado, e as
-    três dizem a mesma coisa no resto.
-
-    `canal_publico` diz que quem vai LER a recusa não passou por login (o portal
-    do setor por token, issue #631). Ele muda só o segundo ramo, que é o único
-    que nomeia quem pediu o apagamento: no canal aberto ele sai neutro. A regra
-    barrada é exatamente a mesma nos dois, e nenhuma porta com login muda de
-    mensagem por causa disto.
-    """
-    if caso.get("anonimizada_em"):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=_CASO_APAGADO.format(acao=acao),
-        )
-    if caso.get("apagamento_pedido_em"):
-        frase = _CASO_EM_APAGAMENTO_NO_CANAL_PUBLICO if canal_publico else _CASO_EM_APAGAMENTO
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=frase.format(acao=acao),
-        )
-
-
 # O mínimo que uma porta de escrita precisa carregar do caso para a guarda
 # acima ter o que ler (issue #622). O carimbo entra na MESMA tupla da conferência
 # de existência de propósito: guarda que lê coluna não selecionada lê None e
@@ -1369,7 +1214,7 @@ def efeito_da_pausa(caso: dict, agora: dt.datetime, feriados: frozenset[dt.date]
     Só o carimbo de quando parou: o vencimento fica onde está, e é a retomada
     que devolve o tempo. Congelar aqui e recalcular lá seria contar duas vezes.
     Quem lê o prazo enquanto isso mede tudo contra `pausada_em`, não contra o
-    relógio de parede (ver `_projetar_prazo`)."""
+    relógio de parede (ver `projetar_prazo`)."""
     return {"pausada_em": agora.isoformat()}
 
 
@@ -4616,7 +4461,7 @@ def acionar_a_area(
     completo = supabase.table("ouvidoria_protocolos").select(_CAMPOS_DOSSIE).eq("id", manifestacao_id).execute()
     if completo.data:
         row = completo.data[0]
-    return {campo: row.get(campo) for campo in _CAMPOS_DOSSIE_TUPLA} | _projetar_prazo(row, agora, feriados)
+    return {campo: row.get(campo) for campo in _CAMPOS_DOSSIE_TUPLA} | projetar_prazo(row, agora, feriados)
 
 
 def acionador_do_tipo(pedido: PedidoValidacao):
@@ -4752,7 +4597,7 @@ def acionar_a_ciencia_do_elogio(
     completo = supabase.table("ouvidoria_protocolos").select(_CAMPOS_DOSSIE).eq("id", manifestacao_id).execute()
     if completo.data:
         row = completo.data[0]
-    return {campo: row.get(campo) for campo in _CAMPOS_DOSSIE_TUPLA} | _projetar_prazo(row, agora, area.feriados)
+    return {campo: row.get(campo) for campo in _CAMPOS_DOSSIE_TUPLA} | projetar_prazo(row, agora, area.feriados)
 
 
 # =====================================================================
@@ -5993,7 +5838,7 @@ async def decidir_prorrogacao(
     atualizado = ouvidoria_prorrogacao.carregar_pedido(supabase, manifestacao_id)
     completo = supabase.table("ouvidoria_protocolos").select(_CAMPOS_DOSSIE).eq("id", manifestacao_id).execute()
     row = completo.data[0] if completo.data else caso
-    return {"prorrogacao": atualizado} | _projetar_prazo(row, agora, feriados)
+    return {"prorrogacao": atualizado} | projetar_prazo(row, agora, feriados)
 
 
 # Anexos da Manifestação (issue #321): metadados no banco, binário no storage,
@@ -6015,18 +5860,6 @@ def carregar_manifestacao(supabase, manifestacao_id: str, campos: str = "id, pro
     if not result.data:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Manifestação não encontrada")
     return result.data[0]
-
-
-def _recusa_de_anexo(exc: AnexoRecusadoError) -> HTTPException:
-    """Traduz a recusa do módulo de anexo para o status HTTP certo, mantendo a
-    mensagem que o ouvidor lê na tela."""
-    if isinstance(exc, TipoNaoPermitidoError):
-        codigo = status.HTTP_415_UNSUPPORTED_MEDIA_TYPE
-    elif isinstance(exc, AnexoGrandeDemaisError):
-        codigo = status.HTTP_413_CONTENT_TOO_LARGE
-    else:
-        codigo = status.HTTP_400_BAD_REQUEST
-    return HTTPException(status_code=codigo, detail=str(exc))
 
 
 @router.post("/manifestacoes/{manifestacao_id}/anexos", status_code=status.HTTP_201_CREATED)
@@ -6053,7 +5886,7 @@ async def anexar_arquivo(
     try:
         extensao, content_type = validar_anexo(file.filename or "", file.size or 0)
     except AnexoRecusadoError as exc:
-        raise _recusa_de_anexo(exc) from exc
+        raise recusa_de_anexo(exc) from exc
 
     conteudo = await file.read()
     # O tamanho real manda: o Content-Length é do cliente e pode não bater com
@@ -6061,7 +5894,7 @@ async def anexar_arquivo(
     try:
         validar_anexo(file.filename or "", len(conteudo))
     except AnexoRecusadoError as exc:
-        raise _recusa_de_anexo(exc) from exc
+        raise recusa_de_anexo(exc) from exc
 
     # Caminho sorteado: o nome original é dado da manifestação (pode conter o
     # nome de quem reclamou) e não vira parte de caminho no storage.

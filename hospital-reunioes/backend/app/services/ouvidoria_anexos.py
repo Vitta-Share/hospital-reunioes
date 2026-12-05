@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import os
 
+from fastapi import HTTPException, status
+
 # 20 MB por arquivo (critério de aceite da issue #321). Foto de celular e áudio
 # de telefonema cabem; vídeo longo não, e isso é de propósito.
 LIMITE_BYTES = 20 * 1024 * 1024
@@ -74,3 +76,15 @@ def validar_anexo(filename: str, tamanho_bytes: int) -> tuple[str, str]:
         )
 
     return extensao, TIPOS_PERMITIDOS[extensao]
+
+
+def recusa_de_anexo(exc: AnexoRecusadoError) -> HTTPException:
+    """Traduz a recusa do módulo de anexo para o status HTTP certo, mantendo a
+    mensagem que o ouvidor lê na tela."""
+    if isinstance(exc, TipoNaoPermitidoError):
+        codigo = status.HTTP_415_UNSUPPORTED_MEDIA_TYPE
+    elif isinstance(exc, AnexoGrandeDemaisError):
+        codigo = status.HTTP_413_CONTENT_TOO_LARGE
+    else:
+        codigo = status.HTTP_400_BAD_REQUEST
+    return HTTPException(status_code=codigo, detail=str(exc))

@@ -634,7 +634,7 @@ class TestCobrancaDoRecebido:
         cobrancas: list[object] = []
         banco = object()
         monkeypatch.setattr(scheduler, "_supabase", lambda: banco)
-        monkeypatch.setattr(ouvidoria_router, "carregar_feriados", lambda _sb: frozenset())
+        monkeypatch.setattr("app.services.feriados.carregar_feriados", lambda _sb: frozenset())
         monkeypatch.setattr(ouvidoria_escalonamento, "escalar_prazos", _escada_quebrada)
         monkeypatch.setattr(ouvidoria_nucleo, "cobrar_o_recebido", lambda sb, *_a: cobrancas.append(sb) or 0)
 

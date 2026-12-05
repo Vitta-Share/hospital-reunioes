@@ -85,7 +85,7 @@ PAPEL_MANIFESTANTE = "manifestante"
 # tem dono no código, e o teste `TestPapeisInternos` trava a divergência:
 #
 #   titular, substituto, gestor  -> `ouvidoria_responsaveis.PAPEIS`
-#   ouvidor, diretoria_executiva -> `PERFIS_OUVIDORIA` (routers/ouvidoria.py)
+#   ouvidor, diretoria_executiva -> `PERFIS_OUVIDORIA` (services/ouvidoria_papel.py)
 #   setor                        -> o portal do setor (routers/ouvidoria.py)
 #
 # A lista existe do lado seguro, e é essa a diferença para a tupla de gatilhos

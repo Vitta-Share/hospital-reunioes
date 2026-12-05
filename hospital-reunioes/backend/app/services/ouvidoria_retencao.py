@@ -66,6 +66,8 @@ import dataclasses
 import datetime as dt
 import logging
 
+from fastapi import HTTPException, status
+
 from app.config import settings
 from app.services import storage
 from app.services.ouvidoria_contato import PAPEL_MANIFESTANTE
@@ -1056,3 +1058,93 @@ def _apagar_dossie(supabase, manifestacao_id: str, agora: dt.datetime, apagament
         logger.error("[Ouvidoria] Falha ao apagar o Dossiê do caso %s", manifestacao_id)
         return False
     return bool(result.data)
+
+
+# A frase única das portas que o caso apagado não atravessa (issue #593). Ela
+# não nomeia a causa do apagamento de propósito: o carimbo é um só e ainda vai
+# ser gravado por outra porta (a Diretoria, issue #595), e culpar a retenção
+# seria a API afirmar o que o código não distingue. O fecho é o mesmo em todas:
+# depois do apagamento, o que voltar é caso novo.
+_CASO_APAGADO = (
+    "Este caso foi apagado e não pode mais ser {acao}. O que voltar a ser trazido entra como manifestação nova."
+)
+
+# E a frase do caso que está NO MEIO do apagamento: o pedido da Diretoria já
+# está gravado e o carimbo ainda não. Ela é outra de propósito, porque o fato é
+# outro: ali o Dossiê ainda existe, e dizer "foi apagado" seria a API afirmar o
+# que ainda não aconteceu. O que ela promete é o que o código cumpre: a fila do
+# cron termina o serviço (`concluir_apagamentos_pendentes`).
+_CASO_EM_APAGAMENTO = (
+    "Este caso está sendo apagado por pedido da Diretoria Executiva e não pode ser {acao}. "
+    "O apagamento é concluído automaticamente; o que voltar a ser trazido entra como manifestação nova."
+)
+
+# E a MESMA recusa dita no canal sem login (issue #631). A frase de cima conta
+# quem pediu o apagamento e por qual ato; ela nasceu para o painel, onde quem lê
+# é a Ouvidoria. O portal do setor é link por token, sem login, e quem responde
+# por lá é o titular da área, que numa manifestação de ouvidoria costuma ser a
+# parte reclamada: entregar a ele que a Diretoria Executiva mandou apagar o caso
+# é entregar decisão de governança do hospital a quem o caso investiga.
+#
+# O que sobra é o que basta para o responsável agir: esta porta não recebe mais,
+# e o que voltar a ser trazido é caso novo. Sem causa e sem órgão, no espírito do
+# `_CASO_APAGADO`, que também não nomeia a causa de propósito. E sem "foi
+# apagado", que aqui ainda não é verdade.
+_CASO_EM_APAGAMENTO_NO_CANAL_PUBLICO = (
+    "Este caso não aceita mais ser {acao}. O que voltar a ser trazido entra como manifestação nova."
+)
+
+
+def barrar_caso_apagado(caso: dict, acao: str, *, canal_publico: bool = False) -> None:
+    """Recusa qualquer mudança num caso cujo relato já foi apagado, ou cujo
+    apagamento a Diretoria já mandou fazer.
+
+    São dois estados e uma regra só. O segundo entrou na issue #595, e o motivo
+    é o efeito que ele destrava (achado da revisão de segurança do PR #632): o
+    pedido gravado sem o carimbo é um caso que a fila do cron vai concluir. Se
+    ele puder ser reaberto nesse intervalo, ganha um ciclo NOVO (área acionada,
+    resposta nova, encerramento novo) e a fila apaga esse ciclo, que ninguém
+    mandou apagar e que nem existia quando a Diretoria escreveu o motivo. A
+    porta humana já recusava esse mesmo caso com 409; era só o robô que dizia
+    sim.
+
+    Barrar aqui também resolve o outro lado do mesmo nó: reaberto, o caso saía
+    da fila (que exige `status = encerrado`) e o pedido ficava pendurado para
+    sempre, com a trilha afirmando que um apagamento começou num caso que
+    seguiu vivo.
+
+    É coerente com a ADR 0047: apagar não tem volta, e o caso que a Diretoria
+    mandou apagar não volta à tramitação enquanto o ato não termina.
+
+    A regra mora aqui, e não dentro de uma rota, porque ela vale para toda
+    porta que escreve no caso, e a primeira versão dela (só na reabertura) era
+    contornável: `POST /transicoes` chama a MESMA RPC `ouvidoria_transicionar`
+    com o mesmo par `encerrado -> aguardando_area`, e a classificação grava
+    texto livre em `categoria` em qualquer estado. Pior: caso que sai do
+    encerramento por essas portas nunca mais é revisitado pela retenção, que só
+    varre `anonimizada_em IS NULL`.
+
+    O caso apagado não perde nada de legítimo com isso. Do encerramento a única
+    saída é a reabertura, e classificar um caso sem relato é classificar o quê.
+
+    `acao` completa a frase com o que aquela porta faria ("reaberto", "movido de
+    estado", "classificado"): a recusa precisa dizer o que foi recusado, e as
+    três dizem a mesma coisa no resto.
+
+    `canal_publico` diz que quem vai LER a recusa não passou por login (o portal
+    do setor por token, issue #631). Ele muda só o segundo ramo, que é o único
+    que nomeia quem pediu o apagamento: no canal aberto ele sai neutro. A regra
+    barrada é exatamente a mesma nos dois, e nenhuma porta com login muda de
+    mensagem por causa disto.
+    """
+    if caso.get("anonimizada_em"):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=_CASO_APAGADO.format(acao=acao),
+        )
+    if caso.get("apagamento_pedido_em"):
+        frase = _CASO_EM_APAGAMENTO_NO_CANAL_PUBLICO if canal_publico else _CASO_EM_APAGAMENTO
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=frase.format(acao=acao),
+        )

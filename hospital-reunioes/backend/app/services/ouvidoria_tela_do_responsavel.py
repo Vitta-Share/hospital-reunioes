@@ -152,7 +152,8 @@ def _carregar_pedido_de_prazo(supabase, manifestacao_id: str) -> dict | None:
 async def abrir(supabase, *, caso: dict, ator: Ator, agora: dt.datetime) -> dict:
     """O que o responsável vê ao abrir o caso: extrato, prazo e se o caso ainda
     aceita resposta. Cada abertura deixa o registro de acesso."""
-    from app.routers.ouvidoria import _projetar_prazo, carregar_feriados_ou_degradado
+    from app.services.feriados import carregar_feriados_ou_degradado
+    from app.services.ouvidoria_prazos import projetar_prazo
 
     registrar_acesso(supabase, caso["id"], ator.nome, "portal_setor_abrir")
 
@@ -160,7 +161,7 @@ async def abrir(supabase, *, caso: dict, ator: Ator, agora: dt.datetime) -> dict
     # página afirma "vence em N dias úteis" para quem tem que responder, e sem a
     # marca ela afirmava isso com um calendário vazio por falha de leitura.
     feriados, degradado = carregar_feriados_ou_degradado(supabase)
-    prazo = _projetar_prazo(caso, agora, feriados)
+    prazo = projetar_prazo(caso, agora, feriados)
     return {
         "protocolo": caso.get("protocolo"),
         "setor": caso.get("setor"),
@@ -252,7 +253,8 @@ async def responder(
 
     A trava é de uso único: a segunda tentativa pela mesma porta não duplica
     resposta nem quebra o estado."""
-    from app.routers.ouvidoria import _recusa_de_anexo, barrar_caso_apagado
+    from app.services.ouvidoria_anexos import recusa_de_anexo
+    from app.services.ouvidoria_retencao import barrar_caso_apagado
 
     manifestacao_id = caso["id"]
 
@@ -290,13 +292,13 @@ async def responder(
         try:
             extensao, content_type = validar_anexo(arquivo.filename or "", arquivo.size or 0)
         except AnexoRecusadoError as exc:
-            raise _recusa_de_anexo(exc) from exc
+            raise recusa_de_anexo(exc) from exc
         conteudo = await arquivo.read()
         # O tamanho real manda: o Content-Length é do cliente.
         try:
             validar_anexo(arquivo.filename or "", len(conteudo))
         except AnexoRecusadoError as exc:
-            raise _recusa_de_anexo(exc) from exc
+            raise recusa_de_anexo(exc) from exc
         validados.append((arquivo.filename or "anexo", extensao, content_type, conteudo))
 
     _consumir(trava, manifestacao_id)
@@ -438,7 +440,8 @@ async def devolver_a_ouvidoria(
 
     `prazo_conclusivo_em` não é tocado: ele é o compromisso com o manifestante
     (T0 até T3) e não depende de qual área está com o caso."""
-    from app.routers.ouvidoria import barrar_caso_apagado, carregar_feriados
+    from app.services.feriados import carregar_feriados
+    from app.services.ouvidoria_retencao import barrar_caso_apagado
 
     manifestacao_id = caso["id"]
 
@@ -617,7 +620,7 @@ def _avisar_a_ouvidoria(
     Serve ao pedido de prorrogação (issue #333) e à Devolução à Ouvidoria
     (issue #599). Os dois avisam as mesmas pessoas pelo mesmo caminho, e a
     única diferença é o gatilho e o que viaja no `detalhe`."""
-    from app.routers.ouvidoria import PERFIS_OUVIDORIA
+    from app.services.ouvidoria_papel import PERFIS_OUVIDORIA
 
     try:
         result = (
@@ -679,7 +682,8 @@ async def pedir_prorrogacao(
 
     O pedido NÃO gasta a trava: quem pede prorrogação ainda precisa responder
     depois pela mesma porta."""
-    from app.routers.ouvidoria import barrar_caso_apagado, carregar_feriados
+    from app.services.feriados import carregar_feriados
+    from app.services.ouvidoria_retencao import barrar_caso_apagado
 
     manifestacao_id = caso["id"]
 

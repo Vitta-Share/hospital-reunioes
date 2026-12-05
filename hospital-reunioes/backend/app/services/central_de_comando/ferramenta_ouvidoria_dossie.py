@@ -102,7 +102,7 @@ def _no_lugar_do_relato(dossie: dict) -> dict:
     """O caso apagado (issue #593): o aviso ocupa o lugar do resumo e do
     relato, como na tela. O resumo do caso apagado é o marcador interno da
     Retenção, e não vai ao Claude."""
-    from app.routers.ouvidoria import FUSO_HOSPITAL
+    from app.services.ouvidoria_prazos import FUSO as FUSO_HOSPITAL
 
     apagado_em = dt.datetime.fromisoformat(str(dossie["anonimizada_em"])).astimezone(FUSO_HOSPITAL)
     aviso = f"Este caso foi apagado em {apagado_em:%d/%m/%Y às %H:%M}."
