@@ -2,6 +2,49 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-05T16:38:44-03:00",
+      "sha": "2081e7f91165107bcbed3f27d992fc07ca61a87e",
+      "app_version": "0.406.1",
+      "subject": "PR #2486, sem issue: Prazo, guarda do caso apagado e recusa de anexo saem do router",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2486)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 196,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2486, sem issue. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 158
+        },
+        "health_s": 10
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-04T01:36:26-03:00",
       "sha": "3862b0f5fc09757110ce9bca2dc3a11b1bd33825",
       "app_version": "0.406.0",
