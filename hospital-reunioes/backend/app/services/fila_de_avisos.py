@@ -135,8 +135,8 @@ def _gravar(supabase, tabela: Tabela, linha_id: str, mudanca: dict[str, Any]) ->
 
 
 def _avisar_o_admin(supabase, assunto: str, texto: str) -> None:
-    # Lido na hora: o aviso aos super admins mora na Ouvidoria, que também
-    # vai despachar pela Fila.
+    # Lido na hora: o aviso aos super admins mora na Ouvidoria, que importa a
+    # Fila no topo.
     from app.services import ouvidoria_notificacoes
 
     ouvidoria_notificacoes.avisar_admins_tecnicos(supabase, assunto, texto)
