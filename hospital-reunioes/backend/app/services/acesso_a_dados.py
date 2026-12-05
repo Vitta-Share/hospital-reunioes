@@ -25,7 +25,7 @@ _CONFLITO = "23505"
 _RECUSAS = ("23514", "P0001")
 
 
-class ErroDoBanco(Exception):
+class ErroDoBanco(Exception):  # noqa: N818, o nome do domínio
     """A falha do banco, já traduzida. `mensagem` é a frase que o banco deu."""
 
     def __init__(self, mensagem: str = ""):
