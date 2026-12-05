@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
 from app.services import (  # noqa: E402
     ouvidoria_estados,
+    ouvidoria_manifestacao,
     ouvidoria_notificacoes,
     ouvidoria_redirecionamento,
 )
@@ -440,7 +441,7 @@ class TestAsPortasFechadas:
         resposta = _redirecionar(client)
 
         assert resposta.status_code == 409, resposta.text
-        assert resposta.json()["detail"] == ouvidoria_router.recusa_de_setor_sem_responsavel(SETOR_NOVO)
+        assert resposta.json()["detail"] == ouvidoria_manifestacao.recusa_de_setor_sem_responsavel(SETOR_NOVO)
         caso = _caso(supabase)
         assert caso["status"] == "aguardando_area"
         assert caso["setor"] == "Recepcao"
@@ -993,13 +994,13 @@ class TestSemTravessao:
             ouvidoria_redirecionamento.RECUSA_EM_CLASSIFICACAO,
             ouvidoria_redirecionamento.RECUSA_ENCERRADO,
             ouvidoria_redirecionamento.RECUSA_SEM_AREA,
-            ouvidoria_router.RECUSA_DO_CASO_JA_NA_AREA,
+            ouvidoria_manifestacao.RECUSA_DO_CASO_JA_NA_AREA,
             ouvidoria_router.FALHA_DEPOIS_DA_SAIDA,
             ouvidoria_router.FALHA_DE_ESTADO_INDETERMINADO,
             ouvidoria_router.SAIU_DA_AREA_NO_MEIO,
             ouvidoria_router.RECUSA_DA_MESMA_AREA,
             ouvidoria_router.RECUSA_DA_TRANSICAO_GENERICA,
-            ouvidoria_router.recusa_de_setor_sem_responsavel(SETOR_NOVO),
+            ouvidoria_manifestacao.recusa_de_setor_sem_responsavel(SETOR_NOVO),
         ],
     )
     def test_nenhuma_frase_da_fatia_tem_travessao(self, texto):
@@ -1654,7 +1655,7 @@ class TestAFronteiraDasDuasFrases:
         tentativa = client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json={**VALIDACAO, "setor": SETOR_NOVO})
 
         assert tentativa.status_code == 409, tentativa.text
-        assert tentativa.json()["detail"] == ouvidoria_router.RECUSA_DO_CASO_JA_NA_AREA
+        assert tentativa.json()["detail"] == ouvidoria_manifestacao.RECUSA_DO_CASO_JA_NA_AREA
 
 
 class TestOTimeoutQueTalvezTenhaCommitado:
@@ -1734,7 +1735,7 @@ class TestOTimeoutQueTalvezTenhaCommitado:
         tentativa = client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json={**VALIDACAO, "setor": SETOR_NOVO})
 
         assert tentativa.status_code == 409, tentativa.text
-        assert tentativa.json()["detail"] == ouvidoria_router.RECUSA_DO_CASO_JA_NA_AREA
+        assert tentativa.json()["detail"] == ouvidoria_manifestacao.RECUSA_DO_CASO_JA_NA_AREA
 
     def test_o_timeout_que_nao_commitou_recebe_a_mesma_frase(self, monkeypatch, _nunca_envia_email_de_verdade):
         """A outra metade, e a razão de a frase neutra ser a resposta certa para
