@@ -471,7 +471,11 @@ def _prazo_por_area(
     trecho = next(t for t in TRECHOS if t["marco"] == "area_resposta")
     hoje = agora.astimezone(FUSO).date()
     por_setor: dict[str, Counter] = {}
+    # Todo caso do setor que entrou no período, medido ou não (issue #2407): a
+    # coluna "Total em 90 dias" do Painel no visual novo.
+    total: Counter = Counter()
     for caso in casos:
+        total[str(caso.get("setor") or SETOR_NAO_INFORMADO)] += 1
         vencimento = _vencimento_do_trecho(caso, trecho, prazos, feriados, prorrogacoes.get(str(caso.get("id"))))
         resultado = _cumprimento_do_trecho(
             vencimento,
@@ -492,6 +496,7 @@ def _prazo_por_area(
                 "medidos": medidos,
                 "cumpridos": contagem[CUMPRIDO],
                 "percentual_cumprido": round(contagem[CUMPRIDO] * 100 / medidos, 1),
+                "total": total[setor],
             }
         )
     return sorted(linhas, key=lambda linha: linha["setor"])

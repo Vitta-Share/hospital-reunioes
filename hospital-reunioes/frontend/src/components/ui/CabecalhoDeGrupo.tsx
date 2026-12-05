@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /**
  * A etapa de um grupo da fila (`PLATAFORMA.md` 5.1): aguarda começar
@@ -66,6 +66,11 @@ interface CabecalhoDeGrupoProps {
   etapa?: EtapaDoGrupo;
   /** O `id` do título, para a lista do grupo apontar o seu nome nele. */
   id?: string;
+  /**
+   * A ação sobre o grupo inteiro, na ponta direita da barra (issue #2407):
+   * o "Arquivar todos os encerrados" da Ouvidoria.
+   */
+  acao?: ReactNode;
 }
 
 /**
@@ -74,20 +79,28 @@ interface CabecalhoDeGrupoProps {
  * do título em caixa alta 14/20. A cor vem da etapa, nunca do prazo, e a
  * etapa fica exposta em `data-etapa`.
  */
-export function CabecalhoDeGrupo({ titulo, contador, etapa = "neutro", id }: CabecalhoDeGrupoProps) {
+export function CabecalhoDeGrupo({ titulo, contador, etapa = "neutro", id, acao }: CabecalhoDeGrupoProps) {
   const cor = COR_DA_ETAPA[etapa];
   return (
     <div data-etapa={etapa} style={{ ...BARRA, background: cor.fundo, color: cor.texto }}>
       <span data-contador="" style={{ ...CONTADOR, background: cor.contador, color: cor.textoDoContador }}>
         {contador}
       </span>
-      <span id={id}>{titulo}</span>
+      <span id={id} style={{ minWidth: 0 }}>
+        {titulo}
+      </span>
+      {acao ? (
+        <span data-acao-do-grupo="" style={{ marginLeft: "auto", display: "flex", flex: "none", maxWidth: "100%" }}>
+          {acao}
+        </span>
+      ) : null}
     </div>
   );
 }
 
 const BARRA: CSSProperties = {
   display: "flex",
+  flexWrap: "wrap",
   alignItems: "center",
   gap: "var(--espaco-2)",
   width: "100%",

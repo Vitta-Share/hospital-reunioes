@@ -1949,6 +1949,33 @@ class TestPrazoDaAreaPorSetor:
         assert por_setor["Farmacia"]["percentual_cumprido"] == 0.0
         assert por_setor["Farmacia"]["responsavel"] == "Paula Gestora"
 
+    def test_cada_setor_diz_o_total_de_casos_que_entraram_no_periodo(self, monkeypatch):
+        # Issue #2407: a coluna "Total em 90 dias" do Painel no visual novo. É
+        # todo caso do setor que entrou no período, medido ou não: o caso baixo
+        # da Recepção não passa pela área e mesmo assim conta no total.
+        supabase = _SupabaseFake(
+            casos=[
+                _tramitado(1, triagem=TRIAGEM_NO_PRAZO, area=AREA_NO_PRAZO, conclusao=CONCLUSAO_NO_PRAZO),
+                _tramitado(2, triagem=TRIAGEM_NO_PRAZO, area=AREA_ATRASADA, conclusao=CONCLUSAO_NO_PRAZO),
+                _caso(
+                    3,
+                    data_abertura=T0,
+                    gravidade="baixo",
+                    setor="Recepcao",
+                    validada_em=TRIAGEM_NO_PRAZO,
+                    encerrada_em=CONCLUSAO_NO_PRAZO,
+                ),
+                _tramitado(
+                    4, triagem=TRIAGEM_NO_PRAZO, area=AREA_ATRASADA, conclusao=CONCLUSAO_NO_PRAZO, setor="Farmacia"
+                ),
+            ],
+        )
+        por_setor = self._por_setor(_metricas(_client(monkeypatch, supabase)).json())
+
+        assert por_setor["Recepcao"]["medidos"] == 2
+        assert por_setor["Recepcao"]["total"] == 3
+        assert por_setor["Farmacia"]["total"] == 1
+
     def test_setor_sem_caso_medido_no_mes_nao_aparece_com_zero(self, monkeypatch):
         # O caso baixo não passa pela área: sem nada medido, a área não tem
         # porcentagem, e um 0% ali acusaria quem nunca foi acionado.
