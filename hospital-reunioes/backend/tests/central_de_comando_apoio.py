@@ -63,7 +63,6 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from google.auth import jwt as jwt_do_google
-from relogio_apoio import parar as parar_relogio  # noqa: E402
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
@@ -275,6 +274,8 @@ def google_falso(monkeypatch, chave_rsa_da_central, cache_da_central) -> GoogleF
 def hoje_da_central(monkeypatch) -> date:
     """O relógio é fronteira: o teste diz que dia é hoje para a Central. Para
     o relógio do hospital em `AGORA_DE_TESTE`, que cai no `HOJE_DE_TESTE`."""
+    from relogio_apoio import parar as parar_relogio
+
     parar_relogio(monkeypatch, AGORA_DE_TESTE)
     return HOJE_DE_TESTE
 
@@ -595,6 +596,8 @@ def relogio_da_central(monkeypatch, hoje_da_central) -> RelogioDeTeste:
     Vem depois do `hoje_da_central`, que para no mesmo instante."""
 
     relogio = RelogioDeTeste()
+    from relogio_apoio import parar as parar_relogio
+
     parar_relogio(monkeypatch, relogio)
     return relogio
 
