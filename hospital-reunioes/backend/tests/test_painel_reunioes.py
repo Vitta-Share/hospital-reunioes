@@ -242,7 +242,6 @@ def painel(monkeypatch):
 
     monkeypatch.setattr(pendencias_router, "get_participante_for_user", _participante)
     monkeypatch.setattr(pendencias_router, "get_recorte_das_pendencias", _recorte)
-    monkeypatch.setattr(pendencias_router, "hoje_em_brasilia", lambda: HOJE)
     parar_relogio(monkeypatch, AGORA)
 
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "x@x"}

@@ -260,7 +260,7 @@ async def get_painel(
         prazo_de=prazo_de,
         prazo_ate=prazo_ate,
     )
-    hoje = hoje_em_brasilia()
+    hoje = relogio.hoje()
     painel = montar_painel(
         supabase,
         recorte,
