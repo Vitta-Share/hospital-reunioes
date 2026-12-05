@@ -49,7 +49,6 @@ from app.services import (
     ouvidoria_avaliacoes,
     ouvidoria_canal_de_conduta,
     ouvidoria_convite_google,
-    ouvidoria_encerramento,
     ouvidoria_escalonamento,
     ouvidoria_manifestacao,
     ouvidoria_metricas,
@@ -60,9 +59,7 @@ from app.services import (
     ouvidoria_papel,
     ouvidoria_pontos,
     ouvidoria_prorrogacao,
-    ouvidoria_redirecionamento,
     ouvidoria_relatorio,
-    ouvidoria_relogio_da_area,
     ouvidoria_respostas,
     ouvidoria_retencao,
     ouvidoria_triagem_email,
@@ -78,16 +75,11 @@ from app.services.ouvidoria_anexos import (
     validar_anexo,
 )
 from app.services.ouvidoria_estados import (
-    DESFECHO_SEM_RETORNO,
-    DESTINO_DO_REDIRECIONAMENTO,
     JANELA_REINCIDENCIA_DIAS,
     ORIGENS_DA_DEVOLUCAO,
     DadosInsuficientesError,
     TransicaoInvalidaError,
     dentro_da_janela_de_reincidencia,
-    e_pausa,
-    e_redirecionamento,
-    e_retomada,
     validar_transicao,
 )
 from app.services.ouvidoria_leitura import CAMPOS_DOSSIE as _CAMPOS_DOSSIE
@@ -106,27 +98,19 @@ from app.services.ouvidoria_leitura import (
 from app.services.ouvidoria_manifestacao import CAMPOS_RESPONSAVEL as _CAMPOS_RESPONSAVEL
 from app.services.ouvidoria_manifestacao import CAMPOS_RESPONSAVEL_TUPLA as _CAMPOS_RESPONSAVEL_TUPLA
 from app.services.ouvidoria_manifestacao import (
-    AndamentoDoAcionamento,
     ErroDaManifestacao,
-    acionador_do_tipo,
     alertar_diretoria_sem_titular,
-    carimbar_visto_da_acao,
     carimbar_visto_da_ouvidoria,
     carregar_prazo_da_area,
-    conferir_o_acionamento,
 )
 from app.services.ouvidoria_prazos import FUSO as FUSO_HOSPITAL
 from app.services.ouvidoria_prazos import (
     HORAS_CORRIDAS,
     calcular_vencimento,
-    contato_suficiente_para_encerrar,
-    esta_vencido,
     estouro_consumado,
     ler_instante,
-    minutos_uteis_pausados,
     projetar_prazo,
     vencimento_apos_devolucao,
-    vencimento_apos_retomada,
 )
 from app.services.ouvidoria_responsaveis import (
     GESTOR,
@@ -739,92 +723,12 @@ class PedidoTransicao(BaseModel):
         return valor
 
 
-# O que a pausa precisa saber do caso: o vencimento que ela congela e o
-# acumulado que ela alimenta (issue #335). `anonimizada_em` entra por causa da
-# guarda do caso apagado logo abaixo: guarda que lê coluna não selecionada lê
-# None e passa em silêncio.
-_CAMPOS_DA_PAUSA = (
-    "id, status, prazo_area_em, pausada_em, minutos_pausados, reaberta_em, anonimizada_em, apagamento_pedido_em"
-)
-
-
 # O mínimo que uma porta de escrita precisa carregar do caso para a guarda
 # acima ter o que ler (issue #622). O carimbo entra na MESMA tupla da conferência
 # de existência de propósito: guarda que lê coluna não selecionada lê None e
 # deixa passar em silêncio, e a porta continuaria aberta com a chamada no lugar
 # certo.
 _CAMPOS_COM_O_CARIMBO = "id, protocolo, anonimizada_em, apagamento_pedido_em"
-
-
-def efeito_da_pausa(caso: dict, agora: dt.datetime, feriados: frozenset[dt.date]) -> dict:
-    """O que muda no caso quando o relógio da área para (PRD #318, história 8).
-
-    Só o carimbo de quando parou: o vencimento fica onde está, e é a retomada
-    que devolve o tempo. Congelar aqui e recalcular lá seria contar duas vezes.
-    Quem lê o prazo enquanto isso mede tudo contra `pausada_em`, não contra o
-    relógio de parede (ver `projetar_prazo`)."""
-    return {"pausada_em": agora.isoformat()}
-
-
-def efeito_de_fechar_pausa(
-    caso: dict,
-    agora: dt.datetime,
-    feriados: frozenset[dt.date],
-    *,
-    religar_jobs: bool,
-) -> dict:
-    """O que muda no caso em toda saída de `aguardando_manifestante`
-    (PRD #318, histórias 9 e 10).
-
-    Duas coisas juntas: o tempo parado entra no acumulado do relato separado (a
-    Diretoria precisa ver a espera, não só o desconto) e o vencimento anda para
-    frente exatamente esse tanto de expediente. As duas valem tanto para a
-    retomada quanto para o encerramento por "sem retorno", que sai justamente
-    daqui: sem elas o caso abandonado terminava dizendo que nunca esperou
-    ninguém e com estouro na ficha da área por uma espera que não era dela.
-
-    `religar_jobs` separa os dois casos. Na retomada os carimbos dos jobs de
-    prazo saem, pelo mesmo motivo da prorrogação e da devolução: prazo novo sem
-    carimbo zerado é prazo que nenhum degrau cobra. No encerramento eles ficam,
-    porque não há mais degrau a cobrar e os carimbos são o registro do que já
-    foi avisado.
-
-    DUAS EXCEÇÕES em que o vencimento não anda:
-
-    1. Prazo que já tinha estourado ANTES da pausa. O estouro é fato consumado:
-       a área já falhou e a cobrança já saiu. Empurrar o vencimento zeraria
-       `prazo_rompido_em` junto e o estouro sumiria do indicador, o que faria
-       de pausar um jeito de limpar a ficha. O tempo parado ainda entra no
-       relato separado, que é onde ele deve aparecer.
-    2. Pausa inteira fora do expediente (noite, fim de semana, feriado). Não
-       houve tempo útil parado, então não há o que devolver.
-
-    Caso sem `pausada_em` só limpa o estado da pausa: inventar desconto ali
-    daria prazo de graça à área."""
-    parada_bruta = caso.get("pausada_em")
-    if not parada_bruta:
-        return {"pausada_em": None}
-
-    parada = dt.datetime.fromisoformat(str(parada_bruta))
-    parado = minutos_uteis_pausados([(parada, agora)], feriados)
-    fechamento = {
-        "pausada_em": None,
-        "minutos_pausados": int(caso.get("minutos_pausados") or 0) + parado,
-    }
-
-    bruto = caso.get("prazo_area_em")
-    if not bruto or parado <= 0:
-        return fechamento
-
-    vencimento = dt.datetime.fromisoformat(str(bruto))
-    if esta_vencido(vencimento, parada):
-        return fechamento
-
-    novo = vencimento_apos_retomada(vencimento, parada, agora, feriados)
-    fechamento["prazo_area_em"] = novo.isoformat()
-    if religar_jobs:
-        fechamento |= ouvidoria_prorrogacao.carimbos_a_zerar()
-    return fechamento
 
 
 @router.post("/manifestacoes/{manifestacao_id}/transicoes")
@@ -837,156 +741,13 @@ async def transicionar_manifestacao(
     me: dict = Depends(require_perfil_ouvidoria),
     supabase=Depends(get_supabase_client),
 ):
-    """Porta de entrada única da máquina de estados: valida a regra e grava o
-    movimento na mesma transação (RPC `ouvidoria_transicionar`).
-
-    A regra é checada aqui para devolver mensagem útil, e de novo no banco,
-    para que contornar a API não contorne a máquina de estados."""
+    """Porta de entrada única da máquina de estados: pausar, retomar e
+    encerrar moram no módulo da Manifestação (issue #2502); a rota só traduz a
+    recusa para HTTP."""
     try:
-        atual = supabase.table("ouvidoria_protocolos").select(_CAMPOS_DA_PAUSA).eq("id", manifestacao_id).execute()
-    except APIError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Manifestação não encontrada") from exc
-    if not atual.data:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Manifestação não encontrada")
-    caso = atual.data[0]
-    # Antes da máquina de estados e antes de qualquer gravação: esta rota chega
-    # à mesma RPC da reabertura, pelo mesmo par `encerrado -> aguardando_area`
-    # (issue #593).
-    barrar_caso_apagado(caso, "movido de estado")
-    estado_atual = caso["status"]
-
-    # A porta de fundo que o ADR 0055 nomeia, agora FECHADA (issue #708): tirar
-    # o caso da área é o Redirecionamento, que tem rota própria, e não uma
-    # transição genérica. Aceitá-la com motivo deixaria o caso fora da área com
-    # o relógio correndo, os links da área antiga vivos, o estouro consumado sem
-    # carimbo e a trilha sem o prefixo do ato. A recusa vem ANTES de
-    # `validar_transicao`, que continua exigindo o motivo nas duas arestas (é o
-    # que impede a RPC de ser porta de fundo por outro chamador).
-    if e_redirecionamento(estado_atual, pedido.estado):
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=RECUSA_DA_TRANSICAO_GENERICA)
-
-    try:
-        validar_transicao(
-            estado_atual,
-            pedido.estado,
-            desfecho=pedido.desfecho,
-            desfecho_descricao=pedido.desfecho_descricao,
-            motivo_pausa=pedido.observacao,
-        )
-    except DadosInsuficientesError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
-    except TransicaoInvalidaError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
-
-    # Encerrar por abandono exige esforço provado (PRD #318, história 11). A
-    # guarda fica aqui, e não em `validar_transicao`, porque depende do
-    # histórico de tentativas do caso, que o motor puro não conhece. Mesmo
-    # desenho da prorrogação, que também confere histórico na rota.
-    if pedido.desfecho == DESFECHO_SEM_RETORNO and not contato_suficiente_para_encerrar(
-        tentativas_de_contato(supabase, manifestacao_id, desde=caso.get("reaberta_em")),
-        relogio.agora(),
-        carregar_feriados(supabase),
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=(
-                "Encerrar por sem retorno exige duas tentativas de contato registradas "
-                "e cinco dias úteis de espera desde a primeira. Registre as tentativas no caso."
-            ),
-        )
-
-    # O que o ouvidor escreveu para quem manifestou entra na TRILHA, e não só
-    # na coluna do caso (RN-64, issue #485). A coluna guarda o desfecho
-    # corrente, e a reabertura por reincidência a sobrescreve: sem a cópia na
-    # trilha, a linha do tempo mostraria o encerramento da primeira tramitação
-    # com o texto da segunda, ou mudo. A trilha é imutável, então a cópia
-    # gravada aqui é a que aquele ato terá para sempre.
-    observacao_do_movimento = pedido.observacao or (pedido.desfecho_descricao if pedido.estado == "encerrado" else None)
-
-    try:
-        resultado = supabase.rpc(
-            "ouvidoria_transicionar",
-            {
-                "p_manifestacao_id": manifestacao_id,
-                "p_estado_novo": pedido.estado,
-                "p_autor_id": me["id"],
-                "p_autor_nome": me.get("nome_completo") or me["id"],
-                "p_observacao": observacao_do_movimento,
-                "p_desfecho": pedido.desfecho,
-                "p_desfecho_descricao": pedido.desfecho_descricao,
-            },
-        ).execute()
-    except APIError as exc:
-        # A regra também vive no banco: check_violation é corrida com outra
-        # transição; o resto é falha real e não pode se disfarçar de 409.
-        if exc.code == "23514":
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Transição recusada") from exc
-        if exc.code == "P0002":
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Manifestação não encontrada") from exc
-        logger.error("Erro na RPC ouvidoria_transicionar (código %s)", exc.code)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Erro ao transicionar manifestação",
-        ) from exc
-
-    row = resultado.data[0] if isinstance(resultado.data, list) else resultado.data
-
-    # Marco T3 (issue #326): o encerramento fica carimbado no caso, no padrão
-    # do T1 (validada_em). Falha aqui não desfaz a transição (o movimento é a
-    # fonte da verdade do ato); fica no log para conferência.
-    agora = relogio.agora()
-    if pedido.estado == "encerrado":
-        try:
-            carimbo = {"encerrada_em": agora.isoformat()}
-            supabase.table("ouvidoria_protocolos").update(carimbo).eq("id", manifestacao_id).execute()
-            row.update(carimbo)
-        except APIError:
-            logger.error("Falha ao carimbar o T3 da manifestação %s", manifestacao_id)
-
-        # O desfecho vai a quem manifestou (RN-80, ADR 0042, decisão 3): daqui
-        # em diante, encerrar no sistema é encerrar também para o paciente.
-        # Depois do carimbo, e não antes, porque a página do caso lê os dois
-        # juntos. A chamada NÃO levanta e o email sai fora da requisição: o ato
-        # do ouvidor já está na trilha imutável, e nem o provedor de email nem o
-        # banco podem desfazê-lo (issue #494).
-        ouvidoria_encerramento.avisar_encerramento(supabase, row, pedido.desfecho_descricao, agora, tarefas)
-
-    # A pausa e a retomada mexem no relógio da área (issue #335). Diferente do
-    # T3 acima, uma falha aqui NÃO pode passar em silêncio: sem o carimbo a
-    # retomada não teria de onde contar o desconto, e sem o prazo novo a área
-    # continuaria devendo resposta num vencimento que já correu durante a espera.
-    # Encerrar a partir de `aguardando_manifestante` também fecha a pausa: é o
-    # caminho do "sem retorno", e a espera que levou ao abandono é justamente a
-    # que o relato separado precisa mostrar.
-    efeito = None
-    if e_pausa(estado_atual, pedido.estado):
-        efeito = efeito_da_pausa(caso, agora, carregar_feriados(supabase))
-    elif e_retomada(estado_atual, pedido.estado):
-        efeito = efeito_de_fechar_pausa(caso, agora, carregar_feriados(supabase), religar_jobs=True)
-    elif pedido.estado == "encerrado" and caso.get("pausada_em"):
-        efeito = efeito_de_fechar_pausa(caso, agora, carregar_feriados(supabase), religar_jobs=False)
-
-    if efeito is not None:
-        try:
-            supabase.table("ouvidoria_protocolos").update(efeito).eq("id", manifestacao_id).execute()
-            row.update(efeito)
-        except APIError as exc:
-            logger.error("Falha ao mover o relógio da manifestação %s (código %s)", manifestacao_id, exc.code)
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=(
-                    "O caso mudou de estado, mas o prazo da área não acompanhou. "
-                    "Confira a manifestação no painel antes de seguir."
-                ),
-            ) from exc
-
-    # Encerrar é ação do ouvidor, e ação dele carimba o visto (issue #521): sem
-    # isto, o movimento do encerramento acendia o ponto e subia o contador logo
-    # depois de ele ter trabalhado no caso. As outras transições NÃO carimbam.
-    if pedido.estado == "encerrado":
-        carimbar_visto_da_acao(supabase, manifestacao_id)
-    registrar_acesso(supabase, me, manifestacao_id, "transicionar")
-    return dossie_completo(supabase, row, agora)
+        return ouvidoria_manifestacao.mover_de_estado(supabase, me, manifestacao_id, pedido, relogio.agora(), tarefas)
+    except ErroDaManifestacao as erro:
+        raise em_http(erro) from erro
 
 
 # =====================================================================
@@ -1734,30 +1495,6 @@ class PedidoTentativaDeContato(BaseModel):
     @classmethod
     def _limpar_observacao(cls, valor: str | None) -> str | None:
         return sanitizar_travessao(valor).strip() or None if valor else None
-
-
-def tentativas_de_contato(supabase, manifestacao_id: str, desde: str | None = None) -> list[dt.datetime]:
-    """Quando a Ouvidoria tentou falar com o manifestante NESTE ciclo do caso.
-
-    `desde` é a última reabertura. O recorte existe porque as duas tentativas
-    que fecharam o ciclo anterior já satisfaziam a regra dos cinco dias úteis:
-    sem ele, um caso reaberto podia ser fechado de novo por "sem retorno" no
-    minuto seguinte, sem ninguém ter tentado falar com o manifestante outra vez
-    (PRD #318, história 11).
-
-    Falha de leitura devolve lista vazia, e lista vazia recusa o encerramento:
-    o erro cai para o lado de não fechar o caso do manifestante por engano."""
-    try:
-        consulta = (
-            supabase.table("ouvidoria_tentativas_contato").select("tentada_em").eq("manifestacao_id", manifestacao_id)
-        )
-        if desde:
-            consulta = consulta.gte("tentada_em", str(desde))
-        result = consulta.execute()
-        return [dt.datetime.fromisoformat(str(r["tentada_em"])) for r in (result.data or []) if r.get("tentada_em")]
-    except Exception:
-        logger.warning("Falha ao ler as tentativas de contato da manifestação %s", manifestacao_id)
-        return []
 
 
 @router.post("/manifestacoes/{manifestacao_id}/tentativas-contato", status_code=status.HTTP_201_CREATED)
@@ -3381,106 +3118,6 @@ async def salvaguardar_resposta(
 # Redirecionamento pelo ouvidor (issue #708, PRD #706, ADR 0055)
 # =====================================================================
 
-# O que a rota precisa saber do caso. As dez primeiras colunas são as mesmas
-# que a validação lê, porque é `acionar_a_area` que as consome; as três últimas
-# são o relógio da área, que só esta porta para (a validação nunca parou
-# relógio nenhum, ela sempre partiu de `em_classificacao`).
-_CAMPOS_DO_REDIRECIONAMENTO = (
-    "id, status, sigilo_reforcado, tipo_manifestacao, contato_em, data_abertura, "
-    "prazo_conclusivo_em, setor, anonimizada_em, apagamento_pedido_em, "
-    # O `protocolo` entrou com o aviso à área antiga (issue #709): ele viaja
-    # congelado no `detalhe` da notificação, junto com o setor de onde o caso
-    # saiu, porque é a linha (e não o caso) que o email do aviso lê.
-    "protocolo, "
-    # O relógio da área, que só esta porta para (a validação nunca parou
-    # relógio nenhum, ela sempre partiu de `em_classificacao`).
-    #
-    # `respondida_por_nome` entra junto com `respondida_em` porque as duas saem
-    # e voltam JUNTAS: o rollback devolve o par, e uma coluna fora deste select
-    # chegaria como `None` ao `parar`, que gravaria `None` de volta e apagaria
-    # em silêncio quem respondeu. É a armadilha que a issue #669 registrou, só
-    # que pela porta do desfazer.
-    "prazo_area_em, respondida_em, respondida_por_nome, area_estourou_em"
-)
-
-# As marcas com que a tela do redirecionamento reconhece que o caso JÁ NÃO ESTÁ
-# como ela o mostra. Cada uma é o começo, byte a byte, da frase logo abaixo.
-#
-# O frontend casa por PREFIXO contra estes três textos, em
-# `hospital-reunioes/frontend/src/lib/ouvidoria/redirecionamento.ts`
-# (`MARCAS_DO_CASO_QUE_SE_MOVEU`, lido por `lerAFalhaDoRedirecionamento`), e é
-# por eles que decide reler o caso do banco ao fechar a modal. A régua é a marca
-# porque esta rota devolve 409 depois de escritas já aplicadas em dois caminhos:
-# derivar "o caso se moveu" da faixa do status deixaria os dois de fora.
-#
-# Quem reescrever uma frase continua livre para mudar o resto do texto; apagar o
-# prefixo derruba o teste da classe `TestAsMarcasQueATelaLe`. Reescrever a marca
-# aqui junto com a frase NÃO é o conserto: o teste volta ao verde e a tela para
-# de reler em silêncio. A marca só muda junto com a lista do front.
-MARCA_DE_FALHA_DEPOIS_DA_SAIDA = "O caso saiu da área anterior e está em classificação"
-MARCA_DE_FALHA_DE_ESTADO_INDETERMINADO = "O redirecionamento não terminou."
-MARCA_DE_SAIU_DA_AREA_NO_MEIO = "Este caso saiu da fila da área durante o envio"
-
-# A frase do caso que saiu da área antiga e não chegou à nova. Ela aponta o
-# botão certo de propósito: redirecionar de novo recusaria (o caso já está em
-# `em_classificacao`, que não é origem do ato), e sem a instrução o ouvidor
-# ficaria clicando no botão que a tela ainda mostra.
-FALHA_DEPOIS_DA_SAIDA = (
-    "O caso saiu da área anterior e está em classificação, mas a área nova não foi acionada. "
-    "Use Validar e acionar para despachá-lo, sem redirecionar de novo."
-)
-
-# A frase de quando o acionamento falhou DEPOIS de a transição de entrada
-# commitar, e o caso já não está em `em_classificacao` (rodada 2 de review do
-# PR #714).
-#
-# Ela não afirma estado nenhum, e isso é a regra: entre a transição de entrada e
-# o fim do acionamento o caso pode estar com a área antiga sem vencimento, ou
-# inteiro com a área nova, e o `except` não sabe qual. A frase anterior afirmava
-# o terceiro cenário (o caso em classificação) e mandava clicar no Validar e
-# acionar, que responde 409 nesses dois estados: o ouvidor lia a instrução,
-# levava a recusa e só descobria o que houve abrindo o Dossiê.
-#
-# Dizer menos é dizer a verdade. O Dossiê, que a frase manda abrir, é quem
-# responde onde o caso está.
-FALHA_DE_ESTADO_INDETERMINADO = (
-    "O redirecionamento não terminou. Confira a manifestação no painel antes de agir: "
-    "o caso pode já estar com a área nova."
-)
-
-# A frase do caso que se moveu entre a leitura e a saída. Mesma forma da
-# Devolução à Ouvidoria: quem não sabe se o efeito entrou não pode ser
-# convidado a repetir o ato sem conferir.
-SAIU_DA_AREA_NO_MEIO = (
-    "Este caso saiu da fila da área durante o envio, então o redirecionamento não valeu por ele. "
-    "Confira a manifestação no painel antes de tentar de novo."
-)
-
-# A recusa de redirecionar para a área que já está com o caso (decisão do Pedro
-# na review do PR #714). Ela aponta o ato previsto para cobrar de novo a MESMA
-# área, que dá meio prazo de propósito: sem a recusa, o redirecionamento seria o
-# caminho para dar prazo inteiro novo a quem já falhou, só escrevendo um motivo.
-RECUSA_DA_MESMA_AREA = (
-    "Este caso já está com essa área, então não há para onde redirecioná-lo. "
-    "Escolha outra área, ou use a devolução por insuficiência para cobrar de novo a mesma, "
-    "que recalcula o prazo em vez de dar um novo por inteiro."
-)
-
-# A recusa da rota genérica de transição nas duas arestas de saída para
-# `em_classificacao` (decisão do Pedro na review do PR #714).
-#
-# A porta existia antes desta fatia e nenhuma tela a usa (nem o Dossiê, que só
-# manda pausa e retomada, nem o modal de encerrar): o destino só era alcançável
-# por requisição montada à mão. Ela tirava o caso da área sem parar o relógio,
-# sem derrubar os links da área antiga, sem carimbar o estouro consumado e sem o
-# prefixo que o Dossiê usa para não contar o ato como devolução. Fechá-la fecha
-# junto o fato de a `observacao` desta rota não passar pela peneira dos textos
-# (sem invisível, sem travessão, teto), que a rota do redirecionamento aplica.
-RECUSA_DA_TRANSICAO_GENERICA = (
-    "Tirar o caso da área não é transição de estado: use o redirecionamento, "
-    "que exige o motivo, para o relógio da área antiga, derruba os links dela e aciona a área nova."
-)
-
 
 class PedidoRedirecionamento(PedidoValidacao):
     """O corpo da validação mais o motivo (ADR 0055): a tela do
@@ -3509,306 +3146,12 @@ async def redirecionar_para_outra_area(
     supabase=Depends(get_supabase_client),
 ):
     """O Redirecionamento: o caso sai da área antiga e entra na nova, numa
-    requisição só (issue #708, ADR 0055).
-
-    Casca fina: carrega o caso e chama o serviço, que devolve o Dossiê."""
+    requisição só (issue #708, ADR 0055). A regra mora no módulo da
+    Manifestação (issue #2502); a rota só traduz a recusa para HTTP."""
     try:
-        atual = (
-            supabase.table("ouvidoria_protocolos")
-            .select(_CAMPOS_DO_REDIRECIONAMENTO)
-            .eq("id", manifestacao_id)
-            .execute()
-        )
-    except (APIError, HTTPError) as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Manifestação não encontrada") from exc
-    if not atual.data:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Manifestação não encontrada")
-
-    return redirecionar_o_caso(supabase, me, atual.data[0], pedido)
-
-
-def redirecionar_o_caso(supabase, me: dict, caso: dict, pedido: PedidoRedirecionamento) -> dict:
-    """Tira o caso da área antiga e o aciona na nova, nesta ordem.
-
-    O despacho da área nova é `acionar_a_area`, do módulo da Manifestação
-    (issue #2487), que recusa com `ErroDaManifestacao`; esta função ainda mora
-    no router até a fatia do redirecionamento sair dele, e traduz a recusa para
-    HTTP. O que é REGRA de domínio (o que vale como motivo, o prefixo da
-    trilha, de quais estados o ato parte) está em `ouvidoria_redirecionamento`,
-    e é de lá que vem cada frase e cada peneira usada abaixo.
-
-    A ordem é a ordem de compensação, e cada passo sabe desfazer o anterior:
-
-    1. as guardas, todas ANTES de qualquer escrita, inclusive as do próprio
-       acionamento (`conferir_o_acionamento`). É isso que cumpre a promessa do
-       ADR 0055: área nova sem titular nem gestor vigente e "nada acontece";
-    2. o relógio da área antiga para, pela função que a Devolução à Ouvidoria
-       usa;
-    3. a transição de saída. Se ela falhar, o relógio volta;
-    4. o acionamento da área nova, que revoga os links vivos da área antiga
-       antes de emitir o link novo (ele faz isso desde a issue #707, e é por
-       isso que esta rota não chama `revogar_os_vivos` de novo: a ordem certa
-       já mora lá, e uma segunda chamada aqui derrubaria o link recém-emitido
-       se um dia a ordem de lá mudasse).
-
-    Depois do passo 3 não há mais volta, e é regra (ADR 0055): o caso nunca
-    fica em `aguardando_area` sem acionamento válido, então ele fica em
-    `em_classificacao`, com o movimento na trilha, e a resposta diz o que
-    conferir."""
-    manifestacao_id = caso["id"]
-    # O caso apagado não é redirecionado (RN da issue #708, mesma guarda das
-    # outras portas de escrita). Vem antes de tudo porque o efeito que ela
-    # impede é o pior da lista: redirecionar manda para FORA do painel, por
-    # email e com token de portal, o caso que a Diretoria mandou apagar.
-    barrar_caso_apagado(caso, "redirecionado para outra área")
-
-    recusa = ouvidoria_redirecionamento.motivo_de_recusa(pedido.motivo)
-    if recusa:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=recusa)
-    motivo = ouvidoria_redirecionamento.texto_do_motivo(pedido.motivo)
-
-    recusa_do_estado = ouvidoria_redirecionamento.recusa_do_estado(caso.get("status"))
-    if recusa_do_estado:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=recusa_do_estado)
-
-    agora = relogio.agora()
-    # A máquina de estados é consultada mesmo depois da guarda acima, e não em
-    # vez dela: a guarda existe para o ouvidor ler o que fazer, e esta é a
-    # porta de entrada única da máquina (ADR 0034). Sem ela, a única régua da
-    # aresta seria a tabela de frases do serviço.
-    try:
-        validar_transicao(
-            caso["status"],
-            DESTINO_DO_REDIRECIONAMENTO,
-            motivo_redirecionamento=motivo,
-        )
-    except DadosInsuficientesError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
-    except TransicaoInvalidaError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
-
-    # A área nova é conferida aqui, e não dentro do acionamento: depois do
-    # passo 2 o caso já perdeu o relógio, e uma recusa ali o deixaria parado em
-    # classificação por causa de um cadastro que dava para conferir antes.
-    try:
-        area = conferir_o_acionamento(supabase, caso, pedido, agora.astimezone(FUSO_HOSPITAL).date())
+        return ouvidoria_manifestacao.redirecionar(supabase, me, manifestacao_id, pedido, relogio.agora())
     except ErroDaManifestacao as erro:
         raise em_http(erro) from erro
-
-    # Redirecionar é mudar de área, e a comparação é contra a grafia CANÔNICA
-    # que a taxonomia devolveu: sem ela, "recepcao" digitado à mão passaria por
-    # área diferente de "Recepcao" (issue #419).
-    #
-    # Sem esta recusa o ato viraria um jeito de dar prazo INTEIRO novo à mesma
-    # área escrevendo um motivo, contornando a devolução por insuficiência, que
-    # dá MEIO prazo de propósito (decisão do Pedro na review do PR #714).
-    if area.setor == caso.get("setor"):
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=RECUSA_DA_MESMA_AREA)
-
-    # O setor antigo viaja CONGELADO na observação, porque o acionamento logo
-    # abaixo sobrescreve `setor` no caso: lida meses depois, a trilha diria que
-    # o caso saiu da área em que ele acabou de entrar.
-    observacao = ouvidoria_redirecionamento.observacao_do_redirecionamento(caso.get("setor"), motivo)
-
-    # Quem vai receber o aviso da área ANTIGA, lido AQUI e não lá embaixo
-    # (issue #709). A ordem é a regra: `acionar_a_area` registra o `nova_demanda`
-    # da área nova na mesma requisição, e depois dele "o último acionamento"
-    # deste caso é o dela. Lido tarde, o aviso de que a demanda saiu iria para a
-    # área que acabou de recebê-la.
-    #
-    # A leitura fica antes de qualquer escrita de propósito: falha aqui devolve
-    # None e o redirecionamento segue sem o aviso, em vez de o aviso virar mais
-    # um jeito de o ato não acontecer.
-    #
-    # O `detalhe` também é montado agora, com o setor ANTIGO, pelo mesmo motivo
-    # da observação da trilha logo acima.
-    destinatario_da_area_antiga = ouvidoria_notificacoes.destinatario_do_ultimo_acionamento(supabase, manifestacao_id)
-    detalhe_do_aviso = ouvidoria_redirecionamento.detalhe_do_aviso(caso.get("protocolo"), caso.get("setor"))
-
-    # O estouro é decidido ANTES da parada, porque ele lê o `prazo_area_em` e o
-    # `respondida_em` que a parada vai apagar.
-    estourou = ouvidoria_relogio_da_area.estouro_a_carimbar(caso, agora)
-    try:
-        # `limpar_a_resposta`: o ciclo da área anterior acabou, então o marco T2
-        # dela sai junto com o relógio. Sem isso, o caso que vem de `respondido`
-        # chega à área NOVA com a resposta da ERRADA carimbada, e
-        # `cumprimento_da_area` (que lê `respondida_em` como a resposta do ciclo
-        # corrente) devolve "cumprido" no primeiro instante da área nova e para
-        # sempre, mesmo que ela nunca responda. Quatro leitores mentiriam junto:
-        # o Dossiê, o portal do responsável, as pendências por área da Diretoria
-        # (`_esta_com_a_area`) e o tempo de resposta no ranking
-        # (`_minutos_de_resposta`, que calcularia fim antes do início). É a
-        # mesma limpeza da devolução por insuficiência e da reabertura por
-        # reincidência, pelo motivo escrito nas duas.
-        parado = ouvidoria_relogio_da_area.parar(supabase, manifestacao_id, caso, estourou, limpar_a_resposta=True)
-    except (APIError, HTTPError) as exc:
-        # `code` só existe no `APIError`: lido direto, o log da falha de rede
-        # quebraria dentro do próprio tratamento de erro.
-        logger.error(
-            "Falha ao parar o relógio da área no redirecionamento da manifestação %s (código %s)",
-            manifestacao_id,
-            getattr(exc, "code", None),
-        )
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=(
-                "O prazo da área anterior não foi encerrado, então nada foi redirecionado. "
-                "O caso continua com ela. Tente de novo em instantes."
-            ),
-        ) from exc
-    if parado is None:
-        # Nenhuma linha casou: o caso saiu do estado de origem entre a leitura e
-        # a parada (a área respondeu por um link vivo, a Ouvidoria pausou, outra
-        # sessão redirecionou). Parar aqui é obrigatório, e não zelo: a aresta
-        # que esta fatia abriu faz a RPC logo abaixo ACEITAR o caso que acabou
-        # de ser respondido, e seguir em frente mandaria à área nova um caso com
-        # o relógio da anterior correndo e a resposta recém-chegada intacta.
-        logger.warning(
-            "Redirecionamento abortado: a manifestação %s saiu de %s antes da parada do relógio",
-            manifestacao_id,
-            caso.get("status"),
-        )
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=SAIU_DA_AREA_NO_MEIO)
-
-    try:
-        supabase.rpc(
-            "ouvidoria_transicionar",
-            {
-                "p_manifestacao_id": manifestacao_id,
-                "p_estado_novo": DESTINO_DO_REDIRECIONAMENTO,
-                "p_autor_id": me["id"],
-                "p_autor_nome": me.get("nome_completo") or me["id"],
-                "p_observacao": observacao,
-                "p_desfecho": None,
-                "p_desfecho_descricao": None,
-            },
-        ).execute()
-    except (APIError, HTTPError) as exc:
-        # A restauração é quem diz onde o caso está, como na Devolução à
-        # Ouvidoria: ela só casa linha enquanto o caso continua no estado de
-        # origem. Não casar significa que a transição passou (o `ReadTimeout`
-        # não prova que o Postgres deixou de executar) ou que outra porta moveu
-        # o caso, e nos dois o prazo não volta.
-        if not ouvidoria_relogio_da_area.restaurar(supabase, manifestacao_id, parado):
-            logger.error(
-                "Redirecionamento falhou com o caso %s fora do estado de origem %s",
-                manifestacao_id,
-                parado.estado_de_origem,
-            )
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=SAIU_DA_AREA_NO_MEIO) from exc
-        codigo = getattr(exc, "code", None)
-        if codigo == "23514":
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="O caso foi movimentado agora mesmo por outra porta: recarregue a página.",
-            ) from exc
-        logger.error("Erro na RPC ouvidoria_transicionar pelo redirecionamento (código %s)", codigo)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=(
-                "O caso não saiu da área anterior e nada foi redirecionado. "
-                "O prazo dela foi restaurado. Tente de novo em instantes."
-            ),
-        ) from exc
-
-    # Daqui em diante o caso já saiu, e o movimento está na trilha imutável.
-    #
-    # Os DOIS `except` existem porque `acionar_a_area` não converte tudo o que
-    # pode falhar nele: o update da classificação e o `select` final do Dossiê
-    # não têm `except` nenhum, e a RPC de entrada pega só `APIError`. Um
-    # `ReadTimeout` ali escapava cru até o FastAPI, e o ouvidor recebia um 500
-    # sem corpo: nunca lia que o caso tinha saído da área antiga, e o caso
-    # ficava parado até alguém notar. O critério de aceite promete o contrário.
-    #
-    # E o `andamento` é quem escolhe a frase, porque o estado do caso numa falha
-    # aqui NÃO é um só. Até a transição de entrada, o caso está em
-    # `em_classificacao` e a frase que aponta o Validar e acionar é verdadeira.
-    # Depois dela, não: a frase afirmaria um estado que ninguém conferiu e
-    # mandaria o ouvidor num ato que a própria API recusa nesse estado, com 409
-    # (achado da rodada 2 de review do PR #714).
-    andamento = AndamentoDoAcionamento()
-    try:
-        dossie = acionador_do_tipo(pedido)(
-            supabase, me, caso, pedido, area, agora, acao_no_log="redirecionamento", andamento=andamento
-        )
-    except ErroDaManifestacao as erro:
-        # O código de quem falhou é preservado: um 503 da tabela de prazos não
-        # pode virar 500, senão o ouvidor perde a informação de que vale tentar
-        # de novo.
-        #
-        # As frases INTERNAS do acionamento já são honestas (o marco T1 e a
-        # revogação dizem exatamente o que não foi gravado), então elas viajam
-        # inteiras nos dois ramos. O que muda é só o prefixo.
-        raise HTTPException(
-            status_code=em_http(erro).status_code,
-            detail=f"{_prefixo_da_falha(andamento)} O acionamento respondeu: {erro.frase}",
-        ) from erro
-    except Exception as exc:
-        # `Exception` e não a tupla do PostgREST: o que não pode acontecer é o
-        # ouvidor ficar sem frase nenhuma. O tipo não muda o que ele precisa
-        # fazer, então estreitar a captura só reabriria o buraco para o tipo
-        # seguinte. Aqui não há frase interna a aproveitar: a exceção veio crua
-        # de uma escrita sem `except`, então o prefixo é a resposta inteira.
-        logger.error(
-            "Falha não tratada no acionamento do redirecionamento da manifestação %s (%s, ainda em classificação: %s)",
-            manifestacao_id,
-            type(exc).__name__,
-            andamento.o_caso_continua_em_classificacao,
-        )
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=_prefixo_da_falha(andamento),
-        ) from exc
-
-    # A área antiga fica sabendo que não responde mais por este caso (issue
-    # #709, ADR 0055, decisão 4). Depois do acionamento, e não antes: o aviso só
-    # é verdade quando a área nova de fato recebeu o caso, e cada `except` acima
-    # é um caminho em que ela não recebeu.
-    #
-    # Melhor esforço, como o aviso da Devolução à Ouvidoria: aqui o caso já
-    # mudou de área duas vezes na trilha imutável, e não há ato a desfazer nem
-    # segunda tentativa a oferecer. Uma exceção deste bloco transformaria um
-    # redirecionamento que deu certo num 500 na tela do ouvidor.
-    #
-    # O `except` é o que faz a frase acima ser verdade, e não confiança no que
-    # os callees fazem hoje. Hoje nada escapa (`registrar` e `despachar` têm
-    # `except` próprio), mas "melhor esforço" é promessa desta chamada, não
-    # deles: estreitar um `except` lá embaixo amanhã viraria 500 num
-    # redirecionamento que já aconteceu e já está na trilha (achado da rodada 1
-    # de review do PR #716). `Exception` de propósito, e não a tupla do
-    # PostgREST: o que não pode acontecer é o ouvidor levar erro por causa do
-    # aviso, e o tipo não muda isso.
-    try:
-        ouvidoria_notificacoes.avisar_a_area_antiga(
-            supabase,
-            manifestacao_id,
-            destinatario=destinatario_da_area_antiga,
-            detalhe=detalhe_do_aviso,
-            agora=agora,
-            feriados=area.feriados,
-        )
-    except Exception:  # noqa: BLE001
-        logger.error(
-            "Falha ao avisar a área antiga do redirecionamento da manifestação %s: o caso foi redirecionado",
-            manifestacao_id,
-            exc_info=True,
-        )
-    return dossie
-
-
-def _prefixo_da_falha(andamento: AndamentoDoAcionamento) -> str:
-    """A frase que abre a resposta de um redirecionamento que falhou no
-    acionamento, escolhida pelo único fato que o código conferiu.
-
-    Antes da transição de entrada o caso está em `em_classificacao` de verdade,
-    e apontar o Validar e acionar é a instrução certa. Depois dela o caso já
-    saiu, e a mesma frase mentiria em cada cláusula: diria que o caso está em
-    classificação (não está), que a área nova não foi acionada (pode ter sido,
-    com setor, prazo e T1 gravados) e mandaria clicar num botão que responde 409
-    nesse estado, por desenho desta fatia."""
-    if andamento.o_caso_continua_em_classificacao:
-        return FALHA_DEPOIS_DA_SAIDA
-    return FALHA_DE_ESTADO_INDETERMINADO
 
 
 @router.get("/manifestacoes/{manifestacao_id}/notificacoes")
