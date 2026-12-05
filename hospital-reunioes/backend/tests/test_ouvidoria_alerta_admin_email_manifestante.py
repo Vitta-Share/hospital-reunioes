@@ -1,8 +1,8 @@
 """O alerta ao admin técnico não leva o email do manifestante no corpo
 (issue #572, levantada na revisão do PR #565).
 
-Na TERCEIRA falha de envio, `despachar` chama `alertar_admin_tecnico`, e o corpo
-do alerta vai para todos os super admins do app, que não têm necessariamente
+Na TERCEIRA falha de envio, a Fila de avisos manda o alerta que
+`alerta_da_falha` monta, e o corpo vai para todos os super admins do app, que não têm necessariamente
 perfil na Ouvidoria. Quando a notificação que falhou é o acuse de recebimento ou
 o aviso de encerramento, `Destinatario` é o email pessoal de quem manifestou, e
 `Ultimo erro` é a segunda cópia do mesmo dado: a recusa do provedor carrega o
@@ -13,11 +13,12 @@ Quem decide é a mesma pergunta única da #547
 o log usa (`(endereco omitido)`). O alerta continua acionável sem os dois: o
 admin técnico precisa saber que o provedor caiu e qual manifestação travou.
 
-Os testes daqui passam pela TERCEIRA falha de verdade: a linha entra na fila com
-`tentativas=2`, o provedor recusa, e é `despachar` quem chama o alerta. O teste
-da #547 para nas duas primeiras, e um teste que chamasse `alertar_admin_tecnico`
-direto não provaria que a linha chega lá com o `papel_destinatario` que ela
-carrega.
+Os testes do destinatário passam pela TERCEIRA falha de verdade: a linha entra
+na fila com `tentativas=2`, o provedor recusa, e é a Fila quem manda o alerta.
+Assim se prova que a linha chega lá com o `papel_destinatario` que ela carrega.
+Os do último erro conferem o alerta montado (`alerta_da_falha`), porque a Fila
+grava só o tipo da exceção e a recusa com o endereço não chega mais ao erro
+gravado (issue #2499).
 
 Cuidado herdado da revisão: assere-se o MARCADOR de omissão, não a ausência do
 email. Um teste que só procura a string do endereço fica verde diante de
@@ -149,47 +150,41 @@ class TestAlertaDaNotificacaoAoManifestante:
         assert f"Destinatario: {MARCADOR}" in texto, "O alerta não diz que omitiu: a omissão virou outra coisa"
         _nao_aparece(EMAIL_DO_MANIFESTANTE, texto)
 
-    def test_o_ultimo_erro_tambem_sai_do_corpo(self, correio):
+    def test_o_ultimo_erro_tambem_sai_do_corpo(self):
         """CA 2: a mensagem do provedor carrega o endereço que ela recusou. Ficar
         com ela no corpo seria omitir o `Destinatario` e entregá-lo uma linha
         abaixo."""
-        banco = _BancoFake([_caso()])
-        banco.tabelas["participantes"] = [ADMIN_TECNICO]
+        recusa = _recusa_do_provedor(EMAIL_DO_MANIFESTANTE)
 
-        linha = _terceira_falha(
-            banco,
-            gatilho=ouvidoria_notificacoes.GATILHO_ACUSAR_RECEBIMENTO,
-            papel=PAPEL_MANIFESTANTE,
-            email=EMAIL_DO_MANIFESTANTE,
+        _assunto, texto = ouvidoria_notificacoes.alerta_da_falha(
+            _notificacao(PAPEL_MANIFESTANTE, EMAIL_DO_MANIFESTANTE), recusa
         )
 
-        assert EMAIL_DO_MANIFESTANTE in str(linha["ultimo_erro"]), "A recusa do dublê não carrega o endereço"
-        texto = _alerta_ao_admin(correio)
-        assert _recusa_do_provedor(EMAIL_DO_MANIFESTANTE) not in texto
+        assert recusa not in texto
         assert "Ultimo erro: (omitido" in texto, "O alerta não diz que omitiu o erro: a omissão virou outra coisa"
         _nao_aparece(EMAIL_DO_MANIFESTANTE, texto)
 
 
+def _notificacao(papel, email) -> dict:
+    return {
+        "id": "n-1",
+        "manifestacao_id": "uuid-7",
+        "gatilho": ouvidoria_notificacoes.GATILHO_ACUSAR_RECEBIMENTO,
+        "destinatario_email": email,
+        "papel_destinatario": papel,
+    }
+
+
 class TestAlertaDaNotificacaoInterna:
-    def test_destinatario_e_erro_continuam_no_corpo(self, correio):
+    def test_destinatario_e_erro_continuam_no_corpo(self):
         """CA 3: para gente do hospital o alerta segue completo. Omitir TUDO não
         é o lado seguro, é outro bug: o admin técnico perderia o endereço que
         diz qual caixa do setor o provedor está recusando."""
-        banco = _BancoFake([_caso(status="aguardando_area")])
-        banco.tabelas["participantes"] = [ADMIN_TECNICO]
-        # Quem recebe link do portal responde pelo setor do caso (issue #707):
-        # sem o cadastro não haveria envio, nem recusa do provedor para alertar.
-        banco.cadastrar_responsavel(EMAIL_DO_SETOR)
+        recusa = _recusa_do_provedor(EMAIL_DO_SETOR)
 
-        _terceira_falha(
-            banco,
-            gatilho=ouvidoria_notificacoes.GATILHO_NOVA_DEMANDA,
-            papel="titular",
-            email=EMAIL_DO_SETOR,
-        )
+        _assunto, texto = ouvidoria_notificacoes.alerta_da_falha(_notificacao("titular", EMAIL_DO_SETOR), recusa)
 
-        texto = _alerta_ao_admin(correio)
         assert f"Destinatario: {EMAIL_DO_SETOR}" in texto
-        assert f"Ultimo erro: {_recusa_do_provedor(EMAIL_DO_SETOR)}" in texto
+        assert f"Ultimo erro: {recusa}" in texto
         assert MARCADOR not in texto, "O email do hospital não devia ter o endereço omitido"
         assert "(omitido" not in texto

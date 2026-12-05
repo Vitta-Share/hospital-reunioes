@@ -138,8 +138,7 @@ def _chamador_cadastro_incompleto(supabase) -> None:
 def _chamador_notificacao_falhou(supabase) -> None:
     """A notificação que falhou nas três tentativas: o corpo carrega o id da
     manifestação, o email de quem receberia e a mensagem do provedor."""
-    ouvidoria_notificacoes.alertar_admin_tecnico(
-        supabase,
+    assunto, texto = ouvidoria_notificacoes.alerta_da_falha(
         {
             "id": "n1",
             "manifestacao_id": MANIFESTACAO_ID,
@@ -149,9 +148,10 @@ def _chamador_notificacao_falhou(supabase) -> None:
             # destinatário e erro no corpo. Sem papel a linha é tratada como
             # do manifestante e os dois saem (issue #572).
             "papel_destinatario": "titular",
-            "ultimo_erro": ERRO_DO_PROVEDOR,
         },
+        ERRO_DO_PROVEDOR,
     )
+    ouvidoria_notificacoes.avisar_admins_tecnicos(supabase, assunto, texto)
 
 
 def _chamador_setor_sem_titular(supabase, monkeypatch) -> None:

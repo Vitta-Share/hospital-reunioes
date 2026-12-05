@@ -841,7 +841,7 @@ class TestDecisaoSimultanea:
     trilha IMUTÁVEL, dois emails, e aprovar mais negar deixando o prazo movido
     com o pedido marcado negada.
 
-    O claim é o mesmo idioma dos vizinhos (`ouvidoria_notificacoes._reivindicar`,
+    O claim é o mesmo idioma dos vizinhos (`fila_de_avisos.reivindicar`,
     `ouvidoria_cobranca._reivindicar_caso`): o update carrega a condição."""
 
     def _dois_ouvidores_leram_pendente(self, monkeypatch, sb):
