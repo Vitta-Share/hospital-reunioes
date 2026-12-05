@@ -1,0 +1,135 @@
+"""O agente de texto: uma chamada de IA, com a falha num erro só (issue #2495)."""
+
+from __future__ import annotations
+
+import pytest
+from anthropic_apoio import ClienteFalso
+
+from app.config import settings
+from app.services import agente_de_texto
+from app.services.agente_de_texto import AgenteDeTextoError
+
+PROMPT = "conduta_trava_de_robustez"
+
+
+@pytest.fixture(autouse=True)
+def _chave(monkeypatch):
+    monkeypatch.setattr(settings, "anthropic_api_key", "chave-de-teste")
+
+
+def _trocar(monkeypatch, cliente) -> None:
+    monkeypatch.setattr(agente_de_texto, "_cliente", lambda tempo_limite: cliente)
+
+
+def _pedir_texto(**extra):
+    return agente_de_texto.pedir_texto(
+        PROMPT, "a mensagem", modelo="claude-sonnet-5-5", max_tokens=100, tempo_limite=10.0, **extra
+    )
+
+
+def test_agente_devolve_o_texto_da_resposta(monkeypatch):
+    falso = ClienteFalso("  o texto do agente  ")
+    _trocar(monkeypatch, falso)
+
+    assert _pedir_texto() == "o texto do agente"
+    chamada = falso.chamadas[0]
+    assert chamada["model"] == "claude-sonnet-5-5"
+    assert chamada["max_tokens"] == 100
+    assert chamada["messages"] == [{"role": "user", "content": "a mensagem"}]
+
+
+def _pedir_json():
+    return agente_de_texto.pedir_json(
+        PROMPT, "a mensagem", modelo="claude-sonnet-5-5", max_tokens=100, tempo_limite=10.0
+    )
+
+
+class _ClienteQueParou(ClienteFalso):
+    """Responde com o `stop_reason` dado (recusa ou corte no teto)."""
+
+    def __init__(self, parada: str):
+        super().__init__("{}")
+        self.parada = parada
+
+    def _create(self, **kwargs):
+        resposta = super()._create(**kwargs)
+        resposta.stop_reason = self.parada
+        return resposta
+
+
+@pytest.mark.parametrize("pedir", [_pedir_texto, _pedir_json])
+@pytest.mark.parametrize(("parada", "motivo"), [("refusal", "recusa"), ("max_tokens", "corte")])
+def test_recusa_e_corte_no_teto_viram_o_erro_do_agente(monkeypatch, pedir, parada, motivo):
+    _trocar(monkeypatch, _ClienteQueParou(parada))
+
+    with pytest.raises(AgenteDeTextoError) as erro:
+        pedir()
+    assert erro.value.motivo == motivo
+
+
+@pytest.mark.parametrize("pedir", [_pedir_texto, _pedir_json])
+def test_falta_de_chave_vira_o_erro_do_agente_sem_chamar_a_ia(monkeypatch, pedir):
+    monkeypatch.setattr(settings, "anthropic_api_key", "")
+    falso = ClienteFalso("{}")
+    _trocar(monkeypatch, falso)
+
+    with pytest.raises(AgenteDeTextoError) as erro:
+        pedir()
+    assert erro.value.motivo == "sem_chave"
+    assert falso.chamadas == []
+
+
+@pytest.mark.parametrize("pedir", [_pedir_texto, _pedir_json])
+def test_falha_de_rede_vira_o_erro_do_agente(monkeypatch, pedir):
+    _trocar(monkeypatch, ClienteFalso(ConnectionError("a rede caiu")))
+
+    with pytest.raises(AgenteDeTextoError) as erro:
+        pedir()
+    assert erro.value.motivo == "rede"
+
+
+@pytest.mark.parametrize("bruto", ["não é JSON", "[1, 2]", '{"a": '])
+def test_json_ilegivel_vira_o_erro_do_agente(monkeypatch, bruto):
+    _trocar(monkeypatch, ClienteFalso(bruto))
+
+    with pytest.raises(AgenteDeTextoError) as erro:
+        _pedir_json()
+    assert erro.value.motivo == "json"
+
+
+def test_json_cercado_de_conversa_volta_recortado_e_lido(monkeypatch):
+    _trocar(monkeypatch, ClienteFalso('Aqui está:\n```json\n{"itens": [1, 2]}\n```'))
+
+    assert _pedir_json() == {"itens": [1, 2]}
+
+
+def test_marcadores_voltam_a_ser_nome(monkeypatch):
+    _trocar(monkeypatch, ClienteFalso("[PESSOA_1] falou com [PESSOA_2]."))
+    nomes = {"[PESSOA_1]": "Marlene Souza", "[PESSOA_2]": "Joel Lima"}
+
+    def devolver(texto: str) -> str:
+        for marcador, nome in nomes.items():
+            texto = texto.replace(marcador, nome)
+        return texto
+
+    assert _pedir_texto(devolver_nomes=devolver) == "Marlene Souza falou com Joel Lima."
+
+
+def test_travessao_sai_do_texto(monkeypatch):
+    _trocar(monkeypatch, ClienteFalso("O caso — grave — segue. Pág. 3–5."))
+
+    assert _pedir_texto() == "O caso, grave, segue. Pág. 3-5."
+
+
+def test_conversa_inteira_vai_como_veio(monkeypatch):
+    falso = ClienteFalso("ok")
+    _trocar(monkeypatch, falso)
+    conversa = [
+        {"role": "user", "content": "primeira"},
+        {"role": "assistant", "content": "longa"},
+        {"role": "user", "content": "mais curta"},
+    ]
+
+    agente_de_texto.pedir_texto(PROMPT, conversa, modelo="m", max_tokens=1, tempo_limite=1.0)
+
+    assert falso.chamadas[0]["messages"] == conversa
