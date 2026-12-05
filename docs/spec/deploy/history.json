@@ -2,6 +2,51 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-05T19:06:09-03:00",
+      "sha": "2fb3b54f15e4cd3213d99750a37b4c9a014241ae",
+      "app_version": "0.406.5",
+      "subject": "Onda arq-b-onda3: Agentes de triagem chamam a IA pelo agente de texto; Fila de avisos, módulo único usado pelo Núcleo",
+      "raw_subject": "chore(deploy): registro da onda arq-b-onda3 (#2516 #2517)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2491
+      ],
+      "result": "healthy",
+      "duration_seconds": 472,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta arq-b-onda3: PR #2516 (issue #2496), PR #2517 (issue #2498), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 7,
+        "build_s": {
+          "backend": 20
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-05T19:00:51-03:00",
       "sha": "85df5e3434ee51e0aab1654eb924b57cf39157a5",
       "app_version": "0.406.4",
