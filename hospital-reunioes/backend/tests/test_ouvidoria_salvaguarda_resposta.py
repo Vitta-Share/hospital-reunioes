@@ -24,8 +24,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from anthropic_apoio import ClienteFalso, trocar_o_agente  # noqa: E402
 from test_ouvidoria_nucleo_seguranca_paciente import _banco, _caso, _client  # noqa: E402
 
-from app.services import ouvidoria_agente_triagem  # noqa: E402
-
 ROTA = "/api/ouvidoria/manifestacoes/uuid-7/salvaguarda-da-resposta"
 
 RESPOSTA_QUE_ADMITE = (

@@ -71,9 +71,7 @@ class Modelo:
     """O dublê do cliente da Anthropic: guarda cada mensagem e devolve a
     resposta combinada, ou levanta quando `falha` é uma exceção."""
 
-    def __init__(
-        self, resposta: dict | str | None = None, falha: Exception | None = None, parada: str = "end_turn"
-    ):
+    def __init__(self, resposta: dict | str | None = None, falha: Exception | None = None, parada: str = "end_turn"):
         self.resposta = resposta if resposta is not None else resposta_valida()
         self.falha = falha
         self.parada = parada

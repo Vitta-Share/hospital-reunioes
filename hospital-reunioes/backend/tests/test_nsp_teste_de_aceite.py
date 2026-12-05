@@ -21,9 +21,11 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from anthropic_apoio import trocar_o_agente
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from app.services import agente_de_texto  # noqa: E402
 from app.services.seguranca_do_paciente import agente_de_triagem, triagem_do_agente  # noqa: E402
 from scripts import nsp_teste_de_aceite as comando  # noqa: E402
 
@@ -85,7 +87,9 @@ class _ModeloQueSabeOGabarito:
 
 def _metas(trocas: dict[str, dict] | None = None) -> dict[str, dict]:
     casos = comando.carregar_casos()
-    resultados = comando.rodar(_ModeloQueSabeOGabarito(casos, trocas), casos, modelo="modelo-teste")
+    with pytest.MonkeyPatch.context() as troca:
+        trocar_o_agente(troca, _ModeloQueSabeOGabarito(casos, trocas))
+        resultados = comando.rodar(casos, modelo="modelo-teste")
     return {linha["criterio"]: linha for linha in comando.metricas(casos, resultados)}
 
 
@@ -109,7 +113,7 @@ def test_sem_a_confirmacao_o_comando_nao_chama_a_ia(monkeypatch, capsys):
     def _nao_pode(*_a, **_kw):
         raise AssertionError("o cliente da IA foi criado sem confirmação")
 
-    monkeypatch.setattr(comando, "ClienteDaAnthropic", _nao_pode)
+    monkeypatch.setattr(agente_de_texto, "_cliente", _nao_pode)
     # Com chave: sem ela o comando pararia por outro motivo, e o teste não diria nada.
     monkeypatch.setattr(comando.settings, "anthropic_api_key", "chave-de-teste")
 
@@ -133,8 +137,7 @@ def test_com_a_confirmacao_o_comando_roda_pela_funcao_do_app(monkeypatch, tmp_pa
         return original(*args, **kwargs)
 
     monkeypatch.setattr(agente_de_triagem, "classificar_pelo_agente_do_nucleo", _espia)
-    monkeypatch.setattr(comando, "ClienteDaAnthropic", lambda **_kw: modelo)
-    monkeypatch.setattr(comando.settings, "anthropic_api_key", "chave-de-teste")
+    trocar_o_agente(monkeypatch, modelo)
 
     saida = comando.main(["--saida", str(tmp_path / "r.json")], perguntar=lambda _pergunta: "rodar")
 

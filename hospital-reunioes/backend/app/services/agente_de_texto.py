@@ -57,7 +57,7 @@ def _cliente(tempo_limite: float) -> ClienteDaAnthropic:
     return ClienteDaAnthropic(max_retries=0, timeout=tempo_limite)
 
 
-def _sistema(prompt: Prompt, cache: bool) -> str | list[dict]:
+def instrucao(prompt: Prompt, *, cache: bool = False) -> str | list[dict]:
     """A instrução de sistema. Um prompt sem cache vai como texto; com
     `cache` (ou mais de um prompt), vai em blocos, na ordem dada, com a marca
     de cache no último: o que vem antes dela não muda entre uma chamada e
@@ -79,7 +79,7 @@ def _bruto(
     mensagens = [{"role": "user", "content": mensagem}] if isinstance(mensagem, str) else list(mensagem)
     try:
         resposta = _cliente(tempo_limite).messages.create(
-            model=modelo, max_tokens=max_tokens, system=_sistema(prompt, cache), messages=mensagens
+            model=modelo, max_tokens=max_tokens, system=instrucao(prompt, cache=cache), messages=mensagens
         )
     except Exception as erro:  # noqa: BLE001 (qualquer falha da API é o agente fora do ar)
         logger.warning("[IA] Agente de texto (%s) não respondeu (%s)", prompt, type(erro).__name__)

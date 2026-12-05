@@ -24,6 +24,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+from anthropic_apoio import trocar_o_agente
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from postgrest.exceptions import APIError
@@ -706,7 +707,7 @@ def agente_ligado(monkeypatch):
 
 def _com_modelo(monkeypatch, *respostas) -> _ModeloDublado:
     modelo = _ModeloDublado(*respostas)
-    monkeypatch.setattr(agente_de_triagem, "_cliente_do_nucleo", lambda: modelo)
+    trocar_o_agente(monkeypatch, modelo)
     return modelo
 
 
