@@ -24,7 +24,7 @@ from app.limiter import limiter
 from app.services import link_pessoal, relogio
 from app.services.pendencia_acao import agir
 from app.services.pendencia_ciclo import ABERTOS, AcaoRecusada, Comando, Papel, acoes_disponiveis, situacao
-from app.services.pendencias_consulta import as_data, hoje_em_brasilia, ids_repactuados
+from app.services.pendencias_consulta import as_data, ids_repactuados
 
 logger = logging.getLogger(__name__)
 
@@ -123,7 +123,7 @@ def _as_minhas(supabase, pessoa: dict) -> dict:
         )
     }
     repactuadas = ids_repactuados(supabase, list(linhas))
-    hoje = hoje_em_brasilia()
+    hoje = relogio.hoje()
     itens = []
     for p in linhas.values():
         prazo = as_data(p.get("prazo"))
@@ -179,7 +179,7 @@ async def agir_pelo_link(
             anotacao=body.anotacao.strip(),
             autor_id=pessoa["id"],
             autor_nome=pessoa.get("nome_completo") or "Sem nome",
-            hoje=hoje_em_brasilia(),
+            hoje=relogio.hoje(),
             prazo_novo=body.prazo,
         )
     except AcaoRecusada as recusa:
