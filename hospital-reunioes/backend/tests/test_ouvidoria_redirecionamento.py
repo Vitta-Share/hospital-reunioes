@@ -714,7 +714,7 @@ class TestRedirecionarParaAMesmaArea:
         resposta = _redirecionar(client, {**REDIRECIONAMENTO, "setor": "Recepcao"})
 
         assert resposta.status_code == 409, resposta.text
-        assert resposta.json()["detail"] == ouvidoria_router.RECUSA_DA_MESMA_AREA
+        assert resposta.json()["detail"] == ouvidoria_manifestacao.RECUSA_DA_MESMA_AREA
         assert "devolução por insuficiência" in resposta.json()["detail"], (
             "a recusa não aponta o ato previsto para cobrar de novo a mesma área"
         )
@@ -739,7 +739,7 @@ class TestRedirecionarParaAMesmaArea:
         resposta = _redirecionar(client, {**REDIRECIONAMENTO, "setor": "  recepcao  "})
 
         assert resposta.status_code == 409, resposta.text
-        assert resposta.json()["detail"] == ouvidoria_router.RECUSA_DA_MESMA_AREA
+        assert resposta.json()["detail"] == ouvidoria_manifestacao.RECUSA_DA_MESMA_AREA
 
     def test_a_area_estourada_nao_limpa_a_ficha_por_esta_porta(self, monkeypatch, _nunca_envia_email_de_verdade):
         """O que a recusa protege, dito pelo efeito: a área que estourou o prazo
@@ -836,7 +836,7 @@ class TestAPortaDosFundosEstaFechada:
         )
 
         assert muda.status_code == 409, muda.text
-        assert muda.json()["detail"] == ouvidoria_router.RECUSA_DA_TRANSICAO_GENERICA
+        assert muda.json()["detail"] == ouvidoria_manifestacao.RECUSA_DA_TRANSICAO_GENERICA
         assert "redirecionamento" in muda.json()["detail"], "a recusa não diz por onde o ato se faz"
         depois = _caso(supabase)
         assert depois["status"] == estado
@@ -969,11 +969,11 @@ class TestAsMarcasQueATelaLe:
     @pytest.mark.parametrize(
         ("frase", "marca"),
         [
-            (ouvidoria_router.SAIU_DA_AREA_NO_MEIO, ouvidoria_router.MARCA_DE_SAIU_DA_AREA_NO_MEIO),
-            (ouvidoria_router.FALHA_DEPOIS_DA_SAIDA, ouvidoria_router.MARCA_DE_FALHA_DEPOIS_DA_SAIDA),
+            (ouvidoria_manifestacao.SAIU_DA_AREA_NO_MEIO, ouvidoria_manifestacao.MARCA_DE_SAIU_DA_AREA_NO_MEIO),
+            (ouvidoria_manifestacao.FALHA_DEPOIS_DA_SAIDA, ouvidoria_manifestacao.MARCA_DE_FALHA_DEPOIS_DA_SAIDA),
             (
-                ouvidoria_router.FALHA_DE_ESTADO_INDETERMINADO,
-                ouvidoria_router.MARCA_DE_FALHA_DE_ESTADO_INDETERMINADO,
+                ouvidoria_manifestacao.FALHA_DE_ESTADO_INDETERMINADO,
+                ouvidoria_manifestacao.MARCA_DE_FALHA_DE_ESTADO_INDETERMINADO,
             ),
         ],
     )
@@ -995,11 +995,11 @@ class TestSemTravessao:
             ouvidoria_redirecionamento.RECUSA_ENCERRADO,
             ouvidoria_redirecionamento.RECUSA_SEM_AREA,
             ouvidoria_manifestacao.RECUSA_DO_CASO_JA_NA_AREA,
-            ouvidoria_router.FALHA_DEPOIS_DA_SAIDA,
-            ouvidoria_router.FALHA_DE_ESTADO_INDETERMINADO,
-            ouvidoria_router.SAIU_DA_AREA_NO_MEIO,
-            ouvidoria_router.RECUSA_DA_MESMA_AREA,
-            ouvidoria_router.RECUSA_DA_TRANSICAO_GENERICA,
+            ouvidoria_manifestacao.FALHA_DEPOIS_DA_SAIDA,
+            ouvidoria_manifestacao.FALHA_DE_ESTADO_INDETERMINADO,
+            ouvidoria_manifestacao.SAIU_DA_AREA_NO_MEIO,
+            ouvidoria_manifestacao.RECUSA_DA_MESMA_AREA,
+            ouvidoria_manifestacao.RECUSA_DA_TRANSICAO_GENERICA,
             ouvidoria_manifestacao.recusa_de_setor_sem_responsavel(SETOR_NOVO),
         ],
     )
@@ -1036,7 +1036,7 @@ class TestARegraDoRelogioSaiuDaRotaDaDevolucao:
         from app.services import ouvidoria_relogio_da_area, ouvidoria_tela_do_responsavel
 
         assert ouvidoria_tela_do_responsavel.ouvidoria_relogio_da_area is ouvidoria_relogio_da_area
-        assert ouvidoria_router.ouvidoria_relogio_da_area is ouvidoria_relogio_da_area
+        assert ouvidoria_manifestacao.ouvidoria_relogio_da_area is ouvidoria_relogio_da_area
         for modulo in (ouvidoria_setor, ouvidoria_tela_do_responsavel):
             assert not hasattr(modulo, "_restaurar_prazo"), (
                 "a cópia antiga do rollback voltou a existir na devolução do setor"
@@ -1316,7 +1316,7 @@ class TestACorridaDaRespostaQueChegaNoMeio:
         resposta = _redirecionar(client)
 
         assert resposta.status_code == 409, resposta.text
-        assert resposta.json()["detail"] == ouvidoria_router.SAIU_DA_AREA_NO_MEIO
+        assert resposta.json()["detail"] == ouvidoria_manifestacao.SAIU_DA_AREA_NO_MEIO
         caso = _caso(supabase)
         assert caso["status"] == "respondido", "o caso saiu da área depois de ter sido respondido"
         assert caso["setor"] == "Recepcao"
@@ -1368,7 +1368,7 @@ class TestFalhaCruaDepoisDaSaida:
 
         assert resposta.status_code == 500, resposta.text
         assert resposta.json()["detail"], "o 500 voltou a ser mudo"
-        assert resposta.json()["detail"].startswith(ouvidoria_router.FALHA_DE_ESTADO_INDETERMINADO)
+        assert resposta.json()["detail"].startswith(ouvidoria_manifestacao.FALHA_DE_ESTADO_INDETERMINADO)
         caso = _caso(supabase)
         assert caso["status"] == "em_classificacao"
         saida = next(m for m in _movimentos(supabase) if m["estado_novo"] == "em_classificacao")
@@ -1501,7 +1501,7 @@ class TestAFronteiraDasDuasFrases:
 
         assert resposta.status_code == 500, resposta.text
         detalhe = resposta.json()["detail"]
-        assert detalhe == ouvidoria_router.FALHA_DE_ESTADO_INDETERMINADO
+        assert detalhe == ouvidoria_manifestacao.FALHA_DE_ESTADO_INDETERMINADO
         assert "Validar e acionar" not in detalhe, "a resposta aponta um ato que a API recusa com 409 neste estado"
         assert "está em classificação" not in detalhe, "a resposta afirma um estado que o código não conferiu"
         # E o estado que a frase antiga negava:
@@ -1540,7 +1540,7 @@ class TestAFronteiraDasDuasFrases:
 
         assert resposta.status_code == 500, resposta.text
         detalhe = resposta.json()["detail"]
-        assert detalhe.startswith(ouvidoria_router.FALHA_DE_ESTADO_INDETERMINADO)
+        assert detalhe.startswith(ouvidoria_manifestacao.FALHA_DE_ESTADO_INDETERMINADO)
         # A frase INTERNA viaja inteira: ela é honesta e diz o que não foi feito.
         assert "os links da área anterior não foram derrubados" in detalhe
         assert "está em classificação" not in detalhe
@@ -1570,7 +1570,7 @@ class TestAFronteiraDasDuasFrases:
 
         assert resposta.status_code == 500, resposta.text
         detalhe = resposta.json()["detail"]
-        assert detalhe.startswith(ouvidoria_router.FALHA_DE_ESTADO_INDETERMINADO)
+        assert detalhe.startswith(ouvidoria_manifestacao.FALHA_DE_ESTADO_INDETERMINADO)
         assert "está em classificação" not in detalhe, "a resposta afirma um estado que o caso não tem"
         assert "Validar e acionar" not in detalhe, "a resposta aponta um ato que a API recusa neste estado"
         # A frase INTERNA do marco T1 viaja inteira: ela já diz o que não foi
@@ -1615,7 +1615,7 @@ class TestAFronteiraDasDuasFrases:
 
         assert resposta.status_code == 500, resposta.text
         detalhe = resposta.json()["detail"]
-        assert detalhe.startswith(ouvidoria_router.FALHA_DEPOIS_DA_SAIDA)
+        assert detalhe.startswith(ouvidoria_manifestacao.FALHA_DEPOIS_DA_SAIDA)
         assert "Validar e acionar" in detalhe
         caso = _caso(supabase)
         assert caso["status"] == "em_classificacao", "a frase só vale enquanto isto for verdade"
@@ -1638,7 +1638,7 @@ class TestAFronteiraDasDuasFrases:
         resposta = _redirecionar(client)
 
         assert resposta.status_code == 500, resposta.text
-        assert resposta.json()["detail"] == ouvidoria_router.FALHA_DEPOIS_DA_SAIDA
+        assert resposta.json()["detail"] == ouvidoria_manifestacao.FALHA_DEPOIS_DA_SAIDA
         assert _caso(supabase)["status"] == "em_classificacao"
 
     def test_o_validar_e_acionar_recusa_mesmo_o_caso_que_a_frase_antiga_mandava_despachar(
@@ -1718,7 +1718,7 @@ class TestOTimeoutQueTalvezTenhaCommitado:
 
         assert resposta.status_code == 500, resposta.text
         detalhe = resposta.json()["detail"]
-        assert detalhe.startswith(ouvidoria_router.FALHA_DE_ESTADO_INDETERMINADO)
+        assert detalhe.startswith(ouvidoria_manifestacao.FALHA_DE_ESTADO_INDETERMINADO)
         assert "Validar e acionar" not in detalhe, "a resposta aponta um ato que a API recusa neste estado"
         assert "está em classificação" not in detalhe, "a resposta afirma um estado que o caso não tem"
         # O estado real, que é o que torna a frase antiga falsa nas três cláusulas.
@@ -1751,7 +1751,7 @@ class TestOTimeoutQueTalvezTenhaCommitado:
         resposta = _redirecionar(client)
 
         assert resposta.status_code == 500, resposta.text
-        assert resposta.json()["detail"].startswith(ouvidoria_router.FALHA_DE_ESTADO_INDETERMINADO)
+        assert resposta.json()["detail"].startswith(ouvidoria_manifestacao.FALHA_DE_ESTADO_INDETERMINADO)
         assert _caso(supabase)["status"] == "em_classificacao"
 
     def test_o_apierror_da_mesma_rpc_continua_sabendo(self, monkeypatch, _nunca_envia_email_de_verdade):
@@ -1776,7 +1776,7 @@ class TestOTimeoutQueTalvezTenhaCommitado:
 
         resposta = _redirecionar(client)
 
-        assert resposta.json()["detail"].startswith(ouvidoria_router.FALHA_DEPOIS_DA_SAIDA)
+        assert resposta.json()["detail"].startswith(ouvidoria_manifestacao.FALHA_DEPOIS_DA_SAIDA)
         assert _caso(supabase)["status"] == "em_classificacao"
 
     def test_a_validacao_tambem_deixa_de_responder_um_500_mudo(self, monkeypatch, _nunca_envia_email_de_verdade):
