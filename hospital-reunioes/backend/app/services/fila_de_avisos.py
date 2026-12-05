@@ -70,6 +70,8 @@ class Email:
     html: str
     texto: str
     depois_de_aceito: Callable[[], None] | None = None
+    # Endereço de gente de fora do hospital (o manifestante): não entra no log.
+    endereco_fora_do_log: bool = False
 
 
 class NaoSaiError(Exception):
@@ -98,19 +100,38 @@ def proxima_tentativa(agora: datetime, tentativas: int) -> datetime | None:
 
 
 def reivindicar(supabase, tabela: Tabela, linha_id: str) -> bool:
-    """Toma a linha para si: só uma rodada passa de pendente para enviando."""
-    resposta = (
-        supabase.table(tabela.nome)
-        .update({tabela.situacao: tabela.enviando})
-        .eq("id", linha_id)
-        .eq(tabela.situacao, tabela.pendente)
-        .execute()
-    )
+    """Toma a linha para si: só uma rodada passa de pendente para enviando.
+    O banco que cai aqui deixa a linha pendente, e o job a leva depois."""
+    try:
+        resposta = (
+            supabase.table(tabela.nome)
+            .update({tabela.situacao: tabela.enviando})
+            .eq("id", linha_id)
+            .eq(tabela.situacao, tabela.pendente)
+            .execute()
+        )
+    except Exception as falha:  # noqa: BLE001
+        logger.error("[%s] Falha ao reivindicar o registro %s: %s", tabela.rotulo, linha_id, type(falha).__name__)
+        return False
     return bool(resposta.data)
 
 
-def _gravar(supabase, tabela: Tabela, linha_id: str, mudanca: dict[str, Any]) -> None:
-    supabase.table(tabela.nome).update(mudanca).eq("id", linha_id).execute()
+def _gravar(supabase, tabela: Tabela, linha_id: str, mudanca: dict[str, Any]) -> bool:
+    """Grava o desfecho. A gravação que cai deixa a linha em enviando, de
+    propósito: devolvê-la à fila mandaria de novo um e-mail que pode ter saído.
+    Fica para o reenvio manual."""
+    try:
+        supabase.table(tabela.nome).update(mudanca).eq("id", linha_id).execute()
+        return True
+    except Exception as falha:  # noqa: BLE001
+        logger.error(
+            "[%s] O registro %s ficou em %s: o desfecho não foi gravado (%s)",
+            tabela.rotulo,
+            linha_id,
+            tabela.enviando,
+            type(falha).__name__,
+        )
+        return False
 
 
 def _avisar_o_admin(supabase, assunto: str, texto: str) -> None:
@@ -129,7 +150,11 @@ def despachar(supabase, tabela: Tabela, linha: dict, agora: datetime, *, montar:
     tentativas = (linha.get(tabela.tentativas) or 0) + 1
     try:
         email = montar(linha)
-        erro = None if enviar_email(email.para, email.assunto, email.html, email.texto) else tabela.recusa
+        if email.endereco_fora_do_log:
+            aceito = enviar_email(email.para, email.assunto, email.html, email.texto, endereco_fora_do_log=True)
+        else:
+            aceito = enviar_email(email.para, email.assunto, email.html, email.texto)
+        erro = None if aceito else tabela.recusa
         if erro is None and email.depois_de_aceito:
             email.depois_de_aceito()
     except NaoSaiError as recusa:
