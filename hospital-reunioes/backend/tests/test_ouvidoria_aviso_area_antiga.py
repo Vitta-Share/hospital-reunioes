@@ -41,6 +41,7 @@ from app.services import (  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(__file__))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_ouvidoria_redirecionamento import (  # noqa: E402
     EMAIL_DA_RECEPCAO,
     EMAIL_DO_SETOR_NOVO,
@@ -113,10 +114,9 @@ def _de_madrugada(monkeypatch, emails, **kwargs):
 
     O redirecionamento feito aqui deixa TODA notificação da leva na fila, que é
     o que permite ver a janela comercial e chamar o job à mão."""
-    from app.routers import ouvidoria as ouvidoria_router
 
     client, supabase = _com_o_caso_na_recepcao(monkeypatch, emails, **kwargs)
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: REDIRECIONADO_DE_MADRUGADA)
+    parar_relogio(monkeypatch, REDIRECIONADO_DE_MADRUGADA)
     return client, supabase
 
 

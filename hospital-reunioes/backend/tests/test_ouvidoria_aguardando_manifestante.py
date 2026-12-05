@@ -27,6 +27,8 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
 from app.config import settings  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
@@ -393,7 +395,7 @@ def _client(
     # Relógio compartilhado: pausa e retomada acontecem em instantes diferentes,
     # e o tempo devolvido ao prazo depende dos dois.
     relogio = relogio if relogio is not None else {"agora": agora}
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: relogio["agora"])
+    parar_relogio(monkeypatch, lambda: relogio["agora"])
     monkeypatch.setattr(settings, "frontend_url", "http://app.test")
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "u@hsm.br"}
     app.dependency_overrides[get_supabase_client] = lambda: supabase

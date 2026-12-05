@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+from app.services import relogio
 from app.services.ouvidoria_estados import (
     entra_no_indicador_de_resolucao,
     entra_no_indicador_de_resposta_conclusiva,
@@ -21,7 +22,7 @@ from app.services.ouvidoria_estados import (
 
 # RN-22 da especificação da Diretoria: expediente de segunda a sexta, 08h às
 # 17h, no fuso de São Paulo. O prazo é persistido em UTC.
-FUSO = ZoneInfo("America/Sao_Paulo")
+FUSO = relogio.FUSO
 UTC = ZoneInfo("UTC")
 ABERTURA = time(8, 0)
 FECHAMENTO = time(17, 0)

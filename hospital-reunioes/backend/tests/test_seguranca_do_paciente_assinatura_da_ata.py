@@ -624,7 +624,7 @@ class TestSemIa:
 
         assert _marcas(inspect.getsource(assinatura_da_ata)) == []
 
-    def test_os_dois_jobs_estao_no_scheduler_e_so_chamam_o_servico(self, monkeypatch):
+    def test_os_dois_jobs_estao_no_scheduler_e_so_chamam_o_servico(self, monkeypatch, relogio_parado):
         import inspect
 
         from app.cron import scheduler
@@ -633,7 +633,7 @@ class TestSemIa:
         assert 'apagar_transcricoes_do_nucleo,\n        "cron"' in inspect.getsource(scheduler.start_scheduler)
         chamadas: list[tuple] = []
         monkeypatch.setattr(scheduler, "_supabase", lambda: "banco")
-        monkeypatch.setattr(scheduler, "_hoje_em_sao_paulo", lambda: QUINTA_SEGUINTE)
+        relogio_parado(QUINTA_SEGUINTE)
         monkeypatch.setattr(assinatura_da_ata, "encerrar_atas", lambda b, hoje: chamadas.append(("encerrar", hoje)))
         monkeypatch.setattr(assinatura_da_ata, "apagar_transcricoes", lambda b, hoje: chamadas.append(("apagar", hoje)))
 

@@ -59,3 +59,24 @@ def test_a_fixture_aceita_um_relogio_que_anda(relogio_parado):
     estado["agora"] += dt.timedelta(hours=1)
 
     assert relogio.agora() == dt.datetime(2026, 3, 9, 15, 0, tzinfo=dt.UTC)
+
+
+def test_a_ouvidoria_e_o_cron_nao_tem_relogio_proprio():
+    """O router da Ouvidoria, o do setor, o de responder e o cron leem a hora
+    do relógio do hospital: nenhum define a própria cópia (issue #2492)."""
+    import importlib
+    import inspect
+
+    copias = ("agora_utc", "hoje_no_hospital", "_hoje", "_hoje_em_sao_paulo")
+    for nome in (
+        "app.routers.ouvidoria",
+        "app.routers.ouvidoria_setor",
+        "app.routers.ouvidoria_responder",
+        "app.cron.scheduler",
+    ):
+        modulo = importlib.import_module(nome)
+        assert [c for c in copias if hasattr(modulo, c)] == [], nome
+
+    for nome in ("app.routers.ouvidoria", "app.routers.ouvidoria_setor", "app.routers.ouvidoria_responder"):
+        fonte = inspect.getsource(importlib.import_module(nome))
+        assert "datetime.now(" not in fonte, nome

@@ -591,12 +591,12 @@ class TestSemIa:
 
         assert guarda.rodada(comite.banco, HOJE) == {"eliminados": 1, "avisados": 1, "falhas": 0}
 
-    def test_o_job_le_o_dia_em_sao_paulo_e_nao_derruba_o_scheduler(self, monkeypatch):
+    def test_o_job_le_o_dia_em_sao_paulo_e_nao_derruba_o_scheduler(self, monkeypatch, relogio_parado):
         from app.cron import scheduler
 
         chamadas: list = []
         monkeypatch.setattr(scheduler, "_supabase", lambda: "banco")
-        monkeypatch.setattr(scheduler, "_hoje_em_sao_paulo", lambda: date(2031, 1, 2))
+        relogio_parado(date(2031, 1, 2))
         monkeypatch.setattr(guarda, "rodada", lambda b, h: chamadas.append((b, h)) or {})
         scheduler.guarda_conduta()
         assert chamadas == [("banco", date(2031, 1, 2))]

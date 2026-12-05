@@ -375,12 +375,12 @@ class TestRotinaNoScheduler:
         finally:
             cron.stop_scheduler()
 
-    def test_o_job_avisa_com_a_data_de_hoje_em_sao_paulo(self, monkeypatch):
+    def test_o_job_avisa_com_a_data_de_hoje_em_sao_paulo(self, monkeypatch, relogio_parado):
         from app.cron import scheduler as cron
 
         banco = _banco_do_aviso(("ASSIM", "2027-05-01", {}))
         monkeypatch.setattr(cron, "_supabase", lambda: banco)
-        monkeypatch.setattr(cron, "_hoje_em_sao_paulo", lambda: HOJE)
+        relogio_parado(HOJE)
 
         cron.avisar_contratos_contas_medicas()
 

@@ -71,6 +71,7 @@ from app.services import (
     ouvidoria_setor_tokens,
     ouvidoria_triagem_email,
     ouvidoria_trilha,
+    relogio,
     storage,
 )
 from app.services.conduta import cifra as cifra_do_canal
@@ -144,14 +145,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/ouvidoria", tags=["ouvidoria"])
 
 
-def agora_utc() -> dt.datetime:
-    """O relógio do módulo, num ponto só. Prazo, janela comercial e marco T1
-    precisam enxergar o MESMO instante dentro de uma validação: lidos em
-    chamadas diferentes, o email poderia dizer um vencimento e o banco guardar
-    outro."""
-    return dt.datetime.now(dt.UTC)
-
-
 async def require_acesso_painel(
     current_user: dict = Depends(get_current_user),
     supabase: Client = Depends(get_supabase_client),
@@ -167,7 +160,7 @@ async def require_acesso_painel(
     de Contas médicas devolve as permissões: a listagem recorta por ele."""
     me = await get_participante_for_user(current_user, supabase)
     barrar_desligado(me)
-    papel = ouvidoria_papel.papel_de(supabase, me, agora_utc().astimezone(FUSO_HOSPITAL).date())
+    papel = ouvidoria_papel.papel_de(supabase, me, relogio.hoje())
     if papel.papel == ouvidoria_papel.NENHUM:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -350,7 +343,7 @@ async def listar_protocolos(
     # indicador de cumprimento saem da MESMA leitura do relógio em toda rota.
     papel = me["papel_na_ouvidoria"]
     setores = papel.setores if papel.papel == ouvidoria_papel.RESPONSAVEL else None
-    casos, degradado = ler_fila(supabase, me, arquivados, agora_utc(), setores=setores)
+    casos, degradado = ler_fila(supabase, me, arquivados, relogio.agora(), setores=setores)
     # O marcador de novidade (issue #484, RN-66). Só é derivado para quem tem o
     # Perfil da Ouvidoria: o ponto diz "a Ouvidoria ainda não viu", o que não
     # significa nada para a secretária, e agregar a trilha para ela seria uma
@@ -404,7 +397,7 @@ def _setores_de_quem_pede(supabase, me: dict) -> frozenset[str]:
     """Os setores em que quem tem papel maior também responde. Leitura que
     falha some com o botão e não com a fila: quem responde ainda tem o link."""
     try:
-        return ouvidoria_papel.setores_de(supabase, me, agora_utc().astimezone(FUSO_HOSPITAL).date())
+        return ouvidoria_papel.setores_de(supabase, me, relogio.hoje())
     except (APIError, HTTPError):
         logger.warning("Falha ao ler o cadastro de responsáveis para o botão Responder")
         return frozenset()
@@ -816,7 +809,7 @@ def carimbar_visto_da_acao(supabase, manifestacao_id: str) -> None:
     Falha aqui não derruba a ação, pela mesma razão do carimbo da leitura: o
     ato já está na trilha imutável, e perder o visto custa um ponto aceso a
     mais na fila."""
-    carimbar_visto_da_ouvidoria(supabase, manifestacao_id, agora_utc())
+    carimbar_visto_da_ouvidoria(supabase, manifestacao_id, relogio.agora())
 
 
 def limpar_setor(valor: str) -> str:
@@ -932,7 +925,7 @@ class RegistroManual(BaseModel):
         # navegador: uns minutos adiantados no computador do balcão não podem
         # recusar o valor que a própria tela sugeriu.
         instante = valor.replace(tzinfo=FUSO_HOSPITAL) if valor.tzinfo is None else valor
-        if instante > datetime.now(tz=FUSO_HOSPITAL) + TOLERANCIA_RELOGIO:
+        if instante > relogio.agora() + TOLERANCIA_RELOGIO:
             raise ValueError("a data e hora do contato não podem estar no futuro")
         return instante
 
@@ -1004,7 +997,7 @@ async def registrar_manifestacao(
     row = result.data[0]
     registrar_movimento_de_abertura(supabase, me, row, registro.canal)
     if registro.email_recebido_id is not None and not ouvidoria_triagem_email.virar_manifestacao(
-        supabase, me, registro.email_recebido_id, row, agora_utc()
+        supabase, me, registro.email_recebido_id, row, relogio.agora()
     ):
         # A marca não pegou: ou dois cliques concorrentes passaram juntos pela
         # conferência de pendente (o outro ligou o e-mail ao caso dele), ou o
@@ -1020,7 +1013,7 @@ async def registrar_manifestacao(
     # também para o caso digitado no balcão: o acuse é do CASO, não do canal,
     # e quem ditou o email no telefone tem o mesmo direito de saber que a
     # manifestação entrou. `acusar_recebimento` não levanta.
-    ouvidoria_acuse.acusar_recebimento(supabase, row, agora_utc(), tarefas)
+    ouvidoria_acuse.acusar_recebimento(supabase, row, relogio.agora(), tarefas)
     # O agente de triagem lê o caso do balcão também (issue #1624, ADR 0087,
     # decisão 1: qualquer canal), depois da resposta.
     ouvidoria_agente_triagem.agendar_caso(tarefas, supabase, row)
@@ -1087,7 +1080,7 @@ async def abrir_manifestacao(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Manifestação não encontrada")
     row = result.data[0]
     registrar_acesso(supabase, me, manifestacao_id, "abrir_dossie")
-    carimbar_visto_da_ouvidoria(supabase, manifestacao_id, agora_utc())
+    carimbar_visto_da_ouvidoria(supabase, manifestacao_id, relogio.agora())
     return {campo: row.get(campo) for campo in _CAMPOS_DOSSIE_TUPLA}
 
 
@@ -1142,12 +1135,12 @@ async def abrir_manifestacao_por_protocolo(
     registrar_acesso(supabase, me, row["id"], "abrir_dossie")
     # O visto da Ouvidoria (issue #484): esta é a porta que a fila usa, e é
     # abri-la que apaga o ponto de novidade da linha.
-    carimbar_visto_da_ouvidoria(supabase, row["id"], agora_utc())
+    carimbar_visto_da_ouvidoria(supabase, row["id"], relogio.agora())
     # Os quatro marcos e o tempo decorrido em cada trecho (issue #480). São
     # contados no SERVIDOR, e não no navegador: o calendário útil do hospital é
     # o mesmo do prazo da área e do email do setor, e recalculá-lo na tela faria
     # a página dizer um número que nenhuma outra superfície diz.
-    return dossie_completo(supabase, row, agora_utc())
+    return dossie_completo(supabase, row, relogio.agora())
 
 
 class PedidoTransicao(BaseModel):
@@ -1336,7 +1329,7 @@ async def transicionar_manifestacao(
     # desenho da prorrogação, que também confere histórico na rota.
     if pedido.desfecho == DESFECHO_SEM_RETORNO and not contato_suficiente_para_encerrar(
         tentativas_de_contato(supabase, manifestacao_id, desde=caso.get("reaberta_em")),
-        agora_utc(),
+        relogio.agora(),
         carregar_feriados(supabase),
     ):
         raise HTTPException(
@@ -1386,7 +1379,7 @@ async def transicionar_manifestacao(
     # Marco T3 (issue #326): o encerramento fica carimbado no caso, no padrão
     # do T1 (validada_em). Falha aqui não desfaz a transição (o movimento é a
     # fonte da verdade do ato); fica no log para conferência.
-    agora = agora_utc()
+    agora = relogio.agora()
     if pedido.estado == "encerrado":
         try:
             carimbo = {"encerrada_em": agora.isoformat()}
@@ -1518,7 +1511,7 @@ async def reabrir_por_reincidencia(
         )
 
     encerrada = caso.get("encerrada_em")
-    agora = agora_utc()
+    agora = relogio.agora()
     if not encerrada or not dentro_da_janela_de_reincidencia(dt.datetime.fromisoformat(str(encerrada)), agora):
         # Fora da janela o retorno é problema novo, não eco do antigo. Reabrir
         # aqui embaralharia os marcos T0 a T3 do caso velho, que os relatórios
@@ -1817,7 +1810,7 @@ async def arquivar_manifestacao(
     gravado = _gravar_o_arquivo(
         supabase,
         manifestacao_id,
-        {"arquivada_em": agora_utc().isoformat(), "arquivada_por": me["id"]},
+        {"arquivada_em": relogio.agora().isoformat(), "arquivada_por": me["id"]},
         exigindo_status="encerrado",
     )
     registrar_acesso(supabase, me, manifestacao_id, "arquivar")
@@ -2038,7 +2031,7 @@ async def apagar_manifestacao(
     # e faria a rota rearquivar por cima do ouvidor, em silêncio. O campo a mais
     # é ignorado por `dossie_completo`, que projeta só a tupla.
     caso = carregar_manifestacao(supabase, manifestacao_id, f"{_CAMPOS_DOSSIE}, arquivada_em")
-    agora = agora_utc()
+    agora = relogio.agora()
 
     # Já apagado (por aqui ou pelos cinco anos): nada a fazer, e nada a gravar.
     if caso.get("anonimizada_em"):
@@ -2229,7 +2222,7 @@ async def registrar_tentativa_de_contato(
     barrar_caso_apagado(caso, "acrescido de tentativa de contato")
     linha = {
         "manifestacao_id": manifestacao_id,
-        "tentada_em": agora_utc().isoformat(),
+        "tentada_em": relogio.agora().isoformat(),
         "canal": pedido.canal,
         "observacao": pedido.observacao,
         "autor_id": me["id"],
@@ -2490,7 +2483,7 @@ async def devolver_por_insuficiencia(
             ),
         )
 
-    agora = agora_utc()
+    agora = relogio.agora()
     hoje = agora.astimezone(FUSO_HOSPITAL).date()
     destinatario = escolher_destinatario(carregar_responsaveis(supabase, caso.get("setor") or ""), hoje)
     if destinatario is None:
@@ -2867,7 +2860,7 @@ async def mudar_convite_google(
     decisão 6). Só a diretoria executiva, e cada mudança grava quem, quando,
     de e para. Ligar começa os 60 dias do aviso de reavaliar."""
     try:
-        return ouvidoria_convite_google.mudar_chave_geral(supabase, pedido.ligado, me, agora_utc())
+        return ouvidoria_convite_google.mudar_chave_geral(supabase, pedido.ligado, me, relogio.agora())
     except APIError as exc:
         logger.error("Falha ao mudar a chave geral do convite ao Google (código %s)", exc.code)
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=_FALHA_NA_CHAVE) from exc
@@ -2938,10 +2931,6 @@ PeriodoDaAba = Literal["7d", "30d", "90d", "365d", "tudo"]
 _FALHA_NA_AVALIACAO = "Não foi possível concluir agora. Tente de novo em instantes."
 
 
-def hoje_no_hospital() -> dt.date:
-    return agora_utc().astimezone(FUSO_HOSPITAL).date()
-
-
 @router.get("/avaliacoes/numeros")
 @limiter.limit("60/minute")
 async def numeros_das_avaliacoes(
@@ -2954,7 +2943,7 @@ async def numeros_das_avaliacoes(
     dias): nota média, % de 4 e 5, volume, % que pediu retorno, e a nota média
     por ponto, turno, dia da semana e semana."""
     try:
-        return ouvidoria_avaliacoes.ler_numeros(supabase, periodo, hoje_no_hospital(), FUSO_HOSPITAL)
+        return ouvidoria_avaliacoes.ler_numeros(supabase, periodo, relogio.hoje(), FUSO_HOSPITAL)
     except APIError as exc:
         logger.error("Falha ao ler os números da aba Avaliações (código %s)", exc.code)
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=_FALHA_NA_AVALIACAO) from exc
@@ -2998,7 +2987,7 @@ async def listar_avaliacoes(
         return ouvidoria_avaliacoes.listar(
             supabase,
             periodo=periodo,
-            hoje=hoje_no_hospital(),
+            hoje=relogio.hoje(),
             fuso=FUSO_HOSPITAL,
             ponto_id=ponto_id,
             nota=nota,
@@ -3024,7 +3013,7 @@ async def converter_avaliacao(
     cartaz, a ligação, o comentário como relato, tipo vazio e T0 da avaliação.
     O agente de triagem lê o caso novo como lê qualquer chegada (ADR 0087)."""
     try:
-        caso = ouvidoria_avaliacoes.converter(supabase, avaliacao_id, me, agora_utc(), FUSO_HOSPITAL)
+        caso = ouvidoria_avaliacoes.converter(supabase, avaliacao_id, me, relogio.agora(), FUSO_HOSPITAL)
     except ouvidoria_avaliacoes.AvaliacaoNaoEncontradaError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Avaliação não encontrada") from None
     except ouvidoria_avaliacoes.AvaliacaoRecusadaError as exc:
@@ -3062,7 +3051,7 @@ async def arquivar_revisao_da_avaliacao(
     """Arquiva a revisão: tira a marca Para revisar com o motivo, sem abrir
     caso."""
     try:
-        return ouvidoria_avaliacoes.arquivar_revisao(supabase, avaliacao_id, pedido.motivo, me, agora_utc())
+        return ouvidoria_avaliacoes.arquivar_revisao(supabase, avaliacao_id, pedido.motivo, me, relogio.agora())
     except ouvidoria_avaliacoes.AvaliacaoNaoEncontradaError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Avaliação não encontrada") from None
     except ouvidoria_avaliacoes.AvaliacaoRecusadaError as exc:
@@ -3412,7 +3401,7 @@ def exigir_papel_unico_vigente(
     sendo a defesa de baixo, e não foi substituída por esta."""
     if papel not in (TITULAR, GESTOR):
         return
-    hoje = agora_utc().astimezone(FUSO_HOSPITAL).date()
+    hoje = relogio.hoje()
     novo = {
         "vigencia_inicio": (vigencia_inicio or hoje).isoformat(),
         "vigencia_fim": vigencia_fim.isoformat() if vigencia_fim else None,
@@ -3526,7 +3515,7 @@ async def cadastrar_responsavel(
         "papel": pedido.papel,
         "nome": pedido.nome,
         "email": str(pedido.email),
-        "vigencia_inicio": (pedido.vigencia_inicio or agora_utc().astimezone(FUSO_HOSPITAL).date()).isoformat(),
+        "vigencia_inicio": (pedido.vigencia_inicio or relogio.hoje()).isoformat(),
         "vigencia_fim": pedido.vigencia_fim.isoformat() if pedido.vigencia_fim else None,
     }
     try:
@@ -3565,7 +3554,7 @@ def _destravar_se_o_cadastro_melhorou(supabase, responsavel: dict) -> None:
     if responsavel.get("papel") not in ouvidoria_escalonamento.PAPEIS_DA_ESCADA:
         return
     fim = responsavel.get("vigencia_fim")
-    if fim and dt.date.fromisoformat(str(fim)) < agora_utc().astimezone(FUSO_HOSPITAL).date():
+    if fim and dt.date.fromisoformat(str(fim)) < relogio.hoje():
         return
     ouvidoria_escalonamento.destravar_setor(supabase, responsavel.get("setor") or "")
 
@@ -3810,7 +3799,7 @@ async def classificar_manifestacao(
     registrar_acesso(supabase, me, manifestacao_id, "classificacao")
 
     row = atualizada.data[0]
-    return dossie_completo(supabase, row, agora_utc())
+    return dossie_completo(supabase, row, relogio.agora())
 
 
 def _observacao_da_classificacao(pedido: PedidoClassificacao, caso: dict, sigiloso: bool) -> str:
@@ -3900,7 +3889,7 @@ async def validar_e_acionar(
     except TransicaoInvalidaError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
-    agora = agora_utc()
+    agora = relogio.agora()
     # As conferências que não escrevem nada acontecem juntas, ANTES de qualquer
     # efeito, e o resultado delas é o que o acionamento consome (issue #708). A
     # separação existe para o Redirecionamento: lá o acionamento vem DEPOIS de
@@ -4753,9 +4742,9 @@ async def escolher_o_setor_do_nucleo(
     setor = exigir_setor_da_taxonomia(supabase, pedido.setor)
     try:
         anterior = ouvidoria_nucleo.setor_configurado(supabase)
-        supabase.table("ouvidoria_config").update({"nsp_setor": setor, "atualizada_em": agora_utc().isoformat()}).eq(
-            "id", True
-        ).execute()
+        supabase.table("ouvidoria_config").update(
+            {"nsp_setor": setor, "atualizada_em": relogio.agora().isoformat()}
+        ).eq("id", True).execute()
     except (APIError, HTTPError) as exc:
         logger.error("Falha ao gravar o setor do Núcleo na configuração da Ouvidoria")
         raise HTTPException(
@@ -4804,7 +4793,7 @@ async def enviar_ao_nucleo(
     if caso.get("nsp_decisao") == ouvidoria_nucleo.CONFIRMADO:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=NUCLEO_JA_ENVIADO)
 
-    agora = agora_utc()
+    agora = relogio.agora()
     nucleo = conferir_o_nucleo(supabase, agora.astimezone(FUSO_HOSPITAL).date())
     try:
         ciencia = mandar_ao_nucleo(supabase, me, caso, nucleo, caso.get("gravidade"), agora, tarefas)
@@ -4848,7 +4837,7 @@ async def sinalizar_ao_canal_de_conduta(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Manifestação não encontrada")
     caso = atual.data[0]
     barrar_caso_apagado(caso, "sinalizado ao Canal de Conduta")
-    agora = agora_utc()
+    agora = relogio.agora()
     try:
         ouvidoria_canal_de_conduta.sinalizar(supabase, manifestacao=caso, autor=me, agora=agora)
     except ouvidoria_canal_de_conduta.JaSinalizadaError as exc:
@@ -5101,7 +5090,7 @@ def redirecionar_o_caso(supabase, me: dict, caso: dict, pedido: PedidoRedirecion
     if recusa_do_estado:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=recusa_do_estado)
 
-    agora = agora_utc()
+    agora = relogio.agora()
     # A máquina de estados é consultada mesmo depois da guarda acima, e não em
     # vez dela: a guarda existe para o ouvidor ler o que fazer, e esta é a
     # porta de entrada única da máquina (ADR 0034). Sem ela, a única régua da
@@ -5409,7 +5398,7 @@ async def reenviar_notificacao(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Notificação não encontrada")
 
     anterior = result.data[0]
-    agora = agora_utc()
+    agora = relogio.agora()
     copia = ouvidoria_notificacoes.registrar(
         supabase,
         manifestacao_id=manifestacao_id,
@@ -5551,7 +5540,7 @@ async def cobrar_setor(
         )
 
     setor = caso.get("setor") or ""
-    agora = agora_utc()
+    agora = relogio.agora()
     hoje = agora.astimezone(FUSO_HOSPITAL).date()
     responsaveis = carregar_responsaveis(supabase, setor)
     destinatario = escolher_destinatario(responsaveis, hoje)
@@ -5632,7 +5621,7 @@ async def listar_prorrogacoes(
     pedido = ouvidoria_prorrogacao.carregar_pedido(supabase, manifestacao_id)
     if not pedido:
         return {"prorrogacoes": []}
-    resumo = ouvidoria_prorrogacao.resumo_da_aprovacao(caso, pedido, agora_utc(), carregar_feriados(supabase))
+    resumo = ouvidoria_prorrogacao.resumo_da_aprovacao(caso, pedido, relogio.agora(), carregar_feriados(supabase))
     return {"prorrogacoes": [pedido | resumo]}
 
 
@@ -5711,7 +5700,7 @@ async def decidir_prorrogacao(
             detail=ouvidoria_prorrogacao.CASO_JA_ANDOU,
         )
 
-    agora = agora_utc()
+    agora = relogio.agora()
     feriados = carregar_feriados(supabase)
     mudanca = {
         "status": ouvidoria_prorrogacao.APROVADA if decisao.aprovada else ouvidoria_prorrogacao.NEGADA,
@@ -6252,7 +6241,7 @@ async def metricas_do_periodo(
 
     Sem intervalo, o período é o mês corrente até hoje, no fuso do hospital: é
     o retrato que o painel abre pedindo."""
-    agora = agora_utc()
+    agora = relogio.agora()
     hoje = agora.astimezone(FUSO_HOSPITAL).date()
     periodo_inicio = inicio or hoje.replace(day=1)
     periodo_fim = fim or hoje
@@ -6347,7 +6336,7 @@ def reenviar_relatorio(
     sai do sistema por email quando alguém aperta este botão, e o módulo tem a
     norma de registrar quem acessou o quê (CONTEXT.md); `registrar_acesso` não
     serve porque exige uma manifestação, e um relatório não tem uma."""
-    entrega = ouvidoria_relatorio.reenviar(supabase, relatorio_id, agora_utc())
+    entrega = ouvidoria_relatorio.reenviar(supabase, relatorio_id, relogio.agora())
     if entrega is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Relatório não encontrado")
     audit.log_action(
@@ -6407,7 +6396,7 @@ async def registrar_nota_externa(
     supabase=Depends(get_supabase_client),
 ):
     """Registra a nota atual do Reclame Aqui (PRD #319, história 10). O Google é 422 (issue #1619)."""
-    return ouvidoria_nota_externa.registrar(supabase, pedido.fonte, pedido.nota, me, agora_utc())
+    return ouvidoria_nota_externa.registrar(supabase, pedido.fonte, pedido.nota, me, relogio.agora())
 
 
 @router.get("/nota-externa")

@@ -26,6 +26,7 @@ from app.services import ouvidoria_notificacoes  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(__file__))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_ouvidoria_portal_setor import (  # noqa: E402
     DENTRO_DO_EXPEDIENTE,
     OUVIDOR,
@@ -93,7 +94,7 @@ def _no_app(
         return quem
 
     monkeypatch.setattr(responder_router, "get_participante_for_user", _logado)
-    monkeypatch.setattr(responder_router, "agora_utc", lambda: agora)
+    parar_relogio(monkeypatch, lambda: agora)
     return client, sb
 
 

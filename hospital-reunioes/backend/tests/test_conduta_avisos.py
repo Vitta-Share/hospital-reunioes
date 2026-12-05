@@ -407,13 +407,13 @@ class TestSemIa:
 
         assert avisos.rodada_do_dia(comite.banco, HOJE) == {"enviados": 1, "falhas": 0}
 
-    def test_os_jobs_leem_o_dia_em_sao_paulo_e_chamam_o_servico(self, monkeypatch):
+    def test_os_jobs_leem_o_dia_em_sao_paulo_e_chamam_o_servico(self, monkeypatch, relogio_parado):
         from app.cron import scheduler
 
         dia = HOJE + timedelta(days=3)
         chamadas: list = []
         monkeypatch.setattr(scheduler, "_supabase", lambda: "banco")
-        monkeypatch.setattr(scheduler, "_hoje_em_sao_paulo", lambda: dia)
+        relogio_parado(lambda: dia)
         monkeypatch.setattr(avisos, "despachar", lambda b, h, **kw: chamadas.append(("na_hora", b, h, kw)) or {})
         monkeypatch.setattr(avisos, "rodada_do_dia", lambda b, h: chamadas.append(("dia", b, h, {})) or {})
 

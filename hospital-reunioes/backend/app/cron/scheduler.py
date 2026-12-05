@@ -115,13 +115,13 @@ pede uma ADR que emende a 0082.
 """
 
 import logging
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.dependencies import get_supabase_client
-from app.services import reuniao_email_service
+from app.services import relogio, reuniao_email_service
 
 logger = logging.getLogger(__name__)
 
@@ -143,16 +143,12 @@ def apagar_registro_de_acesso_antigo() -> None:
     from app.services.inicio import registro_de_acesso
 
     try:
-        apagadas = registro_de_acesso.apagar_antigas(supabase, _hoje())
+        apagadas = registro_de_acesso.apagar_antigas(supabase, relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro ao apagar o Registro de acesso antigo: {type(e).__name__}")
         return
     if apagadas:
         logger.info(f"[Cron] {apagadas} marca(s) do Registro de acesso apagada(s) por retenção.")
-
-
-def _hoje() -> date:
-    return datetime.now(tz=_TZ).date()
 
 
 def fotografar_painel_de_reunioes() -> None:
@@ -163,7 +159,9 @@ def fotografar_painel_de_reunioes() -> None:
     from app.services import fotografia_do_painel, painel_reunioes
 
     try:
-        gravadas = fotografia_do_painel.fotografar_semana(_supabase(), hoje=_hoje(), agora=painel_reunioes.agora_utc())
+        gravadas = fotografia_do_painel.fotografar_semana(
+            _supabase(), hoje=relogio.hoje(), agora=painel_reunioes.agora_utc()
+        )
     except Exception as e:
         logger.error(f"[Cron] Erro em fotografar_painel_de_reunioes: {type(e).__name__}")
         return
@@ -507,10 +505,6 @@ def processar_fila_contas_medicas() -> None:
         logger.error(f"[Cron] Erro em processar_fila_contas_medicas: {type(e).__name__}")
 
 
-def _hoje_em_sao_paulo() -> date:
-    return datetime.now(tz=_TZ).date()
-
-
 def avisar_contratos_contas_medicas() -> None:
     """Contratos de Contas médicas (issue #1144, PRD #1129).
 
@@ -521,7 +515,7 @@ def avisar_contratos_contas_medicas() -> None:
     from app.services.contas_medicas import contratos
 
     try:
-        avisados = contratos.avisar_contratos(_supabase(), _hoje_em_sao_paulo())
+        avisados = contratos.avisar_contratos(_supabase(), relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em avisar_contratos_contas_medicas: {type(e).__name__}")
         return
@@ -552,7 +546,7 @@ def lembrar_agenda_regulatoria() -> None:
     from app.services.seguranca_do_paciente import agenda
 
     try:
-        criados = agenda.lembrar(_supabase(), _hoje_em_sao_paulo())
+        criados = agenda.lembrar(_supabase(), relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em lembrar_agenda_regulatoria: {type(e).__name__}")
         return
@@ -566,7 +560,7 @@ def lembrar_recalibracao_do_agente() -> None:
     from app.services.seguranca_do_paciente import recalibracao
 
     try:
-        criadas = recalibracao.lembrar(_supabase(), _hoje_em_sao_paulo())
+        criadas = recalibracao.lembrar(_supabase(), relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em lembrar_recalibracao_do_agente: {type(e).__name__}")
         return
@@ -602,7 +596,7 @@ def avisar_termo_e_vigencia_nsp() -> None:
         # e-mail (issue #1985): no fim de semana e no feriado, o aviso espera.
         resultado = avisos.avisar(
             supabase,
-            _hoje_em_sao_paulo(),
+            relogio.hoje(),
             agora=datetime.now(tz=ZoneInfo("UTC")),
             feriados=carregar_feriados(supabase),
         )
@@ -623,7 +617,7 @@ def enviar_email_de_segunda() -> None:
     from app.services import email_de_segunda
 
     try:
-        enviados = email_de_segunda.enviar_semana(_supabase(), hoje=_hoje())
+        enviados = email_de_segunda.enviar_semana(_supabase(), hoje=relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em enviar_email_de_segunda: {type(e).__name__}")
         return
@@ -664,7 +658,7 @@ def avisar_na_hora_conduta() -> None:
     from app.services.conduta import avisos
 
     try:
-        resultado = avisos.despachar(_supabase(), _hoje_em_sao_paulo(), so_na_hora=True)
+        resultado = avisos.despachar(_supabase(), relogio.hoje(), so_na_hora=True)
     except Exception as e:
         logger.error(f"[Cron] Erro em avisar_na_hora_conduta: {type(e).__name__}")
         return
@@ -679,7 +673,7 @@ def rodada_de_avisos_conduta() -> None:
     from app.services.conduta import avisos
 
     try:
-        resultado = avisos.rodada_do_dia(_supabase(), _hoje_em_sao_paulo())
+        resultado = avisos.rodada_do_dia(_supabase(), relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em rodada_de_avisos_conduta: {type(e).__name__}")
         return
@@ -694,7 +688,7 @@ def guarda_conduta() -> None:
     from app.services.conduta import guarda
 
     try:
-        resultado = guarda.rodada(_supabase(), _hoje_em_sao_paulo())
+        resultado = guarda.rodada(_supabase(), relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em guarda_conduta: {type(e).__name__}")
         return
@@ -712,7 +706,7 @@ def encerrar_atas_do_nucleo() -> None:
     from app.services.seguranca_do_paciente import assinatura_da_ata
 
     try:
-        resultado = assinatura_da_ata.encerrar_atas(_supabase(), _hoje_em_sao_paulo())
+        resultado = assinatura_da_ata.encerrar_atas(_supabase(), relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em encerrar_atas_do_nucleo: {type(e).__name__}")
         return
@@ -726,7 +720,7 @@ def apagar_transcricoes_do_nucleo() -> None:
     from app.services.seguranca_do_paciente import assinatura_da_ata
 
     try:
-        apagadas = assinatura_da_ata.apagar_transcricoes(_supabase(), _hoje_em_sao_paulo())
+        apagadas = assinatura_da_ata.apagar_transcricoes(_supabase(), relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em apagar_transcricoes_do_nucleo: {type(e).__name__}")
         return
