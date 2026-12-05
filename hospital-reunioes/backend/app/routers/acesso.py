@@ -7,8 +7,7 @@ from supabase import Client
 
 from app.dependencies import barrar_desligado, get_current_user, get_participante_for_user, get_supabase_client
 from app.limiter import limiter
-from app.services import acesso
-from app.services.conduta.acesso import hoje_em_sao_paulo
+from app.services import acesso, relogio
 
 router = APIRouter(prefix="/acesso", tags=["acesso"])
 
@@ -22,4 +21,4 @@ async def meu_acesso(
 ) -> dict:
     me = await get_participante_for_user(current_user, supabase)
     barrar_desligado(me)
-    return acesso.acesso_da_pessoa(supabase, me, hoje_em_sao_paulo())
+    return acesso.acesso_da_pessoa(supabase, me, relogio.hoje())

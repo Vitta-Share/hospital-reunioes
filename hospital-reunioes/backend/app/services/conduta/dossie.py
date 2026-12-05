@@ -26,7 +26,7 @@ import zipfile
 from datetime import datetime
 from typing import IO
 
-from app.services import storage
+from app.services import relogio, storage
 from app.services.conduta import ata, cifra, depoimentos, membros, relatorio, trilha, voto
 from app.services.conduta.portao import CasoAberto
 from app.services.conduta.ritos import FUSO
@@ -292,7 +292,7 @@ def montar(supabase, aberto: CasoAberto) -> tuple[IO[bytes], str]:
     destino = tempfile.SpooledTemporaryFile(max_size=_EM_MEMORIA)
     indice = [
         f"Dossiê do caso {caso['protocolo']}",
-        f"Baixado por {baixou} em {_quando(datetime.now(FUSO).isoformat())}.",
+        f"Baixado por {baixou} em {_quando(relogio.agora().astimezone(FUSO).isoformat())}.",
         f"Rito: {caso.get('rito') or 'sem rito'}. Etapa: {caso.get('etapa')}.",
         conferencia(linhas)["texto"],
         "",

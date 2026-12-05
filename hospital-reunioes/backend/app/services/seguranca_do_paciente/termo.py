@@ -25,14 +25,14 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from typing import Any
 
 import httpx
 from postgrest.exceptions import APIError
 
 from app.config import settings
-from app.services import clicksign_service, colegiados, storage
+from app.services import clicksign_service, colegiados, relogio, storage
 from app.services.colegiados import Colegiado
 from app.services.paginacao import ler_tudo
 from app.services.seguranca_do_paciente import permissao
@@ -60,10 +60,6 @@ class TermoNaoGeradoError(Exception):
     """O Termo não pôde ser gerado. A mensagem vai para a tela como está."""
 
 
-def _agora() -> str:
-    return datetime.now(UTC).isoformat()
-
-
 def _dia(valor: Any) -> str:
     if not valor:
         return _SEM_VALOR
@@ -89,7 +85,7 @@ def novo_termo_pendente(participacao: dict, revisao_material_em: Any = None, hoj
         return True
     return (
         _depois(revisao_material_em, assinado)
-        and estado_do_membro(participacao, hoje or permissao.hoje_em_sao_paulo()) in ESTADOS_DA_REVISAO_MATERIAL
+        and estado_do_membro(participacao, hoje or relogio.hoje()) in ESTADOS_DA_REVISAO_MATERIAL
     )
 
 
@@ -97,7 +93,7 @@ def marca_do_novo_termo(participacao: dict) -> dict:
     """O carimbo que a renovação e a mudança de papel gravam junto com a
     mudança: deixa o Termo novo pendente antes de qualquer passo que pode
     falhar. Quem nunca assinou já está pendente, e o carimbo mudaria o estado."""
-    return {"termo_gerado_em": _agora()} if participacao.get("termo_assinado_em") else {}
+    return {"termo_gerado_em": relogio.agora().isoformat()} if participacao.get("termo_assinado_em") else {}
 
 
 def revisao_material_em(supabase, *, colegiado: Colegiado = permissao.NUCLEO) -> str | None:
@@ -359,9 +355,9 @@ def gerar_e_enviar_termo(
     pdf = gerar_pdf_do_termo(dados)
     caminho = f"termos/{envio['id']}.pdf"
     arquivo = caminho if storage.upload_private(supabase, _bucket(colegiado), caminho, pdf, "application/pdf") else None
-    supabase.table("participacoes").update({"termo_gerado_em": _agora(), "termo_enviado_em": None}).eq(
-        "id", participacao["id"]
-    ).execute()
+    supabase.table("participacoes").update(
+        {"termo_gerado_em": relogio.agora().isoformat(), "termo_enviado_em": None}
+    ).eq("id", participacao["id"]).execute()
 
     resultado = _enviar(pdf, envio["id"], pessoa, colegiado.sigla)
     if isinstance(resultado, str):
@@ -369,7 +365,7 @@ def gerar_e_enviar_termo(
         campos = {"arquivo_path": arquivo, "erro": resultado}
     else:
         envelope_id, documento_key = resultado
-        agora = _agora()
+        agora = relogio.agora().isoformat()
         campos = {
             "arquivo_path": arquivo,
             "erro": None,
@@ -441,7 +437,7 @@ def _guardar_documento_assinado(supabase, envio: dict, colegiado: Colegiado) -> 
 def aplicar_assinatura(supabase, envio: dict, *, colegiado: Colegiado = permissao.NUCLEO) -> bool:
     """Carimba a assinatura. Só o envio ainda "enviado" muda: a troca é
     condicional, e o retorno repetido ou atrasado não acha mais nada."""
-    agora = _agora()
+    agora = relogio.agora().isoformat()
     trocados = (
         supabase.table(colegiado.termos_envios)
         .update({"situacao": "assinado", "assinado_em": agora})
@@ -472,7 +468,7 @@ def _completar_carimbo(supabase, envio: dict) -> None:
         return
     consulta = (
         supabase.table("participacoes")
-        .update({"termo_assinado_em": envio.get("assinado_em") or _agora()})
+        .update({"termo_assinado_em": envio.get("assinado_em") or relogio.agora().isoformat()})
         .eq("id", participacao["id"])
     )
     # Troca condicional: só carimba sobre o valor que leu (vazio, ou a
@@ -533,9 +529,9 @@ def novo_termo(
     for envio in envios_abertos(supabase, participacao["id"], colegiado=colegiado):
         if envio.get("envelope_id"):
             clicksign_service.cancel_envelope(envio["envelope_id"])
-        supabase.table(colegiado.termos_envios).update({"situacao": "cancelado", "cancelado_em": _agora()}).eq(
-            "id", envio["id"]
-        ).execute()
+        supabase.table(colegiado.termos_envios).update(
+            {"situacao": "cancelado", "cancelado_em": relogio.agora().isoformat()}
+        ).eq("id", envio["id"]).execute()
     return gerar_e_enviar_termo(supabase, participacao, autor_id=autor_id, acao=acao, colegiado=colegiado)
 
 
@@ -555,7 +551,7 @@ def termos_da_revisao_material(supabase, *, autor_id: str, colegiado: Colegiado 
         colegiado_id = colegiados.id_do_colegiado(supabase, colegiado)
         if not colegiado_id:
             return
-        hoje = permissao.hoje_em_sao_paulo()
+        hoje = relogio.hoje()
         participacoes = ler_tudo(
             lambda: (
                 supabase.table("participacoes")
@@ -591,7 +587,7 @@ def reenviar_termo(supabase, participacao: dict, *, autor_id: str, colegiado: Co
 def liberar(supabase, participacao: dict, *, autor_id: str, justificativa: str) -> None:
     """Liberação manual: o membro fica Ativo sem a assinatura, e a trilha
     guarda quem liberou, quando e por quê."""
-    agora = _agora()
+    agora = relogio.agora().isoformat()
     supabase.table("participacoes").update({"termo_assinado_em": agora}).eq("id", participacao["id"]).execute()
     _trilha(supabase, participacao["id"], autor_id, "liberacao_manual", valor_novo=agora, motivo=justificativa)
 

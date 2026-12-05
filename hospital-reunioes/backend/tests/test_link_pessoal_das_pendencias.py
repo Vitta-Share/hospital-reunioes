@@ -15,6 +15,7 @@ from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 
 from app.dependencies import get_supabase_client
 from app.limiter import limiter
@@ -178,7 +179,7 @@ def _banco() -> _Banco:
 def portal(monkeypatch):
     banco = _banco()
     estado = {"agora": AGORA}
-    monkeypatch.setattr(rota, "agora_utc", lambda: estado["agora"])
+    parar_relogio(monkeypatch, lambda: estado["agora"])
     monkeypatch.setattr(rota, "hoje_em_brasilia", lambda: HOJE)
     app.dependency_overrides[get_supabase_client] = lambda: banco
     limiter._storage.reset()

@@ -24,14 +24,12 @@ import re
 from datetime import date
 from typing import Any
 
-from app.services import agente_de_texto, storage
+from app.services import agente_de_texto, relogio, storage
 from app.services.agente_de_texto import AgenteDeTextoError
 from app.services.conduta import assinaturas, cifra, depoimentos, impedimento, membros, trilha
-from app.services.conduta.acesso import hoje_em_sao_paulo
 from app.services.conduta.depoimentos import DepoimentoRecusadoError
 from app.services.conduta.marcadores import Marcacao
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import agora_utc
 from app.services.transcricao_extractor import extrair_texto
 from app.utils.text_sanitizer import sanitizar_estrutura
 
@@ -235,7 +233,7 @@ def _gravar_versao(
             "termo_cifrado": termo_cifrado,
             "notas_cifradas": notas_cifradas,
             "criado_por": aberto.autor_id,
-            "criado_em": agora_utc().isoformat(),
+            "criado_em": relogio.agora().isoformat(),
         }
     ).execute()
     return {"versao": versao}
@@ -399,7 +397,7 @@ def sugerir_roteiro_do_depoimento_conduta(supabase, aberto: CasoAberto, depoimen
         supabase, caso["id"], aberto.autor_id, "sugeriu_roteiro", "roteiro de perguntas sugerido pelo agente"
     )
     depoimentos._mudar(
-        supabase, depoimento, {"roteiro_cifrado": roteiro_cifrado, "roteiro_em": agora_utc().isoformat()}
+        supabase, depoimento, {"roteiro_cifrado": roteiro_cifrado, "roteiro_em": relogio.agora().isoformat()}
     )
     return {"perguntas": len(perguntas)}
 
@@ -444,7 +442,7 @@ def registrar_recusa(supabase, aberto: CasoAberto, depoimento_id: str, membro_id
     dados = {
         "declarante": cifra.decifrar_texto(depoimento["nome_cifrado"]),
         "versao": versao["versao"],
-        "data": hoje_em_sao_paulo().strftime("%d/%m/%Y"),
+        "data": relogio.hoje().strftime("%d/%m/%Y"),
     }
     enviada = assinaturas.enviar_certidao_de_recusa(supabase, caso["id"], depoimento["id"], pessoas, dados)
     return {"situacao": enviada["situacao"], "erro": enviada.get("erro")}

@@ -18,14 +18,13 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from typing import Any
-from zoneinfo import ZoneInfo
 
 import httpx
 from postgrest.exceptions import APIError
 
-from app.services import colegiados
+from app.services import colegiados, relogio
 from app.services.colegiados import Colegiado
 
 logger = logging.getLogger(__name__)
@@ -139,10 +138,6 @@ def recursos_nsp(situacao: SituacaoNsp) -> frozenset[str]:
     return frozenset(recursos)
 
 
-def hoje_em_sao_paulo() -> date:
-    return datetime.now(tz=ZoneInfo("America/Sao_Paulo")).date()
-
-
 def id_do_nucleo(supabase) -> str | None:
     """O id do Núcleo em `colegiados`, ou None quando a migration não rodou."""
     return colegiados.id_do_colegiado(supabase, NUCLEO)
@@ -161,7 +156,7 @@ def situacao_da_pessoa(
     migration, ou o PostgREST fora do ar) vale como "sem Participação": o
     módulo fica fechado e o resto do app segue de pé.
     """
-    hoje = hoje or hoje_em_sao_paulo()
+    hoje = hoje or relogio.hoje()
     try:
         papel, termo = colegiados.vinculo_vigente(supabase, NUCLEO, participante["id"], hoje)
     except (APIError, httpx.HTTPError) as erro:

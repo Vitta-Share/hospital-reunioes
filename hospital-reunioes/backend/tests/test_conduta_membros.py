@@ -31,14 +31,15 @@ from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.routers import conduta_comite, conduta_membros  # noqa: E402
 from app.routers.admin import usuarios  # noqa: E402
+from app.services import relogio  # noqa: E402
 from app.services.conduta import casos  # noqa: E402
 from app.services.conduta import membros as servico  # noqa: E402
-from app.services.conduta.acesso import hoje_em_sao_paulo, pessoa_no_comite  # noqa: E402
+from app.services.conduta.acesso import pessoa_no_comite  # noqa: E402
 
 ROTA = "/api/comite-de-conduta/membros"
 RECUSA = {"detail": "Sem acesso a este conteúdo do Canal de Conduta"}
 
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 COMITE = {"id": "col-conduta", "slug": "conduta", "nome": "Comitê de Conduta"}
 NUCLEO = {"id": "col-nsp", "slug": "nsp", "nome": "Núcleo de Segurança do Paciente"}
 SUPER_ADMIN = {"access_profile": "super_admin", "is_super_admin": True}

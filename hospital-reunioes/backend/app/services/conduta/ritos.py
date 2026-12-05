@@ -463,7 +463,3 @@ def resultado_da_contestacao(votos: list[dict[str, Any]]) -> str | None:
         if sum(1 for v in votos if v.get("escolha") == escolha) >= VOTOS_PARA_DECIDIR:
             return resultado
     return None
-
-
-def agora_utc() -> datetime:
-    return datetime.now(tz=ZoneInfo("UTC"))

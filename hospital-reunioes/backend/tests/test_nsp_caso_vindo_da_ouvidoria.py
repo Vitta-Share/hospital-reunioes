@@ -187,7 +187,6 @@ def _client(monkeypatch, supabase: _Banco | None = None, recursos=("casos",)):
     monkeypatch.setattr(dependencies, "get_participante_for_user", _membro)
     monkeypatch.setattr(dependencies, "recursos_nsp_da_pessoa", lambda _sb, _me: frozenset(recursos))
     parar_relogio(monkeypatch, DENTRO_DO_EXPEDIENTE)
-    monkeypatch.setattr(nsp_router, "agora_utc", lambda: DENTRO_DO_EXPEDIENTE, raising=False)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "u@hsm.br"}
     app.dependency_overrides[get_supabase_client] = lambda: supabase
     return TestClient(app), supabase

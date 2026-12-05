@@ -39,6 +39,7 @@ import httpx
 from postgrest.exceptions import APIError
 
 from app.config import settings
+from app.services import relogio
 from app.services.paginacao import LeituraIncompletaError, ler_tudo
 from app.services.seguranca_do_paciente import caso_grave, emails, triagem
 from app.services.seguranca_do_paciente.membros import estado_do_membro
@@ -85,10 +86,6 @@ _TERMOS = (
 )
 
 _FALHAS_DE_LEITURA = (APIError, httpx.HTTPError, LeituraIncompletaError)
-
-
-def _agora() -> datetime:
-    return datetime.now(_FUSO)
 
 
 def _instante(bruto: Any) -> datetime:
@@ -239,7 +236,7 @@ _GRUPOS = (
 
 def faixa_de_hoje(supabase) -> dict[str, Any]:
     """Os quatro grupos da faixa, na ordem da tela."""
-    agora = _agora()
+    agora = relogio.agora().astimezone(_FUSO)
     grupos = []
     for chave, titulo, link, ler in _GRUPOS:
         grupo: dict[str, Any] = {"chave": chave, "titulo": titulo, "link": link, "ilegivel": False}

@@ -14,7 +14,7 @@ E o que mais pode vazar: o super admin sem papel no Núcleo é recusado em toda
 rota da agenda (decisão 4), pelo código e pelo corpo.
 
 O banco é um dublê em memória. Nenhum nome, registro ou e-mail de pessoa real:
-as pessoas daqui são de teste. As datas saem de `hoje_em_sao_paulo()` ou de um
+as pessoas daqui são de teste. As datas saem de `relogio.hoje()` ou de um
 dia fixo.
 """
 
@@ -41,13 +41,13 @@ from app.limiter import limiter  # noqa: E402
 from app.routers import comentarios as comentarios_router  # noqa: E402
 from app.routers import pendencias as pendencias_router  # noqa: E402
 from app.routers import seguranca_do_paciente_agenda as agenda_router  # noqa: E402
+from app.services import relogio  # noqa: E402
 from app.services.seguranca_do_paciente import agenda  # noqa: E402
-from app.services.seguranca_do_paciente.permissao import hoje_em_sao_paulo  # noqa: E402
 
 ROTA = "/api/nsp/agenda"
 RECUSA_DO_CONTEUDO = {"detail": "Conteúdo restrito ao Núcleo de Segurança do Paciente"}
 
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 DIA = date(2026, 11, 16)
 NUCLEO = {"id": "col-nsp", "slug": "nsp", "nome": "Núcleo de Segurança do Paciente", "setor_id": None}
 

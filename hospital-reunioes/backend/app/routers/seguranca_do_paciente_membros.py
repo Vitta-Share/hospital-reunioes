@@ -29,10 +29,10 @@ from supabase import Client
 
 from app.dependencies import get_supabase_client, require_recurso_nsp, selecionar_participantes
 from app.limiter import limiter
-from app.services import colegiados
+from app.services import colegiados, relogio
 from app.services.seguranca_do_paciente import termo
 from app.services.seguranca_do_paciente.membros import estado_do_membro, vigente_em
-from app.services.seguranca_do_paciente.permissao import NUCLEO, PAPEIS_DO_NUCLEO, hoje_em_sao_paulo
+from app.services.seguranca_do_paciente.permissao import NUCLEO, PAPEIS_DO_NUCLEO
 
 logger = logging.getLogger(__name__)
 
@@ -160,7 +160,7 @@ _ORDEM_DO_PAPEL = {papel: i for i, papel in enumerate(PAPEIS_DO_NUCLEO)}
 
 
 def _linhas(supabase, participacoes: list[dict]) -> list[dict]:
-    hoje = hoje_em_sao_paulo()
+    hoje = relogio.hoje()
     pessoas = _pessoas(supabase, [p["participante_id"] for p in participacoes])
     revisao = termo.revisao_material_em(supabase)
     linhas = [_linha(p, pessoas.get(p["participante_id"]), hoje, revisao) for p in participacoes]
@@ -495,7 +495,7 @@ async def encerrar_membro(
     nucleo_id = _nucleo_id(supabase)
     atual = _participacao(supabase, nucleo_id, participacao_id)
     _aberta(atual)
-    dia = body.data or hoje_em_sao_paulo()
+    dia = body.data or relogio.hoje()
     if dia.isoformat() < str(atual["vigencia_inicio"])[:10]:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

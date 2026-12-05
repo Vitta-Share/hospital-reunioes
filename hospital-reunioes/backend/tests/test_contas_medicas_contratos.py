@@ -29,6 +29,7 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_contas_medicas_ia import USO_PADRAO, _Provedor  # noqa: E402
 from test_contas_medicas_operadoras import (  # noqa: E402
     _Banco,
@@ -443,7 +444,7 @@ def _confirmar(cliente: TestClient, **campos):
 
 class TestATelaDosContratos:
     def test_lista_uma_linha_por_operadora_com_a_situacao(self, monkeypatch):
-        monkeypatch.setattr(contratos_router, "hoje_em_sao_paulo", lambda: HOJE)
+        parar_relogio(monkeypatch, HOJE)
         cliente, _ = _tela(CREDENCIAMENTO)
 
         resposta = cliente.get(ROTA)

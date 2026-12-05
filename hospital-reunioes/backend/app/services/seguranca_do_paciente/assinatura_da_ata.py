@@ -29,7 +29,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from app.config import settings
-from app.services import clicksign_service, storage
+from app.services import clicksign_service, relogio, storage
 from app.services import feriados as servico_de_feriados
 from app.services.paginacao import ler_tudo
 from app.services.seguranca_do_paciente import ata as ata_do_nucleo
@@ -397,7 +397,7 @@ def encerrar_atas(supabase, hoje: date, agora: datetime | None = None) -> dict[s
     """O job diário: tenta de novo o envio que falhou, encerra a ata no
     quinto dia útil e guarda a encerrada nos Documentos. Uma ata que falha
     não segura as outras."""
-    agora = agora or datetime.now(tz=pauta.FUSO)
+    agora = agora or relogio.agora().astimezone(pauta.FUSO)
     contagem = {"enviadas": 0, "encerradas": 0, "documentos": 0}
     for reuniao in _atas_do_nucleo(supabase, ["APROVADA", "AGUARDANDO_ASSINATURA", "ASSINADA"]):
         try:

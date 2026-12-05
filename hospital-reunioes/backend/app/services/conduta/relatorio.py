@@ -27,13 +27,11 @@ from dataclasses import dataclass, field
 from postgrest.exceptions import APIError
 
 from app.config import settings
-from app.services import agente_de_texto, storage
+from app.services import agente_de_texto, relogio, storage
 from app.services.agente_de_texto import AgenteDeTextoError
 from app.services.conduta import assinaturas, cifra, codigo, depoimentos, membros, trilha
-from app.services.conduta.acesso import hoje_em_sao_paulo
 from app.services.conduta.impedimento import citados_para_a_tela, membros_do_caso
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import agora_utc
 from app.services.ouvidoria_pseudonimizacao import pseudonimizar
 from app.utils.text_sanitizer import sanitizar_travessao
 
@@ -330,7 +328,7 @@ def _texto_do_codigo(supabase) -> str | None:
     from app.services.transcricao_extractor import extrair_texto
 
     try:
-        vigente = codigo.pdf_vigente_em(supabase, hoje_em_sao_paulo())
+        vigente = codigo.pdf_vigente_em(supabase, relogio.hoje())
         if vigente is None:
             return None
         return extrair_texto("codigo.pdf", vigente[1])[0][:_TAMANHO_DO_MATERIAL]
@@ -423,7 +421,7 @@ def _gravar_versao(supabase, aberto: CasoAberto, tipo: str, texto: str, origem: 
                     "texto_cifrado": cifrado,
                     "origem": origem,
                     "autor_id": aberto.autor_id,
-                    "criado_em": agora_utc().isoformat(),
+                    "criado_em": relogio.agora().isoformat(),
                 }
             )
             .execute()

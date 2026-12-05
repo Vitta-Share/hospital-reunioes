@@ -32,6 +32,7 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_seguranca_do_paciente_notificacoes import (  # noqa: E402
     DIRETOR,
     DIRETOR_EXECUTIVO,
@@ -83,7 +84,7 @@ def _reset_rate_limiter():
 
 @pytest.fixture(autouse=True)
 def _quinta_22h(monkeypatch):
-    monkeypatch.setattr(acao_de_hoje, "_agora", lambda: AGORA)
+    parar_relogio(monkeypatch, AGORA)
 
 
 @pytest.fixture
@@ -361,7 +362,7 @@ def test_o_job_de_hora_em_hora_dispara_o_alerta_de_72_horas(monkeypatch, enviado
 
     banco = _banco()
     monkeypatch.setattr(scheduler, "_supabase", lambda: banco)
-    monkeypatch.setattr(scheduler, "datetime", type("_Relogio", (), {"now": staticmethod(lambda tz=None: AGORA)}))
+    parar_relogio(monkeypatch, AGORA)
 
     scheduler.alertar_prazos_de_72_horas_nsp()
 

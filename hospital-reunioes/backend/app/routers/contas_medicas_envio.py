@@ -13,7 +13,7 @@ as Concluídas pedem "Analisar contas" (a chave `enviar_corrigir_contas`, issue
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
@@ -24,6 +24,7 @@ from supabase import Client
 from app.config import settings
 from app.dependencies import get_supabase_client, require_permissao_cm
 from app.limiter import limiter
+from app.services import relogio
 from app.services.contas_medicas.arquivo import (
     ContaNaoEncontradaError as ContaAArquivarNaoEncontradaError,
 )
@@ -108,7 +109,7 @@ async def enviar_arquivos(
             me["id"],
             str(envio_id) if envio_id else None,
             recebidos,
-            datetime.now(UTC),
+            relogio.agora(),
         )
     except EnvioNaoEncontradoError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Envio não encontrado") from None
@@ -265,7 +266,7 @@ def _itens(supabase: Client, listas: dict, nomes: tuple[str, ...]) -> dict:
     linhas = _linhas_por_conta(supabase, todas)
     paginas = _paginas_do_prontuario(supabase, todas)
     em_erro = [c for c in todas if c.get("situacao") == "ERRO"]
-    guardadas = com_pdf_guardado(supabase, em_erro, datetime.now(UTC))
+    guardadas = com_pdf_guardado(supabase, em_erro, relogio.agora())
 
     def itens(contas: list[dict]) -> list[dict]:
         return [
@@ -425,7 +426,7 @@ async def arquivar_conta(
 ) -> dict:
     """A conta concluída sai da Esteira com o carimbo de quando e quem
     arquivou; a situação fica (issue #1958, ADR 0105, decisões 7 e 8)."""
-    _sem_arquivar(arquivar, supabase, str(conta_id), me, datetime.now(UTC).isoformat())
+    _sem_arquivar(arquivar, supabase, str(conta_id), me, relogio.agora().isoformat())
     return {"arquivada": str(conta_id)}
 
 
@@ -453,7 +454,7 @@ async def arquivar_o_mes(
     """ "Arquivar o mês": as Concluídas da pessoa naquela Competência, ou todas
     para quem tem "painel completo", com as que têm pendência (decisão 9).
     Devolve quantas arquivou e quantas tinham pendência."""
-    return arquivar_competencia(supabase, mes, me, datetime.now(UTC).isoformat())
+    return arquivar_competencia(supabase, mes, me, relogio.agora().isoformat())
 
 
 @router.get("/busca")
@@ -484,7 +485,7 @@ async def ver_meus_envios(
     """As contas que a pessoa enviou e ainda não ficaram prontas. Quem tem
     "painel completo" vê os envios de todos, com quem enviou cada um."""
     resposta = _itens(supabase, envios_da_pessoa(supabase, me), ("meus_envios",))
-    previsoes, barra = _previsao(supabase, datetime.now(UTC))
+    previsoes, barra = _previsao(supabase, relogio.agora())
     for item in resposta["meus_envios"]:
         item |= _previsao_da_conta(previsoes.get(item["id"]))
     return resposta | {"barra": barra}
@@ -502,7 +503,7 @@ async def ver_processamento(
     tempo de cada uma, a tentativa e a posição na fila; o custo da IA, só para
     quem tem "painel completo". A conta de outra pessoa dá 404."""
     try:
-        return detalhe_do_processamento(supabase, str(conta_id), me, datetime.now(UTC))
+        return detalhe_do_processamento(supabase, str(conta_id), me, relogio.agora())
     except ContaDoPainelNaoEncontradaError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conta não encontrada") from None
 
@@ -540,7 +541,7 @@ async def analisar_conta_de_novo(
     os PDFs que já estão no bucket (issue #1339). Pode quem enviou e quem tem
     o Painel completo."""
     try:
-        await run_in_threadpool(analisar_de_novo, supabase, str(conta_id), me, datetime.now(UTC))
+        await run_in_threadpool(analisar_de_novo, supabase, str(conta_id), me, relogio.agora())
     except ContaAAnalisarNaoEncontradaError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conta não encontrada") from None
     except SemPermissaoError as erro:
@@ -562,7 +563,7 @@ async def analisar_conta_assim_mesmo(
     (CM-ARQ-DIGITALIZADO) volta para a fila e a análise segue com a ressalva
     no Parecer parcial (issue #1401). As guardas do Analisar de novo."""
     try:
-        await run_in_threadpool(analisar_assim_mesmo, supabase, str(conta_id), me, datetime.now(UTC))
+        await run_in_threadpool(analisar_assim_mesmo, supabase, str(conta_id), me, relogio.agora())
     except ContaAAnalisarNaoEncontradaError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conta não encontrada") from None
     except SemPermissaoError as erro:

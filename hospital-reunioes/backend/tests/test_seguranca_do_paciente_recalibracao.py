@@ -35,6 +35,7 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_seguranca_do_paciente_notificacoes import (  # noqa: E402
     DIRETOR_EXECUTIVO,
     MEMBRO,
@@ -673,7 +674,7 @@ def _com_o_marco_de_30() -> _BancoDaRecalibracao:
 @pytest.mark.parametrize("decisao", ["manter", "ajustar"])
 def test_concluir_grava_a_decisao_quem_decidiu_e_quando_e_fecha_as_pendencias(decisao, monkeypatch):
     banco = _com_o_marco_de_30()
-    monkeypatch.setattr(recalibracao_router, "agora_utc", lambda: AGORA)
+    parar_relogio(monkeypatch, AGORA)
 
     resposta = _cliente(banco, DIRETOR_EXECUTIVO).post(_decidir(30), json={"decisao": decisao})
 

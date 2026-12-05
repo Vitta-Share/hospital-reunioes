@@ -22,6 +22,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_tecnologia_chat import _cenario  # noqa: E402
 from test_tecnologia_entregas import AGORA  # noqa: E402
 from test_tecnologia_vinculo import BASE as BASE_DA_ABA  # noqa: E402
@@ -33,7 +34,6 @@ from test_tecnologia_webhook_github import _GithubFalso as _GithubDoWebhook  # n
 from test_tecnologia_webhook_github import _issue  # noqa: E402
 from test_tecnologia_webhook_github import _SupabaseMock as _SupabaseDoWebhook  # noqa: E402
 
-from app.routers.admin import tecnologia as tecnologia_router  # noqa: E402
 from app.services import github_client, tecnologia_sincronizacao  # noqa: E402
 from app.services.conhecimento import CONHECIMENTO_DIR  # noqa: E402
 
@@ -171,7 +171,7 @@ def _demandas_da_aba() -> list[dict]:
 
 @pytest.fixture
 def aba(monkeypatch):
-    monkeypatch.setattr(tecnologia_router, "agora_utc", lambda: AGORA)
+    parar_relogio(monkeypatch, AGORA)
 
     def pedir(rota: str, logado: dict | None = None):
         client, _, _ = _cenario(

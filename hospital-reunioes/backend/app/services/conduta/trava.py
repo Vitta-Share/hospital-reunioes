@@ -25,11 +25,10 @@ import uuid
 from postgrest.exceptions import APIError
 
 from app.config import settings
-from app.services import agente_de_texto, storage
+from app.services import agente_de_texto, relogio, storage
 from app.services.agente_de_texto import AgenteDeTextoError
 from app.services.conduta import ata, cifra, depoimentos, membros, relatorio, trilha
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import agora_utc
 from app.utils.text_sanitizer import sanitizar_travessao
 
 logger = logging.getLogger(__name__)
@@ -223,7 +222,7 @@ def confirmar(supabase, aberto: CasoAberto, item: str) -> dict:
                     "caso_id": caso["id"],
                     "item": item,
                     "participante_id": aberto.autor_id,
-                    "confirmado_em": agora_utc().isoformat(),
+                    "confirmado_em": relogio.agora().isoformat(),
                 }
             )
             .execute()
@@ -272,7 +271,7 @@ def anexar_ciencia(supabase, aberto: CasoAberto, nome: str, conteudo: bytes) -> 
                 "tamanho_bytes": len(conteudo),
                 "codigo_integridade": trilha.codigo_de_integridade(conteudo),
                 "enviado_por": aberto.autor_id,
-                "enviado_em": agora_utc().isoformat(),
+                "enviado_em": relogio.agora().isoformat(),
             }
         ).execute()
     except APIError:
@@ -373,7 +372,7 @@ def preencher_trava_de_robustez(supabase, aberto: CasoAberto) -> dict:
                     "versao": versao,
                     "itens_cifrado": cifrado,
                     "autor_id": aberto.autor_id,
-                    "criado_em": agora_utc().isoformat(),
+                    "criado_em": relogio.agora().isoformat(),
                 }
             )
             .execute()

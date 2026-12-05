@@ -6,10 +6,12 @@ gerador do router, e nenhum módulo de `app/services` importa de `app/routers`.
 """
 
 import uuid
-from datetime import date, datetime
+from datetime import date
+
+from app.services import relogio
 
 
 def gerar(data: date) -> str:
-    ts = datetime.now().strftime("%H%M%S")
+    ts = relogio.agora().astimezone().strftime("%H%M%S")
     uid = uuid.uuid4().hex[:2].upper()
     return f"RD_{data.strftime('%Y%m%d')}_{ts}{uid}"

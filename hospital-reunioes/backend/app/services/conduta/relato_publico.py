@@ -21,9 +21,10 @@ import httpx
 from postgrest.exceptions import APIError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.services import relogio
 from app.services.conduta import casos, cifra
 from app.services.conduta.configuracoes import vigentes_publicas
-from app.services.conduta.ritos import CATEGORIAS, FUSO, agora_utc
+from app.services.conduta.ritos import CATEGORIAS, FUSO
 from app.services.feriados import feriados_entre
 from app.services.ouvidoria_acompanhamento import _gastar_o_tempo_de_uma_conferencia, codigo_confere
 
@@ -150,7 +151,7 @@ def registrar(supabase, envio: Envio, tarefas=None) -> dict[str, Any]:
     """Grava o caso e devolve o protocolo, o código (uma vez só) e a data para
     voltar."""
     versoes = _versoes_aceitas(supabase, dict(envio.ciencia.versoes))
-    agora = agora_utc()
+    agora = relogio.agora()
     extras: dict[str, Any] = {"ciencia_em": agora.isoformat(), "ciencia_versoes": versoes}
     if envio.identificacao == "identificado":
         extras["relator_nome_cifrado"] = cifra.cifrar_texto(envio.nome)

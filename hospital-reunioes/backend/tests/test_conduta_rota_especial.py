@@ -30,13 +30,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.config import settings  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.routers import conduta_comite, conduta_rota_especial  # noqa: E402
+from app.services import relogio  # noqa: E402
 from app.services.conduta import avisos, casos, cifra, rota_especial  # noqa: E402
-from app.services.conduta.acesso import hoje_em_sao_paulo  # noqa: E402
 from app.services.conduta.ritos import FUSO  # noqa: E402
 
 BASE = "/api/comite-de-conduta"
 RELATO = "A diretora contratou a empresa do marido para a reforma da ala B sem cotação."
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 COMITE = {"id": "col-conduta", "slug": "conduta", "nome": "Comitê de Conduta"}
 
 COORDENACAO, SEGUNDO_LEITOR, MEMBRO = "COORD", "LEITOR", "MEMB"

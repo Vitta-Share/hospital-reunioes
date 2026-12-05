@@ -11,7 +11,6 @@ anotação obrigatória e um evento no histórico, em nome da pessoa.
 
 from __future__ import annotations
 
-import datetime as dt
 import logging
 from datetime import date
 from typing import Literal
@@ -22,7 +21,7 @@ from pydantic import BaseModel, Field
 
 from app.dependencies import _PARTICIPANTE_FULL_FIELDS, foi_desligado, get_supabase_client, reunioes_ocultas
 from app.limiter import limiter
-from app.services import link_pessoal
+from app.services import link_pessoal, relogio
 from app.services.pendencia_acao import agir
 from app.services.pendencia_ciclo import ABERTOS, AcaoRecusada, Comando, Papel, acoes_disponiveis, situacao
 from app.services.pendencias_consulta import as_data, hoje_em_brasilia, ids_repactuados
@@ -44,10 +43,6 @@ _HTTP_DA_RECUSA = {"permissao": 403, "transicao": 409, "dados": 422}
 _CAMPOS = "id_acao, id_reuniao, descricao_acao, responsavel_id, co_responsavel_id, status, prazo, deleted_at"
 
 
-def agora_utc() -> dt.datetime:
-    return dt.datetime.now(dt.UTC)
-
-
 class AcaoPeloLink(BaseModel):
     comando: Literal["iniciar", "anotar", "concluir", "repactuar"]
     anotacao: str = Field("", max_length=5000)
@@ -57,7 +52,7 @@ class AcaoPeloLink(BaseModel):
 def _dono(supabase, token: str) -> dict:
     """A pessoa dona do token, ou a recusa com a frase de cada caso."""
     try:
-        vinculo = link_pessoal.carregar(supabase, token, agora_utc())
+        vinculo = link_pessoal.carregar(supabase, token, relogio.agora())
     except link_pessoal.LinkInvalidoError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=LINK_INVALIDO) from None
     except link_pessoal.LinkVencidoError:

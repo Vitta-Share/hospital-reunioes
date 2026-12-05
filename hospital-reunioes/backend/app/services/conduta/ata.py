@@ -31,13 +31,11 @@ from typing import Any
 from postgrest.exceptions import APIError
 
 from app.config import settings
-from app.services import agente_de_texto, storage
+from app.services import agente_de_texto, relogio, storage
 from app.services.agente_de_texto import AgenteDeTextoError
 from app.services.conduta import assinaturas, cifra, depoimentos, membros, relatorio, trilha
-from app.services.conduta.acesso import hoje_em_sao_paulo
 from app.services.conduta.marcadores import Marcacao
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import agora_utc
 from app.utils.text_sanitizer import sanitizar_estrutura
 
 logger = logging.getLogger(__name__)
@@ -366,7 +364,7 @@ def anexar_transcricao_da_reuniao(supabase, aberto: CasoAberto, nome: str, conte
                 "content_type": content_type,
                 "tamanho_bytes": len(conteudo),
                 "enviado_por": aberto.autor_id,
-                "enviado_em": agora_utc().isoformat(),
+                "enviado_em": relogio.agora().isoformat(),
             }
         ).execute()
     except APIError:
@@ -389,7 +387,12 @@ def marcar_item_da_reuniao(supabase, aberto: CasoAberto, item: str) -> None:
     )
     try:
         supabase.table(CONFERENCIA).insert(
-            {"caso_id": caso["id"], "item": item, "marcado_por": aberto.autor_id, "marcado_em": agora_utc().isoformat()}
+            {
+                "caso_id": caso["id"],
+                "item": item,
+                "marcado_por": aberto.autor_id,
+                "marcado_em": relogio.agora().isoformat(),
+            }
         ).execute()
     except APIError as erro:
         if getattr(erro, "code", None) == "23505":
@@ -429,7 +432,7 @@ def eliminar_transcricao_da_reuniao(supabase, caso: dict) -> None:
             continue
         supabase.table(TRANSCRICOES).delete().eq("id", transcricao["id"]).execute()
     if not sobrou:
-        agora = agora_utc().isoformat()
+        agora = relogio.agora().isoformat()
         supabase.table("conduta_casos").update({"transcricao_eliminada_em": agora}).eq("id", caso["id"]).execute()
         caso["transcricao_eliminada_em"] = agora
 
@@ -445,7 +448,7 @@ def concluir_reuniao(supabase, aberto: CasoAberto) -> dict:
     if falta:
         raise AtaRecusadaError(409, falta)
     trilha.registrar(supabase, caso["id"], aberto.autor_id, "concluiu_reuniao", "concluiu a reunião do Comitê")
-    agora = agora_utc().isoformat()
+    agora = relogio.agora().isoformat()
     linhas = (
         supabase.table("conduta_casos")
         .update({"reuniao_concluida_em": agora, "reuniao_concluida_por": aberto.autor_id})
@@ -521,7 +524,7 @@ def _parte_do_aplicativo(supabase, caso: dict, situacao_do_voto) -> dict[str, An
     return {
         "identificacao": {
             "rito": RITOS.get(caso.get("rito") or "", caso.get("rito") or ""),
-            "data": hoje_em_sao_paulo().strftime("%d/%m/%Y"),
+            "data": relogio.hoje().strftime("%d/%m/%Y"),
             "presentes": [
                 nomes.get(pid, "") for pid in sorted(situacao_do_voto.votantes, key=lambda p: nomes.get(p, ""))
             ],
@@ -664,7 +667,7 @@ def gerar_ata_de_deliberacao(supabase, aberto: CasoAberto) -> dict:
                     "ata_cifrada": ata_cifrada,
                     "pontos_cifrados": pontos_cifrados,
                     "autor_id": aberto.autor_id,
-                    "criado_em": agora_utc().isoformat(),
+                    "criado_em": relogio.agora().isoformat(),
                 }
             )
             .execute()

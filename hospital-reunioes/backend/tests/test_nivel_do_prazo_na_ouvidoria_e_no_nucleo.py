@@ -28,8 +28,6 @@ from test_seguranca_do_paciente_notificacoes import DIRETOR, PRESIDENTE  # noqa:
 from test_seguranca_do_paciente_suplente_em_exercicio import _banco, _cliente  # noqa: E402
 from test_seguranca_do_paciente_triagem import MODERADO, OBITO, _notificacao, _sugestao  # noqa: E402
 
-from app.routers import seguranca_do_paciente_notificacoes as nsp_router  # noqa: E402
-
 # Quarta-feira, 26/08/2026, 14h de Brasília: dentro do expediente.
 AGORA = dt.datetime(2026, 8, 26, 17, 0, tzinfo=dt.UTC)
 
@@ -210,7 +208,7 @@ def _lista_do_nucleo(
 ) -> dict[str, dict]:
     banco = _banco(casos, triagens)
     banco.tabelas["nsp_prazos_do_caso"] = prazos
-    monkeypatch.setattr(nsp_router, "agora_utc", lambda: AGORA)
+    parar_relogio(monkeypatch, AGORA)
     resposta = _cliente(banco, pessoa).get("/api/nsp/notificacoes")
     assert resposta.status_code == 200, resposta.text
     return {c["protocolo"]: c for c in resposta.json()["notificacoes"]}

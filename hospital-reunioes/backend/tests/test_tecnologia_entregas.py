@@ -18,11 +18,11 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_tecnologia_chat import _cenario  # noqa: E402
 from test_tecnologia_vinculo import BASE, DIRETOR, PEDRO, _demanda, _pessoa  # noqa: E402
 
 from app.limiter import limiter  # noqa: E402
-from app.routers.admin import tecnologia as tecnologia_router  # noqa: E402
 from app.services import tecnologia_envio  # noqa: E402
 from app.services.conhecimento import CONHECIMENTO_DIR  # noqa: E402
 from app.services.tecnologia_entregas import (  # noqa: E402
@@ -163,7 +163,7 @@ def _demandas() -> list[dict]:
 
 @pytest.fixture
 def entregas(monkeypatch):
-    monkeypatch.setattr(tecnologia_router, "agora_utc", lambda: AGORA)
+    parar_relogio(monkeypatch, AGORA)
 
     def pedir(logado: dict, consulta: str = ""):
         client, _, _ = _cenario(

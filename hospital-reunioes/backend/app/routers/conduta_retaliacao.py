@@ -14,8 +14,8 @@ from pydantic import BaseModel, Field
 from supabase import Client
 
 from app.dependencies import get_supabase_client
+from app.services import relogio
 from app.services.conduta import cifra, retaliacao
-from app.services.conduta.acesso import hoje_em_sao_paulo
 from app.services.conduta.portao import INDISPONIVEL, CasoAberto, portao_da_acao
 
 router = APIRouter(prefix="/comite-de-conduta", tags=["canal-de-conduta"])
@@ -48,7 +48,7 @@ async def registrar_verificacao(
         marco=corpo.marco,
         houve=corpo.houve,
         observacao=corpo.observacao,
-        hoje=hoje_em_sao_paulo(),
+        hoje=relogio.hoje(),
     )
     return {"marco": linha["marco"], "houve": linha["houve"]}
 

@@ -29,10 +29,10 @@ from dataclasses import dataclass
 
 from postgrest.exceptions import APIError
 
+from app.services import relogio
 from app.services.conduta import avisos, cifra, membros, trilha
 from app.services.conduta.impedimento import membros_do_caso
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import agora_utc
 
 TABELA = "conduta_votos"
 
@@ -334,7 +334,7 @@ def votar(
                     "rodada": atual.rodada,
                     "participante_id": aberto.autor_id,
                     "voto_cifrado": cifrado,
-                    "votado_em": agora_utc().isoformat(),
+                    "votado_em": relogio.agora().isoformat(),
                 }
             )
             .execute()
@@ -394,7 +394,7 @@ def concluir_votacao(supabase, aberto: CasoAberto) -> dict:
             {
                 "resultado": apuracao.resultado,
                 "medida_cifrada": medida,
-                "votacao_concluida_em": agora_utc().isoformat(),
+                "votacao_concluida_em": relogio.agora().isoformat(),
                 "votacao_concluida_por": aberto.autor_id,
                 "etapa": "ata",
             }

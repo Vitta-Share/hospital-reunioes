@@ -41,7 +41,7 @@ from datetime import UTC, date, datetime, time, timedelta
 
 from app.config import settings
 from app.dependencies import _PARTICIPANTE_FULL_FIELDS, foi_desligado, is_secretaria, reunioes_ocultas
-from app.services import link_pessoal, rotina_service
+from app.services import link_pessoal, relogio, rotina_service
 from app.services.email_constants import get_logo_data_uri
 from app.services.email_service import enviar_email, jinja_env, transporte_configurado
 from app.services.paginacao import ler_tudo
@@ -502,7 +502,7 @@ def enviar_semana(supabase, *, hoje: date) -> int:
                 nunca_entraram = link_pessoal.quem_nunca_entrou(supabase, pessoas.values())
             if pid in nunca_entraram:
                 try:
-                    token = link_pessoal.emitir(supabase, pid, datetime.now(UTC))
+                    token = link_pessoal.emitir(supabase, pid, relogio.agora())
                 except Exception as e:  # noqa: BLE001
                     # Sem o link, a guarda sai e a hora seguinte tenta de novo.
                     logger.warning("[E-mail de segunda] Link pessoal não gravou para %s: %s", pid, type(e).__name__)

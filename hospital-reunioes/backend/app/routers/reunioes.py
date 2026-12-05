@@ -44,7 +44,7 @@ from app.models.schemas import (
     ReuniaoResponse,
     TipoReuniao,
 )
-from app.services import audit, participantes_ata_service, reuniao_email_service
+from app.services import audit, participantes_ata_service, relogio, reuniao_email_service
 from app.services.id_da_reuniao import gerar as _generate_reuniao_id
 from app.services.quadro_classificacao import classificar_quadro, rotinas_incompletas
 from app.services.reunioes_consulta import consultar_reunioes, participantes_por_reuniao
@@ -1737,7 +1737,7 @@ def _envio_interrompido(reuniao: dict) -> bool:
         return False
     if desde.tzinfo is None:
         desde = desde.replace(tzinfo=UTC)
-    return datetime.now(UTC) - desde > _PRAZO_ENVIO_INTERROMPIDO
+    return relogio.agora() - desde > _PRAZO_ENVIO_INTERROMPIDO
 
 
 def _falha_do_envio_interrompido(reuniao: dict) -> dict:

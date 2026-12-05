@@ -34,12 +34,12 @@ from app.routers import notificacoes as notificacoes_router  # noqa: E402
 from app.routers import pendencias as pendencias_router  # noqa: E402
 from app.routers import reunioes as reunioes_router  # noqa: E402
 from app.routers import seguranca_do_paciente_reunioes as nsp_reunioes_router  # noqa: E402
+from app.services import relogio  # noqa: E402
 from app.services.central_de_comando import ferramenta_pendencias, ferramenta_reunioes  # noqa: E402
-from app.services.seguranca_do_paciente.permissao import hoje_em_sao_paulo  # noqa: E402
 
 RECUSA = {"detail": "Conteúdo restrito ao Núcleo de Segurança do Paciente"}
 
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 NUCLEO = {"id": "col-nsp", "slug": "nsp", "nome": "Núcleo de Segurança do Paciente", "setor_id": None}
 
 R_COMUM = "RD_COMUM_01"

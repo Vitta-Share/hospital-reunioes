@@ -14,6 +14,7 @@ from datetime import date, timedelta
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_conduta_triagem import (  # noqa: E402
     COORDENACAO,
     DENTRO_RAPIDO,
@@ -27,7 +28,6 @@ from test_conduta_triagem import (  # noqa: E402
 from test_contas_medicas_contratos import CREDENCIAMENTO, _banco_com_contratos, _tela  # noqa: E402
 from test_contas_medicas_contratos import HOJE as HOJE_DOS_CONTRATOS  # noqa: E402
 
-from app.routers import contas_medicas_contratos as contratos_router  # noqa: E402
 from app.services.contas_medicas.contratos import listar_contratos  # noqa: E402
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -222,7 +222,7 @@ def _conferir_o_selo(itens: list[dict]) -> None:
 
 class TestContratoDasRespostas:
     def test_get_contratos(self, monkeypatch):
-        monkeypatch.setattr(contratos_router, "hoje_em_sao_paulo", lambda: HOJE_DOS_CONTRATOS)
+        parar_relogio(monkeypatch, HOJE_DOS_CONTRATOS)
         cliente, _ = _tela(CREDENCIAMENTO)
 
         resposta = cliente.get("/api/contas-medicas/contratos")

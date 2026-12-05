@@ -19,6 +19,8 @@ import re
 import unicodedata
 from datetime import datetime
 
+from app.services import relogio
+
 logger = logging.getLogger(__name__)
 
 CRITICIDADE_LABELS = {"CRITICA": "Crítica", "ALTA": "Alta", "MEDIA": "Média"}
@@ -73,7 +75,7 @@ def nome_arquivo_pop(
 ) -> str:
     """Nome travado do DRF: o Código já carrega `HSM_[SIGLA]-[NNN]`; AAAAMM é
     a competência da geração; o ASSINADO chega na fatia de publicação."""
-    quando = quando or datetime.now()
+    quando = quando or relogio.agora().astimezone()
     nome_arquivo = f"{codigo}_{nome_abreviado(nome)}_v{numero_versao}_{quando.strftime('%Y%m')}_{status}.pdf"
     # O nome vai em header HTTP (Content-Disposition) e no ClickSign (fatia de
     # assinatura): ASCII imprimível por construção, garantido no boundary —
@@ -249,7 +251,7 @@ def gerar_pdf_pop(*, pop: dict, setor: dict, versao: dict, nomes_designados: dic
         ),
         estado_label=ESTADO_LABELS.get(versao.get("estado"), versao.get("estado")),
         data_criacao=formatar_data(str(pop.get("created_at") or "")[:10]),
-        data_geracao=datetime.now().strftime("%d/%m/%Y às %H:%M"),
+        data_geracao=relogio.agora().astimezone().strftime("%d/%m/%Y às %H:%M"),
         logo_path=logo_uri,
         font_path=font_uri,
     )

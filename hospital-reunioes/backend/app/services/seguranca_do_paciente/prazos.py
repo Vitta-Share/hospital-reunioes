@@ -34,6 +34,7 @@ from typing import Any
 from postgrest.exceptions import APIError
 
 from app.services import feriados as feriados_service
+from app.services import relogio
 from app.services.nivel_do_prazo import ATENCAO, CONCLUIDO_NIVEL, Situacao, nivel_do_prazo
 from app.services.ouvidoria_prazos import (
     DIA_UTIL_DO_MES_SEGUINTE,
@@ -352,7 +353,7 @@ def alterar_prazo_interno(
                 "valor": valor,
                 "unidade": unidade,
                 "atualizado_por": autor_id,
-                "atualizado_em": datetime.now(UTC).isoformat(),
+                "atualizado_em": relogio.agora().isoformat(),
             }
         )
         .eq("faixa", faixa)
@@ -400,7 +401,7 @@ def _gravar_os_prazos(supabase, notificacao: dict[str, Any], decisao: dict[str, 
     incidente_em = momento_do_incidente(notificacao["data_ocorrencia"], notificacao.get("hora_aproximada"))
     recebida_em = _instante(notificacao["criado_em"])
     # A classificação é a linha da decisão gravada (DEFAULT now() da 188).
-    classificada_em = _instante(decisao["criado_em"]) if decisao.get("criado_em") else datetime.now(UTC)
+    classificada_em = _instante(decisao["criado_em"]) if decisao.get("criado_em") else relogio.agora()
     vencimentos = calcular(
         faixa=decisao.get("faixa"),
         natureza=decisao.get("natureza"),

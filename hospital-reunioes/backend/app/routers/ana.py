@@ -5,7 +5,6 @@ contra ANA_API_KEY), fora do fluxo JWT. Leitura direta do banco, sem cache:
 edição no admin vale na chamada seguinte.
 """
 
-import datetime as dt
 import re
 from typing import Annotated, Literal
 
@@ -15,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.dependencies import get_supabase_client, require_ana_api_key
 from app.limiter import limiter
-from app.services import ouvidoria_acuse, ouvidoria_agente_triagem
+from app.services import ouvidoria_acuse, ouvidoria_agente_triagem, relogio
 from app.services.ouvidoria_leitura import CAMPOS_PROTOCOLO_TUPLA
 from app.services.ouvidoria_taxonomia import colunas_do_setor, nasce_sigilosa
 from app.utils.ana_resposta import filtrar_por_termo, montar_resposta
@@ -385,7 +384,7 @@ async def registrar_protocolo(
     # `acusar_recebimento` não levanta, e é por isso que não há `try` aqui: a
     # Regra Híbrida do lado da Ana deixaria o paciente sem número por causa de
     # um email que não saiu.
-    ouvidoria_acuse.acusar_recebimento(supabase, row, dt.datetime.now(tz=dt.UTC), tarefas)
+    ouvidoria_acuse.acusar_recebimento(supabase, row, relogio.agora(), tarefas)
     # O agente de triagem lê o caso da Ana também (issue #1624, ADR 0087,
     # decisão 1), depois da resposta: a Ana não espera o modelo.
     ouvidoria_agente_triagem.agendar_caso(tarefas, supabase, row)
