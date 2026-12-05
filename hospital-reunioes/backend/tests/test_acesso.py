@@ -69,15 +69,32 @@ def _pessoa(pid: str, **campos) -> dict:
 
 
 PESSOAS = {
-    "super_admin": _pessoa("super", access_profile="super_admin", is_super_admin=True, role="coordenador"),
+    "super_admin": _pessoa(
+        "super",
+        access_profile="super_admin",
+        is_super_admin=True,
+        role="coordenador",
+    ),
     "secretaria": _pessoa("secretaria", access_profile="secretaria"),
-    "facilitador": _pessoa("facilitador", access_profile="regular", role="gerente"),
+    "facilitador": _pessoa(
+        "facilitador",
+        access_profile="regular",
+        role="gerente",
+    ),
     "coordenador_pop": _pessoa("pop", perfil_pop="coordenador"),
-    "ouvidor": _pessoa("ouvidor", access_profile="regular", perfil_ouvidoria="ouvidor"),
+    "ouvidor": _pessoa(
+        "ouvidor",
+        access_profile="regular",
+        perfil_ouvidoria="ouvidor",
+    ),
     "responsavel_do_setor": _pessoa("resp", access_profile="regular"),
     "faturista": _pessoa("faturista", perfil_contas_medicas="faturista"),
     "membro_do_nucleo": _pessoa("nsp", access_profile="regular"),
-    "diretor": _pessoa("diretor", access_profile="regular", role="diretor"),
+    "diretor": _pessoa(
+        "diretor",
+        access_profile="regular",
+        role="diretor",
+    ),
     "coordenacao_do_comite": _pessoa("coord", access_profile="regular"),
     "membro_do_comite_sem_termo": _pessoa("semtermo", access_profile="regular"),
     "diretoria_executiva": _pessoa(
@@ -211,7 +228,154 @@ def test_responsavel_do_setor_entra_na_ouvidoria_so_com_o_setor():
     }
 
 
+@pytest.mark.parametrize("chave", sorted(set(PESSOAS) - {"super_admin"}))
+def test_role_nao_aparece_para_quem_nao_e_super_admin(chave):
+    corpo = _acesso(chave)
+    assert "role" not in corpo
+    assert PESSOAS[chave]["role"] not in str(corpo)
+    assert corpo["super_admin"] is False
+
+
+def test_super_admin_recebe_a_role():
+    corpo = _acesso("super_admin")
+    assert corpo["super_admin"] is True
+    assert corpo["role"] == "coordenador"
+
+
 def test_pessoa_desligada_recebe_403():
     banco = _banco()
-    banco.gravar("participantes", _pessoa("fora", access_profile="super_admin", ativo=False))
+    desligado = _pessoa(
+        "fora",
+        access_profile="super_admin",
+        ativo=False,
+    )
+    banco.gravar("participantes", desligado)
     assert _cliente(banco, "fora").get("/api/acesso").status_code == 403
+
+
+# --- Paridade com cada guard.ts e cada require_* ---
+
+
+def _passa(gate, pid: str, banco: Banco):
+    """Roda o gate como o FastAPI roda; devolve o que ele devolveu, ou None
+    quando recusa. Cada chamada tem o seu contexto, sem o cache de outra."""
+
+    async def rodar():
+        try:
+            return await gate(current_user=_usuario(pid), supabase=banco)
+        except HTTPException:
+            return None
+
+    return asyncio.run(rodar())
+
+
+def _perfis_do_painel_no_front() -> list[str]:
+    """A lista que o `guard.ts` do painel da Ouvidoria usa, lida do arquivo."""
+    texto = (FRONTEND / "ouvidoria" / "painel.ts").read_text(encoding="utf-8")
+    achado = re.search(r"PERFIS_DO_PAINEL[^=]*=\s*\[([^\]]*)\]", texto)
+    assert achado, "PERFIS_DO_PAINEL sumiu de lib/ouvidoria/painel.ts"
+    return re.findall(r'"(\w+)"', achado.group(1))
+
+
+def _super_admin_no_front(me: dict) -> bool:
+    """O `isSuperAdmin` de `lib/auth.ts`, que o guard da Central usa."""
+    if me.get("access_profile"):
+        return me["access_profile"] == "super_admin"
+    return me.get("is_super_admin") is True
+
+
+@pytest.mark.parametrize("chave", sorted(PESSOAS))
+def test_acesso_bate_com_os_guards_e_os_require_de_hoje(chave):
+    me = PESSOAS[chave]
+    pid = me["id"]
+    banco = _banco()
+    modulos = _acesso(chave)["modulos"]
+
+    assert modulos["reunioes"]["entra"] == (_passa(require_participante_reunioes, pid, banco) is not None)
+
+    # lib/pops/guard.ts: entra quem tem perfil_pop.
+    assert modulos["pops"]["entra"] == bool(me["perfil_pop"])
+
+    fila = _passa(require_acesso_painel, pid, banco)
+    assert modulos["ouvidoria"]["entra"] == (fila is not None)
+    if fila is not None:
+        assert modulos["ouvidoria"]["papel"] == fila["papel_na_ouvidoria"].papel
+        assert modulos["ouvidoria"]["setores"] == sorted(fila["papel_na_ouvidoria"].setores)
+    # lib/ouvidoria/guard.ts (o painel) e o require_perfil_ouvidoria (o Dossiê).
+    assert modulos["ouvidoria"]["painel"] == (me["perfil_ouvidoria"] in _perfis_do_painel_no_front())
+    assert modulos["ouvidoria"]["painel"] == (_passa(require_perfil_ouvidoria, pid, banco) is not None)
+
+    cm = _passa(require_permissao_cm(), pid, banco)
+    assert modulos["contas_medicas"]["entra"] == (cm is not None)
+    assert modulos["contas_medicas"]["permissoes"] == (cm["permissoes_cm"] if cm else [])
+
+    nsp = _passa(require_recurso_nsp("ver_modulo"), pid, banco)
+    assert modulos["nucleo"]["entra"] == (nsp is not None)
+    if nsp is not None:
+        assert modulos["nucleo"]["recursos"] == nsp["recursos_nsp"]
+
+    telas = modulos["canal_de_conduta"]["telas"]
+    assert telas["minha_vez"] == (_passa(portao_da_tela_inicial, pid, banco) is not None)
+    assert telas["membros"] == (_passa(portao_dos_membros, pid, banco) is not None)
+    assert telas["configuracoes"] == (_passa(portao_da_coordenacao, pid, banco) is not None)
+    assert telas["recomendacoes"] == (_passa(portao_da_direcao, pid, banco) is not None)
+    # requireGuiaDoRitoAccess: a tela inicial ou a tela Membros.
+    assert telas["guia_do_rito"] == (telas["minha_vez"] or telas["membros"])
+
+    central = _passa(require_super_admin, pid, banco) is not None
+    assert modulos["central_de_comando"]["entra"] == central == _super_admin_no_front(me)
+
+
+def test_cada_modulo_abre_e_fecha_para_algum_perfil_de_teste():
+    """Sem isto a paridade poderia passar com todo mundo do mesmo lado."""
+    respostas = [_acesso(chave)["modulos"] for chave in PESSOAS]
+    for modulo in respostas[0]:
+        assert {r[modulo]["entra"] for r in respostas} == {True, False}, modulo
+    for tela in respostas[0]["canal_de_conduta"]["telas"]:
+        assert {r["canal_de_conduta"]["telas"][tela] for r in respostas} == {True, False}, tela
+
+
+@pytest.mark.parametrize(
+    ("guard", "trechos"),
+    [
+        ("pops/guard.ts", ["/participantes/me", "!me.perfil_pop"]),
+        ("ouvidoria/guard.ts", ["/participantes/me", "PERFIS_DO_PAINEL.includes"]),
+        ("central-de-comando/guard.ts", ["/participantes/me", "isSuperAdmin(me)"]),
+        ("contas-medicas/guard.ts", ["/contas-medicas/me"]),
+        ("seguranca-do-paciente/guard.ts", ["/nsp/inicio"]),
+        (
+            "conduta/guard.ts",
+            [
+                '"/comite-de-conduta/minha-vez"',
+                '"/comite-de-conduta/membros"',
+                '"/comite-de-conduta/configuracoes"',
+                '"/comite-de-conduta/direcao/recomendacoes"',
+                'perguntarAoPortao("/comite-de-conduta/minha-vez", "/comite-de-conduta/membros")',
+            ],
+        ),
+    ],
+)
+def test_os_guards_seguem_perguntando_o_que_a_paridade_confere(guard, trechos):
+    """Se um guard.ts trocar de pergunta, a paridade acima deixa de valer."""
+    texto = (FRONTEND / guard).read_text(encoding="utf-8")
+    for trecho in trechos:
+        assert trecho in texto, f"{guard} não tem mais {trecho}"
+
+
+def test_as_rotas_que_os_guards_perguntam_dependem_dos_gates_da_paridade():
+    from app.routers import conduta_comite, conduta_direcao, conduta_membros, seguranca_do_paciente
+
+    esperado = {
+        "/comite-de-conduta/minha-vez": portao_da_tela_inicial,
+        "/comite-de-conduta/membros": portao_dos_membros,
+        "/comite-de-conduta/configuracoes": portao_da_coordenacao,
+        "/comite-de-conduta/direcao/recomendacoes": portao_da_direcao,
+    }
+    gates = {}
+    for modulo in (conduta_comite, conduta_direcao, conduta_membros, seguranca_do_paciente):
+        for rota in modulo.router.routes:
+            if "GET" in rota.methods and rota.path in (*esperado, "/nsp/inicio"):
+                gates[rota.path] = [d.call for d in rota.dependant.dependencies]
+    for caminho, gate in esperado.items():
+        assert gate in gates[caminho], caminho
+    assert any(getattr(c, "recursos_do_gate", None) == ("ver_modulo",) for c in gates["/nsp/inicio"])
