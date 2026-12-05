@@ -57,7 +57,7 @@ from app.middleware.request_context import RequestContextMiddleware  # noqa: E40
 from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
 from app.routers import ouvidoria_setor as ouvidoria_setor_router  # noqa: E402
 from app.routers import seguranca_do_paciente_notificacoes as nsp_router  # noqa: E402
-from app.services import ouvidoria_acionamentos, ouvidoria_notificacoes, ouvidoria_nucleo  # noqa: E402
+from app.services import ouvidoria_acionamentos, ouvidoria_nucleo  # noqa: E402
 from app.services.seguranca_do_paciente import agente_de_triagem  # noqa: E402
 
 SETOR_ID = "11111111-1111-1111-1111-111111111111"
@@ -72,14 +72,14 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
-def emails(monkeypatch) -> list[dict]:
+def emails(monkeypatch, transporte_falso) -> list[dict]:
     enviados: list[dict] = []
 
     def _fake(destinatario, assunto, html, texto=None, **_kwargs):
         enviados.append({"destinatario": destinatario, "assunto": assunto, "html": html, "texto": texto})
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 

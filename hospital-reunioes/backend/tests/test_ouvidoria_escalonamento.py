@@ -72,7 +72,7 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
-def _nunca_envia_email_de_verdade(monkeypatch):
+def _nunca_envia_email_de_verdade(monkeypatch, transporte_falso):
     """O pytest do backend carrega o .env real (Resend de produção). Todo teste
     deste arquivo passa pelo mock, mesmo os que não olham o email."""
     enviados: list[dict] = []
@@ -88,7 +88,7 @@ def _nunca_envia_email_de_verdade(monkeypatch):
         )
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 
@@ -1254,12 +1254,14 @@ class TestCasoSemNinguemParaAvisar:
 
         assert supabase.tabelas["ouvidoria_protocolos"][0]["escalonamento_impossivel_em"] is None
 
-    def test_o_carimbo_nao_sai_quando_o_provedor_de_email_recusa(self, _nunca_envia_email_de_verdade, monkeypatch):
+    def test_o_carimbo_nao_sai_quando_o_provedor_de_email_recusa(
+        self, _nunca_envia_email_de_verdade, monkeypatch, transporte_falso
+    ):
         """O braço mais provável em produção do carimbo condicional: existe
         super admin com email, mas o provedor recusa a mensagem. Sem este
         teste, contar destinatários em vez de entregas ficaria verde."""
         supabase = self._sem_ninguem()
-        monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", lambda *_a, **_kw: False)
+        transporte_falso.responde(False)
 
         ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_48H, SEM_FERIADOS)
 

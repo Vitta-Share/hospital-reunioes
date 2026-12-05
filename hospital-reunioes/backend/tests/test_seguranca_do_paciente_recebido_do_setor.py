@@ -34,6 +34,7 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from email_apoio import instalar_transporte_falso
 from test_seguranca_do_paciente_triagem import (  # noqa: E402
     PRESIDENTE,
     _banco,
@@ -118,7 +119,7 @@ def _a_seguranca_do_trabalho(banco, caso):
 
 
 @pytest.fixture
-def enviados(monkeypatch) -> list[dict]:
+def enviados(monkeypatch, transporte_falso) -> list[dict]:
     """O que o provedor de e-mail recebeu, sem sair nada de verdade."""
     caixa: list[dict] = []
 
@@ -126,7 +127,7 @@ def enviados(monkeypatch) -> list[dict]:
         caixa.append({"para": para, "assunto": assunto, "html": html, "texto": texto})
         return True
 
-    monkeypatch.setattr(emails, "_enviar_email", _enviar)
+    transporte_falso.responde(_enviar)
     return caixa
 
 
@@ -390,7 +391,7 @@ def test_sem_o_clique_no_prazo_o_email_e_reenviado_uma_unica_vez(enviados):
 
 def _o_reenvio_falha_nas_tres_tentativas(banco, monkeypatch) -> None:
     """O provedor recusa o reenvio em todas as tentativas da fila."""
-    monkeypatch.setattr(emails, "_enviar_email", lambda para, assunto, html, texto: False)
+    instalar_transporte_falso(monkeypatch).responde(lambda para, assunto, html, texto: False)
     monkeypatch.setattr(emails, "avisar_admins_tecnicos", lambda *args, **kwargs: None)
     assert recebimento.reenviar_os_esquecidos(banco, NA_SEGUNDA, frozenset()) == 1
     for dia in range(6):

@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.routers.pops import assinatura as assinatura_router  # noqa: E402
 from app.routers.pops import revisao as revisao_router  # noqa: E402
-from app.services import clicksign_service, pops_email_service, pops_pdf_service  # noqa: E402
+from app.services import clicksign_service, pops_pdf_service  # noqa: E402
 
 # ─── Mock Supabase (padrão do test_pops_criar, com audit e devoluções) ───────
 
@@ -276,14 +276,14 @@ def pdf_mockado(monkeypatch) -> list[dict]:
 
 
 @pytest.fixture(autouse=True)
-def emails_enviados(monkeypatch) -> list[dict]:
+def emails_enviados(monkeypatch, transporte_falso) -> list[dict]:
     enviados: list[dict] = []
 
     def _fake_enviar(destinatario, assunto, html, texto=None):
         enviados.append({"destinatario": destinatario, "assunto": assunto, "html": html})
         return True
 
-    monkeypatch.setattr(pops_email_service, "_enviar_email", _fake_enviar)
+    transporte_falso.responde(_fake_enviar)
     return enviados
 
 

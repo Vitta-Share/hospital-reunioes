@@ -43,7 +43,7 @@ from app.config import settings
 from app.dependencies import _PARTICIPANTE_FULL_FIELDS, foi_desligado, is_secretaria, reunioes_ocultas
 from app.services import link_pessoal, rotina_service
 from app.services.email_constants import get_logo_data_uri
-from app.services.email_service import _enviar_email, jinja_env, transporte_configurado
+from app.services.email_service import enviar_email, jinja_env, transporte_configurado
 from app.services.paginacao import ler_tudo
 from app.services.pendencia_ciclo import ABERTOS, esta_atrasada
 from app.services.pendencias_consulta import FUSO, as_data
@@ -512,9 +512,9 @@ def enviar_semana(supabase, *, hoje: date) -> int:
         assunto, html, texto = montar_mensagem(pessoa.get("nome_completo") or "", email, token=token)
         if not com_transporte:
             # Modo de teste: o e-mail vai para o log e nada é marcado.
-            _enviar_email(pessoa["email"], assunto, html, texto)
+            enviar_email(pessoa["email"], assunto, html, texto)
             continue
-        if _enviar_email(pessoa["email"], assunto, html, texto):
+        if enviar_email(pessoa["email"], assunto, html, texto):
             enviados += 1
         else:
             _soltar_guarda(supabase, pid, semana)

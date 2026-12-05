@@ -63,10 +63,10 @@ def _recusa_do_provedor(destinatario: str) -> str:
 
 
 @pytest.fixture
-def correio(monkeypatch) -> list[dict]:
+def correio(monkeypatch, transporte_falso) -> list[dict]:
     """O provedor recusa a notificação e entrega o alerta ao admin técnico.
 
-    Devolve tudo o que passou por `_enviar_email`, para o teste ler o corpo do
+    Devolve tudo o que passou por `enviar_email`, para o teste ler o corpo do
     alerta exatamente como ele sairia."""
     enviados: list[dict] = []
 
@@ -76,7 +76,7 @@ def correio(monkeypatch) -> list[dict]:
             return True
         raise RuntimeError(_recusa_do_provedor(destinatario))
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     monkeypatch.setattr(ouvidoria_notificacoes, "_montar", lambda *_a, **_kw: (ASSUNTO, "<p>html</p>", "texto"))
     return enviados
 

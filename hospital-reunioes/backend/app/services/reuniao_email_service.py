@@ -4,7 +4,7 @@ Envio de emails relacionados a reunioes programadas:
   - convite incremental para participantes adicionados depois;
   - lembrete 24 horas antes do horario marcado.
 
-Todos os envios passam pelo email_service._enviar_email, que ja resolve
+Todos os envios passam pelo email_service.enviar_email, que ja resolve
 Resend (primario) -> SMTP (fallback) -> mock (dev). Falhas individuais
 nao interrompem o lote, ficam logadas em logger.error.
 """
@@ -18,7 +18,7 @@ from typing import Any
 from jinja2 import Environment, FileSystemLoader
 
 from app.config import settings
-from app.services.email_service import TEMPLATES_DIR, _enviar_email
+from app.services.email_service import TEMPLATES_DIR, enviar_email
 
 logger = logging.getLogger(__name__)
 
@@ -189,7 +189,7 @@ def enviar_convites(supabase, id_reuniao: str, participante_ids: list[str]) -> N
                 facilitador_nome,
                 "Você foi convidado(a) para a reunião abaixo.",
             )
-            ok = _enviar_email(dest["email"], assunto, html, texto)
+            ok = enviar_email(dest["email"], assunto, html, texto)
             if ok:
                 enviados += 1
         except Exception as exc:
@@ -235,7 +235,7 @@ def enviar_email_aceite_interno(
         ]
     )
     assunto = f"Aceite pendente: {reuniao.get('titulo') or 'Ata de reuniao'}"
-    return _enviar_email(destinatario_email, assunto, html, texto)
+    return enviar_email(destinatario_email, assunto, html, texto)
 
 
 def enviar_lembrete_24h(supabase, id_reuniao: str) -> bool:
@@ -281,7 +281,7 @@ def enviar_lembrete_24h(supabase, id_reuniao: str) -> bool:
                 facilitador_nome,
                 "Sua reunião acontece em aproximadamente 24 horas. Detalhes abaixo.",
             )
-            ok = _enviar_email(dest["email"], assunto, html, texto)
+            ok = enviar_email(dest["email"], assunto, html, texto)
             if ok:
                 enviados += 1
             else:

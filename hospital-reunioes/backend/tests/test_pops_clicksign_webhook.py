@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.config import settings  # noqa: E402
 from app.dependencies import get_supabase_client  # noqa: E402
 from app.routers import webhooks as webhooks_router  # noqa: E402
-from app.services import clicksign_service, pendencia_service, pops_email_service, storage  # noqa: E402
+from app.services import clicksign_service, pendencia_service, storage  # noqa: E402
 
 SECRET = "test-secret"
 
@@ -252,14 +252,14 @@ def uploads(monkeypatch) -> list[dict]:
 
 
 @pytest.fixture(autouse=True)
-def emails_enviados(monkeypatch) -> list[dict]:
+def emails_enviados(monkeypatch, transporte_falso) -> list[dict]:
     enviados: list[dict] = []
 
     def _fake_enviar(destinatario, assunto, html, texto=None):
         enviados.append({"destinatario": destinatario, "assunto": assunto, "html": html})
         return True
 
-    monkeypatch.setattr(pops_email_service, "_enviar_email", _fake_enviar)
+    transporte_falso.responde(_fake_enviar)
     return enviados
 
 

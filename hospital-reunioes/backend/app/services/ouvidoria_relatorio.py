@@ -1523,7 +1523,7 @@ def _enviar(supabase, registro: dict, agora: dt.datetime, primeira_entrega: bool
         )
 
     if not transporte_configurado():
-        # Sem Resend e sem SMTP, `_enviar_email` loga a mensagem e devolve
+        # Sem Resend e sem SMTP, `enviar_email` loga a mensagem e devolve
         # `True` por destinatário: `entregues` acima sai CHEIO sem nada ter
         # saído da máquina, e carimbar a partir dele afirma uma entrega que não
         # houve. Em produção a chave rotacionada para vazio cairia aqui, e a

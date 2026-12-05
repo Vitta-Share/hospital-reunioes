@@ -121,14 +121,14 @@ def comite() -> ComiteDaGuarda:
 
 
 @pytest.fixture
-def emails(monkeypatch) -> list[dict]:
+def emails(monkeypatch, transporte_falso) -> list[dict]:
     enviados: list[dict] = []
 
     def _enviar(destinatario, assunto, html, texto, **kw):
         enviados.append({"para": destinatario, "assunto": assunto, "html": html, "texto": texto})
         return True
 
-    monkeypatch.setattr(guarda, "_enviar_email", _enviar)
+    transporte_falso.responde(_enviar)
     return enviados
 
 

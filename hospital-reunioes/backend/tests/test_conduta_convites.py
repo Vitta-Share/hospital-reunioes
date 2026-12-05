@@ -148,7 +148,7 @@ def logins(monkeypatch) -> list[dict]:
 
 
 @pytest.fixture(autouse=True)
-def emails(monkeypatch) -> list[dict]:
+def emails(monkeypatch, transporte_falso) -> list[dict]:
     """Todo e-mail que o módulo manda, com destinatário, assunto e corpo."""
     enviados: list[dict] = []
 
@@ -156,7 +156,7 @@ def emails(monkeypatch) -> list[dict]:
         enviados.append({"para": destinatario, "assunto": assunto, "html": html, "texto": texto})
         return True
 
-    monkeypatch.setattr(convites, "_enviar_email", _enviar)
+    transporte_falso.responde(_enviar)
     return enviados
 
 

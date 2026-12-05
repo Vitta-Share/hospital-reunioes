@@ -93,7 +93,7 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
-def _nunca_envia_email_de_verdade(monkeypatch):
+def _nunca_envia_email_de_verdade(monkeypatch, transporte_falso):
     """O pytest do backend carrega o `.env` real (Resend de produção). Mesma
     trava do arquivo do portal do setor, no mesmo ponto único."""
     enviados: list[dict] = []
@@ -102,7 +102,7 @@ def _nunca_envia_email_de_verdade(monkeypatch):
         enviados.append({"destinatario": destinatario, "assunto": assunto, "texto": texto_fallback})
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 

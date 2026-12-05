@@ -52,7 +52,7 @@ from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
 from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
-from app.services import ouvidoria_escalonamento, ouvidoria_notificacoes  # noqa: E402
+from app.services import ouvidoria_escalonamento  # noqa: E402
 
 OUVIDOR = {"id": "P10", "nome_completo": "Marta Ouvidora", "access_profile": None, "perfil_ouvidoria": "ouvidor"}
 
@@ -101,7 +101,7 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
-def _nunca_envia_email_de_verdade(monkeypatch):
+def _nunca_envia_email_de_verdade(monkeypatch, transporte_falso):
     """O pytest do backend carrega o .env real (Resend de produção). Todo teste
     deste arquivo passa pelo mock, mesmo os que não olham o email."""
     enviados: list[dict] = []
@@ -110,7 +110,7 @@ def _nunca_envia_email_de_verdade(monkeypatch):
         enviados.append({"destinatario": destinatario, "assunto": assunto})
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 

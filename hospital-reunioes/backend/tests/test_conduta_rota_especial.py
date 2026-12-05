@@ -374,14 +374,14 @@ class TestGrupoFixo:
 
 
 @pytest.fixture
-def emails(monkeypatch) -> list[str]:
+def emails(monkeypatch, transporte_falso) -> list[str]:
     enviados: list[str] = []
 
     def _enviar(destino, *_a, **_kw):
         enviados.append(destino)
         return True
 
-    monkeypatch.setattr(avisos, "_enviar_email", _enviar)
+    transporte_falso.responde(_enviar)
     monkeypatch.setattr(avisos, "_montar", lambda: ("<p>aviso</p>", "aviso"))
     return enviados
 

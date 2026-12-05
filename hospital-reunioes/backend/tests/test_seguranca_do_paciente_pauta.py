@@ -69,7 +69,7 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
-def _emails(monkeypatch):
+def _emails(monkeypatch, transporte_falso):
     """O e-mail é sempre dublado: guarda o que sairia."""
     enviados: list[dict] = []
 
@@ -77,7 +77,7 @@ def _emails(monkeypatch):
         enviados.append({"para": destinatario, "assunto": assunto, "html": html_content, "texto": texto_fallback})
         return True
 
-    monkeypatch.setattr(emails, "_enviar_email", _falso)
+    transporte_falso.responde(_falso)
     return enviados
 
 
@@ -743,14 +743,16 @@ class TestConvocacao:
 
         assert {e["para"] for e in _emails} == {"p1@hsm.test", "p2@hsm.test"}
 
-    def test_a_convocacao_que_falhou_e_saiu_na_retentativa_aparece_enviada(self, relogio, monkeypatch):
+    def test_a_convocacao_que_falhou_e_saiu_na_retentativa_aparece_enviada(
+        self, relogio, monkeypatch, transporte_falso
+    ):
         relogio(date(2027, 3, 1))
         banco = _banco(reunioes=[_reuniao("RD_MAR", date(2027, 3, 15))])
-        monkeypatch.setattr(emails, "_enviar_email", lambda *_a, **_kw: False)
+        transporte_falso.responde(False)
         _convocar(banco, "RD_MAR")
         assert not any(c["email_enviado"] for c in _pauta(banco, "RD_MAR")["convocacao"]["convocados"])
 
-        monkeypatch.setattr(emails, "_enviar_email", lambda *_a, **_kw: True)
+        transporte_falso.responde(True)
         emails.despachar_pendentes(banco, datetime(2027, 3, 1, 10, 5, tzinfo=FUSO))
 
         assert all(c["email_enviado"] for c in _pauta(banco, "RD_MAR")["convocacao"]["convocados"])
