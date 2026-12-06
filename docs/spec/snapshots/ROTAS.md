@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-05T22:51+0000 -->
+<!-- last_update: 2026-12-06T06:01+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -563,6 +563,7 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | POST | `/ouvidoria/relatorios/{relatorio_id}/reenvio` | Manda de novo um relatório já gerado, para recuperar email perdido. | ✅ |
 | GET | `/ouvidoria/responsaveis` | Quem responde por cada setor. O ouvidor precisa enxergar o cadastro para | ✅ |
 | POST | `/ouvidoria/responsaveis` | Cadastra titular, substituto ou gestor de um setor. | ✅ |
+| GET | `/ouvidoria/responsaveis/pessoas` | Os usuários ativos que o cadastro de responsáveis pode escolher (issue | ✅ |
 | DELETE | `/ouvidoria/responsaveis/{responsavel_id}` | Tira a pessoa do cadastro. Para guardar a história de quem respondeu | ✅ |
 | PUT | `/ouvidoria/responsaveis/{responsavel_id}` | Edita o cadastro. Encerrar a vigência aqui é o que faz a próxima demanda | ✅ |
 
@@ -948,4 +949,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 527 endpoints em 83 routers · 92% exigem auth.
+**Totais:** 528 endpoints em 83 routers · 92% exigem auth.
