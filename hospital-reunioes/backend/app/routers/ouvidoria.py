@@ -87,6 +87,7 @@ from app.services.ouvidoria_leitura import CAMPOS_DOSSIE_TUPLA as _CAMPOS_DOSSIE
 from app.services.ouvidoria_leitura import CAMPOS_INDICE_FORA_DA_OUVIDORIA as _CAMPOS_INDICE_FORA_DA_OUVIDORIA
 from app.services.ouvidoria_leitura import CAMPOS_INDICE_TUPLA as _CAMPOS_INDICE_TUPLA
 from app.services.ouvidoria_leitura import (
+    ESTADOS_ACIONADOS,
     dossie_completo,
     ler_caso_por_protocolo,
     ler_fila,
@@ -277,6 +278,12 @@ async def listar_protocolos(
             | prazo
             | {
                 "pode_responder": row.get("status") == "aguardando_area" and row.get("setor") in meus_setores,
+                # A Tela do responsável em modo leitura (issue #2366, ADR 0099,
+                # decisão 2): o caso acionado para o setor de quem pede, pelo
+                # mesmo recorte da porta do login (`ouvidoria_responder`).
+                "abre_tela_do_responsavel": row.get("setor") in meus_setores
+                and row.get("status") in ESTADOS_ACIONADOS
+                and bool(row.get("validada_em")),
             }
             | {
                 # Caso arquivado nunca acende o ponto (issue #592, ADR 0047):
@@ -2586,6 +2593,38 @@ async def listar_responsaveis(
             for row in linhas
         ]
     }
+
+
+@router.get("/responsaveis/pessoas")
+@limiter.limit("60/minute")
+async def listar_pessoas_para_o_cadastro(
+    request: Request,
+    me: dict = Depends(require_perfil_ouvidoria),
+    supabase=Depends(get_supabase_client),
+):
+    """Os usuários ativos que o cadastro de responsáveis pode escolher (issue
+    #2366, ADR 0099, decisão 1). Escolher a pessoa preenche nome e e-mail com o
+    login dela, e o e-mail digitado à mão fora desta lista ganha o aviso.
+
+    A lista é a mesma de `emails_com_login`: sem o desligado e sem quem não tem
+    e-mail. Qualquer outra régua deixaria o aviso discordar do papel."""
+    try:
+        participantes = ler_tudo(
+            lambda: supabase.table("participantes").select("id, nome_completo, email, ativo").order("id"),
+            rotulo="usuários ativos",
+        )
+    except (APIError, HTTPError) as exc:
+        logger.error("Falha ao listar os usuários para o cadastro: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Não foi possível ler os usuários do app agora. Tente de novo em instantes.",
+        ) from exc
+    pessoas = [
+        {"nome": p.get("nome_completo") or "", "email": p.get("email")}
+        for p in participantes
+        if ouvidoria_papel.emails_com_login([p])
+    ]
+    return {"pessoas": sorted(pessoas, key=lambda p: (p["nome"].casefold(), p["email"]))}
 
 
 @router.post("/responsaveis", status_code=status.HTTP_201_CREATED)

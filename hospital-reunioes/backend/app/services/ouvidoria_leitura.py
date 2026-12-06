@@ -126,7 +126,9 @@ CAMPOS_INDICE_FORA_DA_OUVIDORIA = tuple(
 # fica fora da resposta pela mesma razão: a lista devolve UM dos dois mundos de
 # cada vez, e quem sabe qual deles pediu é a tela que ligou o filtro. O que ela
 # precisa do carimbo é só o que a rota já resolveu ao filtrar.
-_CAMPOS_INDICE_LEITURA = ", ".join(CAMPOS_INDICE_TUPLA + ("vista_pela_ouvidoria_em", "arquivada_em"))
+# `validada_em` é lido para a fila dizer se o caso abre a Tela do responsável
+# (issue #2366) e, como o visto, não sai no corpo.
+_CAMPOS_INDICE_LEITURA = ", ".join(CAMPOS_INDICE_TUPLA + ("vista_pela_ouvidoria_em", "arquivada_em", "validada_em"))
 
 
 # A leitura do acuse ao manifestante (issue #493), no mesmo vocabulário. Ela

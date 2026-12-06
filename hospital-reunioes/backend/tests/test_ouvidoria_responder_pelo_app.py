@@ -327,6 +327,62 @@ class TestGuardasDoConteudo:
         assert "Joana da Silva" not in r.text
 
 
+SECRETARIA_FORA_DO_SETOR = {
+    "id": "P26",
+    "nome_completo": "Rita Secretaria",
+    "email": "rita@hsm.br",
+    "access_profile": "secretaria",
+}
+
+
+class TestHistoricoDoSetor:
+    """O caso que o setor já respondeu abre na Tela do responsável só para
+    leitura (issue #2366, ADR 0099, decisão 2)."""
+
+    @pytest.mark.parametrize("estado", ["aguardando_manifestante", "respondido", "encerrado"])
+    def test_caso_acionado_que_ja_saiu_da_area_abre_para_o_responsavel_so_para_leitura(self, monkeypatch, estado):
+        client, sb = _no_app(monkeypatch)
+        sb.tabelas["ouvidoria_protocolos"][0]["status"] = estado
+        _como(monkeypatch, CARLOS)
+
+        linha = _linha_da_fila(client)
+
+        assert linha["pode_responder"] is False
+        assert linha["abre_tela_do_responsavel"] is True
+        tela = client.get("/api/ouvidoria/responder/uuid-7")
+        assert tela.status_code == 200, tela.text
+        assert tela.json()["aceita_resposta"] is False
+
+    def test_caso_que_aguarda_a_area_abre_a_tela_e_segue_com_o_responder(self, monkeypatch):
+        client, _ = _no_app(monkeypatch)
+        _como(monkeypatch, CARLOS)
+
+        linha = _linha_da_fila(client)
+
+        assert linha["pode_responder"] is True
+        assert linha["abre_tela_do_responsavel"] is True
+
+    def test_secretaria_que_nao_responde_pelo_setor_nao_abre_a_tela(self, monkeypatch):
+        client, sb = _no_app(monkeypatch, SECRETARIA_FORA_DO_SETOR, OUTROS_RESPONSAVEIS)
+        sb.tabelas["ouvidoria_protocolos"][0]["status"] = "respondido"
+        _como(monkeypatch, SECRETARIA_FORA_DO_SETOR)
+
+        linha = _linha_da_fila(client)
+
+        assert linha is not None
+        assert linha["abre_tela_do_responsavel"] is False
+        assert client.get("/api/ouvidoria/responder/uuid-7").status_code == 403
+
+    def test_secretaria_do_setor_nao_abre_o_caso_que_nunca_foi_acionado(self, monkeypatch):
+        client, sb = _no_app(monkeypatch, SECRETARIA_TITULAR, OUTROS_RESPONSAVEIS)
+        caso = sb.tabelas["ouvidoria_protocolos"][0]
+        caso["status"] = "encerrado"
+        caso["validada_em"] = None
+        _como(monkeypatch, SECRETARIA_TITULAR)
+
+        assert _linha_da_fila(client)["abre_tela_do_responsavel"] is False
+
+
 class TestRedirecionado:
     def test_caso_redirecionado_pelo_ouvidor_some_da_lista_do_setor_antigo(self, monkeypatch):
         novo = _responsavel(id="resp-cm", setor="Centro Medico", nome="Dra. Alice", email="alice@hsm.br")
