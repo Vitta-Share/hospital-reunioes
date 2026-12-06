@@ -22,27 +22,14 @@ import {
   type PopDesignavel,
 } from "@/types";
 import type { PopsSetor } from "@/components/pops/SetoresManager";
-
-const ESTADOS: EstadoVersaoPop[] = [
-  "A_ELABORAR",
-  "EM_ELABORACAO",
-  "EM_REVISAO",
-  "EM_VALIDACAO",
-  "EM_ASSINATURA",
-  "PUBLICADO",
-];
-
-// O documento preliminar em PDF existe da Revisão em diante (issue #86) — o
-// backend guarda os estados/escopo; aqui só decidimos exibir os botões.
-const ESTADOS_COM_DOCUMENTO: EstadoVersaoPop[] = ["EM_REVISAO", "EM_VALIDACAO", "EM_ASSINATURA", "PUBLICADO"];
-
-// Os papéis do fluxo só mudam antes da assinatura (ADR 0015): a partir de
-// Em Assinatura o botão some; o backend trava (400) de qualquer forma.
-const ESTADOS_PAPEIS_EDITAVEIS: EstadoVersaoPop[] = ["A_ELABORAR", "EM_ELABORACAO", "EM_REVISAO", "EM_VALIDACAO"];
-
-// Excluir POP (issue #185): só o Superadmin POPs, só antes da assinatura.
-// A partir de Em Assinatura o botão some; o backend trava (409) de toda forma.
-const ESTADOS_EXCLUIVEIS: EstadoVersaoPop[] = ["A_ELABORAR", "EM_ELABORACAO", "EM_REVISAO", "EM_VALIDACAO"];
+import { PopsDoEscopo } from "@/components/pops/PopsDoEscopo";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import {
+  ESTADOS,
+  ESTADOS_COM_DOCUMENTO,
+  ESTADOS_EXCLUIVEIS,
+  ESTADOS_PAPEIS_EDITAVEIS,
+} from "@/lib/pops/estados";
 
 const ESTADO_BADGE: Record<EstadoVersaoPop, string> = {
   A_ELABORAR: "bg-slate-100 text-slate-700",
@@ -70,6 +57,7 @@ export function PopsManager() {
   const { participante } = useCurrentParticipante();
   const superadmin = isSuperadminPops(participante);
   const { toast } = useToast();
+  const visualNovo = useVisualNovo();
 
   const [rows, setRows] = useState<Pop[]>([]);
   const [loading, setLoading] = useState(true);
@@ -332,6 +320,23 @@ export function PopsManager() {
 
   return (
     <section className="space-y-4">
+      {visualNovo ? (
+        <PopsDoEscopo
+          pops={visiveis}
+          carregando={loading}
+          estado={estado}
+          aoFiltrar={setEstado}
+          participanteId={participante?.id ?? null}
+          superadmin={superadmin}
+          nomePorId={nomePorId}
+          aoCriar={() => setShowCriar(true)}
+          aoEditarPapeis={setEditando}
+          aoExcluir={setExcluindo}
+          aoVerPdf={handlePreviewPdf}
+          aoBaixarPdf={handleDownloadPdf}
+        />
+      ) : (
+      <>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <FileText className="w-5 h-5 text-primary" />
@@ -384,6 +389,8 @@ export function PopsManager() {
           hint: "Crie um POP pelo formulário institucional. O código é gerado e travado automaticamente.",
         }}
       />
+      </>
+      )}
 
       {/* Portal no body (issue #2044): o miolo de /pops anima com transform,
           e o fixed dos dois modais se ancorava nele, abrindo lá embaixo. */}

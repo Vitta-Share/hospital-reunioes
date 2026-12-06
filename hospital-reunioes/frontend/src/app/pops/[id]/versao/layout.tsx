@@ -1,3 +1,4 @@
+import { ModuloDosPops } from "@/components/pops/ModuloDosPops";
 import { requirePopsAccess } from "@/lib/pops/guard";
 
 /**
@@ -12,5 +13,5 @@ export default async function VersaoLayout({
   children: React.ReactNode;
 }) {
   await requirePopsAccess();
-  return <>{children}</>;
+  return <ModuloDosPops>{children}</ModuloDosPops>;
 }

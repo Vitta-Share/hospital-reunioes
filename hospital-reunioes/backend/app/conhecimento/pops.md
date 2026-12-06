@@ -30,6 +30,10 @@ A versão que está parada numa etapa aparece no Início de quem tem de agir nel
 
 O módulo não dá prazo para as etapas, então o POP entra no grupo sem prazo, no fim da lista, com há quantos dias a versão está na etapa, contados do dia em que ela chegou lá (numa devolução, conta de novo a partir da volta). Por isso ele não conta como atrasado nem entra na frase do topo. O POP em assinatura ou publicado não aparece, porque aí ninguém do fluxo tem o que fazer.
 
+## As telas no visual novo
+
+No visual novo do hospital, ainda em conferência e desligado no endereço de uso, a lista de POPs, a Biblioteca, os setores e o acesso ao módulo usam a tabela do hospital. Na lista e na Biblioteca, cada linha começa com o selo de situação, que diz em que etapa a versão está (a elaborar, em elaboração, em revisão, em validação, em assinatura ou publicado), todos da mesma largura. O selo fica cinza, porque o módulo não dá prazo às etapas; se um dia o servidor passar a mandar o prazo, ele pinta pela cor do prazo. A criticidade vira uma etiqueta clara, e o botão da linha é de contorno e diz o verbo: elaborar, revisar, validar ou ver. Os grupos de cada setor na Biblioteca ficam neutros, sem cor de etapa, com quantos POPs o setor tem. No celular, cada POP vira um cartão, com as ações na largura toda, e no celular os filtros ficam atrás do botão Filtros. Nenhuma tela de POPs rola de lado no celular. Fora o avatar, nada tem ponta totalmente redonda. Com o visual novo desligado, as telas ficam como estão.
+
 ## O que ainda não está no aplicativo
 
 Três coisas já foram decididas e ainda não foram construídas. Quem procurar por elas hoje não vai achar tela nenhuma:
