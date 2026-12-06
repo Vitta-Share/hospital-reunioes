@@ -1,7 +1,7 @@
 ---
 status: accepted
 amends: 0082
-amended_by: 0097, 0107, 0112
+amended_by: 0097, 0107, 0112, 0119
 ---
 
 # O módulo do Núcleo de Segurança do Paciente: fundação, fases e exceções de IA
