@@ -68,6 +68,9 @@ RECURSOS_NSP = (
     "casos",
     # Quem notificou: só a Presidência e o Acesso pleno (seção 3).
     "identidade_notificante",
+    # O Paciente da notificação: a Presidência e o Acesso pleno; quem investiga
+    # o caso também, pela designação (ADR 0119, decisão 2; `ve_o_paciente`).
+    "paciente_da_notificacao",
     # Confirmar ou ajustar a triagem: só a Presidência e o Acesso pleno (issue #1992).
     "triagem",
     # As notas do Comitê de Conduta ao Núcleo (issue #1850): só a Presidência
@@ -136,6 +139,13 @@ def recursos_nsp(situacao: SituacaoNsp) -> frozenset[str]:
     if situacao.super_admin:
         recursos.add("configuracao")
     return frozenset(recursos)
+
+
+def ve_o_paciente(recursos: frozenset[str], *, investiga_o_caso: bool) -> bool:
+    """Se a pessoa vê o Paciente da notificação (ADR 0119, decisão 2): a
+    Presidência e o Acesso pleno pelo recurso; quem investiga o caso pela
+    designação, mesmo sem ser do Núcleo. O membro comum e a Diretoria não."""
+    return investiga_o_caso or "paciente_da_notificacao" in recursos
 
 
 def id_do_nucleo(supabase) -> str | None:

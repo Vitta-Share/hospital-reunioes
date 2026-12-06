@@ -54,7 +54,7 @@ from app.services.seguranca_do_paciente import (
     prazos,
     triagem,
 )
-from app.services.seguranca_do_paciente.permissao import FAIXAS_DA_DIRETORIA
+from app.services.seguranca_do_paciente.permissao import FAIXAS_DA_DIRETORIA, ve_o_paciente
 
 logger = logging.getLogger(__name__)
 
@@ -578,7 +578,9 @@ async def caso_do_nucleo(
     try:
         if not todos and triagem.faixas_vigentes(supabase, [str(caso_id)]).get(str(caso_id)) not in FAIXAS_DA_DIRETORIA:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=RECUSA_DO_NSP)
-        caso = notificacoes.abrir(supabase, str(caso_id), com_identidade=com_identidade)
+        # Quem investiga entra pela designação, que nasce na fatia da investigação.
+        com_paciente = ve_o_paciente(me["recursos_nsp"], investiga_o_caso=False)
+        caso = notificacoes.abrir(supabase, str(caso_id), com_identidade=com_identidade, com_paciente=com_paciente)
         if caso is not None:
             # Os vencimentos congelados na confirmação da triagem (issue #1993).
             caso["prazos"] = prazos.do_caso(supabase, str(caso_id))

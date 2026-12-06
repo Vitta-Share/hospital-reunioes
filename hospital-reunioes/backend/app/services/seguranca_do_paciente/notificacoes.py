@@ -16,6 +16,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.services import ouvidoria_acompanhamento
+from app.services.seguranca_do_paciente import dados_minimos
 
 ORIGEM_QR = "qr"
 ORIGEM_ENDERECO = "endereco"
@@ -255,11 +256,15 @@ def listar(supabase, *, com_identidade: bool) -> list[dict[str, Any]]:
     return _apresentar(supabase, _todas_as_linhas(supabase), com_identidade=com_identidade)
 
 
-def abrir(supabase, caso_id: str, *, com_identidade: bool) -> dict[str, Any] | None:
-    """Um caso, com o que a Ouvidoria apurou quando ele veio dela, ou None."""
+def abrir(supabase, caso_id: str, *, com_identidade: bool, com_paciente: bool = False) -> dict[str, Any] | None:
+    """Um caso, com o que a Ouvidoria apurou quando ele veio dela, ou None.
+
+    Todo caso aberto leva os Dados mínimos, com o que falta (issue #2527). O
+    Paciente da notificação só entra com `com_paciente` (a Presidência, quem
+    investiga e o Acesso pleno), também na notificação anônima."""
     linhas = (
         supabase.table("nsp_notificacoes")
-        .select(_CAMPOS_DA_LISTA + ", justificativa_tecnica")
+        .select(_CAMPOS_DA_LISTA + ", justificativa_tecnica, envolveu_paciente, nao_informados")
         .eq("id", caso_id)
         .limit(1)
         .execute()
@@ -267,7 +272,49 @@ def abrir(supabase, caso_id: str, *, com_identidade: bool) -> dict[str, Any] | N
     )
     if not linhas:
         return None
-    return _apresentar(supabase, linhas, com_identidade=com_identidade)[0]
+    linha = linhas[0]
+    envolveu = linha.pop("envolveu_paciente", None)
+    nao_informados = linha.pop("nao_informados", None) or []
+    paciente = paciente_do_caso(supabase, caso_id)
+    caso = _apresentar(supabase, linhas, com_identidade=com_identidade)[0]
+    caso["dados_minimos"] = _o_que_falta(
+        {**linha, "envolveu_paciente": envolveu, "nao_informados": nao_informados}, paciente
+    )
+    if com_paciente:
+        caso["paciente"] = {
+            "envolveu": envolveu,
+            "nome": (paciente or {}).get("nome"),
+            "leito": (paciente or {}).get("leito"),
+            "atendimento": (paciente or {}).get("atendimento"),
+        }
+    return caso
+
+
+def paciente_do_caso(supabase, caso_id: str) -> dict[str, Any] | None:
+    """O Paciente da notificação (nome, leito e atendimento), ou None. Nunca
+    vai ao agente nem ao Notivisa: só quem chama `abrir` com `com_paciente`."""
+    linhas = (
+        supabase.table("nsp_pacientes_da_notificacao")
+        .select("nome, leito, atendimento")
+        .eq("notificacao_id", caso_id)
+        .limit(1)
+        .execute()
+        .data
+    )
+    return linhas[0] if linhas else None
+
+
+def _o_que_falta(notificacao: dict[str, Any], paciente: dict[str, Any] | None) -> dict[str, Any]:
+    """Os Dados mínimos do caso: o estado de cada campo e os que não vieram."""
+    estados = dados_minimos.estados(notificacao, paciente=paciente)
+    return {
+        "estados": estados,
+        "faltam": [
+            {"campo": campo, "rotulo": dados_minimos.ROTULOS[campo], "estado": estado}
+            for campo, estado in estados.items()
+            if estado != dados_minimos.INFORMADO
+        ],
+    }
 
 
 # Quantos ids cabem num `in_` por vez: o cliente do PostgREST põe a lista na

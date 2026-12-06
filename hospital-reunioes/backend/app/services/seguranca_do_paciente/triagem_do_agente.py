@@ -208,13 +208,30 @@ def _sem_quem_notificou(relato: str, nome: str | None, contato: str | None) -> s
     return relato
 
 
-def entrada_da_notificacao(linha: dict, *, setor: str | None, esclarecimentos: str = "") -> dict:
+def _sem_o_paciente(texto: str, paciente: dict | None) -> str:
+    """O Paciente da notificação sai do texto pelo valor (issue #2527, ADR
+    0119 decisão 2): nunca vai ao agente, mesmo quando quem notificou o
+    repetiu no relato. O leito e o atendimento saem inteiros; o nome, palavra
+    a palavra, como o de quem notificou."""
+    if not paciente:
+        return texto
+    for campo, marca in (("leito", "[LEITO]"), ("atendimento", "[ATENDIMENTO]")):
+        valor = (paciente.get(campo) or "").strip()
+        if valor:
+            texto = re.sub(re.escape(valor), marca, texto, flags=re.IGNORECASE)
+    return _sem_quem_notificou(texto, paciente.get("nome"), None)
+
+
+def entrada_da_notificacao(
+    linha: dict, *, setor: str | None, esclarecimentos: str = "", paciente: dict | None = None
+) -> dict:
     """Os campos do formato de entrada do Anexo B, e só eles, a partir da
     linha da notificação. O relato e as respostas de esclarecimento (issue
-    #1991) já saem pseudonimizados e sem o nome e o contato de quem notificou."""
+    #1991) já saem pseudonimizados, sem o nome e o contato de quem notificou
+    e sem o Paciente da notificação (issue #2527)."""
     nome, contato = linha.get("notificante_nome"), linha.get("notificante_contato")
-    relato = _sem_quem_notificou(linha.get("relato") or "", nome, contato)
-    esclarecimentos = _sem_quem_notificou(esclarecimentos or "", nome, contato)
+    relato = _sem_o_paciente(_sem_quem_notificou(linha.get("relato") or "", nome, contato), paciente)
+    esclarecimentos = _sem_o_paciente(_sem_quem_notificou(esclarecimentos or "", nome, contato), paciente)
     grave = linha.get("grave_ou_morte")
     return {
         "relato": pseudonimizar(relato),
