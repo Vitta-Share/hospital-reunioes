@@ -638,7 +638,7 @@ _Evitar_: gerar o kit por script a partir do glossário; busca vetorial; kit des
 ## Central de Comando (números do ecossistema digital)
 
 **Central de Comando**:
-O lugar da diretoria para acompanhar, e no futuro operar, o ecossistema digital do hospital, em português claro e na identidade do app. Hoje são os **números**: o site (Google Analytics) e o Instagram, sempre somente leitura. O que ainda não existe (Blog, Editor do Site, Mapa de Calor, Google Ads) aparece como [O que vem por aí], nunca como item de menu vazio. Vive na área de Administração, numa seção própria do menu, e **só o Super admin vê**, sem eixo de permissão próprio: quem precisa ver precisa ser Super admin (mesma troca da aba Tecnologia, ADR 0050). Princípio que atravessa tudo: **honestidade do dado**, o que não é medido aparece como não medido, nunca como zero nem como número inventado.
+O lugar da diretoria para acompanhar, e no futuro operar, o ecossistema digital do hospital, em português claro e na identidade do app. Hoje são os **números**: o site (Google Analytics e, com o acesso pronto, as [Buscas no Google]) e o Instagram, sempre somente leitura. O que ainda não existe (Blog, Editor do Site, Mapa de Calor, Google Ads) aparece como [O que vem por aí], nunca como item de menu vazio. Vive na área de Administração, numa seção própria do menu, e **só o Super admin vê**, sem eixo de permissão próprio: quem precisa ver precisa ser Super admin (mesma troca da aba Tecnologia, ADR 0050). Princípio que atravessa tudo: **honestidade do dado**, o que não é medido aparece como não medido, nunca como zero nem como número inventado.
 _Evitar_: "dashboard de marketing", "BI"; definir a Central como somente leitura (os números são, o Blog não será); `perfil_central` ou qualquer papel novo só para ela; número estimado no lugar de dado que a fonte não entrega.
 
 **Conector**:
@@ -674,8 +674,28 @@ Os dois rótulos gentis para o que o Google não classificou: "Não identificado
 _Evitar_: `(not set)`, `(other)`, "desconhecido".
 
 **Contatos gerados**:
-Quantas vezes alguém, no [Site], clicou para falar com o hospital (WhatsApp, Fale Conosco). Cada canal de contato tem um estado honesto: **medido**, **em construção** (o Site ainda não avisa quando acontece) ou **não medido**.
-_Evitar_: chamar de agendamento ou de lead; mostrar zero para canal que não é medido.
+Quantas vezes alguém, no [Site], clicou para falar com o hospital (WhatsApp, Fale Conosco). Cada canal de contato tem um estado honesto: **medido**, **em construção** (o Site ainda não avisa quando acontece) ou **não medido**. É só o Site: o toque nos botões de contato do perfil do Instagram é outro número, do Instagram. Quebrado pela origem da visita, vira [Contatos por origem].
+_Evitar_: chamar de agendamento ou de lead; mostrar zero para canal que não é medido; somar os toques do perfil do Instagram.
+
+**Contatos por origem**:
+Os [Contatos gerados] contados pela origem da visita que terminou no clique (Instagram, Google, blog, direto) e, quando o link tinha etiqueta, pela peça. Vêm da GA4, sem tabela própria; aparecem no bloco de Contatos gerados de Dados do Google e na lente do Objetivo "Gerar mais contatos" (ADR 0119).
+_Evitar_: "contatos por canal" (canal é o meio de contato, WhatsApp ou Fale Conosco, e o [Canal de origem] é da Ouvidoria); somar origem confirmada com provável.
+
+**Link com origem**:
+O link de uma peça com a etiqueta que diz de onde a pessoa veio, num padrão fixo: origem (`instagram`, `google`, `blog`, `whatsapp`), forma (`post`, `reels`, `story`, `bio`, `anuncio`) e o nome da peça em minúsculas com hífen, terminando em ano e mês (`parto-humanizado-2026-12`). Só o app gera, sempre sozinho, na publicação: em toda [Peça] que publica e na [Página de links] da bio, sem botão para gerar à mão. O app não guarda o link gerado; a Central lista as etiquetas que a GA4 devolve.
+_Evitar_: "UTM" para o diretor (é o nome técnico); etiqueta escrita à mão; botão "Gerar link".
+
+**Frase de origem**:
+O texto que já vem escrito quando o botão do WhatsApp do [Site] abre a conversa, num molde fixo com o título da peça: "Olá! Vi a postagem sobre parto humanizado no Instagram e queria saber mais." Natural de propósito, para o paciente não achar que é erro e apagar; a [Ana] reconhece a peça pelo título, mesmo com uma palavra trocada.
+_Evitar_: etiqueta técnica ou código no texto; tratar a frase como garantida (o paciente pode apagar).
+
+**Origem do contato**:
+De onde veio uma conversa no WhatsApp, registrada pela [Ana], em quatro estados: **confirmada** (o aviso oficial que acompanha a mensagem vinda de um anúncio que abre o WhatsApp, que o paciente não vê nem apaga), **declarada** (a [Frase de origem]), **provável** (sem a frase, um clique no Site com aquela origem minutos antes) e **não identificada**. É o elo que leva a peça até o agendamento (ADR 0119).
+_Evitar_: confundir com [Origem do público] (a visita ao Site) ou com o [Canal de origem] da Ouvidoria; mostrar provável como confirmada.
+
+**Buscas no Google**:
+O que o público digitou no Google antes de chegar ao [Site], lido do Search Console: as buscas, as **Aparições** (quantas vezes o Site apareceu no resultado), os Cliques e a Posição média, separando as buscas **com o nome do hospital** (quem já conhece) das **sem o nome** (quem ainda não conhece, as que o blog pode ganhar). Seção de Dados do Google; até o acesso existir, fica no [O que vem por aí]. Os dados chegam com dois a três dias de atraso e guardam 16 meses. As aparições nas respostas de IA do Google não entram: o Google não as entrega pela API, e a presença nos buscadores de IA é da escuta da agência.
+_Evitar_: "impressões" (diz-se Aparições); "SEO" ou "Search Console" para o diretor; misturar com [Visitantes].
 
 **Ao vivo**:
 Quantas pessoas estão no [Site] **neste momento**. É o único número em tempo real da Central; vem de uma fonte separada e se renova sozinho a cada poucos segundos.
@@ -708,6 +728,50 @@ _Evitar_: "top posts"; incluir Stories.
 **Objetivo**:
 Uma direção que a diretoria quer para o ecossistema digital ("Crescer no Instagram", "Gerar mais contatos"), vista por uma lente própria: os números que importam para ela e **sugestões** que sempre dizem o porquê, ou seja, qual dado as disparou. Catálogo fechado; Objetivo sem dado ainda aparece como em construção. Não tem alvo numérico.
 _Evitar_: chamar de meta (o app já usa "metas" no menu de Reuniões, e "Meta" é também o nome da empresa dona do Instagram: nesta seção a empresa não é citada, diz-se "Instagram"); sugestão sem o dado que a justifica.
+
+**Peça**:
+Um item de conteúdo do hospital antes de ir ao ar: um post do blog, uma imagem, um carrossel, um Reels ou um story. Tem data e hora marcadas, a etiqueta do [Link com origem] e quem a fez (uma pessoa, cadastrando na Central, ou, quando a agência existir, o agente). Anda pela [Fila de aprovação] até virar [Publicação]; pode também receber ajuste, ser recusada (com motivo, guardado para a Efetividade) ou passar da data sem aprovação: nunca vai ao ar sozinha, e a proposta, que aguarda o diretor, é voltar à Fila com data nova sugerida (ADR 0122).
+_Evitar_: "post" ou "publicação" para o que ainda não foi ao ar; "conteúdo" solto.
+
+**Publicação**:
+A [Peça] depois de ir ao ar, no Instagram ou no blog do [Site]. É a palavra das [Principais publicações].
+_Evitar_: chamar de publicação a peça ainda na Fila.
+
+**Fila de aprovação**:
+O lugar da [Central de Comando] onde o Super admin decide as [Peças]: aprova uma peça, a semana ou o mês, pede ajuste com uma nota ou recusa. Ali ele também sugere uma peça urgente, que a IA produz ou que ele envia pronta, e ela passa pela mesma conferência (ADR 0123). Aprovar um período aprova só as peças prontas, conferidas e, se clínicas, revisadas; o resto fica com o motivo. A peça aprovada vai ao ar sozinha na data: no Instagram, o app publica na hora marcada; no blog, o app grava um rascunho no Sanity e publica na data, e a peça leva o botão "Abrir no Sanity" para conferir a diagramação antes. O Sanity não é porta de escrita: o que nasce fora da Fila não passou pela [Conferência da peça].
+_Evitar_: confundir com a [Minha Fila] (a lista de cada pessoa no Início); aprovação em lote que passa por cima da conferência ou da revisão médica; escrever post do blog direto no Sanity.
+
+**Conferência da peça**:
+A leitura que toda [Peça] recebe ao ser enviada para aprovação, por IA, pela Resolução CFM 2.336/2023 e pelo manual de publicidade médica do CFM, sem ser mais rígida que eles. Cada ponto sai como **ok**, **atenção** ou **vedado**, com o trecho e o artigo. Na peça feita pela IA, que já escreve com as regras do CFM, o ponto volta à própria IA, que corrige o trecho e confere de novo antes da Fila; a peça chega mostrando o trecho corrigido, e só o que a correção não resolveu chega como atenção ou vedado (ADR 0122). Vedado trava o envio, e o Super admin pode liberar com uma justificativa escrita, que fica na peça; atenção não trava. A conferência também marca a peça como **clínica** (fala de doença, sintoma, tratamento ou procedimento), marca que o Super admin pode trocar, e cobra, em imagem e vídeo, a resposta "aparece pessoa identificável?": com sim, a peça só é aprovada com o termo anexado.
+_Evitar_: tratar o vedado da IA como palavra final; regra mais rígida que a do CFM; detectar rosto por IA no lugar da declaração com termo.
+
+**Médico revisor**:
+O médico que lê a [Peça] clínica antes do diretor: o app escolhe, pela área que a conferência marcou, um da lista de revisores por área que o Super admin mantém, ou o próprio diretor, que é médico, quando a área não tem revisor. O Super admin só troca se quiser. Não vê a [Central de Comando]: a revisão chega pela [Minha Fila], com prazo de dois dias úteis antes da data da peça, e abre uma tela só com a peça, para aprovar o texto ou devolver com nota. Sem resposta até o prazo, a revisão passa sozinha para o diretor. Com nota, a IA corrige só o trecho apontado e a peça volta ao mesmo médico; e todo texto de peça clínica que muda depois da revisão (ajuste ou mais capricho pedidos na [Fila de aprovação]) volta a ele antes da aprovação final (ADR 0122).
+_Evitar_: tornar o médico revisor Super admin; revisão por e-mail; peça clínica que muda de texto e segue com a revisão antiga.
+
+**Pausa geral**:
+A chave que segura toda publicação agendada, no Instagram e no blog, até alguém soltar, para um dia de crise. Enquanto dura, a Central mostra a faixa "Publicações pausadas"; a peça cuja data passa durante a pausa volta à [Fila de aprovação] como passou da data.
+_Evitar_: pausa só do dia; pausa que apaga o agendamento.
+
+**Escuta**:
+O levantamento que a agência faz antes de cada [Pauta do mês]: o que o público procura e o que engaja. Começa pelo que é do hospital: [Buscas no Google], a GA4, as peças que trouxeram contato pelo Site, o Instagram próprio, o calendário de saúde e os assuntos da Ouvidoria (só o assunto de uma linha, contado, nunca o relato). Concorrentes e buscadores de IA entram depois, com os termos de uso pesquisados; directs e comentários, quando a [Ana] assumir o Instagram.
+_Evitar_: escuta que roda sozinha (ADR 0082); ler relato da Ouvidoria.
+
+**Pauta do mês**:
+A lista de **temas** que a agência propõe para o mês seguinte, de blog e de Instagram, cada um com o dado da [Escuta] que o justificou, a previsão de resultado, o formato, a trilha e a data. Nasce quando o Super admin clica "Montar a pauta", com o custo estimado na tela; a partir do dia 10 um lembrete na [Minha Fila] dele pede a pauta até o dia 20. O diretor aprova, ajusta ou recusa cada tema, e só o tema aprovado é produzido: aprovar é o clique que paga a produção. Cada [Peça] produzida passa depois pela [Fila de aprovação]. O mix (quantas peças de cada formato, o teto de peça que vende serviço, a parte de teste) é configurável na Central (ADR 0123). Ajustar um tema é na hora: a IA reescreve só aquele tema com a nota e ele volta para decisão. Quando a pauta não bate com o mix, "Completar a pauta" pede à IA só os temas que faltam, sem mexer nos já decididos. O Super admin também sugere temas: escreve a ideia, a IA a transforma em tema e ele entra na lista para a mesma decisão (ADR 0123).
+_Evitar_: aprovar a pauta como se aprovasse as peças; "Tema" solto (em Contas médicas, Tema é da Validação); pauta montada por rotina automática; refazer a pauta inteira para fechar o mix.
+
+**Tarefa de gravação**:
+O que a agência entrega a uma pessoa do hospital quando a peça depende de gente: roteiro, perguntas, lista de tomadas e prazo, com o botão para enviar os vídeos. Chega pela [Minha Fila] da pessoa escolhida, numa tela só da tarefa, sem a [Central de Comando]; sem escolha, fica com o Super admin. A **instrução** é a irmã dela para o que a pessoa faz sozinha (o story com link, o bastidor do dia): o que postar, quando e como.
+_Evitar_: Pendência (nasce de Ata); tarefa por e-mail ou WhatsApp.
+
+**Acervo**:
+As fotos e os vídeos reais do hospital que a agência usa, guardados no app em armazenamento privado. Cada arquivo leva as pessoas que aparecem e o termo de cada uma, com validade, e é esse termo que a [Conferência da peça] aceita. A agência nunca gera com IA uma pessoa que não existe; as artes saem de modelos fixos da identidade visual, preenchidos com texto e fotos do Acervo.
+_Evitar_: banco de imagens; pessoa gerada por IA; foto de paciente sem termo ligado.
+
+**Página de links**:
+A página do [Site] para onde aponta o link da bio do Instagram, com as [Peças] recentes, cada uma com o próprio [Link com origem] e a [Frase de origem]. Existe porque link em legenda de post não é clicável: sem ela, post de feed nunca chega ao contato que gerou. O app a mantém pelo Sanity.
+_Evitar_: bio apontando para a página inicial; link solto na legenda.
 
 ## Contas médicas
 
