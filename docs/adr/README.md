@@ -167,5 +167,8 @@ Só `status: accepted` vale como decisão; `superseded` é histórico (CLAUDE.md
 | [0117](0117-email-so-o-essencial-para-caber-na-cota-gratis-da-resend.md) | accepted | E-mail só o essencial, para caber na cota grátis da Resend (emenda 0098) |
 | [0120](0120-modulos-profundos-para-o-que-o-app-repete.md) | accepted | Módulos profundos para o que o app repete (relógio, PDF, IA, e-mail, fila, banco, Manifestação, acesso, cliente da API) |
 | [0118](0118-design-system-do-hospital-no-codigo-do-app.md) | accepted | Design system do hospital no código do app (emenda 0080) |
+| [0119](0119-origem-do-contato-pela-etiqueta-do-link-e-pela-frase-no-whatsapp.md) | accepted | Origem do contato pela etiqueta do link e pela frase no WhatsApp |
+| [0122](0122-fila-de-aprovacao-da-agencia-conferencia-revisao-medica-e-blog-pelo-sanity.md) | accepted | Fila de aprovação da agência: conferência por IA, revisão médica pela Minha Fila e blog pelo Sanity |
+| [0123](0123-agencia-digital-pauta-por-clique-duas-aprovacoes-e-tarefa-de-gravacao.md) | accepted | Agência digital: pauta por clique, duas aprovações e tarefa de gravação na Minha Fila |
 
 Novo ADR: acrescente a linha no tema certo neste índice, no mesmo commit.
