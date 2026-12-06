@@ -730,8 +730,9 @@ Uma direção que a diretoria quer para o ecossistema digital ("Crescer no Insta
 _Evitar_: chamar de meta (o app já usa "metas" no menu de Reuniões, e "Meta" é também o nome da empresa dona do Instagram: nesta seção a empresa não é citada, diz-se "Instagram"); sugestão sem o dado que a justifica.
 
 **Peça**:
-Um item de conteúdo do hospital antes de ir ao ar: um post do blog, uma imagem, um carrossel, um Reels ou um story. Tem data e hora marcadas, a etiqueta do [Link com origem] e quem a fez (uma pessoa, cadastrando na Central, ou, quando a agência existir, o agente). Anda pela [Fila de aprovação] até virar [Publicação]; pode também receber ajuste, ser recusada (com motivo, guardado para a Efetividade) ou passar da data sem aprovação: nunca vai ao ar sozinha, e a proposta, que aguarda o diretor, é voltar à Fila com data nova sugerida (ADR 0122).
-_Evitar_: "post" ou "publicação" para o que ainda não foi ao ar; "conteúdo" solto.
+Um item de conteúdo do hospital antes de ir ao ar: um post do blog, uma imagem, um carrossel, um Reels ou um story. Tem data e hora marcadas, a etiqueta do [Link com origem] e quem a fez (uma pessoa, cadastrando na Central, ou, quando a agência existir, o agente). Anda pela [Fila de aprovação] até virar [Publicação]; pode também receber ajuste, ser recusada (com motivo, guardado para a Efetividade) ou passar da data sem aprovação: nunca vai ao ar sozinha, e a IA a remaneja para a próxima vaga livre do calendário, onde ela segue esperando aprovação (ADR 0122, decisão 17).
+Na tela de Dados do Google, o que já foi ao ar se chama **post** ("Posts que trouxeram contato"): é a palavra de quem usa (Pedro, 06/12/2026).
+_Evitar_: "publicação" para o que ainda não foi ao ar; "conteúdo" solto.
 
 **Publicação**:
 A [Peça] depois de ir ao ar, no Instagram ou no blog do [Site]. É a palavra das [Principais publicações].
@@ -750,7 +751,7 @@ O médico que lê a [Peça] clínica antes do diretor: o app escolhe, pela área
 _Evitar_: tornar o médico revisor Super admin; revisão por e-mail; peça clínica que muda de texto e segue com a revisão antiga.
 
 **Pausa geral**:
-A chave que segura toda publicação agendada, no Instagram e no blog, até alguém soltar, para um dia de crise. Enquanto dura, a Central mostra a faixa "Publicações pausadas"; a peça cuja data passa durante a pausa volta à [Fila de aprovação] como passou da data.
+A chave que segura toda publicação agendada, no Instagram e no blog, até alguém soltar, para um dia de crise. Enquanto dura, a Central mostra a faixa "Publicações pausadas"; a peça cuja data passa durante a pausa é remanejada pela IA para a próxima vaga livre depois da pausa e espera aprovação na [Fila de aprovação].
 _Evitar_: pausa só do dia; pausa que apaga o agendamento.
 
 **Escuta**:
