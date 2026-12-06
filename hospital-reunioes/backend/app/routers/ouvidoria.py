@@ -2595,6 +2595,38 @@ async def listar_responsaveis(
     }
 
 
+@router.get("/responsaveis/pessoas")
+@limiter.limit("60/minute")
+async def listar_pessoas_para_o_cadastro(
+    request: Request,
+    me: dict = Depends(require_perfil_ouvidoria),
+    supabase=Depends(get_supabase_client),
+):
+    """Os usuários ativos que o cadastro de responsáveis pode escolher (issue
+    #2366, ADR 0099, decisão 1). Escolher a pessoa preenche nome e e-mail com o
+    login dela, e o e-mail digitado à mão fora desta lista ganha o aviso.
+
+    A lista é a mesma de `emails_com_login`: sem o desligado e sem quem não tem
+    e-mail. Qualquer outra régua deixaria o aviso discordar do papel."""
+    try:
+        participantes = ler_tudo(
+            lambda: supabase.table("participantes").select("id, nome_completo, email, ativo").order("id"),
+            rotulo="usuários ativos",
+        )
+    except (APIError, HTTPError) as exc:
+        logger.error("Falha ao listar os usuários para o cadastro: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Não foi possível ler os usuários do app agora. Tente de novo em instantes.",
+        ) from exc
+    pessoas = [
+        {"nome": p.get("nome_completo") or "", "email": p.get("email")}
+        for p in participantes
+        if ouvidoria_papel.emails_com_login([p])
+    ]
+    return {"pessoas": sorted(pessoas, key=lambda p: (p["nome"].casefold(), p["email"]))}
+
+
 @router.post("/responsaveis", status_code=status.HTTP_201_CREATED)
 @limiter.limit("30/minute")
 async def cadastrar_responsavel(

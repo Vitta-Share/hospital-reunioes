@@ -115,6 +115,44 @@ class TestDesligadoNaoTemLogin:
         assert linhas == {"r-antigo": True}
 
 
+class TestEscolherAPessoaNoCadastro:
+    """Issue #2366, parte B: o cadastro escolhe a pessoa entre os usuários
+    ativos, e os e-mails da lista são os mesmos que o papel reconhece."""
+
+    def _pessoas(self, monkeypatch, quem: dict = OUVIDOR):
+        supabase = _SupabaseFake(responsaveis=[])
+        supabase.tabelas["participantes"].extend(
+            [
+                {"id": "P40", "nome_completo": "Dra. Helena", "email": " Helena@HSM.br", "ativo": True},
+                {"id": "P41", "nome_completo": "Dr. Saiu", "email": "saiu@hsm.br", "ativo": False},
+                {"id": "P42", "nome_completo": "Ana Antiga", "email": "ana@hsm.br", "ativo": None},
+                {"id": "P43", "nome_completo": "Sem Email", "email": None, "ativo": True},
+            ]
+        )
+        client, _ = _client(monkeypatch, quem, supabase)
+        return client.get("/api/ouvidoria/responsaveis/pessoas")
+
+    def test_lista_os_usuarios_ativos_com_email_pelo_nome(self, monkeypatch):
+        r = self._pessoas(monkeypatch)
+
+        assert r.status_code == 200, r.text
+        pessoas = [p for p in r.json()["pessoas"] if p["email"] in {"ana@hsm.br", " Helena@HSM.br"}]
+        assert pessoas == [
+            {"nome": "Ana Antiga", "email": "ana@hsm.br"},
+            {"nome": "Dra. Helena", "email": " Helena@HSM.br"},
+        ]
+        emails = {p["email"] for p in r.json()["pessoas"]}
+        assert "saiu@hsm.br" not in emails
+        assert None not in emails
+
+    def test_quem_esta_fora_da_ouvidoria_nao_lista_as_pessoas(self, monkeypatch):
+        fora = {"id": "P50", "nome_completo": "Rui", "email": "rui@hsm.br", "access_profile": "regular"}
+
+        r = self._pessoas(monkeypatch, fora)
+
+        assert r.status_code == 403
+
+
 class TestKitDeConhecimento:
     """CA: o texto do Produto Ouvidoria no kit de conhecimento diz o
     comportamento novo."""
