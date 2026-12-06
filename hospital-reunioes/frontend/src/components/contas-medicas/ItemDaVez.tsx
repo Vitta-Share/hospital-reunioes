@@ -17,7 +17,9 @@ import { Copy } from "lucide-react";
 
 import { Ditar, juntarDitado } from "@/components/contas-medicas/Ditar";
 import { Dica } from "@/components/ui/Dica";
+import { Etiqueta } from "@/components/ui/Etiqueta";
 import { Legenda } from "@/components/ui/Legenda";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import {
   DICA_DO_NIVEL,
   ETIQUETA_SE_NECESSARIO,
@@ -53,7 +55,7 @@ interface Props {
 }
 
 export const ETIQUETA =
-  "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.04em]";
+  "inline-flex items-center px-2 py-0.5 rounded-pilula text-[11px] font-semibold uppercase tracking-[0.04em]";
 
 export const ESTADO_MARCADO: Record<string, { rotulo: string; cor: string }> = {
   FEITO: { rotulo: "Feito", cor: "bg-sucesso-fundo text-sucesso-texto" },
@@ -70,6 +72,7 @@ const BOTAO = "px-4 py-2 rounded-lg text-sm font-semibold uppercase tracking-[0.
 const ROTULO = "text-xs font-semibold uppercase tracking-[0.04em] text-slate-500";
 
 export function ItemDaVez({ linha, posicao, total, grupo, concluida, ocupado, onMarcar, onDesfazer, onCopiar }: Props) {
+  const visualNovo = useVisualNovo();
   const [naoProcedeAberto, setNaoProcedeAberto] = useState(false);
   const [motivo, setMotivo] = useState<MotivoNaoProcede | null>(() => motivoInicialDoNaoProcede(linha));
   const [texto, setTexto] = useState("");
@@ -109,9 +112,13 @@ export function ItemDaVez({ linha, posicao, total, grupo, concluida, ocupado, on
         {linha.reenvio && (
           <span className={`${ETIQUETA} ${COR_DO_REENVIO[linha.reenvio]}`}>{ROTULO_REENVIO[linha.reenvio]}</span>
         )}
-        {linha.nivel_evidencia === "PRESCRITO_SN" && (
-          <span className={`${ETIQUETA} bg-aviso-fundo text-aviso-texto`}>{ETIQUETA_SE_NECESSARIO}</span>
-        )}
+        {linha.nivel_evidencia === "PRESCRITO_SN" &&
+          (visualNovo ? (
+            // A etiqueta do design system (issue #2411): o tom é o que pinta.
+            <Etiqueta tom="atencao">{ETIQUETA_SE_NECESSARIO}</Etiqueta>
+          ) : (
+            <span className={`${ETIQUETA} bg-aviso-fundo text-aviso-texto`}>{ETIQUETA_SE_NECESSARIO}</span>
+          ))}
         {decidida && !validar && (
           <span className={`${ETIQUETA} bg-aviso-fundo text-aviso-texto`}>Decidida na validação</span>
         )}

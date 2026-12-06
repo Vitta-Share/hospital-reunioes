@@ -43,11 +43,12 @@ import { AlertCircle, Loader2, ReceiptText, Upload } from "lucide-react";
 
 import { BarraDeContas } from "@/components/contas-medicas/contas/BarraDeContas";
 import { CampoDaBusca, ResultadosDaBusca } from "@/components/contas-medicas/contas/BuscaDeContas";
-import { BarraDeTempos, CartaoDoEnvio } from "@/components/contas-medicas/contas/CartaoDoEnvio";
+import { BarraDeTempos, CartaoDoEnvio, ListaDosEnvios } from "@/components/contas-medicas/contas/CartaoDoEnvio";
 import { ContasPorCompetencia } from "@/components/contas-medicas/contas/ContasPorCompetencia";
 import { ContinueDeOndeParou } from "@/components/contas-medicas/contas/ContinueDeOndeParou";
 import { Esteira } from "@/components/contas-medicas/contas/Esteira";
 import { FiltroTodasMinhas, useRecorte } from "@/components/contas-medicas/contas/FiltroTodasMinhas";
+import { FiltrosAtrasDoBotao } from "@/components/contas-medicas/contas/FiltrosAtrasDoBotao";
 import { ListaDeContas } from "@/components/contas-medicas/contas/ListaDeContas";
 import { PainelDoProcessamento } from "@/components/contas-medicas/PainelDoProcessamento";
 import { Dica } from "@/components/ui/Dica";
@@ -90,10 +91,12 @@ import {
   ETAPAS_DO_RECORTE,
   LEGENDA_DO_ENVIAR,
   LEGENDA_DO_ENVIO,
+  NOME_DA_ETAPA,
   SOLTE_PARA_ENVIAR,
   VAZIO_DA_ETAPA,
   type Etapa,
 } from "@/lib/contas-medicas/textos";
+import { ETAPA_DO_GRUPO } from "@/lib/contas-medicas/selo";
 import { createClient } from "@/lib/supabase/client";
 
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
@@ -482,8 +485,12 @@ export default function ContasMedicasPage() {
       )}
 
       <BarraDeContas>
-        {pode?.analisar && <CampoDaBusca texto={busca} onMudar={setBusca} />}
-        {pode?.analisar && <FiltroTodasMinhas valor={recorte} onMudar={setRecorte} />}
+        {pode?.analisar && (
+          <FiltrosAtrasDoBotao>
+            <CampoDaBusca texto={busca} onMudar={setBusca} />
+            <FiltroTodasMinhas valor={recorte} onMudar={setRecorte} />
+          </FiltrosAtrasDoBotao>
+        )}
         {pode?.enviar && (
           <div className="flex max-w-xs flex-col items-end text-right">
             <Dica texto={DICA_DO_ENVIAR} abrePara="esquerda">
@@ -609,19 +616,20 @@ export default function ContasMedicasPage() {
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Carregando a fila
                 </p>
               ) : contas && contas.length > 0 && etapa === "envios" ? (
-                <ul className="space-y-3 p-3">
-                  {contas.map((conta) => (
+                <ListaDosEnvios contas={contas}>
+                  {(conta, larguraDoSelo) => (
                     <CartaoDoEnvio
                       key={conta.id}
                       conta={conta}
+                      larguraDoSelo={larguraDoSelo}
                       onAbrir={() => setPainel(conta.id)}
                       onEnviar={() => seletor.current?.click()}
                       onAnalisarDeNovo={() => analisarContaDeNovo(conta.id)}
                       onAnalisarAssimMesmo={() => analisarContaDeNovo(conta.id, true)}
                       onDescartar={() => descartar(conta)}
                     />
-                  ))}
-                </ul>
+                  )}
+                </ListaDosEnvios>
               ) : contas && contas.length > 0 && (etapa === "concluidas" || etapa === "arquivadas") ? (
                 <ContasPorCompetencia
                   etapa={etapa}
@@ -633,7 +641,11 @@ export default function ContasMedicasPage() {
                   onArquivarOMes={arquivarOMes}
                 />
               ) : contas && contas.length > 0 ? (
-                <ListaDeContas contas={contas} abreAlheias={fila.todas} />
+                <ListaDeContas
+                  contas={contas}
+                  abreAlheias={fila.todas}
+                  grupo={{ titulo: NOME_DA_ETAPA[etapa], etapa: ETAPA_DO_GRUPO[etapa] }}
+                />
               ) : (
                 <div className="p-10 text-center">
                   <ReceiptText className="w-8 h-8 text-slate-300 mx-auto mb-3" aria-hidden="true" />

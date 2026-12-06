@@ -338,14 +338,14 @@ export default function GuiaPage() {
             {cabecalho.paciente_rotulo && <span className="text-xl normal-case">{cabecalho.paciente_rotulo}</span>}
           </h1>
           <span
-            className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+            className={`inline-flex px-2.5 py-0.5 rounded-pilula text-xs font-semibold ${
               COR_DA_SITUACAO[cabecalho.situacao] ?? "bg-neutro-fundo text-neutro-texto"
             }`}
           >
             {ROTULO_SITUACAO[cabecalho.situacao] ?? cabecalho.situacao}
           </span>
           {guia.regra_nova_desde_analise && (
-            <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-novidade-fundo text-novidade-texto">
+            <span className="inline-flex px-2.5 py-0.5 rounded-pilula text-xs font-semibold bg-novidade-fundo text-novidade-texto">
               Regra nova desde a análise
             </span>
           )}
@@ -408,7 +408,7 @@ export default function GuiaPage() {
           aria-valuemin={0}
           aria-valuemax={numeros.itens_total}
           aria-valuenow={numeros.itens_feitos}
-          className="h-2 w-full rounded-full bg-slate-100 overflow-hidden"
+          className="h-2 w-full rounded-pilula-baixa bg-slate-100 overflow-hidden"
         >
           <div className="h-full bg-primary" style={{ width: `${andamento}%` }} />
         </div>

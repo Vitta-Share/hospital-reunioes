@@ -14,7 +14,7 @@ import { Ditar, juntarDitado } from "@/components/contas-medicas/Ditar";
 import { type EstadoDaMarcacao, type Lembrete, dataESetor } from "@/lib/contas-medicas/coordenacao";
 import { reais } from "@/lib/contas-medicas/guia";
 
-const ETIQUETA = "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.04em]";
+const ETIQUETA = "inline-flex items-center px-2 py-0.5 rounded-pilula text-[11px] font-semibold uppercase tracking-[0.04em]";
 const BOTAO = "px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-[0.04em] disabled:opacity-50";
 const QUANTIDADE = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 4 });
 

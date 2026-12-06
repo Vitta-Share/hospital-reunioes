@@ -340,7 +340,7 @@ export function AbaCenarios({ token }: { token: string }) {
                 <span className="text-sm font-semibold text-slate-900">{cenario.nome}</span>
                 <span className="text-xs text-slate-500">{cenario.operadora_sigla ?? "Todas as operadoras"}</span>
                 {!cenario.ativo && (
-                  <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                  <span className="rounded-pilula bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
                     Desativado
                   </span>
                 )}

@@ -1,16 +1,40 @@
-import { textoDaTaxa, textoEmReais, type Painel } from "@/lib/contas-medicas/painel";
+"use client";
+
+import { Tabela, type ColunaDaTabela } from "@/components/ui/Tabela";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { textoDaTaxa, textoEmReais, type LinhaDeProducao, type Painel } from "@/lib/contas-medicas/painel";
 
 import { Moldura } from "./Moldura";
+
+const TITULO = "Produção por faturista";
+
+/** As colunas no visual novo: a tabela do design system, que vira cartão no celular (issue #2411). */
+const COLUNAS: ColunaDaTabela<LinhaDeProducao>[] = [
+  { chave: "faturista", titulo: "Faturista", celula: (l) => l.nome ?? "Sem faturista" },
+  { chave: "contas", titulo: "Contas", tipo: "numero", celula: (l) => l.contas },
+  { chave: "com-pendencia", titulo: "Com pendência", tipo: "numero", celula: (l) => l.com_pendencia },
+  { chave: "incluido", titulo: "R$ incluído", tipo: "numero", celula: (l) => textoEmReais(l.valor_incluido) },
+  { chave: "nao-procede", titulo: "Não procede", tipo: "numero", celula: (l) => textoDaTaxa(l.taxa_nao_procede) },
+  { chave: "retirado", titulo: "R$ retirado", tipo: "numero", celula: (l) => textoEmReais(l.valor_retirado) },
+];
 
 /**
  * A produção de cada faturista na semana: contas e valor lado a lado, com o
  * R$ retirado (glosa evitada) em segundo plano. A faturista recebe só a dela.
  */
 export function BlocoProducao({ linhas }: { linhas: Painel["producao"] }) {
+  const visualNovo = useVisualNovo();
   return (
-    <Moldura titulo="Produção por faturista">
+    <Moldura titulo={TITULO}>
       {linhas.length === 0 ? (
         <p className="py-6 text-center text-sm text-slate-500">Nenhuma conta concluída nesta semana.</p>
+      ) : visualNovo ? (
+        <Tabela
+          legenda={TITULO}
+          colunas={COLUNAS}
+          linhas={linhas}
+          chaveDaLinha={(l) => l.faturista_id ?? "sem-faturista"}
+        />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

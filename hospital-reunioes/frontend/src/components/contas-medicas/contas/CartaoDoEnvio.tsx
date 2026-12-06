@@ -10,9 +10,12 @@
  * etiqueta (ADR 0080).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Upload } from "lucide-react";
 
+import { useLarguraEnxuta } from "@/components/ui/ListaDeLinhas";
+import { SeloDeSituacao } from "@/components/ui/SeloDeSituacao";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import {
   type BarraDosEnvios,
   type ItemDaFila,
@@ -21,6 +24,7 @@ import {
   textoParaATI,
   textosDaBarra,
 } from "@/lib/contas-medicas/envio";
+import { nivelDoServidor } from "@/lib/contas-medicas/selo";
 
 import { NumeroEPaciente, periodoDaConta } from "./ListaDeContas";
 import { COR_DO_TOM, tomDaSituacao } from "./situacao";
@@ -260,6 +264,30 @@ export function BarraDeTempos({ barra }: { barra: BarraDosEnvios }) {
 }
 
 /**
+ * A lista da aba Envios. No visual novo mede o rótulo mais longo e passa a
+ * mesma largura de selo a todos os cartões (`PLATAFORMA.md` 4.3); fora dele
+ * a largura não é usada.
+ */
+export function ListaDosEnvios({
+  contas,
+  children,
+}: {
+  contas: readonly ItemDaFila[];
+  children: (conta: ItemDaFila, larguraDoSelo: number) => ReactNode;
+}) {
+  const raiz = useRef<HTMLUListElement>(null);
+  const larguraDoSelo = useLarguraEnxuta(
+    contas.map((conta) => rotuloDaSituacao(conta)),
+    raiz,
+  );
+  return (
+    <ul ref={raiz} className="space-y-3 p-3">
+      {contas.map((conta) => children(conta, larguraDoSelo))}
+    </ul>
+  );
+}
+
+/**
  * A conta da aba de envios, com o quadrado de cada arquivo (issue #1336). O
  * clique no cartão abre o painel lateral do Processamento (issue #1418); o
  * clique nos botões e links de dentro faz só o que eles fazem.
@@ -271,6 +299,7 @@ export function CartaoDoEnvio({
   onAnalisarDeNovo,
   onAnalisarAssimMesmo,
   onDescartar,
+  larguraDoSelo,
 }: {
   conta: ItemDaFila;
   onAbrir: () => void;
@@ -278,7 +307,10 @@ export function CartaoDoEnvio({
   onAnalisarDeNovo: () => Promise<string | null>;
   onAnalisarAssimMesmo: () => Promise<string | null>;
   onDescartar: () => void;
+  /** A largura do selo, a mesma em toda a lista (só no visual novo). */
+  larguraDoSelo?: number;
 }) {
+  const visualNovo = useVisualNovo();
   // O valor da conta fica fora do cartão (issue #1419): a Fila nunca anda por valor.
   const detalhe = detalheDaConta({ ...conta, valor_apontado: null });
   const periodo = periodoDaConta(conta);
@@ -286,17 +318,32 @@ export function CartaoDoEnvio({
   const ocr = conta.prontuario_paginas_ocr;
   const dias = conta.dias_internacao;
   const erro = conta.situacao === "ERRO";
+  // No visual novo (issue #2411, `PLATAFORMA.md` 4.3) a situação é o selo à
+  // esquerda, pelo nível do servidor (cinza: a conta não tem prazo), e o
+  // cartão perde a borda colorida escrita à mão.
+  const moldura = visualNovo
+    ? "cursor-pointer rounded-(--raio) border border-(--cor-borda) bg-(--cor-superficie) p-(--espaco-4) space-y-3"
+    : `cursor-pointer rounded-xl border border-border border-l-4 bg-white p-4 space-y-3 hover:shadow-premium ${
+        BORDA_DA_SITUACAO[conta.situacao] ?? "border-l-slate-300"
+      }`;
   return (
     <li>
       <article
         onClick={(e) => {
           if (!(e.target as HTMLElement).closest("button, a, textarea")) onAbrir();
         }}
-        className={`cursor-pointer rounded-xl border border-border border-l-4 bg-white p-4 space-y-3 hover:shadow-premium ${
-          BORDA_DA_SITUACAO[conta.situacao] ?? "border-l-slate-300"
-        }`}
+        className={moldura}
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {visualNovo && (
+            <span className="flex flex-none">
+              <SeloDeSituacao
+                nivel={nivelDoServidor(conta.nivel_do_prazo)}
+                rotulo={rotuloDaSituacao(conta)}
+                largura={larguraDoSelo}
+              />
+            </span>
+          )}
           <button
             type="button"
             onClick={onAbrir}
@@ -305,12 +352,14 @@ export function CartaoDoEnvio({
           >
             <NumeroEPaciente conta={conta} />
           </button>
-          <span
-            data-tom={conta.demorando ? "ambar" : tomDaSituacao(conta.situacao)}
-            className={`etiqueta rounded-full px-2.5 py-0.5 text-xs font-medium ${corDaPilula(conta)}`}
-          >
-            {rotuloDaSituacao(conta)}
-          </span>
+          {!visualNovo && (
+            <span
+              data-tom={conta.demorando ? "ambar" : tomDaSituacao(conta.situacao)}
+              className={`etiqueta rounded-pilula px-2.5 py-0.5 text-xs font-medium ${corDaPilula(conta)}`}
+            >
+              {rotuloDaSituacao(conta)}
+            </span>
+          )}
           {conta.com && <span className="text-xs text-slate-500">com {conta.com}</span>}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

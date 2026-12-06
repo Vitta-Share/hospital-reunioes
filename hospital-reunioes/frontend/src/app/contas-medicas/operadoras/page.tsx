@@ -322,7 +322,7 @@ function MapaDasOperadoras({ operadoras, token }: { operadoras: Operadora[]; tok
                     )}
                   </td>
                   <td className="py-2 pr-3">
-                    <span className={`font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${COR_SITUACAO[op.situacao]}`}>
+                    <span className={`font-medium px-2 py-0.5 rounded-pilula whitespace-nowrap ${COR_SITUACAO[op.situacao]}`}>
                       {LABEL_SITUACAO[op.situacao]}
                     </span>
                   </td>
