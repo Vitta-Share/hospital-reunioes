@@ -87,6 +87,75 @@ describe("o caso do Núcleo", () => {
     expect(screen.queryByText("O que a Ouvidoria apurou")).toBeNull();
   });
 
+  it("quem pode ver o paciente vê nome, leito e atendimento (issue #2527)", async () => {
+    resposta = {
+      ok: true,
+      status: 200,
+      corpo: {
+        ...DA_OUVIDORIA,
+        paciente: { envolveu: true, nome: "Paciente Fictício", leito: "Leito 99", atendimento: null },
+      },
+    };
+    render(<CasoDoNucleo id="n7" />);
+
+    const bloco = await screen.findByTestId("paciente-da-notificacao");
+    expect(bloco.textContent).toContain("Paciente Fictício");
+    expect(bloco.textContent).toContain("Leito 99");
+    expect(bloco.textContent).not.toContain("Atendimento");
+  });
+
+  it("a notificação que não envolveu paciente diz isso no bloco do paciente", async () => {
+    resposta = {
+      ok: true,
+      status: 200,
+      corpo: { ...DA_OUVIDORIA, paciente: { envolveu: false, nome: null, leito: null, atendimento: null } },
+    };
+    render(<CasoDoNucleo id="n7" />);
+
+    expect((await screen.findByTestId("paciente-da-notificacao")).textContent).toContain(
+      "Não envolveu paciente"
+    );
+  });
+
+  it("sem o paciente na resposta, a tela não tem o bloco do paciente", async () => {
+    resposta = { ok: true, status: 200, corpo: DA_OUVIDORIA };
+    render(<CasoDoNucleo id="n7" />);
+
+    await screen.findByRole("heading", { name: "NSP-2026-0007" });
+    expect(screen.queryByTestId("paciente-da-notificacao")).toBeNull();
+  });
+
+  it("marca o dado mínimo que falta, com ausente ou não informado", async () => {
+    resposta = {
+      ok: true,
+      status: 200,
+      corpo: {
+        ...DA_OUVIDORIA,
+        dados_minimos: {
+          faltam: [
+            { campo: "paciente", rotulo: "Paciente", estado: "ausente" },
+            { campo: "plantao", rotulo: "Plantão", estado: "nao_informado" },
+          ],
+        },
+      },
+    };
+    render(<CasoDoNucleo id="n7" />);
+
+    const itens = (await screen.findByTestId("dados-minimos-que-faltam")).querySelectorAll("li");
+    expect(Array.from(itens, (item) => item.textContent)).toEqual([
+      "Paciente: ausente",
+      "Plantão: não informado por quem enviou",
+    ]);
+  });
+
+  it("sem nada faltando, a tela não mostra a lista de dados mínimos", async () => {
+    resposta = { ok: true, status: 200, corpo: { ...DA_OUVIDORIA, dados_minimos: { faltam: [] } } };
+    render(<CasoDoNucleo id="n7" />);
+
+    await screen.findByRole("heading", { name: "NSP-2026-0007" });
+    expect(screen.queryByTestId("dados-minimos-que-faltam")).toBeNull();
+  });
+
   it("a recusa do servidor aparece na tela", async () => {
     resposta = { ok: false, status: 404, corpo: { detail: "Caso não encontrado." } };
     render(<CasoDoNucleo id="n7" />);
