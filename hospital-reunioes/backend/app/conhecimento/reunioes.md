@@ -157,6 +157,8 @@ No calendário de Reuniões, na visão do mês e na da semana, as reuniões de c
 
 Na tela da reunião, o botão Excluir, que apagava a reunião em qualquer status e só quem administra o aplicativo via, saiu. Fica o Desmarcar, que vale para a reunião programada ou parada no erro e sem pendência.
 
+Quem anexou a transcrição errada usa o Trocar transcrição, que aparece até a ata ir para assinatura ou ser finalizada, para super admin, diretor, presidente e gerente. O aplicativo pede o motivo e apaga a transcrição, a ata e o PDF, e a reunião volta para programada com data, pauta e participantes. Daí basta anexar a transcrição certa. Fica registrado quem trocou, quando e por quê. Reunião com pendência não troca.
+
 ## O que ele não faz
 
 - Não grava a reunião: o aplicativo não capta o que se fala na sala. O áudio que ele recebe é o ditado, quando o facilitador prefere falar a digitar na ata guiada: esse áudio sobe, é transcrito ali mesmo e descartado. Áudio nenhum fica guardado.
