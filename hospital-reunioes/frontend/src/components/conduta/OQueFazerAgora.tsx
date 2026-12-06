@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { Lock } from "lucide-react";
 
+import { Botao } from "@/components/ui/Botao";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import type { Caixa } from "@/lib/conduta/comite";
 
 const BOTAO =
@@ -30,6 +32,7 @@ export function OQueFazerAgora({
   const [aberto, setAberto] = useState(false);
   const idDoComo = useId();
   const bloqueado = Boolean(caixa.bloqueio);
+  const visualNovo = useVisualNovo();
 
   return (
     <section
@@ -43,6 +46,17 @@ export function OQueFazerAgora({
           <Link href={href} className={BOTAO}>
             {caixa.botao}
           </Link>
+        ) : visualNovo ? (
+          // O desabilitado do design system é um desenho só (issue #2410):
+          // cinza, marcado em `aria-disabled`, e o motivo logo abaixo.
+          <Botao
+            desabilitado={bloqueado || !aoAgir}
+            carregando={ocupado}
+            onClick={() => caixa.acao && aoAgir?.(caixa.acao)}
+            className="w-full sm:w-auto"
+          >
+            {caixa.botao}
+          </Botao>
         ) : (
           <button
             type="button"

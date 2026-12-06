@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, FileSignature, Loader2 } from "lucide-react";
 
+import { ListaDaMinhaVez } from "@/components/conduta/ListasDoComite";
 import { OQueFazerAgora } from "@/components/conduta/OQueFazerAgora";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { chamarComite, rotuloDaEtapa, textoDoPrazo, type Caixa, type ItemDaMinhaVez } from "@/lib/conduta/comite";
 
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
@@ -37,6 +39,7 @@ export function MinhaVez() {
   const [itens, setItens] = useState<ItemDaMinhaVez[] | null>(null);
   const [termoPendente, setTermoPendente] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const visualNovo = useVisualNovo();
 
   useEffect(() => {
     let vivo = true;
@@ -83,6 +86,15 @@ export function MinhaVez() {
           <CheckCircle2 className="w-8 h-8 text-slate-300" aria-hidden />
           <p className="text-sm font-semibold text-slate-900">Nada depende de você agora.</p>
         </div>
+      </>
+    );
+  }
+
+  if (visualNovo) {
+    return (
+      <>
+        <OQueFazerAgora caixa={caixaDaMinhaVez(false)} href={`/comite-de-conduta/casos/${itens[0].id}`} />
+        <ListaDaMinhaVez itens={itens} />
       </>
     );
   }
