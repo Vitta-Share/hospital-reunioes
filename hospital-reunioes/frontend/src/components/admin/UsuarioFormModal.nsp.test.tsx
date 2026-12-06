@@ -180,6 +180,46 @@ describe("o Responsável técnico (issue #2248)", () => {
   });
 });
 
+describe("a diretora médica (issue #2528)", () => {
+  const caixa = () => screen.getByRole("checkbox", { name: /Diretora médica/ }) as HTMLInputElement;
+
+  it("mostra a marca de quem já é a diretora médica", () => {
+    montar({ ...PESSOA, diretora_medica: true }, "edit");
+
+    expect(caixa().checked).toBe(true);
+  });
+
+  it("marcar manda a marca, sem mexer no Responsável técnico", async () => {
+    const enviados = montar(PESSOA, "edit");
+
+    expect(caixa().checked).toBe(false);
+    fireEvent.click(caixa());
+    salvar();
+
+    await vi.waitFor(() => expect(enviados[0]?.diretora_medica).toBe(true));
+    expect(enviados[0]).not.toHaveProperty("responsavel_tecnico");
+  });
+
+  it("desmarcar manda false", async () => {
+    const enviados = montar({ ...PESSOA, diretora_medica: true }, "edit");
+
+    fireEvent.click(caixa());
+    salvar();
+
+    await vi.waitFor(() => expect(enviados[0]?.diretora_medica).toBe(false));
+  });
+
+  it("quem não mexeu na marca não manda a marca", async () => {
+    const enviados = montar({ ...PESSOA, diretora_medica: true }, "edit");
+
+    digitar("Área", "Assistencial");
+    salvar();
+
+    await vi.waitFor(() => expect(enviados).toHaveLength(1));
+    expect(enviados[0]).not.toHaveProperty("diretora_medica");
+  });
+});
+
 describe("o perfil do Canal de Conduta (issues #1822 e #1835)", () => {
   const perfil = () => screen.getByRole("combobox", { name: "Perfil no Canal de Conduta" });
   const NENHUM = "Nenhum";
