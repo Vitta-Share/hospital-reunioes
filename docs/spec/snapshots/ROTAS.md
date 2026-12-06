@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-06T06:01+0000 -->
+<!-- last_update: 2026-12-06T22:54+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -699,6 +699,7 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | POST | `/reunioes/{id_reuniao}/signatarios/{participante_id}/aceite-manual` | Botão "Registrar aceite manualmente" do card de Signatários (issue #278). | ✅ |
 | POST | `/reunioes/{id_reuniao}/signatarios/{signer_id}/lembrar` | Reenvia o email de assinatura para um signatário pendente. | ✅ |
 | POST | `/reunioes/{id_reuniao}/transferir-facilitador` | Super admin troca o facilitador de uma reuniao por outro super admin. | ✅ |
+| POST | `/reunioes/{id_reuniao}/trocar-transcricao` | Apaga transcrição, Ata e PDF preliminar e volta a reunião para PROGRAMADA, | ✅ |
 
 ## pops (`app/routers/pops/revisao.py`)
 
@@ -949,4 +950,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 528 endpoints em 83 routers · 92% exigem auth.
+**Totais:** 529 endpoints em 83 routers · 92% exigem auth.
