@@ -145,7 +145,7 @@ VESPERA = Degrau(
     atributo="vespera",
     gatilho=GATILHO_VESPERA_VENCIMENTO,
     papeis=CADEIA_DA_VESPERA,
-    observacao="Véspera do vencimento: lembrete enviado ao titular do setor.",
+    observacao="Véspera do vencimento: lembrete enviado ao titular e ao substituto do setor.",
     caduca_no_vencimento=True,
 )
 

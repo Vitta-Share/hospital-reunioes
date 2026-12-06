@@ -754,7 +754,8 @@ def montar_alerta_cadastro_setor(
     link: str | None = None,
     detalhe: str | None = None,
 ) -> tuple[str, str, str]:
-    """O degrau de +24h úteis de um setor SEM gestor cadastrado.
+    """O alerta do vencimento de um setor SEM gestor cadastrado (ADR 0121;
+    até a issue #2368 saía no degrau de +24h úteis).
 
     Texto próprio, e não o do degrau de 48h (issue #373): este alerta atravessa
     a guarda de retenção justamente para chegar quando a área RESPONDEU a
@@ -772,8 +773,8 @@ def montar_alerta_cadastro_setor(
         feriados,
         assunto=f"Ouvidoria {protocolo}: setor {setor} sem gestor cadastrado",
         abertura=(
-            f"O setor {setor} nao tem gestor cadastrado na Ouvidoria. A cobranca de 24 horas "
-            "uteis deste caso, que deveria ter ido ao gestor, veio para a Diretoria Executiva. "
+            f"O setor {setor} nao tem gestor cadastrado na Ouvidoria. A cobranca do vencimento "
+            "deste caso, que tambem deveria ter ido ao gestor, veio para a Diretoria Executiva. "
             "O aviso vale mesmo que o setor ja tenha respondido: o cadastro continua incompleto "
             "e o proximo caso deste setor vai repetir o desvio."
         ),

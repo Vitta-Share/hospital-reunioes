@@ -370,26 +370,29 @@ def _entregar_a_fila(supabase, quando: dt.datetime) -> int:
 
 
 class TestVespera:
-    """Degrau 1: a véspera do vencimento avisa só o titular."""
+    """Degrau 1: a véspera do vencimento avisa titular e substituto (ADR 0121)."""
 
-    def test_vespera_notifica_o_titular(self, _nunca_envia_email_de_verdade):
+    def test_vespera_notifica_o_titular_e_o_substituto(self, _nunca_envia_email_de_verdade):
         supabase = _SupabaseFake()
 
         degraus = ouvidoria_escalonamento.escalar_prazos(supabase, NA_VESPERA, SEM_FERIADOS)
 
         assert degraus == 1
         registros = supabase.tabelas["ouvidoria_notificacoes"]
-        assert [r["gatilho"] for r in registros] == [ouvidoria_notificacoes.GATILHO_VESPERA_VENCIMENTO]
-        # O substituto e o gestor entram nos degraus seguintes, não neste.
-        assert [r["destinatario_email"] for r in registros] == ["titular@hsm.br"]
-        assert registros[0]["papel_destinatario"] == "titular"
+        assert {r["gatilho"] for r in registros} == {ouvidoria_notificacoes.GATILHO_VESPERA_VENCIMENTO}
+        # Desde a issue #2368 o substituto entra na véspera; o gestor só no
+        # vencimento, que mora em `ouvidoria_cobranca`.
+        assert [(r["destinatario_email"], r["papel_destinatario"]) for r in registros] == [
+            ("titular@hsm.br", "titular"),
+            ("substituto@hsm.br", "substituto"),
+        ]
         # O momento: o gatilho cai no fechamento, então o email espera a
         # abertura seguinte, e nada sai antes disso.
         assert _nunca_envia_email_de_verdade == []
         assert dt.datetime.fromisoformat(registros[0]["enviar_a_partir_de"]) == ABERTURA_DE_TERCA
 
-        assert _entregar_a_fila(supabase, ABERTURA_DE_TERCA) == 1
-        assert _emails_por_destinatario(_nunca_envia_email_de_verdade) == {"titular@hsm.br"}
+        assert _entregar_a_fila(supabase, ABERTURA_DE_TERCA) == 2
+        assert _emails_por_destinatario(_nunca_envia_email_de_verdade) == {"titular@hsm.br", "substituto@hsm.br"}
         html = _nunca_envia_email_de_verdade[0]["html"]
         assert "2026-0007" in html
         assert "vence em" in html
