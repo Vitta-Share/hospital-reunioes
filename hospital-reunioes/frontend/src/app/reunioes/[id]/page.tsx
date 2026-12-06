@@ -700,6 +700,10 @@ export default function ReuniaoDetailPage() {
   const [reprocessando, setReprocessando] = useState(false);
   const [erroReprocessar, setErroReprocessar] = useState<string | null>(null);
   const [showTrocarFacilitador, setShowTrocarFacilitador] = useState(false);
+  // Trocar a transcrição anexada por engano (#2365)
+  const [showTrocarTranscricao, setShowTrocarTranscricao] = useState(false);
+  const [motivoTroca, setMotivoTroca] = useState("");
+  const [trocandoTranscricao, setTrocandoTranscricao] = useState(false);
 
   // Participant management
   const [searchTerm, setSearchTerm] = useState("");
@@ -1037,6 +1041,29 @@ export default function ReuniaoDetailPage() {
     window.location.href = backHref;
   }
 
+  // Apaga transcrição, Ata e PDF e volta a reunião para Programada (#2365).
+  async function handleTrocarTranscricao() {
+    const motivo = motivoTroca.trim();
+    if (!motivo || trocandoTranscricao) return;
+    setTrocandoTranscricao(true);
+    const token = await getToken();
+    const res = await fetch(`/api/reunioes/${id}/trocar-transcricao`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ motivo }),
+    });
+    setTrocandoTranscricao(false);
+    if (!res.ok) {
+      const b = await res.json().catch(() => ({}));
+      toast(b.detail || "Não foi possível trocar a transcrição.", "error");
+      return;
+    }
+    setShowTrocarTranscricao(false);
+    setMotivoTroca("");
+    toast("Transcrição removida. Anexe a transcrição certa.", "success");
+    await loadReuniao();
+  }
+
   const handleDesmarcarAttempt = () => {
     if (reuniao?.status_ata !== "PROGRAMADA" && reuniao?.status_ata !== "ERRO") {
       toast("Essa reunião não pode ser apagada", "warning");
@@ -1216,6 +1243,13 @@ export default function ReuniaoDetailPage() {
   // A ata do Núcleo (issue #1775) tem dez blocos e validação própria: a tela
   // dela substitui as seções e as ações da ata comum.
   const ataDoNucleo = ata?.modelo === "nsp_dez_blocos";
+  // Trocar transcrição (#2365): até a Ata ir para assinatura, para quem desmarca
+  // reunião. A Ata Guiada não tem transcrição para trocar.
+  const podeTrocarTranscricao =
+    !hideAtaSections &&
+    !isGuiada &&
+    ["AGUARDANDO_RESOLUCAO", "AGUARDANDO_VALIDACAO", "ERRO"].includes(reuniao.status_ata) &&
+    (canSuperAdmin || ["diretor", "presidente", "gerente"].includes(currentUser?.role ?? ""));
 
   // ══════════════════════════════════════════
   // PROGRAMADA MODE
@@ -1615,6 +1649,55 @@ export default function ReuniaoDetailPage() {
   // ══════════════════════════════════════════
   return (
     <div className="space-y-6 max-w-4xl animate-fade-in-up">
+      {/* Modal de confirmação: Trocar transcrição (#2365) */}
+      {showTrocarTranscricao && (
+        <ModalPortal>
+          <div className="modal-backdrop z-[200] flex items-center justify-center px-4">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in-up">
+              <div className="w-12 h-12 rounded-2xl bg-amber-100 flex items-center justify-center mx-auto mb-4">
+                <Repeat2 className="w-6 h-6 text-amber-700" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900 text-center mb-1">Trocar a transcrição?</h3>
+              <p className="text-sm text-slate-500 text-center mb-4">
+                A transcrição, a Ata e o PDF desta reunião serão apagados. Data, pauta e participantes continuam.
+                Depois, anexe a transcrição certa.
+              </p>
+              <label htmlFor="motivo-troca" className="block text-sm font-medium text-slate-700 mb-1">
+                Motivo da troca
+              </label>
+              <textarea
+                id="motivo-troca"
+                value={motivoTroca}
+                onChange={(e) => setMotivoTroca(e.target.value)}
+                maxLength={1000}
+                rows={3}
+                placeholder="Ex.: anexei a transcrição de outra reunião"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/30 mb-5"
+              />
+              <div className="flex gap-3">
+                <button
+                  onClick={() => {
+                    setShowTrocarTranscricao(false);
+                    setMotivoTroca("");
+                  }}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-50 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={handleTrocarTranscricao}
+                  disabled={!motivoTroca.trim() || trocandoTranscricao}
+                  className="flex-1 py-2.5 rounded-xl bg-amber-600 text-white text-sm font-medium hover:bg-amber-700 transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                >
+                  {trocandoTranscricao ? <Loader2 className="w-4 h-4 animate-spin" /> : <Repeat2 className="w-4 h-4" />}
+                  Sim, trocar
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
       {/* Header */}
       <div>
         <Link
@@ -1653,6 +1736,15 @@ export default function ReuniaoDetailPage() {
               >
                 <Trash2 className="w-4 h-4" />
                 Desmarcar
+              </button>
+            )}
+            {podeTrocarTranscricao && (
+              <button
+                onClick={() => setShowTrocarTranscricao(true)}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-amber-200 text-amber-700 text-sm font-medium hover:bg-amber-50 hover:border-amber-300 transition-all flex-shrink-0"
+              >
+                <Repeat2 className="w-4 h-4" />
+                Trocar transcrição
               </button>
             )}
             {reuniao.url_pdf_preliminar && !hideAtaSections && (

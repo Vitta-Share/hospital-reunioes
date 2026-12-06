@@ -437,6 +437,20 @@ class ChatCorrecaoRequest(BaseModel):
     current_plan: list[CorrectionItem] = Field(default_factory=list)
 
 
+class TrocarTranscricaoRequest(BaseModel):
+    """Body do POST /reunioes/{id}/trocar-transcricao (issue #2365)."""
+
+    motivo: str = Field(..., max_length=1000)
+
+    @field_validator("motivo")
+    @classmethod
+    def _motivo_preenchido(cls, valor: str) -> str:
+        valor = valor.strip()
+        if not valor:
+            raise ValueError("Escreva o motivo da troca.")
+        return valor
+
+
 class ChatCorrecaoResponse(BaseModel):
     reply: str
     correction_plan: list[CorrectionItem]
