@@ -77,6 +77,9 @@ def _paciente_veio(notificacao: dict, paciente: dict | None) -> bool:
     envolveu = notificacao.get("envolveu_paciente")
     if envolveu is False:
         return True
+    # O formulário do QR grava o leito ou o atendimento na própria notificação.
+    if _tem_texto(notificacao.get("leito_ou_atendimento")):
+        return True
     if envolveu is not True:
         return False
     return any(_tem_texto((paciente or {}).get(campo)) for campo in ("nome", "leito", "atendimento"))

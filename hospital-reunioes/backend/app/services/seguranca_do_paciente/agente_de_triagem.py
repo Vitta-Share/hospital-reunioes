@@ -197,7 +197,7 @@ def classificar_pelo_agente_do_nucleo(
 # ═══════════════════════════════════════════════════════════════════════════
 
 _CAMPOS_DA_NOTIFICACAO = (
-    "id, relato, setor_id, data_ocorrencia, turno, chegou_ao_paciente, grave_ou_morte, "
+    "id, relato, leito_ou_atendimento, setor_id, data_ocorrencia, turno, chegou_ao_paciente, grave_ou_morte, "
     "percebido_ou_reclamacao, notificante_nome, notificante_contato, estado"
 )
 

@@ -94,6 +94,15 @@ def test_envolveu_paciente_sem_nome_leito_ou_atendimento_fica_ausente(paciente):
     assert avaliacao.estados["paciente"] == AUSENTE
 
 
+@pytest.mark.parametrize("envolveu", [True, None])
+def test_o_leito_ou_atendimento_do_formulario_do_qr_conta_como_paciente(envolveu):
+    """O formulário do QR já grava o leito ou o atendimento na notificação."""
+    notificacao = _completa(envolveu_paciente=envolveu, leito_ou_atendimento="Leito 99")
+    avaliacao = _avaliar(notificacao, "qr", paciente=None)
+    assert avaliacao.estados["paciente"] == INFORMADO
+    assert avaliacao.aceita is True
+
+
 @pytest.mark.parametrize("identificacao", [{"leito": "Leito 99"}, {"atendimento": "000000-FICT"}])
 def test_basta_um_entre_nome_leito_e_atendimento(identificacao):
     avaliacao = _avaliar(_completa(), "qr", paciente=identificacao)

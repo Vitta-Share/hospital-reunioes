@@ -275,17 +275,30 @@ def abrir(supabase, caso_id: str, *, com_identidade: bool, com_paciente: bool = 
     linha = linhas[0]
     envolveu = linha.pop("envolveu_paciente", None)
     nao_informados = linha.pop("nao_informados", None) or []
+    # O leito ou o atendimento que o formulário do QR grava na notificação
+    # também é o paciente: sai do caso e só volta dentro de `paciente`.
+    do_formulario = (linha.pop("leito_ou_atendimento", None) or "").strip() or None
     paciente = paciente_do_caso(supabase, caso_id)
     caso = _apresentar(supabase, linhas, com_identidade=com_identidade)[0]
     caso["dados_minimos"] = _o_que_falta(
-        {**linha, "envolveu_paciente": envolveu, "nao_informados": nao_informados}, paciente
+        {
+            **linha,
+            "envolveu_paciente": envolveu,
+            "nao_informados": nao_informados,
+            "leito_ou_atendimento": do_formulario,
+        },
+        paciente,
     )
     if com_paciente:
+        leito = (paciente or {}).get("leito")
+        atendimento = (paciente or {}).get("atendimento")
+        if do_formulario and not leito and not atendimento:
+            leito = do_formulario
         caso["paciente"] = {
-            "envolveu": envolveu,
+            "envolveu": True if envolveu is None and do_formulario else envolveu,
             "nome": (paciente or {}).get("nome"),
-            "leito": (paciente or {}).get("leito"),
-            "atendimento": (paciente or {}).get("atendimento"),
+            "leito": leito,
+            "atendimento": atendimento,
         }
     return caso
 
