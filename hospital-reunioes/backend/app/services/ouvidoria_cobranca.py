@@ -211,9 +211,7 @@ def _registrar_movimento_de_prazo_rompido(supabase, caso: dict, observacao: str)
         logger.warning("Falha ao gravar o movimento de prazo rompido do caso %s", caso.get("id"))
 
 
-def _carregar_destinatarios(
-    supabase, caso: dict, agora: dt.datetime
-) -> list[tuple[Destinatario, str]] | None:
+def _carregar_destinatarios(supabase, caso: dict, agora: dt.datetime) -> list[tuple[Destinatario, str]] | None:
     """Quem a cobrança do vencimento alcança, cada um com o gatilho do email.
     None significa que uma leitura falhou, que não é a mesma coisa que setor
     sem ninguém.

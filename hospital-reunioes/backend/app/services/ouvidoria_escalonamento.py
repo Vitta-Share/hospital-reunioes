@@ -1,15 +1,19 @@
 """Escada de escalonamento da Ouvidoria (issue #336, PRD #318, ADR 0034 decisão 12).
 
-A cobrança sobe sozinha quando ninguém responde. São quatro degraus sobre o
-calendário útil, calculados pelo motor de prazos (issue #331):
+A cobrança sobe sozinha quando ninguém responde. São três degraus sobre o
+calendário útil, calculados pelo motor de prazos (issue #331), na forma da ADR
+0121 (issue #2368), que emenda a ADR 0034:
 
-1. **Véspera** do vencimento: lembra o titular do setor.
-2. **Vencimento**: cobra titular e substituto. Este degrau mora ao lado, em
+1. **Véspera** do vencimento: lembra titular e substituto do setor.
+2. **Vencimento**: cobra titular, substituto e gestor da área; setor sem gestor
+   leva o alerta à Diretoria Executiva aqui. Este degrau mora ao lado, em
    `ouvidoria_cobranca` (issue #327), porque foi entregue antes e tem o próprio
-   carimbo (`prazo_rompido_em`). Os outros três moram aqui.
-3. **+24h úteis** sem resposta: o gestor da área. Setor sem gestor cadastrado
-   não faz o degrau sumir: ele vira o alerta à Diretoria Executiva.
-4. **+48h úteis** sem resposta: a Diretoria Executiva.
+   carimbo (`prazo_rompido_em`). Os outros dois moram aqui.
+3. **+48h úteis** sem resposta: a Diretoria Executiva.
+
+O antigo degrau de +24h úteis do gestor deixou de existir: o gestor é cobrado
+no vencimento. O carimbo dele (`escalonado_gestor_em`) fica no banco como
+histórico, e a cobrança do vencimento o lê para não repetir o aviso.
 
 Fora da escada de prazo, um quinto aviso: **caso crítico validado** notifica a
 Diretoria Executiva na hora, sem esperar vencimento nenhum. Quem chama esse é a
@@ -36,10 +40,8 @@ import logging
 from dataclasses import dataclass
 
 from app.services.ouvidoria_notificacoes import (
-    GATILHO_ALERTA_CADASTRO_SETOR,
     GATILHO_CRITICO_IMEDIATO,
     GATILHO_ESCALONAMENTO_DIRETORIA,
-    GATILHO_ESCALONAMENTO_GESTOR,
     GATILHO_VESPERA_VENCIMENTO,
     avisar_admins_tecnicos,
     despachar_agora_se_puder,
@@ -50,7 +52,6 @@ from app.services.ouvidoria_notificacoes import (
 from app.services.ouvidoria_prazos import FUSO, gatilhos_de_escalonamento
 from app.services.ouvidoria_responsaveis import (
     CADEIA_DA_VESPERA,
-    CADEIA_DO_GESTOR,
     Destinatario,
     destinatarios_nos_papeis,
 )
@@ -98,10 +99,10 @@ ADIADO = "adiado"
 # condicional, então eles nunca voltariam a alertar).
 ALERTA_CADASTRO_ASSUNTO = "Ouvidoria: {quantos} caso(s) travado(s) por cadastro incompleto"
 # O texto diz exatamente o que a decisão checou, e nada além. A escada consulta
-# o TITULAR (véspera) e o GESTOR (24h úteis); o substituto é cobrado pelo degrau
-# do vencimento, que mora em `ouvidoria_cobranca` e não passa por aqui. Afirmar
-# "sem titular, substituto ou gestor" mandaria o admin conferir um cadastro que
-# pode estar correto (issue #373).
+# titular e substituto (véspera) e a Diretoria (48h úteis); o gestor é cobrado
+# pelo degrau do vencimento, que mora em `ouvidoria_cobranca` e não passa por
+# aqui (ADR 0121). Afirmar "sem titular, substituto ou gestor" mandaria o admin
+# conferir um cadastro que pode estar correto (issue #373).
 ALERTA_CADASTRO_ABERTURA = (
     "Os casos abaixo sairam da varredura do escalonamento porque nao sobrou a\n"
     "quem escalonar: nenhum degrau que eles ainda podem subir tem destinatario,\n"
@@ -149,15 +150,6 @@ VESPERA = Degrau(
     caduca_no_vencimento=True,
 )
 
-GESTOR = Degrau(
-    nome="gestor da área",
-    carimbo="escalonado_gestor_em",
-    atributo="mais_24h",
-    gatilho=GATILHO_ESCALONAMENTO_GESTOR,
-    papeis=CADEIA_DO_GESTOR,
-    observacao="Escalonamento: 24 horas úteis sem resposta, cobrança enviada ao gestor da área.",
-)
-
 DIRETORIA = Degrau(
     nome="Diretoria Executiva",
     carimbo="escalonado_diretoria_em",
@@ -169,18 +161,16 @@ DIRETORIA = Degrau(
     observacao="Escalonamento: 48 horas úteis sem resposta, caso levado à Diretoria Executiva.",
 )
 
-# Na ordem em que a escada sobe. Caso abandonado desde a véspera sobe os três
-# degraus na mesma rodada, cada um uma vez: o job não inventa história, ele
-# conta o que já deveria ter acontecido.
-DEGRAUS = (VESPERA, GESTOR, DIRETORIA)
+# Na ordem em que a escada sobe. Caso abandonado desde a véspera sobe os
+# degraus vencidos na mesma rodada, cada um uma vez: o job não inventa
+# história, ele conta o que já deveria ter acontecido.
+DEGRAUS = (VESPERA, DIRETORIA)
 
-# Os papéis do setor que ESTA escada consulta. O substituto fica de fora: quem
-# fala com ele é o degrau do vencimento, que mora em `ouvidoria_cobranca`
-# (issue #327). Cadastrar substituto, então, não destrava caso nenhum daqui.
-PAPEIS_DA_ESCADA = tuple(dict.fromkeys(CADEIA_DA_VESPERA + CADEIA_DO_GESTOR))
-
-# O que a Diretoria lê quando o degrau chegou nela um dia antes do previsto.
-SEM_GESTOR = "O setor {setor} não tem gestor cadastrado na Ouvidoria, então este degrau subiu direto à Diretoria."
+# Os papéis do setor que ESTA escada consulta: os da véspera. O gestor fica de
+# fora desde a ADR 0121: quem fala com ele é o degrau do vencimento, que mora em
+# `ouvidoria_cobranca` (issue #327). Cadastrar gestor, então, não destrava caso
+# nenhum daqui.
+PAPEIS_DA_ESCADA = CADEIA_DA_VESPERA
 
 
 def escalar_prazos(supabase, agora: dt.datetime, feriados: frozenset[dt.date]) -> int:
@@ -266,7 +256,7 @@ def escalar_prazos(supabase, agora: dt.datetime, feriados: frozenset[dt.date]) -
         # A pergunta NÃO é "este degrau tem destinatário?": o job roda a cada 10
         # minutos, então quase sempre só um degrau está vencido, e um degrau sem
         # ninguém hoje não prova nada sobre os seguintes (a véspera fala com o
-        # titular, mas o degrau do gestor cai na Diretoria). A pergunta é sobre
+        # setor, mas o degrau de 48h cai na Diretoria). A pergunta é sobre
         # o CASO: existe alguma ponta a quem falar? Só quando as duas estão
         # vazias o caso não tem saída (issue #373).
         sem_ninguem = [degrau for degrau, d in desfechos if d == SEM_NINGUEM]
@@ -295,8 +285,8 @@ def _sem_qualquer_destinatario(
 ) -> bool:
     """Se NENHUM degrau que este caso ainda pode subir tem a quem avisar.
 
-    Perguntar só pelo degrau devido agora seria errado: setor sem titular não
-    manda a véspera, mas o degrau do gestor um dia depois cai na Diretoria e o
+    Perguntar só pelo degrau devido agora seria errado: setor sem titular nem
+    substituto não manda a véspera, mas o degrau de 48h cai na Diretoria e o
     caso escalona normalmente. Tirá-lo da varredura na véspera mataria a
     cobrança que funcionaria.
 
@@ -510,23 +500,9 @@ def _destinatarios_do_degrau(
     if responsaveis is None:
         return None
     hoje = agora.astimezone(FUSO).date()
-    destinatarios = destinatarios_nos_papeis(responsaveis, hoje, degrau.papeis)
-    if destinatarios:
-        return (destinatarios, degrau.gatilho, None)
-
-    if degrau is not GESTOR:
-        return ([], degrau.gatilho, None)
-
-    # Sem gestor cadastrado o degrau não some: vira o alerta de cadastro à
-    # Diretoria, com o motivo escrito, porque ela precisa saber por que o caso
-    # chegou nela um dia antes do previsto.
-    diretores = _diretoria_da_rodada(supabase, diretoria)
-    if diretores is None:
-        return None
-    # Sem `detalhe`: desde a issue #373 este gatilho tem montador próprio, e a
-    # abertura dele já diz que o setor não tem gestor. Repetir a frase no
-    # detalhe deixaria o email dizendo a mesma coisa duas vezes seguidas.
-    return (diretores, GATILHO_ALERTA_CADASTRO_SETOR, None)
+    # O alerta de setor sem gestor, que nascia aqui no degrau de +24h, saiu
+    # para o vencimento com a ADR 0121 (`ouvidoria_cobranca`).
+    return (destinatarios_nos_papeis(responsaveis, hoje, degrau.papeis), degrau.gatilho, None)
 
 
 def _cadastro_da_rodada(supabase, setor: str, cadastros: dict) -> list[dict] | None:

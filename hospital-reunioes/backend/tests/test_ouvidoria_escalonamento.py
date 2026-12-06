@@ -444,35 +444,42 @@ class TestVespera:
         (issue #327). A véspera caduca no vencimento."""
         supabase = _SupabaseFake()
 
-        degraus = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_24H, SEM_FERIADOS)
+        degraus = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_48H, SEM_FERIADOS)
 
         registros = supabase.tabelas["ouvidoria_notificacoes"]
         gatilhos = {r["gatilho"] for r in registros}
         assert ouvidoria_notificacoes.GATILHO_VESPERA_VENCIMENTO not in gatilhos
-        assert degraus == 1  # só o degrau do gestor
-        assert [r["destinatario_email"] for r in registros] == ["gestor@hsm.br"]
+        assert degraus == 1  # só o degrau da Diretoria
+        assert [r["destinatario_email"] for r in registros] == ["diretoria1@hsm.br"]
 
 
-class TestDegrauDoGestor:
-    """Degrau 3: 24h úteis depois do vencimento, sem resposta, cobra o gestor."""
+class TestSemDegrauDoGestor:
+    """Desde a issue #2368 (ADR 0121) o gestor é cobrado no vencimento, em
+    `ouvidoria_cobranca`, e o degrau de +24h úteis deixou de existir. O carimbo
+    `escalonado_gestor_em` fica no banco só como histórico."""
 
-    def test_mais_24h_sem_resposta_notifica_o_gestor_da_area(self, _nunca_envia_email_de_verdade):
-        supabase = _SupabaseFake(manifestacoes=[_manifestacao(vespera_avisada_em=NA_VESPERA.isoformat())])
+    def test_mais_24h_sem_resposta_nao_cobra_o_gestor_de_novo(self, _nunca_envia_email_de_verdade):
+        """Também é o caso da subida: o caso que já tinha passado do vencimento
+        (o gestor foi cobrado ali, ou o caso é anterior à regra) e esperava o
+        degrau de +24h não recebe email nenhum nesse instante."""
+        supabase = _SupabaseFake(
+            manifestacoes=[
+                _manifestacao(
+                    vespera_avisada_em=NA_VESPERA.isoformat(),
+                    prazo_rompido_em=VENCIMENTO,
+                )
+            ]
+        )
 
         degraus = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_24H, SEM_FERIADOS)
 
-        assert degraus == 1
-        registro = supabase.tabelas["ouvidoria_notificacoes"][0]
-        assert registro["gatilho"] == ouvidoria_notificacoes.GATILHO_ESCALONAMENTO_GESTOR
-        assert registro["papel_destinatario"] == "gestor"
-        assert dt.datetime.fromisoformat(registro["enviar_a_partir_de"]) == ABERTURA_DE_QUINTA
+        assert degraus == 0
+        assert supabase.tabelas["ouvidoria_notificacoes"] == []
+        assert supabase.tabelas["ouvidoria_protocolos"][0]["escalonado_gestor_em"] is None
 
-        assert _entregar_a_fila(supabase, ABERTURA_DE_QUINTA) == 1
-        assert _emails_por_destinatario(_nunca_envia_email_de_verdade) == {"gestor@hsm.br"}
-
-    def test_sem_gestor_cadastrado_o_degrau_alerta_a_diretoria(self, _nunca_envia_email_de_verdade):
-        """Sem gestor no cadastro do setor, o degrau não some: vira o alerta à
-        Diretoria (critério de aceite da issue #336)."""
+    def test_setor_sem_gestor_nao_alerta_a_diretoria_em_mais_24h(self, _nunca_envia_email_de_verdade):
+        """O alerta de setor sem gestor saiu daqui: agora ele vai à Diretoria no
+        vencimento, junto com a cobrança."""
         supabase = _SupabaseFake(
             manifestacoes=[_manifestacao(vespera_avisada_em=NA_VESPERA.isoformat())],
             responsaveis=[_responsavel("titular"), _responsavel("substituto")],
@@ -480,53 +487,23 @@ class TestDegrauDoGestor:
 
         degraus = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_24H, SEM_FERIADOS)
 
-        assert degraus == 1
-        registro = supabase.tabelas["ouvidoria_notificacoes"][0]
-        # Gatilho próprio desde a issue #373: o alerta de cadastro não pode ser
-        # descartado pela guarda de retenção junto com o degrau real de 48h.
-        assert registro["gatilho"] == ouvidoria_notificacoes.GATILHO_ALERTA_CADASTRO_SETOR
-        assert registro["papel_destinatario"] == "diretoria_executiva"
-        # A Diretoria precisa saber POR QUE o caso chegou nela um dia antes.
-        # Isso mora no CORPO do email desde a issue #373, e não no `detalhe`:
-        # o gatilho ganhou montador próprio, cuja abertura já conta o motivo.
-        assert not registro["detalhe"]
-
-        _entregar_a_fila(supabase, ABERTURA_DE_QUINTA)
-        assert _emails_por_destinatario(_nunca_envia_email_de_verdade) == {"diretoria1@hsm.br"}
-        corpo = _nunca_envia_email_de_verdade[0]["texto"]
-        assert "gestor" in corpo.lower()
-        # E diz uma vez só: a abertura já contava o motivo, e o `detalhe`
-        # repetia a mesma frase logo abaixo.
-        assert corpo.lower().count("nao tem gestor cadastrado") == 1
-        # Os dois degraus que caem na Diretoria chegam com um dia útil de
-        # intervalo: o assunto tem que distinguir um do outro na caixa de
-        # entrada.
-        assert "sem gestor cadastrado" in _nunca_envia_email_de_verdade[0]["assunto"].lower()
-
-    def test_sem_gestor_e_sem_diretoria_o_caso_sai_da_varredura_e_volta_depois(self, _nunca_envia_email_de_verdade):
-        """Nenhum destinatário não queima o degrau, mas desde a issue #373 tira
-        o caso da varredura por carimbo próprio: voltar em toda rodada era o
-        que entupia a janela de leitura do job. Limpo o carimbo, a escada sobe
-        do degrau em que parou."""
-        supabase = _SupabaseFake(
-            manifestacoes=[_manifestacao(vespera_avisada_em=NA_VESPERA.isoformat())],
-            responsaveis=[_responsavel("titular")],
-            diretoria=[],
-        )
-
-        degraus = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_24H, SEM_FERIADOS)
-
         assert degraus == 0
         assert supabase.tabelas["ouvidoria_notificacoes"] == []
-        caso = supabase.tabelas["ouvidoria_protocolos"][0]
-        assert caso["escalonado_gestor_em"] is None
-        assert caso["escalonamento_impossivel_em"] == NO_MAIS_24H.isoformat()
 
-        supabase.tabelas["participantes"].append(_diretor(2))
-        caso["escalonamento_impossivel_em"] = None
-        degraus = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_24H + dt.timedelta(minutes=10), SEM_FERIADOS)
+    def test_caso_com_o_degrau_de_24h_ja_carimbado_sobe_so_a_diretoria(self, _nunca_envia_email_de_verdade):
+        supabase = _SupabaseFake(
+            manifestacoes=[
+                _manifestacao(
+                    vespera_avisada_em=NA_VESPERA.isoformat(),
+                    escalonado_gestor_em=NO_MAIS_24H.isoformat(),
+                )
+            ]
+        )
+
+        degraus = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_48H, SEM_FERIADOS)
+
         assert degraus == 1
-        assert [r["destinatario_email"] for r in supabase.tabelas["ouvidoria_notificacoes"]] == ["diretoria2@hsm.br"]
+        assert [r["destinatario_email"] for r in supabase.tabelas["ouvidoria_notificacoes"]] == ["diretoria1@hsm.br"]
 
 
 class TestDegrauDaDiretoria:
@@ -604,21 +581,16 @@ class TestIdempotencia:
         primeira = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_48H, SEM_FERIADOS)
         segunda = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_48H + dt.timedelta(minutes=10), SEM_FERIADOS)
 
-        # Caso abandonado: os degraus atrasados sobem na mesma rodada, cada um
-        # uma vez. A véspera fica de fora porque o prazo já venceu.
-        assert primeira == 2
+        # Caso abandonado: o degrau atrasado sobe uma vez. A véspera fica de
+        # fora porque o prazo já venceu.
+        assert primeira == 1
         assert segunda == 0
         gatilhos = [r["gatilho"] for r in supabase.tabelas["ouvidoria_notificacoes"]]
-        assert sorted(gatilhos) == sorted(
-            [
-                ouvidoria_notificacoes.GATILHO_ESCALONAMENTO_GESTOR,
-                ouvidoria_notificacoes.GATILHO_ESCALONAMENTO_DIRETORIA,
-            ]
-        )
+        assert gatilhos == [ouvidoria_notificacoes.GATILHO_ESCALONAMENTO_DIRETORIA]
         assert _nunca_envia_email_de_verdade == []
 
-        assert _entregar_a_fila(supabase, ABERTURA_DE_SEXTA) == 2
-        assert _emails_por_destinatario(_nunca_envia_email_de_verdade) == {"gestor@hsm.br", "diretoria1@hsm.br"}
+        assert _entregar_a_fila(supabase, ABERTURA_DE_SEXTA) == 1
+        assert _emails_por_destinatario(_nunca_envia_email_de_verdade) == {"diretoria1@hsm.br"}
 
     def test_degrau_cuja_notificacao_nao_grava_volta_para_a_proxima_rodada(self, _nunca_envia_email_de_verdade):
         """Cenário do deploy antes da migration: o CHECK antigo recusa o
@@ -635,7 +607,10 @@ class TestIdempotencia:
         supabase.falhar_inserts = set()
         degraus = ouvidoria_escalonamento.escalar_prazos(supabase, NA_VESPERA + dt.timedelta(minutes=10), SEM_FERIADOS)
         assert degraus == 1
-        assert [r["destinatario_email"] for r in supabase.tabelas["ouvidoria_notificacoes"]] == ["titular@hsm.br"]
+        assert [r["destinatario_email"] for r in supabase.tabelas["ouvidoria_notificacoes"]] == [
+            "titular@hsm.br",
+            "substituto@hsm.br",
+        ]
 
     def test_caso_com_a_escada_completa_sai_da_varredura(self, _nunca_envia_email_de_verdade):
         """Caso abandonado em aguardando área com a escada toda subida não pode
@@ -654,11 +629,11 @@ class TestIdempotencia:
         ]
         supabase = _SupabaseFake(manifestacoes=[*esgotados, _manifestacao(999)])
 
-        degraus = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_24H, SEM_FERIADOS)
+        degraus = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_48H, SEM_FERIADOS)
 
         assert degraus == 1
         registros = supabase.tabelas["ouvidoria_notificacoes"]
-        assert [r["destinatario_email"] for r in registros] == ["gestor@hsm.br"]
+        assert [r["destinatario_email"] for r in registros] == ["diretoria1@hsm.br"]
         assert [r["manifestacao_id"] for r in registros] == ["uuid-999"]
 
     def test_caso_que_respondeu_nao_escala(self, _nunca_envia_email_de_verdade):
@@ -698,7 +673,7 @@ class TestTrilhaERegistro:
             ouvidoria_escalonamento.escalar_prazos(supabase, tick, SEM_FERIADOS)
 
         movimentos = supabase.tabelas["ouvidoria_movimentos"]
-        assert len(movimentos) == 3
+        assert len(movimentos) == 2
         for movimento in movimentos:
             # Escalonamento não muda o estado do caso: a trilha registra o fato
             # com o caso parado em aguardando_area.
@@ -707,7 +682,6 @@ class TestTrilhaERegistro:
             assert movimento["autor_id"] is None
         observacoes = " | ".join(m["observacao"] for m in movimentos).lower()
         assert "véspera" in observacoes
-        assert "gestor" in observacoes
         assert "diretoria" in observacoes
 
     def test_degrau_e_reenviavel_pelo_botao_da_ouvidoria(self, monkeypatch, _nunca_envia_email_de_verdade):
@@ -724,30 +698,7 @@ class TestTrilhaERegistro:
         # O degrau original continua retido pela janela: o reenvio é decisão de
         # uma pessoa da Ouvidoria e sai na hora, sozinho.
         assert len(_nunca_envia_email_de_verdade) == 1
-
-    def test_alerta_a_diretoria_por_falta_de_gestor_e_reenviavel_com_o_mesmo_motivo(
-        self, monkeypatch, _nunca_envia_email_de_verdade
-    ):
-        """O reenvio remonta o email pelo GATILHO, e o gatilho do alerta de
-        cadastro tem montador próprio: o email refeito explica de novo que o
-        setor não tem gestor, sem depender de um `detalhe` copiado."""
-        supabase = _SupabaseFake(
-            manifestacoes=[_manifestacao(vespera_avisada_em=NA_VESPERA.isoformat())],
-            responsaveis=[_responsavel("titular")],
-        )
-        ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_24H, SEM_FERIADOS)
-        registro = supabase.tabelas["ouvidoria_notificacoes"][0]
-
-        client = _client(monkeypatch, supabase, NO_MAIS_24H)
-        resposta = client.post(f"/api/ouvidoria/manifestacoes/uuid-7/notificacoes/{registro['id']}/reenviar")
-
-        assert resposta.status_code == 201
-        assert supabase.tabelas["ouvidoria_notificacoes"][-1]["gatilho"] == (
-            ouvidoria_notificacoes.GATILHO_ALERTA_CADASTRO_SETOR
-        )
-        assert len(_nunca_envia_email_de_verdade) == 1
-        assert "sem gestor cadastrado" in _nunca_envia_email_de_verdade[0]["assunto"].lower()
-        assert "gestor" in _nunca_envia_email_de_verdade[0]["texto"].lower()
+        assert _nunca_envia_email_de_verdade[0]["destinatario"] == "titular@hsm.br"
 
 
 class TestJanelaComercial:
@@ -758,13 +709,13 @@ class TestJanelaComercial:
         degrau cai às 17h e o email só sai na abertura seguinte."""
         supabase = _SupabaseFake(manifestacoes=[_manifestacao(vespera_avisada_em=NA_VESPERA.isoformat())])
 
-        degraus = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_24H, SEM_FERIADOS)
+        degraus = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_48H, SEM_FERIADOS)
 
         assert degraus == 1
         assert _nunca_envia_email_de_verdade == []
         registro = supabase.tabelas["ouvidoria_notificacoes"][0]
         assert registro["status"] == "agendada"
-        assert dt.datetime.fromisoformat(registro["enviar_a_partir_de"]) == ABERTURA_DE_QUINTA
+        assert dt.datetime.fromisoformat(registro["enviar_a_partir_de"]) == ABERTURA_DE_SEXTA
 
     def test_degrau_de_caso_critico_ignora_a_janela(self, _nunca_envia_email_de_verdade):
         supabase = _SupabaseFake(
@@ -773,12 +724,12 @@ class TestJanelaComercial:
             ]
         )
 
-        degraus = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_24H, SEM_FERIADOS)
+        degraus = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_48H, SEM_FERIADOS)
 
         assert degraus == 1
         # Nada de esperar a abertura: o email do caso crítico sai no fechamento
         # em que o degrau caiu.
-        assert _emails_por_destinatario(_nunca_envia_email_de_verdade) == {"gestor@hsm.br"}
+        assert _emails_por_destinatario(_nunca_envia_email_de_verdade) == {"diretoria1@hsm.br"}
 
 
 class TestCriticoImediato:
@@ -1023,7 +974,7 @@ class TestCasoSemNinguemParaAvisar:
         assert "<img src=x" in aviso["texto"]
 
     def test_o_email_nomeia_o_degrau_mais_alto_que_ficou_sem_ninguem(self, _nunca_envia_email_de_verdade):
-        """Caso abandonado desde a véspera trava nos três degraus. Nomear o
+        """Caso abandonado desde a véspera trava em todos os degraus. Nomear o
         primeiro mandaria o admin olhar a véspera, que é o degrau que menos
         importa: quem parou de verdade foi o último."""
         supabase = self._sem_ninguem(manifestacoes=[_manifestacao(prazo_area_em=VENCIMENTO)])
@@ -1032,7 +983,7 @@ class TestCasoSemNinguemParaAvisar:
 
         corpo = _nunca_envia_email_de_verdade[0]["texto"]
         assert ouvidoria_escalonamento.DIRETORIA.nome in corpo
-        assert ouvidoria_escalonamento.GESTOR.nome not in corpo
+        assert ouvidoria_escalonamento.VESPERA.nome not in corpo
 
     def test_o_admin_nao_e_alertado_de_novo_a_cada_rodada(self, _nunca_envia_email_de_verdade):
         """O carimbo é condicional (`IS NULL`), então o alerta sai uma vez só."""
@@ -1070,9 +1021,11 @@ class TestCasoSemNinguemParaAvisar:
             _manifestacao(numero=n, setor="Setor Orfao", prazo_area_em="2026-08-24T20:00:00+00:00")
             for n in range(ouvidoria_escalonamento.LEITURA_POR_RODADA)
         ]
-        atendivel = _manifestacao(numero=900, setor="Recepcao")
+        # O caso da Recepcao vence um dia útil depois: na segunda rodada é a
+        # véspera dele, e ela tem titular a avisar.
+        atendivel = _manifestacao(numero=900, setor="Recepcao", prazo_area_em="2026-08-28T20:00:00+00:00")
         # Sem Diretoria Executiva cadastrada: é o que fecha a última saída dos
-        # casos do setor órfão. O caso da Recepcao ainda tem gestor a cobrar.
+        # casos do setor órfão.
         supabase = _SupabaseFake(
             manifestacoes=[*travados, atendivel],
             responsaveis=[_responsavel("titular"), _responsavel("gestor")],
@@ -1176,6 +1129,8 @@ class TestCasoSemNinguemParaAvisar:
         idas ao banco numa rodada que existe justamente para destravar o job."""
         travados = [_manifestacao(numero=n, setor="Setor Orfao") for n in range(30)]
         supabase = _SupabaseFake(manifestacoes=travados, responsaveis=[], diretoria=[])
+        # Quem lê o cadastro é a véspera: o degrau de 48h fala só com a Diretoria.
+        agora = NA_VESPERA
 
         leituras: list[str] = []
         real = ouvidoria_escalonamento._carregar_responsaveis
@@ -1185,7 +1140,7 @@ class TestCasoSemNinguemParaAvisar:
             lambda sb, setor: (leituras.append(setor), real(sb, setor))[1],
         )
 
-        ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_48H, SEM_FERIADOS)
+        ouvidoria_escalonamento.escalar_prazos(supabase, agora, SEM_FERIADOS)
 
         assert leituras == ["Setor Orfao"]
 
@@ -1247,15 +1202,12 @@ class TestCasoSemNinguemParaAvisar:
     def test_leitura_do_cadastro_que_estoura_de_verdade_nao_trava_o_caso(self, _nunca_envia_email_de_verdade):
         """O par do teste acima, pela outra porta: o `except` real de
         `_carregar_responsaveis`. Sem os dois separados, apagar uma das duas
-        guardas num refactor passaria despercebido."""
-        supabase = _SupabaseFake(
-            manifestacoes=[_manifestacao(vespera_avisada_em=NA_VESPERA.isoformat())],
-            responsaveis=[],
-            diretoria=[],
-        )
+        guardas num refactor passaria despercebido. Roda na véspera: é o único
+        degrau que ainda lê o cadastro do setor (ADR 0121)."""
+        supabase = _SupabaseFake(responsaveis=[], diretoria=[])
         supabase.falhar_selects = {"ouvidoria_setor_responsaveis": None}
 
-        ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_48H, SEM_FERIADOS)
+        ouvidoria_escalonamento.escalar_prazos(supabase, NA_VESPERA, SEM_FERIADOS)
 
         assert supabase.tabelas["ouvidoria_protocolos"][0]["escalonamento_impossivel_em"] is None
 
@@ -1276,7 +1228,7 @@ class TestCasoSemNinguemParaAvisar:
         """O cache guarda cadastro, não erro. Memorizar a falha contaminaria
         todos os casos seguintes do mesmo setor na mesma rodada."""
         supabase = _SupabaseFake(
-            manifestacoes=[_manifestacao(numero=n, vespera_avisada_em=NA_VESPERA.isoformat()) for n in range(3)],
+            manifestacoes=[_manifestacao(numero=n) for n in range(3)],
             responsaveis=[],
             diretoria=[],
         )
@@ -1290,7 +1242,7 @@ class TestCasoSemNinguemParaAvisar:
 
         monkeypatch.setattr(ouvidoria_escalonamento, "_carregar_responsaveis", _falha_uma_vez)
 
-        ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_48H, SEM_FERIADOS)
+        ouvidoria_escalonamento.escalar_prazos(supabase, NA_VESPERA, SEM_FERIADOS)
 
         # A segunda leitura aconteceu: a falha da primeira não virou cache.
         assert len(tentativas) > 1
@@ -1298,8 +1250,8 @@ class TestCasoSemNinguemParaAvisar:
     def test_vespera_sem_titular_nao_trava_o_caso_que_ainda_pode_subir(self, _nunca_envia_email_de_verdade):
         """A pergunta certa é sobre o CASO, não sobre o degrau devido agora. O
         job roda a cada 10 minutos, então quase sempre só um degrau está
-        vencido. Setor sem ninguém na véspera ainda escalona: o degrau do
-        gestor cai na Diretoria um dia depois."""
+        vencido. Setor sem ninguém na véspera ainda escalona: o degrau de 48h
+        cai na Diretoria."""
         supabase = _SupabaseFake(responsaveis=[], diretoria=[_diretor(1)])
 
         ouvidoria_escalonamento.escalar_prazos(supabase, NA_VESPERA, SEM_FERIADOS)
@@ -1308,18 +1260,20 @@ class TestCasoSemNinguemParaAvisar:
         assert caso["escalonamento_impossivel_em"] is None
 
         # E o degrau seguinte de fato sobe, pela Diretoria.
-        subidos = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_24H, SEM_FERIADOS)
+        subidos = ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_48H, SEM_FERIADOS)
         assert subidos == 1
         assert [r["destinatario_email"] for r in supabase.tabelas["ouvidoria_notificacoes"]] == ["diretoria1@hsm.br"]
 
-    def test_setor_com_responsaveis_nao_trava_por_diretoria_vazia(self, _nunca_envia_email_de_verdade):
-        """O caso ainda tem a quem falar pela outra ponta: o carimbo é para
-        quem não tem NENHUMA saída, e este tem titular e gestor."""
+    def test_setor_com_responsaveis_trava_em_48h_quando_a_diretoria_esta_vazia(self, _nunca_envia_email_de_verdade):
+        """Desde a ADR 0121 o setor fala só na véspera e no vencimento: passado
+        o vencimento, a única saída da escada é a Diretoria. Sem ninguém com o
+        perfil, o caso trava e o admin é avisado, mesmo com o setor completo.
+        (Até a issue #2368 o gestor de +24h segurava este caso na varredura.)"""
         supabase = _SupabaseFake(manifestacoes=[_manifestacao(vespera_avisada_em=NA_VESPERA.isoformat())], diretoria=[])
 
         ouvidoria_escalonamento.escalar_prazos(supabase, NO_MAIS_48H, SEM_FERIADOS)
 
-        assert supabase.tabelas["ouvidoria_protocolos"][0]["escalonamento_impossivel_em"] is None
+        assert supabase.tabelas["ouvidoria_protocolos"][0]["escalonamento_impossivel_em"] == NO_MAIS_48H.isoformat()
 
 
 class TestCadastroCorrigidoDestravaOCaso:
@@ -1378,10 +1332,11 @@ class TestCadastroCorrigidoDestravaOCaso:
         assert resposta.status_code == 200, resposta.text
         assert travado["escalonamento_impossivel_em"] == NO_MAIS_48H.isoformat()
 
-    def test_cadastrar_substituto_nao_destrava(self, monkeypatch, _nunca_envia_email_de_verdade):
-        """O substituto é vigente, mas nenhum degrau DESTA escada fala com ele:
-        quem o cobra é o degrau do vencimento, que mora em `ouvidoria_cobranca`.
-        Destravar aqui só produziria re-carimbo e alerta novo ao admin."""
+    def test_cadastrar_gestor_nao_destrava(self, monkeypatch, _nunca_envia_email_de_verdade):
+        """O gestor é vigente, mas desde a ADR 0121 nenhum degrau DESTA escada
+        fala com ele: quem o cobra é o degrau do vencimento, que mora em
+        `ouvidoria_cobranca`. Destravar aqui só produziria re-carimbo e alerta
+        novo ao admin. (Até a issue #2368 era o substituto que ficava de fora.)"""
         travado = _manifestacao(escalonamento_impossivel_em=NO_MAIS_48H.isoformat())
         supabase = _SupabaseFake(manifestacoes=[travado], responsaveis=[], diretoria=[])
         client = _client(monkeypatch, supabase, NO_MAIS_48H, participante=DIRETORA)
@@ -1389,7 +1344,7 @@ class TestCadastroCorrigidoDestravaOCaso:
 
         resposta = client.post(
             "/api/ouvidoria/responsaveis",
-            json={"setor": "Recepcao", "papel": "substituto", "nome": "Ana Substituta", "email": "ana@hsm.br"},
+            json={"setor": "Recepcao", "papel": "gestor", "nome": "Ana Gestora", "email": "ana@hsm.br"},
         )
 
         assert resposta.status_code == 201, resposta.text
@@ -1690,10 +1645,7 @@ class TestGuardaDeRetencao:
     def test_alerta_de_setor_sem_gestor_sai_mesmo_com_a_area_tendo_respondido(self, _nunca_envia_email_de_verdade):
         """O buraco de cadastro não some porque a área respondeu a tempo: ele
         volta no próximo caso daquele setor."""
-        supabase, notificacao = self._retido_ate_a_abertura(
-            ouvidoria_notificacoes.GATILHO_ALERTA_CADASTRO_SETOR,
-            detalhe=ouvidoria_escalonamento.SEM_GESTOR.format(setor="Recepcao"),
-        )
+        supabase, notificacao = self._retido_ate_a_abertura(ouvidoria_notificacoes.GATILHO_ALERTA_CADASTRO_SETOR)
 
         saiu = ouvidoria_notificacoes.despachar(supabase, notificacao, ABERTURA_DE_SEXTA, SEM_FERIADOS)
 
@@ -1827,7 +1779,7 @@ class TestReenvioEmCasoApagado:
     def _com_degrau(self) -> _SupabaseFake:
         """Um caso vivo que já tem notificação registrada, que é o que o botão
         de reenvio precisa ter na tela para ser clicado."""
-        supabase = _SupabaseFake()
+        supabase = _SupabaseFake(responsaveis=[_responsavel("titular")])
         ouvidoria_escalonamento.escalar_prazos(supabase, NA_VESPERA, SEM_FERIADOS)
         return supabase
 

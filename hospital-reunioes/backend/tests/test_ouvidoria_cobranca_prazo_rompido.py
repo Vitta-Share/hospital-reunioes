@@ -606,6 +606,33 @@ class TestVencimentoComGestor:
         # O texto fala do vencimento, não mais da cobrança de 24 horas úteis.
         assert "24 horas" not in alerta["texto"]
 
+    def test_alerta_a_diretoria_por_falta_de_gestor_e_reenviavel_com_o_mesmo_motivo(
+        self, monkeypatch, _nunca_envia_email_de_verdade
+    ):
+        """O reenvio remonta o email pelo GATILHO, e o gatilho do alerta de
+        cadastro tem montador próprio: o email refeito explica de novo que o
+        setor não tem gestor. Veio de `test_ouvidoria_escalonamento` junto com o
+        alerta, que saiu do degrau de +24h para o vencimento."""
+        supabase = _SupabaseFake(responsaveis=[_responsavel("titular")])
+        supabase.tabelas["participantes"].append(dict(DIRETORA_EXECUTIVA))
+        ouvidoria_cobranca.cobrar_prazos_rompidos(supabase, DENTRO_DO_EXPEDIENTE, SEM_FERIADOS)
+        alerta = next(
+            r
+            for r in supabase.tabelas["ouvidoria_notificacoes"]
+            if r["gatilho"] == ouvidoria_notificacoes.GATILHO_ALERTA_CADASTRO_SETOR
+        )
+        _nunca_envia_email_de_verdade.clear()
+
+        client = _client(monkeypatch, supabase)
+        resposta = client.post(f"/api/ouvidoria/manifestacoes/uuid-7/notificacoes/{alerta['id']}/reenviar")
+
+        assert resposta.status_code == 201
+        assert supabase.tabelas["ouvidoria_notificacoes"][-1]["gatilho"] == (
+            ouvidoria_notificacoes.GATILHO_ALERTA_CADASTRO_SETOR
+        )
+        assert [e["destinatario"] for e in _nunca_envia_email_de_verdade] == ["diretoria@hsm.br"]
+        assert "sem gestor cadastrado" in _nunca_envia_email_de_verdade[0]["assunto"].lower()
+
     def test_setor_so_com_gestor_e_cobrado_no_vencimento(self, _nunca_envia_email_de_verdade):
         """Antes o caso de setor sem titular nem substituto ficava sem cobrança
         até o degrau de +24h. Agora o gestor é cobrado no próprio vencimento."""
