@@ -2,6 +2,52 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-06T20:00:34-03:00",
+      "sha": "59b25ab3c2555d7720f2aea65eaec79794d2eac4",
+      "app_version": "0.408.0",
+      "subject": "PR #2542, issue #2365: Trocar a transcrição anexada por engano",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2542)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 380,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2542, issue #2365. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 0,
+        "build_s": {
+          "backend": 29,
+          "frontend": 324
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-06T03:46:30-03:00",
       "sha": "ddec2c28234319f3e78c8616541e4096db96502c",
       "app_version": "0.407.0",
