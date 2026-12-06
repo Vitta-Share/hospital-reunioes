@@ -2666,9 +2666,10 @@ def _destravar_se_o_cadastro_melhorou(supabase, responsavel: dict) -> None:
 
     Duas condições, e as duas importam:
 
-    - o papel tem que ser um dos que ESTA escada consulta. O substituto, mesmo
-      vigente, não é destinatário de degrau nenhum daqui: quem fala com ele é o
-      degrau do vencimento, que mora em `ouvidoria_cobranca`.
+    - o papel tem que ser um dos que ESTA escada consulta (titular e
+      substituto, na véspera). O gestor, mesmo vigente, não é destinatário de
+      degrau nenhum daqui desde a ADR 0121: quem fala com ele é o degrau do
+      vencimento, que mora em `ouvidoria_cobranca`.
     - a vigência não pode estar ENCERRADA. Encerrar é o caminho documentado de
       entregar um setor, e ele piora o cadastro.
 

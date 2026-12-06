@@ -2388,3 +2388,96 @@ class TestCobrancaEmCasoApagado:
 
         assert resposta.status_code == 201, resposta.text
         assert len(supabase.tabelas["ouvidoria_setor_tokens"]) > tokens_antes
+
+
+class TestCriticoAcionaOsTresResponsaveis:
+    """Issue #2368, ADR 0121: o caso crítico validado vai na hora a titular,
+    substituto e gestor vigentes, cada um com o próprio link. Os outros casos
+    continuam indo só ao titular."""
+
+    TRES = [
+        _responsavel("titular", nome="Carlos Titular", email="carlos@hsm.br"),
+        _responsavel("substituto", nome="Sara Substituta", email="sara@hsm.br"),
+        _responsavel("gestor", nome="Regina Gestora", email="regina@hsm.br"),
+    ]
+
+    def _nova_demanda(self, supabase) -> list[tuple[str, str]]:
+        return [
+            (n["destinatario_email"], n["papel_destinatario"])
+            for n in supabase.tabelas["ouvidoria_notificacoes"]
+            if n["gatilho"] == "nova_demanda"
+        ]
+
+    def test_critico_aciona_titular_substituto_e_gestor_cada_um_com_link(
+        self, monkeypatch, _nunca_envia_email_de_verdade
+    ):
+        client, supabase = _client(monkeypatch, OUVIDOR, _SupabaseFake(responsaveis=list(self.TRES)))
+
+        r = client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json={**VALIDACAO, "gravidade": "critico"})
+
+        assert r.status_code == 200, r.text
+        assert self._nova_demanda(supabase) == [
+            ("carlos@hsm.br", "titular"),
+            ("sara@hsm.br", "substituto"),
+            ("regina@hsm.br", "gestor"),
+        ]
+        tokens = supabase.tabelas["ouvidoria_setor_tokens"]
+        assert sorted(t["destinatario_email"] for t in tokens) == ["carlos@hsm.br", "regina@hsm.br", "sara@hsm.br"]
+        assert len({t["token_hash"] for t in tokens}) == 3
+        enviados = [e for e in _nunca_envia_email_de_verdade if "/ouvidoria-setor/" in e["html"]]
+        assert sorted(e["destinatario"] for e in enviados) == ["carlos@hsm.br", "regina@hsm.br", "sara@hsm.br"]
+
+    def test_critico_fora_do_expediente_sai_na_hora_para_os_tres(self, monkeypatch, _nunca_envia_email_de_verdade):
+        client, supabase = _client(
+            monkeypatch, OUVIDOR, _SupabaseFake(responsaveis=list(self.TRES)), agora=FORA_DO_EXPEDIENTE
+        )
+
+        client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json={**VALIDACAO, "gravidade": "critico"})
+
+        destinatarios = {e["destinatario"] for e in _nunca_envia_email_de_verdade}
+        assert {"carlos@hsm.br", "sara@hsm.br", "regina@hsm.br"} <= destinatarios
+
+    def test_a_primeira_resposta_consome_os_links_dos_tres(self, monkeypatch, _nunca_envia_email_de_verdade):
+        """Não há resposta dupla (ADR 0099, decisão 6): quem age primeiro, pelo
+        app ou pelo link, consome os links vivos do caso, os três de uma vez."""
+        from app.services import ouvidoria_setor_tokens
+
+        client, supabase = _client(monkeypatch, OUVIDOR, _SupabaseFake(responsaveis=list(self.TRES)))
+        client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json={**VALIDACAO, "gravidade": "critico"})
+
+        assert ouvidoria_setor_tokens.consumir_os_vivos(supabase, "uuid-7", DENTRO_DO_EXPEDIENTE) is True
+
+        tokens = supabase.tabelas["ouvidoria_setor_tokens"]
+        assert len(tokens) == 3
+        assert all(t["usado_em"] for t in tokens)
+
+    def test_pessoa_com_dois_papeis_recebe_um_acionamento_so(self, monkeypatch, _nunca_envia_email_de_verdade):
+        responsaveis = [
+            _responsavel("titular", nome="Carlos Titular", email="carlos@hsm.br"),
+            _responsavel("substituto", nome="Sara Substituta", email="sara@hsm.br"),
+            _responsavel("gestor", nome="Carlos Titular", email="Carlos@hsm.br"),
+        ]
+        client, supabase = _client(monkeypatch, OUVIDOR, _SupabaseFake(responsaveis=responsaveis))
+
+        client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json={**VALIDACAO, "gravidade": "critico"})
+
+        assert self._nova_demanda(supabase) == [("carlos@hsm.br", "titular"), ("sara@hsm.br", "substituto")]
+
+    def test_caso_alto_continua_indo_so_ao_titular(self, monkeypatch, _nunca_envia_email_de_verdade):
+        """O alto no acionamento direto é decisão em aberto do diretor: fica
+        como está."""
+        client, supabase = _client(monkeypatch, OUVIDOR, _SupabaseFake(responsaveis=list(self.TRES)))
+
+        client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json={**VALIDACAO, "gravidade": "alto"})
+
+        assert self._nova_demanda(supabase) == [("carlos@hsm.br", "titular")]
+
+    def test_critico_sem_titular_aciona_gestor_e_substituto(self, monkeypatch, _nunca_envia_email_de_verdade):
+        """Sem titular o acionamento cai no gestor, com o alerta de setor sem
+        titular à Diretoria, como sempre; no crítico o substituto vai junto."""
+        responsaveis = [self.TRES[1], self.TRES[2]]
+        client, supabase = _client(monkeypatch, OUVIDOR, _SupabaseFake(responsaveis=responsaveis))
+
+        client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json={**VALIDACAO, "gravidade": "critico"})
+
+        assert self._nova_demanda(supabase) == [("regina@hsm.br", "gestor"), ("sara@hsm.br", "substituto")]

@@ -759,6 +759,10 @@ class TestProrrogacaoDevolveOCasoParaAFila:
         assert {degrau.carimbo for degrau in DEGRAUS} <= carimbos
         assert "prazo_rompido_em" in carimbos
         assert "critico_avisado_em" not in carimbos
+        # O degrau de +24h saiu de `DEGRAUS` (ADR 0121), mas o carimbo dele
+        # ainda decide se o vencimento cobra o gestor: caso com prazo novo que
+        # o mantivesse perderia a cobrança do gestor no vencimento novo.
+        assert "escalonado_gestor_em" in carimbos
 
     def test_aviso_de_caso_critico_nao_e_refeito(self, monkeypatch, _nunca_envia_email_de_verdade):
         """`critico_avisado_em` não sai do prazo: é o aviso de que existe um

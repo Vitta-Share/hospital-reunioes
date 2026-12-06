@@ -356,10 +356,10 @@ def cobrar_prazos_ouvidoria() -> None:
 def escalonar_prazos_ouvidoria() -> None:
     """Sobe os degraus da escada de escalonamento da Ouvidoria (issue #336).
 
-    Véspera do vencimento avisa o titular; 24h úteis sem resposta cobram o
-    gestor da área (ou a Diretoria, quando o setor não tem gestor); 48h úteis
-    levam o caso à Diretoria Executiva. Idempotente: cada degrau tem carimbo
-    próprio e não sobe duas vezes."""
+    Véspera do vencimento avisa titular e substituto; 48h úteis levam o caso à
+    Diretoria Executiva. O gestor é cobrado no vencimento, pela cobrança de
+    prazo rompido (ADR 0121). Idempotente: cada degrau tem carimbo próprio e
+    não sobe duas vezes."""
     from app.services import ouvidoria_escalonamento
     from app.services.feriados import carregar_feriados
 
