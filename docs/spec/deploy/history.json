@@ -2,6 +2,52 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-06T03:07:30-03:00",
+      "sha": "d63fbc76763cf7eb23c3a5dd58f87eeaaf9f9756",
+      "app_version": "0.406.9",
+      "subject": "Onda onda-a-onda1: Histórico do setor em modo leitura e aviso de e-mail sem login no cadastro",
+      "raw_subject": "chore(deploy): registro da onda onda-a-onda1 (#2522)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 411,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-a-onda1: PR #2522 (sem issue), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 123,
+          "frontend": 388
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-05T19:51:24-03:00",
       "sha": "9bbca2e5c93c6b3fedaa2d9a791ae6833b0af90e",
       "app_version": "0.406.8",
