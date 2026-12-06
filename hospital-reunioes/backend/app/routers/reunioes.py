@@ -157,10 +157,17 @@ async def trocar_transcricao(
     if allowed_ids is not None and id_reuniao not in allowed_ids:
         raise HTTPException(status_code=404, detail="Reunião não encontrada")
 
-    result = supabase.table("reunioes").select("status_ata, total_acoes").eq("id_reuniao", id_reuniao).execute()
+    result = (
+        supabase.table("reunioes")
+        .select("status_ata, total_acoes, metodo_geracao")
+        .eq("id_reuniao", id_reuniao)
+        .execute()
+    )
     if not result.data:
         raise HTTPException(status_code=404, detail="Reunião não encontrada")
     _so_quem_conduz_a_ata_do_nucleo(supabase, me, id_reuniao)
+    if result.data[0].get("metodo_geracao") == "GUIADA":
+        raise HTTPException(status_code=400, detail="A Ata Guiada não tem transcrição para trocar.")
 
     status_before = result.data[0].get("status_ata")
     if status_before not in _STATUS_QUE_TROCAM_TRANSCRICAO:
@@ -178,6 +185,21 @@ async def trocar_transcricao(
             detail="A transcrição desta reunião não pode ser trocada porque a Ata já gerou pendências.",
         )
 
+    # Trava a reunião antes de apagar arquivo: o update só pega se o status
+    # ainda é o da janela, e PROCESSANDO barra o envio para assinatura e a
+    # correção enquanto a troca roda. Quem chegou depois recebe 409.
+    travada = (
+        supabase.table("reunioes")
+        .update({"status_ata": "PROCESSANDO"})
+        .eq("id_reuniao", id_reuniao)
+        .in_("status_ata", list(_STATUS_QUE_TROCAM_TRANSCRICAO))
+        .execute()
+    )
+    if not travada.data:
+        raise HTTPException(
+            status_code=409, detail="A reunião mudou de etapa enquanto a troca era pedida. Recarregue a tela."
+        )
+
     from app.services.transcricao_extractor import CONTENT_TYPE_BY_EXT
 
     transcricoes = sorted({f"{id_reuniao}/transcricao{ext}" for ext in CONTENT_TYPE_BY_EXT})
@@ -186,9 +208,10 @@ async def trocar_transcricao(
         _remover_do_storage(supabase, settings.supabase_storage_bucket_pdfs, [f"{id_reuniao}/ata_preliminar.pdf"])
     except Exception as e:
         logger.error(f"Troca de transcrição de {id_reuniao}: falha ao apagar arquivos: {e}")
+        supabase.table("reunioes").update({"status_ata": status_before}).eq("id_reuniao", id_reuniao).execute()
         raise HTTPException(
             status_code=502,
-            detail="Não foi possível apagar a transcrição anterior. Nada foi alterado; tente de novo.",
+            detail="Não foi possível apagar a transcrição anterior. A reunião continua como estava; tente de novo.",
         )
 
     supabase.table("reunioes").update(

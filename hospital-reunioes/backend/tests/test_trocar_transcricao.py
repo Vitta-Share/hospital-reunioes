@@ -212,6 +212,42 @@ class TestTrocaRecusada:
         assert reuniao["json_ata"] is not None
         assert banco.tabelas["audit_log"] == []
 
+    def test_ata_guiada_recusa(self):
+        banco = _banco()
+        _reuniao_no_banco(banco)["metodo_geracao"] = "GUIADA"
+
+        resposta = _trocar(SUPER_ADMIN, banco)
+
+        assert resposta.status_code == 400, resposta.text
+        assert _reuniao_no_banco(banco)["json_ata"] is not None
+
+    def test_quem_chega_depois_de_outra_mudanca_de_etapa_recebe_409_e_nada_sai(self, monkeypatch):
+        # Simula o envio para assinatura entre a leitura e a trava.
+        banco = _banco()
+        original = banco.table
+
+        def table(nome):
+            consulta = original(nome)
+            if nome == "reunioes":
+                update_original = consulta.update
+
+                def update(campos):
+                    if campos.get("status_ata") == "PROCESSANDO":
+                        _reuniao_no_banco(banco)["status_ata"] = "AGUARDANDO_ASSINATURA"
+                    return update_original(campos)
+
+                consulta.update = update
+            return consulta
+
+        monkeypatch.setattr(banco, "table", table)
+
+        resposta = _trocar(SUPER_ADMIN, banco)
+
+        assert resposta.status_code == 409, resposta.text
+        assert _reuniao_no_banco(banco)["status_ata"] == "AGUARDANDO_ASSINATURA"
+        assert f"{REUNIAO}/transcricao.docx" in banco.storage.arquivos["transcricoes"]
+        assert banco.tabelas["audit_log"] == []
+
     def test_reuniao_inexistente_responde_404(self):
         banco = _banco()
         banco.tabelas["reunioes"] = []
