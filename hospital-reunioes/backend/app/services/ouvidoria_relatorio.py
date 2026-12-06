@@ -59,7 +59,13 @@ import httpx
 from jinja2 import Environment, FileSystemLoader
 from postgrest.exceptions import APIError
 
-from app.services import ai_processor, ouvidoria_metricas, ouvidoria_nota_externa, ouvidoria_notificacoes
+from app.services import (
+    ai_processor,
+    ouvidoria_metricas,
+    ouvidoria_nota_externa,
+    ouvidoria_notificacoes,
+    visual_documentos,
+)
 from app.services.audit import log_action
 from app.services.email_service import enviar_com_anexo, transporte_configurado
 from app.services.ouvidoria_metricas import Periodo
@@ -71,7 +77,7 @@ from app.services.pdf import gerar_pdf
 logger = logging.getLogger(__name__)
 
 TEMPLATE_DIR = os.path.join(os.path.dirname(__file__), "..", "templates")
-_jinja = Environment(loader=FileSystemLoader(TEMPLATE_DIR), autoescape=True)
+_jinja = visual_documentos.registrar(Environment(loader=FileSystemLoader(TEMPLATE_DIR), autoescape=True))
 
 QUINZENAL = "quinzenal"
 MENSAL = "mensal"

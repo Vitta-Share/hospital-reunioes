@@ -18,11 +18,12 @@ from typing import Any
 from jinja2 import Environment, FileSystemLoader
 
 from app.config import settings
+from app.services import visual_documentos
 from app.services.email_service import TEMPLATES_DIR, enviar_email
 
 logger = logging.getLogger(__name__)
 
-_env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
+_env = visual_documentos.registrar(Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True))
 
 _DIAS_SEMANA_PTBR = {
     0: "segunda-feira",
