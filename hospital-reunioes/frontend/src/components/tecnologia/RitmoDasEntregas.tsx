@@ -23,6 +23,7 @@ import { useIntencaoDeHover } from "@/hooks/useIntencaoDeHover";
 import { useMovimentoReduzido } from "@/hooks/useMovimentoReduzido";
 
 import { classeDoProjeto, type Projeto, rotuloDoProjeto } from "./demandas";
+import { MarcaDaTecnologia, tomDoProjeto } from "./visualNovo";
 
 export type Tamanho = "P" | "M" | "G";
 
@@ -148,9 +149,12 @@ type PropsDaBarra = {
 export function SeloDoProjeto({ projeto, nome }: { projeto?: Projeto | null; nome?: string | null }) {
   if (!projeto) return null;
   return (
-    <span className={`shrink-0 px-1.5 py-0.5 rounded text-[11px] font-medium ${classeDoProjeto(projeto)}`}>
+    <MarcaDaTecnologia
+      tom={tomDoProjeto(projeto)}
+      classeDeHoje={`shrink-0 px-1.5 py-0.5 rounded text-[11px] font-medium ${classeDoProjeto(projeto)}`}
+    >
       {rotuloDoProjeto(projeto, nome)}
-    </span>
+    </MarcaDaTecnologia>
   );
 }
 
