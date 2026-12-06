@@ -816,6 +816,14 @@ _Evitar_: decidir pelo tamanho da frase.
 **Texto corrido**:
 O texto com maiúscula e minúscula: parágrafo, aviso (toast), mensagem de erro, texto de ajuda, placeholder, corpo de diálogo, o texto de cada aviso do sino e a conversa da Tecnologia.
 
+**Documento da plataforma**:
+O PDF ou o e-mail que o app gera com o nome do hospital: ata, POP, relatório e cartazes da Ouvidoria, termos e atas da Conduta e do NSP, e todos os e-mails, inclusive os de acesso. Segue o núcleo da marca como as telas, atrás da chave `VISUAL_NOVO_DOCUMENTOS` até o diretor aprovar a Amostra dos documentos (ADR 0124). Muda só a aparência: o texto e o formato da página ficam, e o documento assinado não é gerado de novo.
+_Evitar_: template, layout, relatório (para o conjunto).
+
+**Amostra dos documentos**:
+Os 50 modelos de Documento da plataforma gerados com dados fictícios e a chave ligada, numa página na Vercel e nos e-mails enviados de verdade à caixa do diretor, para ele aprovar antes de produção (ADR 0124).
+_Evitar_: homologação, preview com dado real.
+
 **Vídeo de percepção de valor**:
 O vídeo de uma entrega (PRD) feito para o diretor ver o sistema funcionando (ADR 0026, ADR 0045): a unidade é o que mudou, não a tarefa.
 
