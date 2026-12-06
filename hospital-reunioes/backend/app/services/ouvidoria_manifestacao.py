@@ -61,7 +61,14 @@ from app.services.ouvidoria_prazos import (
     projetar_prazo,
     vencimento_apos_retomada,
 )
-from app.services.ouvidoria_responsaveis import Destinatario, escolher_destinatario
+from app.services.ouvidoria_responsaveis import (
+    GESTOR,
+    SUBSTITUTO,
+    TITULAR,
+    Destinatario,
+    destinatarios_nos_papeis,
+    escolher_destinatario,
+)
 from app.services.ouvidoria_retencao import barrar_caso_apagado
 from app.services.ouvidoria_taxonomia import (
     SetorDoCadastro,
@@ -426,6 +433,12 @@ class AreaAcionavel:
     feriados: frozenset[dt.date]
     prazo_da_area: Prazo
     prazo_conclusivo: Prazo | None
+    # Quem MAIS recebe o acionamento além do `destinatario`: no caso crítico,
+    # o resto de titular, substituto e gestor vigentes com email, um envio por
+    # email (ADR 0121, issue #2368). Vazio nas outras gravidades. Sai daqui, e
+    # não do despacho, pelo mesmo motivo do calendário acima: nenhuma leitura
+    # de banco depois do ponto sem volta.
+    tambem_acionados: tuple[Destinatario, ...] = ()
 
 
 def conferir_o_acionamento(supabase, caso: dict, pedido, hoje: dt.date) -> AreaAcionavel:
@@ -467,7 +480,8 @@ def conferir_o_acionamento(supabase, caso: dict, pedido, hoje: dt.date) -> AreaA
     do_cadastro = exigir_setor_do_cadastro(supabase, pedido.setor)
     setor = do_cadastro.nome
 
-    destinatario = escolher_destinatario(carregar_responsaveis(supabase, setor), hoje)
+    responsaveis = carregar_responsaveis(supabase, setor)
+    destinatario = escolher_destinatario(responsaveis, hoje)
     if destinatario is None:
         # Sem titular e sem gestor não há para quem despachar. Recusar é a
         # única saída honesta: acionar assim mandaria a demanda para o vazio e
@@ -475,6 +489,9 @@ def conferir_o_acionamento(supabase, caso: dict, pedido, hoje: dt.date) -> AreaA
         raise AtoRecusado(recusa_de_setor_sem_responsavel(setor))
 
     return AreaAcionavel(
+        tambem_acionados=(
+            tambem_acionados_no_critico(responsaveis, hoje, destinatario) if pedido.gravidade == "critico" else ()
+        ),
         setor=setor,
         setor_id=do_cadastro.id,
         destinatario=destinatario,
@@ -488,6 +505,22 @@ def conferir_o_acionamento(supabase, caso: dict, pedido, hoje: dt.date) -> AreaA
         prazo_conclusivo=(
             carregar_prazo_conclusivo(supabase, pedido.gravidade) if not caso.get("prazo_conclusivo_em") else None
         ),
+    )
+
+
+def tambem_acionados_no_critico(
+    responsaveis: list[dict], hoje: dt.date, destinatario: Destinatario
+) -> tuple[Destinatario, ...]:
+    """Quem recebe o acionamento do crítico junto com o `destinatario`.
+
+    Titular, substituto e gestor vigentes com email (ADR 0121, issue #2368),
+    menos quem já é o destinatário: o mesmo email em dois papéis recebe um
+    envio só, como em `destinatarios_nos_papeis`."""
+    principal = destinatario.email.strip().lower()
+    return tuple(
+        d
+        for d in destinatarios_nos_papeis(responsaveis, hoje, (TITULAR, SUBSTITUTO, GESTOR))
+        if d.email.strip().lower() != principal
     )
 
 
@@ -859,6 +892,26 @@ def acionar_a_area(
             "Confira a manifestação no painel."
         )
     ouvidoria_notificacoes.despachar_agora_se_puder(supabase, notificacao, agora, feriados)
+
+    # O crítico vai também ao resto de titular, substituto e gestor (ADR 0121),
+    # cada um com o próprio link: o link nasce no despacho de cada notificação.
+    # Não há resposta dupla: a primeira resposta consome os links vivos do caso
+    # (ADR 0099, decisão 6). Melhor esforço: o acionamento principal já está
+    # registrado, e uma cópia que não grava não pode desfazê-lo.
+    for outro in area.tambem_acionados:
+        copia = ouvidoria_notificacoes.registrar(
+            supabase,
+            manifestacao_id=manifestacao_id,
+            gatilho=ouvidoria_notificacoes.GATILHO_NOVA_DEMANDA,
+            destinatario_nome=outro.nome,
+            destinatario_email=outro.email,
+            papel_destinatario=outro.papel,
+            enviar_a_partir_de=ouvidoria_notificacoes.quando_enviar(agora, pedido.gravidade, feriados),
+        )
+        if copia is None:
+            logger.error("Falha ao registrar o acionamento do %s na manifestação %s", outro.papel, manifestacao_id)
+            continue
+        ouvidoria_notificacoes.despachar_agora_se_puder(supabase, copia, agora, feriados)
 
     if destinatario.alerta_diretoria:
         alertar_diretoria_sem_titular(supabase, manifestacao_id, destinatario.nome, pedido.gravidade, agora, feriados)
