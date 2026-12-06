@@ -319,6 +319,18 @@ _Evitar_: "NSP" sozinho em texto para o paciente; estender a exceção de sigilo
 **Em análise pelo NSP**:
 O selo do caso que o ouvidor confirmou para o [Núcleo de Segurança do Paciente]. Na resposta de um caso com o selo, o agente aponta frases que admitem ou negam falha antes do envio.
 
+**Sinalização ao Canal de Conduta**:
+O envio de uma [Manifestação] que relata conduta grave de um profissional ao [Comitê de Conduta]: abre um caso no [Canal de Conduta] com o relato integral e origem Ouvidoria, e a manifestação segue aberta. O nome e o contato de quem manifestou só vão ao caso quando a pessoa aceita ser procurada pelo Comitê. O selo do caso é "Encaminhado ao Canal de Conduta".
+_Evitar_: "transferir" ao Canal; mandar a identidade sem o aceite de contato.
+
+**Encaminhar (na Ouvidoria)**:
+O botão de "Validar e acionar" que faz o envio ao [Núcleo de Segurança do Paciente] e a [Sinalização ao Canal de Conduta], um ou os dois na mesma manifestação, com um protocolo só na Ouvidoria. Vale igual com ou sem sugestão do agente, e só envia com os [Dados mínimos] preenchidos ou marcados como não informados.
+_Evitar_: confundir com o [Encaminhamento (do Núcleo)], que é o envio que o Núcleo faz a outro canal.
+
+**Dados mínimos**:
+O que um caso precisa levar para a apuração começar. Ao Núcleo: o paciente (nome e nascimento, ou o número do atendimento), a data ou o período, o setor ou local e o fato concreto. Ao Canal: o profissional citado (nome, função, descrição, ou setor e turno), a data ou o período, o setor ou local e o fato concreto. Cada um aceita "Não informado pelo manifestante" com motivo de uma linha, e nunca trava o envio. O app preenche o que já está nos campos da manifestação; o agente, que só vê o relato pseudonimizado, diz o que o relato traz.
+_Evitar_: pedir dano ou consequência ao ouvidor (isso é da apuração); opinião no lugar do fato ("atendimento péssimo").
+
 **Assunto (do caso)**:
 A linha que o [Agente de triagem] escreve para cada caso, sem nome de pessoa nem dado clínico identificável ("Demora no resultado de tomografia"). É o que listas, painel e e-mails de cobrança mostram no lugar do começo do relato. Caso sem assunto mostra que ele não foi gerado.
 _Evitar_: confundir com a categoria, que é rótulo do ouvidor; mostrar nome de paciente em lista.
@@ -437,8 +449,8 @@ _Evitar_: confundir com a [Notificação de incidente]; "parar o relógio" de pr
 O módulo em que quem trabalha no hospital relata conduta grave e o [Comitê de Conduta] apura o caso até a medida (ADR 0097). Tem um lado público, sem login, e o lado do Comitê.
 
 **Canal de Conduta**:
-O canal próprio, sem login, em que quem trabalha no hospital, com qualquer vínculo, relata conduta grave (assédio, discriminação, violência, fraude, desvio) e acompanha o caso por protocolo e código. Pode relatar sem dizer quem é.
-_Evitar_: "o Canal" solto em texto que também fala da Ouvidoria (o [Canal aberto] é dela); "denúncia"; tratar aqui salário, escala ou atendimento a paciente.
+O canal próprio, sem login, em que quem trabalha no hospital, com qualquer vínculo, relata conduta grave (assédio, discriminação, violência, fraude, desvio) e acompanha o caso por protocolo e código. Pode relatar sem dizer quem é. Paciente e acompanhante nunca relatam direto aqui: a conduta grave de um profissional que eles contam chega pela [Sinalização ao Canal de Conduta], com origem Ouvidoria.
+_Evitar_: "o Canal" solto em texto que também fala da Ouvidoria (o [Canal aberto] é dela); "denúncia"; tratar aqui salário, escala ou queixa de atendimento sem conduta grave (grosseria, tom ríspido, discordância da conduta médica ficam na Ouvidoria).
 
 **Comitê de Conduta**:
 O [Colegiado] que trata os casos do [Canal de Conduta]: três membros votantes e um ou dois suplentes, cada um com [Participação] vigente e termo assinado. Quem nomeia e retira os membros é a [Diretoria executiva (do Canal)].
