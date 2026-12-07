@@ -54,6 +54,12 @@ def _caso(**mudancas) -> dict:
         "apagamento_pedido_em": None,
         "nsp_sugerido": False,
         "nsp_decisao": None,
+        # Os Dados mínimos do Encaminhar ao Núcleo (#2369).
+        "relato_integral": "A paciente caiu do leito na madrugada.",
+        "paciente_nome": "Ana Maria Souza",
+        "paciente_nascimento": "1948-03-02",
+        "data_ocorrencia": "2026-08-13",
+        "local_informado": "Quarto 412",
     }
     caso.update(mudancas)
     return caso

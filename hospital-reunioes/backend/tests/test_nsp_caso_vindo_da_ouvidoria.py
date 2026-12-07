@@ -405,7 +405,9 @@ class TestOEmailAbreOCasoNoModulo:
         ciência dele (na fila, na retentativa ou no Reenviar) ainda sai com o
         link por token. O texto não pode prometer o login nem o Recebido ao
         abrir, que lá não valem: o Recebido é o botão da tela."""
-        monkeypatch.setattr(ouvidoria_nucleo, "criar_a_notificacao_do_nucleo", lambda _sb, _manifestacao_id, _agora: {})
+        monkeypatch.setattr(
+            ouvidoria_nucleo, "criar_a_notificacao_do_nucleo", lambda _sb, _manifestacao_id, _agora, _dados=None: {}
+        )
         client, supabase = _client(monkeypatch)
 
         assert _enviar_ao_nucleo(client).status_code == 200

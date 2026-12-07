@@ -69,6 +69,9 @@ class Conferencia:
     preenchidos: dict[str, Any] = field(default_factory=dict)
     faltando: list[CampoQueFalta] = field(default_factory=list)
     nao_informados: dict[str, str] = field(default_factory=dict)
+    # Os textos que o ouvidor escreveu na janela (data, setor, fato,
+    # profissional), para o destino saber o que não veio da manifestação.
+    completados: dict[str, str] = field(default_factory=dict)
 
     @property
     def pode_enviar(self) -> bool:
@@ -142,12 +145,16 @@ def conferir(
     preenchidos: dict[str, Any] = {}
     faltando: list[CampoQueFalta] = []
     nao_informado: dict[str, str] = {}
+    escritos: dict[str, str] = {}
     for campo in campos_dos_destinos(destinos):
         if campo == "paciente":
             valor = _paciente(manifestacao, completados.get("paciente"))
         else:
             valor = _texto(completados.get(campo))
-            valor = valor[:LIMITE_DO_TEXTO] if valor else _da_manifestacao(campo, manifestacao, leitura)
+            if valor:
+                valor = escritos[campo] = valor[:LIMITE_DO_TEXTO]
+            else:
+                valor = _da_manifestacao(campo, manifestacao, leitura)
         if valor:
             preenchidos[campo] = valor
             continue
@@ -156,4 +163,4 @@ def conferir(
             nao_informado[campo] = motivo[:LIMITE_DO_MOTIVO]
             continue
         faltando.append(CampoQueFalta(campo=campo, rotulo=ROTULOS[campo], dica=DICAS[campo]))
-    return Conferencia(preenchidos=preenchidos, faltando=faltando, nao_informados=nao_informado)
+    return Conferencia(preenchidos=preenchidos, faltando=faltando, nao_informados=nao_informado, completados=escritos)

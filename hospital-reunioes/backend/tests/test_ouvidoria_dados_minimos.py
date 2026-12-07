@@ -127,7 +127,9 @@ class TestNucleo:
         assert conferencia.pode_enviar is True
 
     def test_leitura_do_agente_sem_fato_concreto_pede_o_fato(self):
-        conferencia = dm.conferir(_manifestacao(relato_integral="Atendimento péssimo."), [dm.NUCLEO], leitura={"fato": False})
+        conferencia = dm.conferir(
+            _manifestacao(relato_integral="Atendimento péssimo."), [dm.NUCLEO], leitura={"fato": False}
+        )
 
         assert _faltando(conferencia) == ["fato"]
 
@@ -181,9 +183,7 @@ class TestDestinos:
             assert conferencia.preenchidos["profissional"] == valor
 
     def test_os_dois_destinos_pedem_os_campos_comuns_uma_vez(self):
-        manifestacao = _manifestacao(
-            data_ocorrencia=None, setor=None, paciente_nome=None, paciente_nascimento=None
-        )
+        manifestacao = _manifestacao(data_ocorrencia=None, setor=None, paciente_nome=None, paciente_nascimento=None)
 
         conferencia = dm.conferir(manifestacao, [dm.NUCLEO, dm.CANAL])
 

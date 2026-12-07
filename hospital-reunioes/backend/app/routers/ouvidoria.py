@@ -2333,6 +2333,54 @@ async def arquivar_revisao_da_avaliacao(
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=_FALHA_NA_AVALIACAO) from exc
 
 
+CampoDosDadosMinimos = Literal["paciente", "profissional", "data", "setor", "fato"]
+
+
+class PacienteCompletado(BaseModel):
+    """O paciente que o ouvidor completa na janela: nome e nascimento, ou o
+    número do atendimento (ADR 0125, decisão 3)."""
+
+    nome: str | None = Field(default=None, max_length=200)
+    nascimento: dt.date | None = None
+    atendimento: str | None = Field(default=None, max_length=60)
+
+
+class CompletadosDoEncaminhar(BaseModel):
+    """O que o ouvidor escreveu na janela COMPLETAR PARA ENCAMINHAR. A data
+    aceita período aproximado ("noite de 12/11"). Dano e consequência não
+    existem aqui: são da apuração."""
+
+    paciente: PacienteCompletado | None = None
+    profissional: str | None = Field(default=None, max_length=300)
+    data: str | None = Field(default=None, max_length=200)
+    setor: str | None = Field(default=None, max_length=200)
+    fato: str | None = Field(default=None, max_length=2000)
+
+
+class DadosMinimosDoEncaminhar(BaseModel):
+    """Os Dados mínimos do Encaminhar (issue #2369, ADR 0125, decisão 4): o
+    que o ouvidor completou e o que marcou como "Não informado pelo
+    manifestante", com o motivo de uma linha. Quem decide se basta é a
+    conferência (`ouvidoria_dados_minimos`)."""
+
+    completados: CompletadosDoEncaminhar = Field(default_factory=CompletadosDoEncaminhar)
+    nao_informados: dict[CampoDosDadosMinimos, str] = Field(default_factory=dict)
+
+    @field_validator("nao_informados")
+    @classmethod
+    def _motivo_curto(cls, valor: dict[str, str]) -> dict[str, str]:
+        if any(len(motivo) > 300 for motivo in valor.values()):
+            raise ValueError("o motivo do não informado cabe em uma linha")
+        return valor
+
+
+class PedidoEnvioAoNucleo(BaseModel):
+    """O corpo do botão Enviar ao NSP do Dossiê, vazio quando a janela não
+    abriu."""
+
+    dados_minimos: DadosMinimosDoEncaminhar | None = None
+
+
 class PedidoValidacao(BaseModel):
     """O que o ouvidor confere antes de qualquer setor ser acionado: tipo,
     área e gravidade. Nada disso vem da IA: a sugestão da Ana vive em
@@ -2356,6 +2404,8 @@ class PedidoValidacao(BaseModel):
     # recusar com a frase que explica o porquê.
     nsp_decisao: Literal["confirmado", "descartado"] | None = None
     nsp_motivo: str | None = Field(default=None, max_length=300)
+    # O que a janela COMPLETAR PARA ENCAMINHAR trouxe, quando abriu (#2369).
+    dados_minimos: DadosMinimosDoEncaminhar | None = None
 
     @field_validator("setor")
     @classmethod
@@ -3054,6 +3104,7 @@ async def enviar_ao_nucleo(
     request: Request,
     manifestacao_id: str,
     tarefas: BackgroundTasks,
+    pedido: PedidoEnvioAoNucleo | None = None,
     me: dict = Depends(require_perfil_ouvidoria),
     supabase=Depends(get_supabase_client),
 ):
@@ -3063,9 +3114,32 @@ async def enviar_ao_nucleo(
     do Núcleo corre em paralelo e não mexe no estado. O prazo do Recebido sai
     da gravidade gravada no caso (crítico na hora, os demais em 1 dia útil)."""
     try:
-        return ouvidoria_manifestacao.enviar_ao_nucleo(supabase, me, manifestacao_id, relogio.agora(), tarefas)
+        dados = pedido.dados_minimos.model_dump(mode="json") if pedido and pedido.dados_minimos else None
+        return ouvidoria_manifestacao.enviar_ao_nucleo(
+            supabase, me, manifestacao_id, relogio.agora(), tarefas, dados_minimos=dados
+        )
     except ouvidoria_manifestacao.ErroDaManifestacao as erro:
         return await falha_com_a_triagem_do_nucleo(request, em_http(erro), tarefas)
+
+
+@router.get("/manifestacoes/{manifestacao_id}/dados-minimos")
+@limiter.limit("60/minute")
+async def dados_minimos_do_encaminhar(
+    request: Request,
+    manifestacao_id: str,
+    destino: Literal["nucleo", "canal"] = "nucleo",
+    setor: str | None = Query(default=None, max_length=LIMITE_SETOR),
+    me: dict = Depends(require_perfil_ouvidoria),
+    supabase=Depends(get_supabase_client),
+):
+    """Os Dados mínimos que faltam para encaminhar (issue #2369, ADR 0125).
+    Vazio: o Encaminhar envia direto. Com campos: a tela abre a janela
+    COMPLETAR PARA ENCAMINHAR só com eles. `setor` é a área escolhida na
+    validação, que ainda não foi gravada."""
+    try:
+        return ouvidoria_manifestacao.dados_minimos_que_faltam(supabase, manifestacao_id, destino, setor)
+    except ouvidoria_manifestacao.ErroDaManifestacao as erro:
+        raise em_http(erro) from erro
 
 
 CANAL_JA_SINALIZADO = "Este caso já foi sinalizado ao Canal de Conduta."

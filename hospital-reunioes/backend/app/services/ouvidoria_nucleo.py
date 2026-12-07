@@ -235,6 +235,7 @@ def enviar(
     agora: dt.datetime,
     feriados: frozenset[dt.date],
     tarefas=None,
+    dados_minimos=None,
 ) -> dict | None:
     """Manda o caso ao Núcleo: grava a ciência, a decisão e o selo, deixa o
     fato na trilha e põe o email na fila. Devolve a ciência, ou None quando ela
@@ -257,7 +258,7 @@ def enviar(
     # A notificação do Núcleo nasce antes da ciência (issue #1997): a nova
     # tentativa de um envio que parou depois dela reusa a que ficou, e o email
     # da ciência já encontra o caso no módulo.
-    notificacao_do_nucleo = criar_a_notificacao_do_nucleo(supabase, caso["id"], agora)
+    notificacao_do_nucleo = criar_a_notificacao_do_nucleo(supabase, caso["id"], agora, dados_minimos)
     if tarefas is not None and notificacao_do_nucleo.get("nasceu"):
         from app.services.seguranca_do_paciente import agente_de_triagem
 
@@ -333,10 +334,14 @@ _CAMPOS_DA_NOTIFICACAO = (
 _TURNOS_DO_NUCLEO = ("manha", "tarde", "noite")
 
 
-def criar_a_notificacao_do_nucleo(supabase, manifestacao_id: str, agora: dt.datetime) -> dict:
+def criar_a_notificacao_do_nucleo(supabase, manifestacao_id: str, agora: dt.datetime, dados_minimos=None) -> dict:
     """O caso vira a notificação de origem Ouvidoria no módulo do Núcleo.
     Devolve o id, o protocolo e se ela nasceu agora. Sem a data da ocorrência, vale a data em
-    que a manifestação foi aberta, que é quando o hospital soube."""
+    que a manifestação foi aberta, que é quando o hospital soube.
+
+    `dados_minimos` é a conferência do Encaminhar (issue #2369, ADR 0125): o
+    paciente vai ao Paciente da notificação, e o que o ouvidor completou ou
+    marcou como não informado, com o motivo, vai junto."""
     from app.services.ouvidoria_prazos import FUSO
     from app.services.seguranca_do_paciente import notificacoes as notificacoes_do_nucleo
 
@@ -360,6 +365,7 @@ def criar_a_notificacao_do_nucleo(supabase, manifestacao_id: str, agora: dt.date
         ),
         turno=periodo if periodo in _TURNOS_DO_NUCLEO else None,
         hora_aproximada=caso.get("hora_aprox"),
+        dados_minimos=dados_minimos,
     )
 
 

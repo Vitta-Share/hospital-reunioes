@@ -26,6 +26,7 @@ from fastapi import BackgroundTasks, HTTPException
 from app.services import (
     acesso_a_dados,
     ouvidoria_acionamentos,
+    ouvidoria_dados_minimos,
     ouvidoria_encerramento,
     ouvidoria_escalonamento,
     ouvidoria_notificacoes,
@@ -1135,8 +1136,64 @@ def conferir_a_decisao_do_nucleo(caso: dict, pedido) -> str | None:
     return pedido.nsp_decisao
 
 
+# O que a conferência dos Dados mínimos lê do caso (issue #2369, ADR 0125).
+# O nome de quem manifestou só entra para virar o paciente quando é ele o
+# paciente; o contato nunca é lido aqui.
+_CAMPOS_DOS_DADOS_MINIMOS = (
+    "relato_integral, paciente_nome, paciente_nascimento, manifestante_nome, manifestante_vinculo, anonimo, "
+    "data_ocorrencia, local_informado, setor, profissionais"
+)
+
+
+def conferir_os_dados_minimos(caso: dict, dados_minimos, *, destinos=(ouvidoria_dados_minimos.NUCLEO,), setor=None):
+    """A conferência dos Dados mínimos do Encaminhar (ADR 0125, decisão 4).
+    `dados_minimos` é o que o ouvidor completou ou marcou na janela
+    COMPLETAR PARA ENCAMINHAR (um dict, ou None quando a janela não abriu);
+    `setor` é a área escolhida na validação, que conta como setor."""
+    dados = dados_minimos or {}
+    manifestacao = caso | {"setor": setor} if setor else caso
+    return ouvidoria_dados_minimos.conferir(
+        manifestacao,
+        destinos,
+        completados=dados.get("completados"),
+        nao_informados=dados.get("nao_informados"),
+    )
+
+
+def exigir_os_dados_minimos_do_nucleo(caso: dict, dados_minimos, *, setor=None):
+    """A conferência que recusa: faltando campo sem valor e sem a marca de não
+    informado com motivo, o envio ao Núcleo não sai, antes de qualquer efeito."""
+    conferencia = conferir_os_dados_minimos(caso, dados_minimos, setor=setor)
+    if not conferencia.pode_enviar:
+        faltam = ", ".join(campo.rotulo for campo in conferencia.faltando)
+        raise PedidoIncompleto(
+            f"Para encaminhar ao Núcleo de Segurança do Paciente, faltam: {faltam}. "
+            "Preencha ou marque Não informado pelo manifestante, com o motivo."
+        )
+    return conferencia
+
+
+def dados_minimos_que_faltam(supabase, manifestacao_id: str, destino: str, setor: str | None) -> dict:
+    """O que a janela COMPLETAR PARA ENCAMINHAR mostra: só os campos que faltam,
+    com o rótulo e a dica. Não escreve nada."""
+    caso = _manifestacao_pedida(supabase, manifestacao_id, "id, " + _CAMPOS_DOS_DADOS_MINIMOS)
+    conferencia = conferir_os_dados_minimos(caso, None, destinos=(destino,), setor=setor)
+    return {
+        "faltando": [
+            {"campo": campo.campo, "rotulo": campo.rotulo, "dica": campo.dica} for campo in conferencia.faltando
+        ]
+    }
+
+
 def mandar_ao_nucleo(
-    supabase, me: dict, caso: dict, nucleo: NucleoAcionavel, gravidade, agora, tarefas: BackgroundTasks
+    supabase,
+    me: dict,
+    caso: dict,
+    nucleo: NucleoAcionavel,
+    gravidade,
+    agora,
+    tarefas: BackgroundTasks,
+    dados_minimos=None,
 ) -> dict:
     """O envio em si, com a recusa que o banco dá quando o caso já tem a
     ciência do Núcleo (índice único da migration 139). A notificação que nasce
@@ -1153,6 +1210,7 @@ def mandar_ao_nucleo(
             agora=agora,
             feriados=nucleo.feriados,
             tarefas=tarefas,
+            dados_minimos=dados_minimos,
         )
     except Exception as exc:
         erro = acesso_a_dados.traduzir(exc)
@@ -1192,10 +1250,13 @@ def mandar_ao_nucleo(
 # efeito.
 _CAMPOS_DA_VALIDACAO = (
     "id, status, sigilo_reforcado, tipo_manifestacao, contato_em, data_abertura, "
-    "prazo_conclusivo_em, setor, anonimizada_em, apagamento_pedido_em, nsp_sugerido, nsp_decisao"
+    "prazo_conclusivo_em, setor, anonimizada_em, apagamento_pedido_em, nsp_sugerido, nsp_decisao, "
+    + _CAMPOS_DOS_DADOS_MINIMOS
 )
 
-_CAMPOS_DO_ENVIO_AO_NUCLEO = "id, protocolo, status, gravidade, nsp_decisao, anonimizada_em, apagamento_pedido_em"
+_CAMPOS_DO_ENVIO_AO_NUCLEO = (
+    "id, protocolo, status, gravidade, nsp_decisao, anonimizada_em, apagamento_pedido_em, " + _CAMPOS_DOS_DADOS_MINIMOS
+)
 
 
 def validar_e_acionar(
@@ -1239,13 +1300,19 @@ def validar_e_acionar(
     # (issue #1621): com o apontamento do agente, validar sem decidir é
     # recusado, e descartar pede o motivo.
     decisao = conferir_a_decisao_do_nucleo(caso, pedido)
-    nucleo = conferir_o_nucleo(supabase, hoje) if decisao == ouvidoria_nucleo.CONFIRMADO else None
+    dados_minimos = None
+    nucleo = None
+    if decisao == ouvidoria_nucleo.CONFIRMADO:
+        # Com ou sem a sugestão do agente, o Encaminhar passa pelos Dados
+        # mínimos (issue #2369, ADR 0125, decisão 1).
+        nucleo = conferir_o_nucleo(supabase, hoje)
+        dados_minimos = exigir_os_dados_minimos_do_nucleo(caso, _dados_minimos_do_pedido(pedido), setor=pedido.setor)
     area = conferir_o_acionamento(supabase, caso, pedido, hoje)
     # A decisão é aplicada antes do acionamento da área: se o acionamento
     # falhar depois, a nova tentativa já não pede a decisão de novo, e o Núcleo
     # não recebe o caso duas vezes.
     if nucleo is not None:
-        mandar_ao_nucleo(supabase, me, caso, nucleo, pedido.gravidade, agora, tarefas)
+        mandar_ao_nucleo(supabase, me, caso, nucleo, pedido.gravidade, agora, tarefas, dados_minimos)
     elif decisao == ouvidoria_nucleo.DESCARTADO:
         try:
             ouvidoria_nucleo.descartar(supabase, caso=caso, motivo=pedido.nsp_motivo or "", autor=me, agora=agora)
@@ -1271,7 +1338,19 @@ def validar_e_acionar(
     )
 
 
-def enviar_ao_nucleo(supabase, me: dict, manifestacao_id: str, agora: dt.datetime, tarefas: BackgroundTasks) -> dict:
+def _dados_minimos_do_pedido(pedido) -> dict | None:
+    dados = getattr(pedido, "dados_minimos", None)
+    return dados.model_dump(mode="json") if dados is not None else None
+
+
+def enviar_ao_nucleo(
+    supabase,
+    me: dict,
+    manifestacao_id: str,
+    agora: dt.datetime,
+    tarefas: BackgroundTasks,
+    dados_minimos: dict | None = None,
+) -> dict:
     """O botão Enviar ao NSP do Dossiê, sempre disponível (ADR 0088, decisão 4).
 
     Com ou sem o apontamento do agente, e em qualquer estado do caso: a ciência
@@ -1282,8 +1361,11 @@ def enviar_ao_nucleo(supabase, me: dict, manifestacao_id: str, agora: dt.datetim
     if caso.get("nsp_decisao") == ouvidoria_nucleo.CONFIRMADO:
         raise AtoRecusado(NUCLEO_JA_ENVIADO)
 
+    # O envio manual, sem sugestão do agente, passa pela mesma conferência
+    # (issue #2369, ADR 0125, decisão 1).
     nucleo = conferir_o_nucleo(supabase, agora.astimezone(FUSO_HOSPITAL).date())
-    ciencia = mandar_ao_nucleo(supabase, me, caso, nucleo, caso.get("gravidade"), agora, tarefas)
+    conferencia = exigir_os_dados_minimos_do_nucleo(caso, dados_minimos)
+    ciencia = mandar_ao_nucleo(supabase, me, caso, nucleo, caso.get("gravidade"), agora, tarefas, conferencia)
     registrar_acesso(supabase, me, manifestacao_id, "enviar_ao_nucleo")
     return {
         "nsp_decisao": ouvidoria_nucleo.CONFIRMADO,
