@@ -686,8 +686,10 @@ def test_quem_nunca_entrou_recebe_o_link_pessoal_que_abre_as_pendencias_dele(job
     assert f"/minhas-pendencias/{token}" in email["texto"]
     assert "Atualizar minhas pendências" in email["html"]
     assert "/inicio" not in email["html"]
-    # O token do e-mail é o da pessoa, e só dela.
-    vinculo = link_pessoal.carregar(banco, token, dt.datetime.now(dt.UTC))
+    # O token do e-mail é o da pessoa, e só dela. Lido no dia do envio: o relógio de
+    # verdade passa dos 14 dias de validade e o teste quebraria com o calendário.
+    no_envio = dt.datetime.combine(SEGUNDA, dt.time(12), dt.UTC)
+    vinculo = link_pessoal.carregar(banco, token, no_envio)
     assert vinculo["participante_id"] == "P_BRUNO"
 
 
