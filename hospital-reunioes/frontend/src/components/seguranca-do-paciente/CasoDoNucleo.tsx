@@ -30,6 +30,16 @@ interface DadosDaOuvidoria {
   nao_informados: { campo: string; rotulo: string; motivo: string }[];
 }
 
+/** A data do caso. Sem o dia (issue #2531): a data que o ouvidor escreveu na janela, "data no relato" quando o
+ * relato traz e ninguém marcou, ou "data não informada" quando o manifestante não informou. */
+function quandoDoCaso(caso: CasoAberto): string {
+  if (caso.data_ocorrencia) return formatarData(caso.data_ocorrencia);
+  const escrita = caso.dados_da_ouvidoria?.completados.data;
+  if (escrita) return escrita;
+  const estado = caso.dados_minimos?.faltam.find((f) => f.campo === "data")?.estado;
+  return estado === "ausente" ? "data no relato" : formatarData(null);
+}
+
 const ROTULO_DO_COMPLETADO: Record<string, string> = {
   data: "Data ou período",
   setor: "Setor ou local",
@@ -203,7 +213,7 @@ export function CasoDoNucleo({ id }: { id: string }) {
         </div>
         <p className="text-sm text-slate-600">
           <span>{caso.setor ?? "Setor não informado"}</span>
-          {`, ${formatarData(caso.data_ocorrencia)}`}
+          {`, ${quandoDoCaso(caso)}`}
           {turno ? `, ${turno.toLowerCase()}` : ""}
           {chegou ? `. ${chegou}.` : "."}
         </p>

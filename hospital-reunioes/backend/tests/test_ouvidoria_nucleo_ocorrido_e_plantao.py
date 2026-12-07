@@ -52,6 +52,18 @@ class TestADataDoOcorrido:
         assert notificacao["data_ocorrencia"] is None
         assert dados_minimos.estados(notificacao, paciente=None)["data"] == dados_minimos.NAO_INFORMADO
 
+    def test_a_data_que_o_ouvidor_escreveu_na_janela_nao_vira_nao_informado(self, monkeypatch):
+        caso = _caso(setor_id=SETOR_ID, data_ocorrencia=None, data_abertura="2026-08-20")
+        client, supabase = _client(monkeypatch, _banco(caso))
+
+        r = _enviar(client, {"completados": {"data": "noite de 12/11"}})
+
+        assert r.status_code == 200, r.text
+        notificacao = _notificacao(supabase)
+        assert notificacao["data_ocorrencia"] is None
+        assert notificacao["dados_da_ouvidoria"]["completados"] == {"data": "noite de 12/11"}
+        assert "data" not in (notificacao.get("nao_informados") or [])
+
     def test_com_data_do_ocorrido_a_notificacao_leva_essa_data(self, monkeypatch):
         caso = _caso(setor_id=SETOR_ID, data_ocorrencia="2026-08-13", data_abertura="2026-08-20")
         client, supabase = _client(monkeypatch, _banco(caso))
