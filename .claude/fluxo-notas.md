@@ -114,6 +114,7 @@ Depois da página publicada, registre o link no PRD com <!-- automacao --> na pr
 
 ## tarefas
 
+- Também: Ana em `~/PedroDev/Ana` (o `/tarefas` do Hospital mostra depois o roteiro do Programa Ana, no mesmo formato).
 - *decisão de domínio*: o insumo externo costuma ser organograma, número ou resposta do diretor.
 - O PRD do leitor aqui é a melhoria que o diretor criou na aba Tecnologia (ADR 0077), reconhecida pelo marcador da Demanda (`prd_do_leitor` no `fluxo.json`). "Grill técnico pendente" é a que ainda não tem a marca de Refino: o próximo passo é o Refino (`/grill-with-docs #N`, o botão Refinar do PedroOS).
 - *divulgação* (`type:divulgacao`): a pessoa aprova a página; o resto é `/divulgar`.
