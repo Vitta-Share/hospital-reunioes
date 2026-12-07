@@ -63,10 +63,10 @@ def _parse_date(value: Any) -> date | None:
 
 
 def _buscar_dados_reuniao(supabase, id_reuniao: str) -> dict | None:
-    """Carrega titulo, data, hora, tipo, objetivo e id do facilitador."""
+    """Carrega titulo, data, hora, tipo, objetivo, local e id do facilitador."""
     res = (
         supabase.table("reunioes")
-        .select("id_reuniao, titulo, data, hora_inicio, tipo, objetivo, facilitador_id")
+        .select("id_reuniao, titulo, data, hora_inicio, tipo, objetivo, facilitador_id, local")
         .eq("id_reuniao", id_reuniao)
         .limit(1)
         .execute()
@@ -116,6 +116,7 @@ def _montar_contexto(reuniao: dict, destinatario_nome: str, facilitador_nome: st
         "tipo": reuniao.get("tipo"),
         "facilitador_nome": facilitador_nome,
         "objetivo": reuniao.get("objetivo"),
+        "local": reuniao.get("local"),
         "destinatario_nome": destinatario_nome,
         "frontend_url": settings.frontend_url,
         # URL absoluta servida pelo frontend (Next.js public/). Em prod o Gmail consegue
@@ -143,6 +144,8 @@ def _texto_fallback(reuniao: dict, destinatario_nome: str, facilitador_nome: str
         f"Data: {data_str}",
         f"Horário: {hora_str}",
     ]
+    if reuniao.get("local"):
+        linhas.append(f"Local: {reuniao['local']}")
     if reuniao.get("tipo"):
         linhas.append(f"Tipo: {reuniao['tipo']}")
     if facilitador_nome:

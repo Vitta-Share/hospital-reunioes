@@ -104,7 +104,18 @@
     </tr>
   </table>
 
-  {% if objetivo %}
+  {% if local %}<!-- Local -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
+    <tr>
+      <td style="background:{{ e.cor('#f8fafc', 'cor_superficie_rebaixada') }};border:1px solid {{ e.cor('#e2e8f0', 'cor_borda_sutil') }};border-radius:{{ e.raio('8px') }};padding:12px 16px;">
+        <p style="font-size:10px;font-weight:{{ e.peso(700) }};text-transform:uppercase;letter-spacing:.8px;color:{{ e.cor('#94a3b8', 'cor_texto_secundario') }};margin:0 0 4px;">
+          Local
+        </p>
+        <p style="font-size:14px;font-weight:{{ e.peso(600) }};color:{{ e.cor('#334155', 'cor_texto') }};margin:0;">{{ local }}</p>
+      </td>
+    </tr>
+  </table>
+  {% endif %}{% if objetivo %}
   <!-- Objetivo -->
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
     <tr>
