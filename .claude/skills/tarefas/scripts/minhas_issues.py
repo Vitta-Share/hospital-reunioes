@@ -1,4 +1,4 @@
-"""Check de um minuto das issues abertas de quem pede, o `/minhas-issues` (issue #956).
+"""Check de um minuto das issues abertas de quem pede, a parte "Suas tarefas" do `/tarefas` (issue #956).
 
 Só leitura: consulta gh, git e a status page do GitHub e imprime 4 blocos
 (semáforo, em andamento, na fila, plano). Toda ação sai como comando pronto;
