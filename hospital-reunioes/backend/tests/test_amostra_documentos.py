@@ -67,7 +67,7 @@ def amostra_desligada(tmp_path_factory) -> Path:
 
 
 def _modelos_de_pdf() -> set[str]:
-    return {f.stem for f in TEMPLATES.glob("*.html") if not f.name.startswith("email_")}
+    return {f.stem for f in TEMPLATES.glob("*.html") if not f.name.startswith(("email_", "_"))}
 
 
 def _modelos_de_email() -> set[str]:
