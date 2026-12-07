@@ -1,4 +1,4 @@
-"""Resumo das issues abertas por pessoa, agrupadas pelo PRD, o `/resumo-issues`.
+"""Resumo das issues abertas por pessoa, agrupadas pelo PRD, a tela de início do `/tarefas`.
 
 Só leitura. A coleta (uma consulta GraphQL e os estados de Onda do PedroOS) fica em
 `coletar`; o miolo puro é `montar(issues)` e `painel(issues, ondas)`, que os testes

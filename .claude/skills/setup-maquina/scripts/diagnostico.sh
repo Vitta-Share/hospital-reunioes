@@ -74,7 +74,7 @@ checa_claude_versao() { # OK se claude --version >= CLAUDE_MIN; FALTA abaixo ou 
   else falta "claude >= $CLAUDE_MIN" "tem $v; atualize: curl -fsSL https://claude.ai/install.sh | bash"; fi
 }
 # Fluxo automático (ADR 0068): o settings DO USUÁRIO precisa do deny de force push contra a main e
-# do autoMode (o modo auto não lê autoMode do settings do projeto). A subida, a /minhas-issues e a
+# do autoMode (o modo auto não lê autoMode do settings do projeto). A subida, a /tarefas e a
 # escrituração em issue e PR vão em autoMode.allow, em prosa, para o classificador seguir olhando
 # destino e conteúdo; em permissions.allow eles pulariam o classificador, e esse allow vale também
 # no settings do projeto, então os do projeto entram na varredura. Só pergunta ao jq se a regra
