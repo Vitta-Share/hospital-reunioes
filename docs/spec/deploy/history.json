@@ -2,6 +2,51 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-06T21:15:49-03:00",
+      "sha": "2029d5cf58f02fb5139db2c077354b48abb83c81",
+      "app_version": "0.410.0",
+      "subject": "Onda onda-documentos-onda1: Valores visuais dos PDFs e e-mails num lugar só, com a chave VISUAL_NOVO_DOCUMENTOS",
+      "raw_subject": "chore(deploy): registro da onda onda-documentos-onda1 (#2561)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2526
+      ],
+      "result": "healthy",
+      "duration_seconds": 118,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-documentos-onda1: PR #2561 (issue #2544), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 26
+        },
+        "health_s": 10
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-06T21:11:38-03:00",
       "sha": "56ffd74d93b076aa553d534b357fb086b1d776bc",
       "app_version": "0.409.0",
