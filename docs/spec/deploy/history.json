@@ -2,6 +2,49 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-07T19:49:43-03:00",
+      "sha": "83175f80429bd168221a464aa77c8468724e0486",
+      "app_version": "0.415.0",
+      "subject": "PR #2585, issue #2319: Documentos do Canal numa pasta da ClickSign só da administradora",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2585)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 305,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2585, issue #2319. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 25
+        },
+        "health_s": 10
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-07T19:45:40-03:00",
       "sha": "44ece145e270a78092c7cb62ff4d56b12e583341",
       "app_version": "0.414.2",
