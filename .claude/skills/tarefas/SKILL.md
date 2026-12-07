@@ -83,6 +83,8 @@ Sem argumento, "Suas tarefas" é a fila do login do `gh api user`. Com `@login`,
    - *Com outra pessoa:* nada seu ali; diga quem e o número.
    Fecha com uma frase de balanço: "Você não deve nada ao diretor" quando nenhuma tarefa do diretor espera por quem pediu, ou a lista curta do que você deve a ele.
 
+   **👥 O time.** Depois do balanço, o mesmo para cada outra pessoa da lista `pessoas` do `fluxo.json`, menos o diretor: uma linha por pessoa dizendo o que ela já consegue tocar (os números do Pronto para fazer no nome dela, fora o que está em sessão) e se deve algo ao diretor ou se está tudo com ele. Pessoa sem nada aberto: "nada aberto".
+
    Feche com: "Diga o número (ou "faz o 🎯") e eu te guio." Não mostre painel de PRDs, quadro por pessoa nem a tabela da fila: só se a pessoa pedir ("mostra os PRDs", "mostra o quadro", "mostra a fila").
 
 ### Regras de escrita
