@@ -2,6 +2,57 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-06T21:11:38-03:00",
+      "sha": "56ffd74d93b076aa553d534b357fb086b1d776bc",
+      "app_version": "0.409.0",
+      "subject": "Onda onda-nsp-onda1: Dados mínimos e paciente da notificação; Marca de diretora médica no cadastro de usuários",
+      "raw_subject": "chore(deploy): registro da onda onda-nsp-onda1 (#2559 #2556)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 1466,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "245_nsp_paciente_e_dados_minimos.sql",
+        "246_nsp_diretora_medica.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-nsp-onda1: PR #2559 (issue #2527), PR #2556 (issue #2528), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 7,
+        "build_s": {
+          "backend": 100,
+          "frontend": 334
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-06T20:00:34-03:00",
       "sha": "59b25ab3c2555d7720f2aea65eaec79794d2eac4",
       "app_version": "0.408.0",
