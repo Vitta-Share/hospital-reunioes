@@ -40,7 +40,7 @@ from app.config import settings
 from app.services import agente_de_texto, ai_processor
 from app.services.agente_de_texto import AgenteDeTextoError
 from app.services.prompt_loader import load_prompt
-from app.services.seguranca_do_paciente import esclarecimentos, triagem_do_agente
+from app.services.seguranca_do_paciente import esclarecimentos, notificacoes, triagem_do_agente
 from app.utils.text_sanitizer import sanitizar_travessao
 
 logger = logging.getLogger(__name__)
@@ -197,7 +197,7 @@ def classificar_pelo_agente_do_nucleo(
 # ═══════════════════════════════════════════════════════════════════════════
 
 _CAMPOS_DA_NOTIFICACAO = (
-    "id, relato, setor_id, data_ocorrencia, turno, chegou_ao_paciente, grave_ou_morte, "
+    "id, relato, leito_ou_atendimento, setor_id, data_ocorrencia, turno, chegou_ao_paciente, grave_ou_morte, "
     "percebido_ou_reclamacao, notificante_nome, notificante_contato, estado"
 )
 
@@ -288,7 +288,10 @@ def _rodar_o_agente_do_nucleo(
     `ainda_vale()` depois da resposta do modelo. Devolve None quando gravou,
     ou o motivo de não ter gravado."""
     entrada = triagem_do_agente.entrada_da_notificacao(
-        linha, setor=_nome_do_setor(supabase, linha.get("setor_id")), esclarecimentos=texto_dos_esclarecimentos
+        linha,
+        setor=_nome_do_setor(supabase, linha.get("setor_id")),
+        esclarecimentos=texto_dos_esclarecimentos,
+        paciente=notificacoes.paciente_do_caso(supabase, linha["id"]),
     )
     modelo = settings.nsp_agente_modelo
     triagem = classificar_pelo_agente_do_nucleo(

@@ -208,13 +208,37 @@ def _sem_quem_notificou(relato: str, nome: str | None, contato: str | None) -> s
     return relato
 
 
-def entrada_da_notificacao(linha: dict, *, setor: str | None, esclarecimentos: str = "") -> dict:
+def _sem_o_paciente(texto: str, paciente: dict | None) -> str:
+    """O Paciente da notificação sai do texto pelo valor (issue #2527, ADR
+    0119 decisão 2): nunca vai ao agente, mesmo quando quem notificou o
+    repetiu no relato. O leito e o atendimento saem inteiros e só como termo
+    solto: o leito "2" não toca o 2026 da data nem o 20 da dose. O nome sai
+    palavra a palavra, como o de quem notificou."""
+    if not paciente:
+        return texto
+    for campo, marca in (
+        ("leito", "[LEITO]"),
+        ("atendimento", "[ATENDIMENTO]"),
+        ("leito_ou_atendimento", "[LEITO]"),
+    ):
+        valor = (paciente.get(campo) or "").strip()
+        if valor:
+            texto = re.sub(rf"(?<!\w){re.escape(valor)}(?!\w)", marca, texto, flags=re.IGNORECASE)
+    return _sem_quem_notificou(texto, paciente.get("nome"), None)
+
+
+def entrada_da_notificacao(
+    linha: dict, *, setor: str | None, esclarecimentos: str = "", paciente: dict | None = None
+) -> dict:
     """Os campos do formato de entrada do Anexo B, e só eles, a partir da
     linha da notificação. O relato e as respostas de esclarecimento (issue
-    #1991) já saem pseudonimizados e sem o nome e o contato de quem notificou."""
+    #1991) já saem pseudonimizados, sem o nome e o contato de quem notificou
+    e sem o Paciente da notificação (issue #2527)."""
     nome, contato = linha.get("notificante_nome"), linha.get("notificante_contato")
-    relato = _sem_quem_notificou(linha.get("relato") or "", nome, contato)
-    esclarecimentos = _sem_quem_notificou(esclarecimentos or "", nome, contato)
+    # O leito ou o atendimento que o formulário do QR grava na notificação.
+    paciente = {**(paciente or {}), "leito_ou_atendimento": linha.get("leito_ou_atendimento")}
+    relato = _sem_o_paciente(_sem_quem_notificou(linha.get("relato") or "", nome, contato), paciente)
+    esclarecimentos = _sem_o_paciente(_sem_quem_notificou(esclarecimentos or "", nome, contato), paciente)
     grave = linha.get("grave_ou_morte")
     return {
         "relato": pseudonimizar(relato),
