@@ -103,6 +103,8 @@ _COLUNAS_OPCIONAIS = (
     "perfil_conduta",
     # Responsável técnico (migration 241, issue #2248): a lista do admin.
     "responsavel_tecnico",
+    # Diretora médica (migration 246, issue #2528): a lista do admin.
+    "diretora_medica",
 )
 
 _COLUNA_INEXISTENTE = "42703"
