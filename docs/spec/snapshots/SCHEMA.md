@@ -325,7 +325,7 @@ erDiagram
         TEXT setor
         user_role role
         BOOLEAN ativo
-        _ mais_colunas "+17"
+        _ mais_colunas "+18"
     }
     reunioes {
         VARCHAR id_reuniao PK
@@ -1979,6 +1979,7 @@ erDiagram
 | `participantes` | `participantes_github_login_lower_idx` | `(lower(github_login` | `103_tecnologia_vinculo.sql` |
 | `participantes` | `idx_participantes_perfil_contas_medicas` | `perfil_contas_medicas` | `116_contas_medicas_fundacao.sql` |
 | `participantes` | `uq_participantes_responsavel_tecnico` | `responsavel_tecnico` | `241_nsp_responsavel_tecnico.sql` |
+| `participantes` | `uq_participantes_diretora_medica` | `diretora_medica` | `246_nsp_diretora_medica.sql` |
 | `reunioes` | `idx_reunioes_status` | `status_ata` | `002_create_reunioes.sql` |
 | `reunioes` | `idx_reunioes_data` | `data DESC` | `002_create_reunioes.sql` |
 | `reunioes` | `idx_reunioes_setor` | `setor` | `002_create_reunioes.sql` |
