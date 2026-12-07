@@ -28,6 +28,7 @@ from __future__ import annotations
 import datetime as dt
 import glob
 import os
+import re
 import sys
 
 import pytest
@@ -378,7 +379,8 @@ class TestOEmailDoAviso:
         o email é montado, aquela coluna já vale Centro Medico."""
         email = self._email_da_area_antiga(monkeypatch, _nunca_envia_email_de_verdade)
 
-        assert f"Setor: <strong>{SETOR_ANTIGO}</strong>" in email["html"]
+        # O <strong> leva o peso do núcleo com a chave VISUAL_NOVO_DOCUMENTOS ligada (#2548).
+        assert re.search(rf"Setor: <strong[^>]*>{SETOR_ANTIGO}</strong>", email["html"])
         assert f"do setor {SETOR_ANTIGO}" in email["texto"]
         assert SETOR_NOVO not in email["html"]
         assert SETOR_NOVO not in email["texto"]

@@ -316,11 +316,15 @@ NUCLEO_JA_RECEBEU = "O Núcleo de Segurança do Paciente já confirmou o recebim
 # Paleta da estratificação visual (RN-34). Os hex são os da spec da Diretoria,
 # como default trocável: a paleta da casa ainda aguarda confirmação do DP, e
 # quando ela vier a troca é aqui, num lugar só.
+#
+# O `estado` é o dos cinco do núcleo da marca que a faixa usa com a chave
+# VISUAL_NOVO_DOCUMENTOS ligada (issue #2548, ADR 0124): a gravidade desce a
+# escala do mais urgente para o mais calmo.
 FAIXAS_GRAVIDADE = {
-    "critico": {"cor": "#B3261E", "rotulo": "CRÍTICO"},
-    "alto": {"cor": "#C77700", "rotulo": "ALTO"},
-    "medio": {"cor": "#1F3864", "rotulo": "MÉDIO"},
-    "baixo": {"cor": "#5F5E5A", "rotulo": "BAIXO"},
+    "critico": {"cor": "#B3261E", "rotulo": "CRÍTICO", "estado": "critico"},
+    "alto": {"cor": "#C77700", "rotulo": "ALTO", "estado": "alerta"},
+    "medio": {"cor": "#1F3864", "rotulo": "MÉDIO", "estado": "atencao"},
+    "baixo": {"cor": "#5F5E5A", "rotulo": "BAIXO", "estado": "informacao"},
 }
 
 
@@ -328,8 +332,8 @@ FAIXAS_GRAVIDADE = {
 # cabeçalho continua sendo a da GRAVIDADE (RN-34); estes dois tons dizem outra
 # coisa, o quanto a cobrança já subiu. Âmbar é o lembrete antes de vencer;
 # vermelho é o caso que já estourou e não foi respondido.
-AVISO_ATENCAO = {"fundo": "#fffbeb", "borda": "#fde68a", "texto": "#92400e"}
-AVISO_URGENTE = {"fundo": "#fef2f2", "borda": "#fecaca", "texto": "#991b1b"}
+AVISO_ATENCAO = {"fundo": "#fffbeb", "borda": "#fde68a", "texto": "#92400e", "estado": "atencao"}
+AVISO_URGENTE = {"fundo": "#fef2f2", "borda": "#fecaca", "texto": "#991b1b", "estado": "critico"}
 
 
 def faixa_da_gravidade(gravidade: str | None) -> dict | None:

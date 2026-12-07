@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from relogio_apoio import parar as parar_relogio  # noqa: E402
 
+from app.config import settings  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
@@ -273,7 +274,8 @@ class TestCobrancaPrazoRompido:
 
         faixa = ouvidoria_notificacoes.FAIXAS_GRAVIDADE["alto"]
         html = _nunca_envia_email_de_verdade[0]["html"]
-        assert faixa["cor"] in html
+        # Com a chave VISUAL_NOVO_DOCUMENTOS ligada, a faixa do alto é o Alerta do núcleo (#2548).
+        assert ("#FFE8DA" if settings.visual_novo_documentos else faixa["cor"]) in html
         assert faixa["rotulo"] in html
 
     def test_cobranca_leva_o_link_tokenizado_do_portal_do_setor(self, _nunca_envia_email_de_verdade):
