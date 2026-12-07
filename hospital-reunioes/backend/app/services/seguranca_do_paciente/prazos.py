@@ -398,8 +398,14 @@ def congelar_no_caso(supabase, notificacao: dict[str, Any], decisao: dict[str, A
 
 def _gravar_os_prazos(supabase, notificacao: dict[str, Any], decisao: dict[str, Any]) -> list[dict[str, Any]]:
     """Grava os vencimentos do caso e devolve as linhas gravadas."""
-    incidente_em = momento_do_incidente(notificacao["data_ocorrencia"], notificacao.get("hora_aproximada"))
     recebida_em = _instante(notificacao["criado_em"])
+    # Sem a data do ocorrido (a Ouvidoria marca "não informado", issue #2531),
+    # o prazo legal conta de quando o Núcleo soube.
+    incidente_em = (
+        momento_do_incidente(notificacao["data_ocorrencia"], notificacao.get("hora_aproximada"))
+        if notificacao.get("data_ocorrencia")
+        else recebida_em
+    )
     # A classificação é a linha da decisão gravada (DEFAULT now() da 188).
     classificada_em = _instante(decisao["criado_em"]) if decisao.get("criado_em") else relogio.agora()
     vencimentos = calcular(
