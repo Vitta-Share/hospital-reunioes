@@ -14,6 +14,7 @@ Nos modelos, a variável global é `visual`: `{{ visual.cor_acao }}`,
 `{{ visual.estados.critico.fundo }}`.
 """
 
+import re
 from collections.abc import Iterator, Mapping
 from typing import Any
 
@@ -114,8 +115,64 @@ class _Visual(Mapping):
 
 VISUAL = _Visual()
 
+# O desenho do fluxograma do POP (ADR 0024) é gravado na Versão com as cores do
+# gabarito do PRD #210, escritas no `svg.ts` do front. No PDF, com a chave
+# ligada, cada cor do gabarito vira o papel equivalente do núcleo, e o peso do
+# texto cai para o do núcleo (issue #2550).
+_PAPEL_DA_COR_DO_FLUXOGRAMA: dict[str, tuple[str, ...]] = {
+    "#2B2E7E": ("cor_superficie_marca",),
+    "#FFFFFF": ("cor_superficie",),
+    "#1E293B": ("cor_texto",),
+    "#0F172A": ("cor_texto",),
+    "#475569": ("cor_texto_secundario",),
+    "#64748B": ("cor_texto_secundario",),
+    "#94A3B8": ("cor_texto_desabilitado",),
+    "#CBD5E1": ("cor_borda",),
+    "#C7CBE8": ("cor_borda",),
+    "#E2E8F0": ("cor_borda_sutil",),
+    "#F1F5F9": ("cor_superficie_rebaixada",),
+    "#EEF0FB": ("cor_superficie_selecionada",),
+    "#FFF9EF": ("estados", "atencao", "fundo"),
+    "#F2C078": ("estados", "atencao", "borda"),
+    "#7A4E12": ("estados", "atencao", "texto"),
+    "#E8F6EE": ("estados", "sucesso", "fundo"),
+    "#88D7A4": ("estados", "sucesso", "fundo"),
+    "#A9DEC2": ("estados", "sucesso", "borda"),
+    "#5FBE8A": ("estados", "sucesso", "borda"),
+    "#1F7A4D": ("estados", "sucesso", "texto"),
+    "#14532D": ("estados", "sucesso", "texto"),
+    "#FDEEEE": ("estados", "critico", "fundo"),
+    "#F3BFBF": ("estados", "critico", "borda"),
+    "#B4443E": ("estados", "critico", "texto"),
+}
+
+
+def _valor(caminho: tuple[str, ...]) -> str:
+    valor: Any = VISUAL
+    for chave in caminho:
+        valor = valor[chave]
+    return valor
+
+
+def desenho_no_visual(svg: str) -> str:
+    """O SVG do fluxograma com as cores e o peso do conjunto que a chave escolhe.
+
+    Desligada, sai como foi gravado. Ligada, cada cor do gabarito vira a do
+    papel no núcleo e todo `font-weight` vira o peso do núcleo.
+    """
+    if not VISUAL.novo or not svg:
+        return svg
+
+    def _cor(achado: re.Match) -> str:
+        caminho = _PAPEL_DA_COR_DO_FLUXOGRAMA.get(achado.group(0).upper())
+        return _valor(caminho) if caminho else achado.group(0)
+
+    svg = re.sub(r"#[0-9A-Fa-f]{6}\b", _cor, svg)
+    return re.sub(r'font-weight="\d+"', f'font-weight="{VISUAL.peso_forte}"', svg)
+
 
 def registrar(env: Environment) -> Environment:
     """Põe os valores visuais como a variável global `visual` do ambiente Jinja."""
     env.globals["visual"] = VISUAL
+    env.filters["desenho_no_visual"] = desenho_no_visual
     return env
