@@ -25,12 +25,12 @@ Um JSON, com o texto já passado pela skill `humanizer` (o diretor lê; a amostr
 
 Na coisa a fazer, `opcoes` vira a lista dos passos e `recomendacao` pode ficar vazia. Na pergunta com mais de uma opção, a recomendação é obrigatória.
 
-## Onde o rascunho mora e quem manda
+## Quem manda
 
-No `/pareamento`, o rascunho de cada card que dá para passar vai para `local/pareamento/passagens.json`, com a `versao` do card (a mesma do `descricoes.json`). A Ala Pareamento do PedroOS mostra o rascunho no card, o Pedro ajusta se quiser e clica em "Mandar ao diretor"; o clique, com a confirmação da Ala, é o "pode" dele. Numa sessão, com o "pode" do Pedro no turno:
+O `/tarefas` escreve o rascunho num arquivo do scratchpad, mostra ao Pedro e, com o "pode" dele no turno, roda:
 
 ```bash
-python3 .claude/skills/pareamento/scripts/passagem.py --repo <dono/repo> --numero <N> --rascunho <arquivo.json>
+python3 .claude/skills/tarefas/scripts/passagem.py --repo <dono/repo> --numero <N> --rascunho <arquivo.json>
 ```
 
 O script faz três coisas, nesta ordem:
@@ -43,4 +43,4 @@ O Claude do diretor (`/setup-diretor`, Parte 11) lê essa seção primeiro quand
 
 ## A volta
 
-Pergunta respondida: o diretor comenta e reatribui o card a quem perguntou, sem mexer em label. O `/pareamento` mostra esse card em "Voltou do diretor", e a sessão do botão grava a decisão no corpo e troca `needs-info` por `ready-for-agent`. Coisa a fazer: ele fecha o card, e o bloqueio nativo solta o que esperava.
+Pergunta respondida: o diretor comenta e reatribui o card a quem perguntou, sem mexer em label. O `/tarefas` mostra esse card em "Voltou para você" e, escolhido, grava a decisão no corpo e troca `needs-info` por `ready-for-agent`. Coisa a fazer: ele fecha o card, e o bloqueio nativo solta o que esperava.
