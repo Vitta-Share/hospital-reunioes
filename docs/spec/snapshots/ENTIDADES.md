@@ -1,6 +1,6 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-11-27T17:21+0000 -->
+<!-- last_update: 2026-12-07T00:06+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
@@ -2324,7 +2324,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## nsp_notificacoes
 
-> Origem: `174_nsp_notificacao_de_incidente.sql` (alterada em: 183_nsp_caso_vindo_da_ouvidoria.sql, 188_nsp_agente_de_triagem.sql)
+> Origem: `174_nsp_notificacao_de_incidente.sql` (alterada em: 183_nsp_caso_vindo_da_ouvidoria.sql, 188_nsp_agente_de_triagem.sql, 245_nsp_paciente_e_dados_minimos.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -2354,6 +2354,10 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `manifestacao_id` | `UUID` | — | — | `ouvidoria_protocolos.id` |
 | `classificar_manualmente` | `BOOLEAN` | NOT NULL | `false` | — |
 | `motivo_classificar_manualmente` | `TEXT` | — | — | — |
+| `envolveu_paciente` | `BOOLEAN` | — | — | — |
+| `nao_informados` | `TEXT[]` | NOT NULL | `'{}'` | — |
+| `notivisa_tipo` | `TEXT` | — | — | — |
+| `notivisa_sublista` | `JSONB` | — | — | — |
 
 **Indexes:**
 - `idx_nsp_notificacoes_criado_em` em `(criado_em DESC)` (de `174_nsp_notificacao_de_incidente.sql`)
@@ -3567,6 +3571,19 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 **Indexes:**
 - `idx_pendencia_anexos_acao` em `(id_acao)` (de `239_anexo_da_conclusao_da_pendencia.sql`)
 
+## nsp_pacientes_da_notificacao
+
+> Origem: `245_nsp_paciente_e_dados_minimos.sql`
+
+| Campo | Tipo | Constraints | Default | FK |
+|-------|------|-------------|---------|-----|
+| `notificacao_id` | `UUID` | PK | — | `nsp_notificacoes.id` |
+| `nome` | `TEXT` | — | — | — |
+| `leito` | `TEXT` | — | — | — |
+| `atendimento` | `TEXT` | — | — | — |
+| `criado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `atualizado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+
 ---
 
-**Resumo:** 178 tabelas vivas.
+**Resumo:** 179 tabelas vivas.

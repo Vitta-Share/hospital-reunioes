@@ -1,6 +1,6 @@
 # SCHEMA.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-11-27T17:21+0000 -->
+<!-- last_update: 2026-12-07T00:06+0000 -->
 
 Diagrama relacional do Hospital Reuniões. Renderiza nativo no GitHub.
 
@@ -116,6 +116,7 @@ erDiagram
     nsp_notificacoes ||--o{ nsp_notificacao_anexos : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_notificacoes_externas : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_notificacoes_trilha : "notificacao_id"
+    nsp_notificacoes ||--o{ nsp_pacientes_da_notificacao : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_prazos_do_caso : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_recebimentos : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_triagens : "notificacao_id"
@@ -1382,7 +1383,7 @@ erDiagram
         TEXT estado
         TEXT relato
         TEXT leito_ou_atendimento
-        _ mais_colunas "+18"
+        _ mais_colunas "+22"
     }
     nsp_notificacoes_trilha {
         UUID id PK
@@ -1951,6 +1952,14 @@ erDiagram
         BIGINT tamanho_bytes
         TIMESTAMPTZ criado_em
     }
+    nsp_pacientes_da_notificacao {
+        UUID notificacao_id PK
+        TEXT nome
+        TEXT leito
+        TEXT atendimento
+        TIMESTAMPTZ criado_em
+        TIMESTAMPTZ atualizado_em
+    }
 ```
 
 ## Indexes principais
@@ -2280,4 +2289,4 @@ erDiagram
 | `pendencia_anexos` | `idx_pendencia_anexos_acao` | `id_acao` | `239_anexo_da_conclusao_da_pendencia.sql` |
 
 ---
-**Resumo:** 178 tabelas · 306 relacionamentos FK detectados.
+**Resumo:** 179 tabelas · 307 relacionamentos FK detectados.
