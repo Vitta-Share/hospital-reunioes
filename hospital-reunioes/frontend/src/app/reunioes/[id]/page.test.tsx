@@ -542,3 +542,37 @@ describe("Trocar transcrição", () => {
     expect(screen.getByRole("button", { name: TROCAR })).toBeTruthy();
   });
 });
+
+describe("o local da reunião (issue #2458)", () => {
+  function servirCom(status_ata: string, local: string | null) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/reunioes/REU_TESTE") {
+          const corpo = { ...reuniao(status_ata, null), local };
+          return { ok: true, status: 200, json: async () => corpo } as unknown as Response;
+        }
+        return { ok: true, status: 200, json: async () => [] } as unknown as Response;
+      }),
+    );
+  }
+
+  it("a reunião programada mostra o local", async () => {
+    servirCom("PROGRAMADA", "Sala de reuniões da Diretoria");
+    montar();
+    expect(await screen.findByText("Sala de reuniões da Diretoria")).toBeTruthy();
+  });
+
+  it("a reunião com ata mostra o local junto da data e do horário", async () => {
+    servirCom("AGUARDANDO_VALIDACAO", "Auditório");
+    montar();
+    expect(await screen.findByText("Auditório")).toBeTruthy();
+  });
+
+  it("a reunião antiga sem local não mostra o campo", async () => {
+    servirCom("PROGRAMADA", null);
+    montar();
+    await esperarCarregar();
+    expect(screen.queryByText("Local")).toBeNull();
+  });
+});

@@ -39,6 +39,7 @@ import {
   Target,
   MessageSquare,
   ArrowRightLeft,
+  MapPin,
 } from "lucide-react";
 import ChatCorrecao from "@/components/reunioes/ChatCorrecao";
 import AtaEnxutaView from "@/components/reunioes/AtaEnxutaView";
@@ -140,6 +141,8 @@ interface Reuniao {
   objetivo: string | null;
   // A Recorrência leva o setor para as cópias (issue #1861).
   setor?: string | null;
+  // Onde a reunião acontece (issue #2458); a antiga não tem.
+  local?: string | null;
   status_ata: StatusAta;
   total_acoes: number;
   acoes_concluidas: number;
@@ -1632,6 +1635,12 @@ export default function ReuniaoDetailPage() {
                   <span className="text-slate-500">Tipo</span>
                   <span className="font-medium text-slate-800">{reuniao.tipo ?? "-"}</span>
                 </div>
+                {reuniao.local && (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-slate-500">Local</span>
+                    <span className="font-medium text-slate-800">{reuniao.local}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-500">Participantes</span>
                   <span className="font-medium text-slate-800">{reuniao.participantes_programada?.length ?? 0}</span>
@@ -1947,6 +1956,7 @@ export default function ReuniaoDetailPage() {
             icon: Clock,
           },
           { label: "Tipo", value: reuniao.tipo ?? "-", icon: FileText },
+          ...(reuniao.local ? [{ label: "Local", value: reuniao.local, icon: MapPin }] : []),
           ...(hideAtaSections
             ? []
             : [{ label: "Ações", value: `${reuniao.total_acoes} total`, icon: ListChecks }]),

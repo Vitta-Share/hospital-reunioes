@@ -11,6 +11,7 @@ const ORIGINAL = {
   tipo: "Diretoria",
   objetivo: "Metas do mês",
   setor: "Faturamento",
+  local: "Auditório",
   facilitador_id: "P_FACIL",
   participantes_programada: [{ id: "P_FACIL" }, { id: "P_ANA" }],
 };
@@ -32,11 +33,16 @@ describe("copiaDaRecorrencia", () => {
       tipo: "Diretoria",
       objetivo: "Metas do mês",
       setor: "Faturamento",
+      local: "Auditório",
       facilitador_id: "P_FACIL",
       participante_ids: ["P_FACIL", "P_ANA"],
       id_grupo_recorrencia: "grupo-1",
       nome_grupo_recorrencia: "Diretoria semanal",
     });
+  });
+
+  it("a cópia herda o local da original, que o agendar exige (issue #2458)", () => {
+    expect(copiaDaRecorrencia(ORIGINAL, "2026-11-17", SERIE).local).toBe("Auditório");
   });
 
   it("a cópia herda o setor da original, que o agendar exige (issue #1861)", () => {
