@@ -157,7 +157,7 @@ O desenvolvimento é **GitHub-issue-centric** (modelo Matt Pocock). Issues, PRs 
 | Grupo | Skills |
 |---|---|
 | Planejar → issues | `grill-with-docs` · `to-prd` · `to-issues` · `triage` |
-| Desenvolver | `pegar-issue` · `tdd` · `diagnose` · `prototype` · `improve-codebase-architecture` · `zoom-out` |
+| Desenvolver | `pegar-issue` · `tdd` · `prototype` · `improve-codebase-architecture` · `zoom-out` |
 | Entregar | `subir` (PR + gates + subida) · `deploy` (Coolify + health + rollback) |
 | Apoio | `snapshot` (atualiza este doc) · `atualizar-app` (dev local) |
 
