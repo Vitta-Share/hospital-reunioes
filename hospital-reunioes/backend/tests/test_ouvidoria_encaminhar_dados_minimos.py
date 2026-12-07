@@ -22,6 +22,7 @@ from test_nsp_caso_vindo_da_ouvidoria import (  # noqa: E402, F401
     SETOR_ID,
     _banco,
     _client,
+    _paragrafo,
     _reset_rate_limiter,
     emails,
 )
@@ -238,3 +239,30 @@ class TestNaTelaDoNucleo:
 
         assert r.status_code == 200, r.text
         assert supabase.notificacoes_do_nucleo == []
+
+
+class TestOKitDeConhecimento:
+    def test_o_kit_da_ouvidoria_diz_que_o_encaminhar_confere_os_dados_minimos(self):
+        trecho = _paragrafo("ouvidoria.md", "Recebido pelo NSP")
+        for termo in (
+            "Com ou sem a sugestão do agente, todo envio ao Núcleo confere antes os Dados mínimos",
+            "nome e data de nascimento, ou o número do atendimento",
+            "com tudo preenchido o envio sai direto",
+            "COMPLETAR PARA ENCAMINHAR só com os campos que faltam",
+            "período aproximado",
+            "Não informado pelo manifestante",
+            "o botão só fica bloqueado com campo sem valor e sem essa marca",
+            "Nunca se pede dano ou consequência ao ouvidor",
+            "Os casos enviados antes disso não mudam",
+        ):
+            assert termo in trecho, termo
+
+    def test_o_kit_de_seguranca_do_paciente_diz_que_o_caso_chega_com_o_paciente_e_os_nao_informados(self):
+        trecho = _paragrafo("seguranca-do-paciente.md", "Veio da Ouvidoria")
+        for termo in (
+            "também traz o paciente (nome e data de nascimento, ou o número do atendimento)",
+            "mesmo quando é ele quem manifesta",
+            "a lista do que ficou como não informado pelo manifestante, cada item com o motivo",
+            "Os casos mandados antes disso continuam como estavam",
+        ):
+            assert termo in trecho, termo
