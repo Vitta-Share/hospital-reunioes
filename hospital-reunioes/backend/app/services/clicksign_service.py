@@ -51,12 +51,13 @@ def envelope_name(id_reuniao: str) -> str:
 # ---------------------------------------------------------------------------
 # 1. Criar Envelope
 # ---------------------------------------------------------------------------
-def create_envelope(name: str) -> str | None:
+def create_envelope(name: str, pasta: str | None = None) -> str | None:
     """
     Passo 2 do fluxo: Cria um envelope no ClickSign.
+    Com `pasta`, o envelope nasce nessa pasta da conta (relação `folder`).
     Retorna o envelope_id ou None em caso de falha.
     """
-    payload = {
+    payload: dict = {
         "data": {
             "type": "envelopes",
             "attributes": {
@@ -64,6 +65,8 @@ def create_envelope(name: str) -> str | None:
             },
         }
     }
+    if pasta:
+        payload["data"]["relationships"] = {"folder": {"data": {"type": "folders", "id": pasta}}}
     try:
         with httpx.Client(timeout=30) as client:
             resp = client.post(_url("/envelopes"), json=payload, headers=_headers())

@@ -440,6 +440,7 @@ def clicksign(monkeypatch) -> _ClickSign:
     ):
         monkeypatch.setattr(clicksign_service, nome, getattr(dubla, nome))
     monkeypatch.setattr(settings, "clicksign_webhook_secret", SEGREDO_DO_WEBHOOK)
+    monkeypatch.setattr(settings, "clicksign_pasta_conduta", "pasta-do-comite")
     return dubla
 
 
