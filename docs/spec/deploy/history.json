@@ -2,6 +2,51 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-06T22:29:36-03:00",
+      "sha": "c7af363e4df1af4e70ba8c7daf871a1942045238",
+      "app_version": "0.413.0",
+      "subject": "Onda onda-documentos-onda4: PDFs da Ouvidoria no design system, relatório e cartazes, atrás da chave VISUAL_NOVO_DOCUMENTOS; PDFs do Canal de Conduta no design system, atrás da chave VISUAL_NOVO_DOCUM",
+      "raw_subject": "chore(deploy): registro da onda onda-documentos-onda4 (#2571 #2570 #2569)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2526
+      ],
+      "result": "healthy",
+      "duration_seconds": 265,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-documentos-onda4: PR #2571 (issue #2551), PR #2570 (issue #2552), PR #2569 (issue #2553), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 10,
+        "build_s": {
+          "backend": 18
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-06T22:11:46-03:00",
       "sha": "bd1e9336874a97011aeb8e5b34c9ca027f92a8cb",
       "app_version": "0.412.0",
