@@ -18,6 +18,8 @@ import {
   type CamposDoNucleo,
   type DecisaoDoNucleo,
 } from "@/lib/ouvidoria/nucleo";
+import { conferirDadosMinimos, type CampoQueFalta, type DadosMinimos } from "@/lib/ouvidoria/dados-minimos";
+import { CompletarParaEncaminhar } from "./CompletarParaEncaminhar";
 import {
   ehSigilosoPorNatureza,
   LABEL_TIPO,
@@ -152,6 +154,9 @@ export function ValidarModal({
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  // Os Dados mínimos que faltam para encaminhar ao Núcleo (issue #2369): com
+  // eles, a janela COMPLETAR PARA ENCAMINHAR aparece antes do envio.
+  const [faltando, setFaltando] = useState<CampoQueFalta[] | null>(null);
   // O ato falhou de um jeito que pode ter movido o caso no servidor (issue
   // #710). O redirecionamento tem um ponto sem volta: depois que o caso sai da
   // área antiga, uma falha no acionamento da nova responde com a frase que
@@ -293,7 +298,27 @@ export function ValidarModal({
     setAtoConsumido((antes) => antes || falha.atoConsumido);
   }
 
-  async function acionar() {
+  /**
+   * Confirmado o envio ao Núcleo, a conferência dos Dados mínimos vem antes
+   * (ADR 0125, decisão 4): com tudo preenchido o envio sai direto; faltando
+   * algo, a janela abre só com o que falta.
+   */
+  async function enviar() {
+    if (!manifestacao || !token) return;
+    if (perguntaDoNucleo && decisaoNucleo === "confirmado") {
+      setSalvando(true);
+      setErro(null);
+      const faltam = await conferirDadosMinimos(manifestacao.id, token, setor.trim());
+      setSalvando(false);
+      if (faltam && faltam.length > 0) {
+        setFaltando(faltam);
+        return;
+      }
+    }
+    await acionar(null);
+  }
+
+  async function acionar(dadosMinimos: DadosMinimos | null) {
     if (!manifestacao || !token || !gravidade || !tipo) return;
     setSalvando(true);
     setErro(null);
@@ -321,9 +346,11 @@ export function ValidarModal({
                 nsp_motivo: decisaoNucleo === "descartado" ? motivoNucleo.trim() : null,
               }
             : {}),
+          ...(dadosMinimos ? { dados_minimos: dadosMinimos } : {}),
         }),
       });
       if (res.ok) {
+        setFaltando(null);
         onAcionada(redirecionando ? confirmacaoDoRedirecionamento(setor.trim()) : undefined);
         onClose();
         return;
@@ -624,6 +651,15 @@ export function ValidarModal({
           </div>
         )}
 
+        {faltando && (
+          <CompletarParaEncaminhar
+            faltando={faltando}
+            enviando={salvando}
+            onEncaminhar={(dados) => void acionar(dados)}
+            onCancelar={() => setFaltando(null)}
+          />
+        )}
+
         <div className="flex items-center justify-end gap-2 pt-1">
           <button
             type="button"
@@ -634,11 +670,11 @@ export function ValidarModal({
           </button>
           <button
             type="button"
-            onClick={acionar}
+            onClick={() => void enviar()}
             // Depois do ponto sem volta o botão não convida a repetir: a
             // própria resposta do servidor manda conferir a manifestação antes
             // de agir, e a segunda tentativa levaria a recusa de estado.
-            disabled={!pronto || atoConsumido}
+            disabled={!pronto || atoConsumido || Boolean(faltando)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold uppercase tracking-wide bg-primary text-white hover:bg-primary/90 disabled:opacity-50 transition-colors"
           >
             {salvando ? (

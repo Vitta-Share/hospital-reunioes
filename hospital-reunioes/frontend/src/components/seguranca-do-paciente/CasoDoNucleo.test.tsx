@@ -163,3 +163,45 @@ describe("o caso do Núcleo", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Caso não encontrado.");
   });
 });
+
+describe("o caso que a Ouvidoria encaminhou com Dados mínimos (issue #2369)", () => {
+  const ENCAMINHADO = {
+    ...DA_OUVIDORIA,
+    paciente: { envolveu: true, nome: "Ana Maria Souza", nascimento: "1948-03-02", leito: null, atendimento: null },
+    dados_da_ouvidoria: {
+      completados: { fato: "Trocaram a medicação sem avisar o médico." },
+      nao_informados: [{ campo: "data", rotulo: "Data ou período", motivo: "O manifestante não lembra o dia." }],
+    },
+  };
+
+  it("mostra o paciente com a data de nascimento", async () => {
+    resposta = { ok: true, status: 200, corpo: ENCAMINHADO };
+    render(<CasoDoNucleo id="n7" />);
+
+    const paciente = await screen.findByTestId("paciente-da-notificacao");
+    expect(paciente.textContent).toContain("Ana Maria Souza");
+    expect(paciente.textContent).toContain("Nascimento");
+    expect(paciente.textContent).toContain("02/03/1948");
+  });
+
+  it("mostra o que ficou não informado pelo manifestante, com o motivo, e o que o ouvidor completou", async () => {
+    resposta = { ok: true, status: 200, corpo: ENCAMINHADO };
+    render(<CasoDoNucleo id="n7" />);
+
+    const bloco = await screen.findByTestId("dados-da-ouvidoria");
+    expect(bloco.textContent).toContain("Data ou período: O manifestante não lembra o dia.");
+    expect(bloco.textContent).toContain("Trocaram a medicação sem avisar o médico.");
+  });
+
+  it("o caso de antes da entrega, sem nada da Ouvidoria, não mostra o bloco", async () => {
+    resposta = {
+      ok: true,
+      status: 200,
+      corpo: { ...DA_OUVIDORIA, dados_da_ouvidoria: { completados: {}, nao_informados: [] } },
+    };
+    render(<CasoDoNucleo id="n7" />);
+
+    await screen.findByRole("heading", { name: "NSP-2026-0007" });
+    expect(screen.queryByTestId("dados-da-ouvidoria")).toBeNull();
+  });
+});

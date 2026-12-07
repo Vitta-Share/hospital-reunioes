@@ -83,6 +83,7 @@ def test_presidencia_e_acesso_pleno_veem_o_paciente_mesmo_na_anonima(pessoa):
     assert resposta.json()["paciente"] == {
         "envolveu": True,
         "nome": NOME_FICTICIO,
+        "nascimento": None,
         "leito": LEITO_FICTICIO,
         "atendimento": ATENDIMENTO_FICTICIO,
     }
@@ -158,7 +159,13 @@ def test_caso_sem_o_paciente_respondido_falta_o_paciente():
     resposta = _cliente(banco, PRESIDENTE).get(f"/api/nsp/notificacoes/{sem_leito['id']}")
 
     assert resposta.status_code == 200, resposta.text
-    assert resposta.json()["paciente"] == {"envolveu": None, "nome": None, "leito": None, "atendimento": None}
+    assert resposta.json()["paciente"] == {
+        "envolveu": None,
+        "nome": None,
+        "nascimento": None,
+        "leito": None,
+        "atendimento": None,
+    }
     assert [f["campo"] for f in resposta.json()["dados_minimos"]["faltam"]] == ["paciente"]
 
 
@@ -171,6 +178,7 @@ def test_o_leito_do_formulario_do_qr_e_o_paciente_do_caso():
     assert resposta.json()["paciente"] == {
         "envolveu": True,
         "nome": None,
+        "nascimento": None,
         "leito": LEITO_DO_FORMULARIO,
         "atendimento": None,
     }

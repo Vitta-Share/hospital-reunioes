@@ -101,6 +101,8 @@ def registrar(
 
 ORIGEM_OUVIDORIA = "ouvidoria"
 _LIMITE_DO_RELATO = 10000
+# Os campos do Encaminhar da Ouvidoria (ADR 0125) nos Dados mínimos do Núcleo.
+_DA_OUVIDORIA_AO_NUCLEO = {"paciente": "paciente", "data": "data", "setor": "setor", "fato": "o_que_aconteceu"}
 
 
 def criar_caso_da_ouvidoria(
@@ -113,11 +115,19 @@ def criar_caso_da_ouvidoria(
     data_ocorrencia: str,
     turno: str | None,
     hora_aproximada: str | None,
+    dados_minimos=None,
 ) -> dict[str, Any]:
     """A notificação de origem Ouvidoria (issue #1997, ADR 0107 decisão 7).
     Devolve o id, o protocolo e se ela nasceu agora (`nasceu`).
 
-    Quem manifestou não entra: nem nome, nem contato, nem código. Uma
+    Com a conferência dos Dados mínimos do Encaminhar (`dados_minimos`, issue
+    #2369, ADR 0125), o paciente vai ao Paciente da notificação, fora do
+    relato, e o que o ouvidor completou ou marcou como não informado, com o
+    motivo, vai a `dados_da_ouvidoria`.
+
+    Quem manifestou não entra: nem nome, nem contato, nem código. O nome só
+    vai quando quem manifesta é o próprio paciente, e vai como paciente
+    (ADR 0125, decisão 6). Uma
     manifestação vira uma notificação só: o índice único recusa a segunda
     (23505), e a nova tentativa do envio segue com a que ficou, com `nasceu`
     falso: só a que nasce vai ao agente de triagem (issue #2341)."""
@@ -134,6 +144,18 @@ def criar_caso_da_ouvidoria(
         "hora_aproximada": hora_aproximada,
         "anonimo": False,
     }
+    paciente = None
+    if dados_minimos is not None:
+        paciente = dados_minimos.preenchidos.get("paciente")
+        linha["dados_da_ouvidoria"] = {
+            "completados": {c: v for c, v in dados_minimos.completados.items() if c in _DA_OUVIDORIA_AO_NUCLEO},
+            "nao_informados": dict(dados_minimos.nao_informados),
+        }
+        linha["nao_informados"] = [
+            _DA_OUVIDORIA_AO_NUCLEO[c] for c in dados_minimos.nao_informados if c in _DA_OUVIDORIA_AO_NUCLEO
+        ]
+        if paciente or "paciente" in dados_minimos.nao_informados:
+            linha["envolveu_paciente"] = True
     nasceu = True
     try:
         gravada = supabase.table("nsp_notificacoes").insert(linha).execute().data[0]
@@ -144,6 +166,15 @@ def criar_caso_da_ouvidoria(
         if gravada is None:
             raise
         nasceu = False
+    if paciente and paciente_do_caso(supabase, gravada["id"]) is None:
+        supabase.table("nsp_pacientes_da_notificacao").insert(
+            {
+                "notificacao_id": gravada["id"],
+                "nome": paciente.get("nome"),
+                "nascimento": paciente.get("nascimento"),
+                "atendimento": paciente.get("atendimento"),
+            }
+        ).execute()
     return {"id": gravada["id"], "protocolo": gravada.get("protocolo"), "nasceu": nasceu}
 
 
@@ -264,7 +295,7 @@ def abrir(supabase, caso_id: str, *, com_identidade: bool, com_paciente: bool = 
     investiga e o Acesso pleno), também na notificação anônima."""
     linhas = (
         supabase.table("nsp_notificacoes")
-        .select(_CAMPOS_DA_LISTA + ", justificativa_tecnica, envolveu_paciente, nao_informados")
+        .select(_CAMPOS_DA_LISTA + ", justificativa_tecnica, envolveu_paciente, nao_informados, dados_da_ouvidoria")
         .eq("id", caso_id)
         .limit(1)
         .execute()
@@ -275,6 +306,7 @@ def abrir(supabase, caso_id: str, *, com_identidade: bool, com_paciente: bool = 
     linha = linhas[0]
     envolveu = linha.pop("envolveu_paciente", None)
     nao_informados = linha.pop("nao_informados", None) or []
+    da_ouvidoria = linha.pop("dados_da_ouvidoria", None) or {}
     # O leito ou o atendimento que o formulário do QR grava na notificação
     # também é o paciente: sai do caso e só volta dentro de `paciente`.
     do_formulario = (linha.pop("leito_ou_atendimento", None) or "").strip() or None
@@ -289,6 +321,7 @@ def abrir(supabase, caso_id: str, *, com_identidade: bool, com_paciente: bool = 
         },
         paciente,
     )
+    caso["dados_da_ouvidoria"] = _dados_da_ouvidoria(da_ouvidoria)
     if com_paciente:
         leito = (paciente or {}).get("leito")
         atendimento = (paciente or {}).get("atendimento")
@@ -297,6 +330,7 @@ def abrir(supabase, caso_id: str, *, com_identidade: bool, com_paciente: bool = 
         caso["paciente"] = {
             "envolveu": True if envolveu is None and do_formulario else envolveu,
             "nome": (paciente or {}).get("nome"),
+            "nascimento": (paciente or {}).get("nascimento"),
             "leito": leito,
             "atendimento": atendimento,
         }
@@ -308,13 +342,29 @@ def paciente_do_caso(supabase, caso_id: str) -> dict[str, Any] | None:
     vai ao agente nem ao Notivisa: só quem chama `abrir` com `com_paciente`."""
     linhas = (
         supabase.table("nsp_pacientes_da_notificacao")
-        .select("nome, leito, atendimento")
+        .select("nome, nascimento, leito, atendimento")
         .eq("notificacao_id", caso_id)
         .limit(1)
         .execute()
         .data
     )
     return linhas[0] if linhas else None
+
+
+def _dados_da_ouvidoria(gravado: dict[str, Any]) -> dict[str, Any]:
+    """O que o ouvidor completou no Encaminhar e o que ficou "Não informado
+    pelo manifestante", com o motivo (ADR 0125, decisão 4). Vazio na
+    notificação de antes da issue #2369."""
+    from app.services import ouvidoria_dados_minimos
+
+    marcas = gravado.get("nao_informados") or {}
+    return {
+        "completados": dict(gravado.get("completados") or {}),
+        "nao_informados": [
+            {"campo": campo, "rotulo": ouvidoria_dados_minimos.ROTULOS.get(campo, campo), "motivo": motivo}
+            for campo, motivo in marcas.items()
+        ],
+    }
 
 
 def _o_que_falta(notificacao: dict[str, Any], paciente: dict[str, Any] | None) -> dict[str, Any]:

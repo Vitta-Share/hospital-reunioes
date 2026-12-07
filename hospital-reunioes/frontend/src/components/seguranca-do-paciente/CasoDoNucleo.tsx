@@ -21,11 +21,26 @@ interface CasoAberto extends Caso {
   paciente?: PacienteDaNotificacao;
   /** Os Dados mínimos que não vieram (issue #2527). */
   dados_minimos?: { faltam: DadoQueFalta[] };
+  /** O que a Ouvidoria completou e o que ficou não informado, com o motivo (issue #2369). */
+  dados_da_ouvidoria?: DadosDaOuvidoria;
 }
+
+interface DadosDaOuvidoria {
+  completados: Partial<Record<"data" | "setor" | "fato", string>>;
+  nao_informados: { campo: string; rotulo: string; motivo: string }[];
+}
+
+const ROTULO_DO_COMPLETADO: Record<string, string> = {
+  data: "Data ou período",
+  setor: "Setor ou local",
+  fato: "Fato",
+};
 
 interface PacienteDaNotificacao {
   envolveu: boolean | null;
   nome: string | null;
+  /** Vem da Ouvidoria, com o nome (issue #2369). */
+  nascimento?: string | null;
   leito: string | null;
   atendimento: string | null;
 }
@@ -54,6 +69,7 @@ function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode
 function Paciente({ paciente }: { paciente: PacienteDaNotificacao }) {
   const dados = [
     ["Nome", paciente.nome],
+    ["Nascimento", paciente.nascimento ? formatarData(paciente.nascimento) : null],
     ["Leito", paciente.leito],
     ["Atendimento", paciente.atendimento],
   ].filter((par): par is [string, string] => Boolean(par[1]));
@@ -96,6 +112,40 @@ function DadosQueFaltam({ faltam }: { faltam: DadoQueFalta[] }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+/**
+ * Os Dados mínimos com que a Ouvidoria encaminhou o caso (ADR 0125, decisão
+ * 4): o que o ouvidor completou e o que ficou não informado pelo manifestante,
+ * com o motivo, para o Núcleo saber o que não adianta perguntar de novo.
+ */
+function DadosDaOuvidoriaNoCaso({ dados }: { dados: DadosDaOuvidoria }) {
+  const completados = Object.entries(dados.completados).filter(([, valor]) => Boolean(valor));
+  return (
+    <div data-testid="dados-da-ouvidoria" className="space-y-3">
+      {dados.nao_informados.length > 0 && (
+        <Bloco titulo="Não informado pelo manifestante">
+          <ul className="list-disc pl-5">
+            {dados.nao_informados.map((item) => (
+              <li key={item.campo}>{`${item.rotulo}: ${item.motivo}`}</li>
+            ))}
+          </ul>
+        </Bloco>
+      )}
+      {completados.length > 0 && (
+        <Bloco titulo="Completado pela Ouvidoria">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3">
+            {completados.map(([campo, valor]) => (
+              <div key={campo} className="contents">
+                <dt className="text-slate-500">{ROTULO_DO_COMPLETADO[campo] ?? campo}</dt>
+                <dd className="whitespace-pre-wrap break-words">{valor}</dd>
+              </div>
+            ))}
+          </dl>
+        </Bloco>
+      )}
+    </div>
   );
 }
 
@@ -171,6 +221,12 @@ export function CasoDoNucleo({ id }: { id: string }) {
       </Bloco>
 
       {caso.paciente && <Paciente paciente={caso.paciente} />}
+
+      {caso.dados_da_ouvidoria &&
+        (caso.dados_da_ouvidoria.nao_informados.length > 0 ||
+          Object.values(caso.dados_da_ouvidoria.completados).some(Boolean)) && (
+          <DadosDaOuvidoriaNoCaso dados={caso.dados_da_ouvidoria} />
+        )}
 
       {caso.justificativa_tecnica && (
         <Bloco titulo="O que a Ouvidoria apurou">

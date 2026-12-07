@@ -85,6 +85,8 @@ def _caso(**overrides) -> dict:
         "extrato_para_o_setor": "Apurar o atendimento da equipe no plantao noturno.",
         "paciente_nome": "Ana Maria Souza",
         "paciente_nascimento": "1948-03-02",
+        # A data do fato, que os Dados mínimos do Encaminhar pedem (#2369).
+        "data_ocorrencia": "2026-08-13",
         "profissionais": "Enfermeiro do plantao noturno",
         "quarto": "Leito Girassol",
         "nsp_sugerido": False,
