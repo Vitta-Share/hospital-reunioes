@@ -1,6 +1,7 @@
 ---
 status: accepted
 amends: 0095, 0088
+amended_by: 0119
 ---
 
 # Núcleo de Segurança do Paciente, Fase 2: notificação, triagem e prazos
