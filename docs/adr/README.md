@@ -36,7 +36,7 @@ Só `status: accepted` vale como decisão; `superseded` é histórico (CLAUDE.md
 | [0112](0112-nsp-responsavel-tecnico-assina-os-documentos-do-nucleo.md) | accepted | Núcleo de Segurança do Paciente: o Responsável técnico assina os documentos do Núcleo (emenda 0095) |
 | [0096](0096-mensagem-pelo-terminal-na-conversa-da-demanda.md) | superseded | Mensagem pelo terminal: a sessão do desenvolvedor escreve e lê na Conversa da Demanda, pela ponte de automação (emenda 0069 e 0083) |
 | [0097](0097-canal-de-conduta-fundacao.md) | accepted | Canal de Conduta: fundação, sigilo do conteúdo e exceções de IA (emenda 0082, 0088 e 0095) |
-| [0118](0118-encaminhamento-da-ouvidoria-ao-nsp-e-ao-canal-com-dados-minimos.md) | proposed | Encaminhamento da Ouvidoria ao Núcleo e ao Canal de Conduta com Dados mínimos (emenda 0087, 0088, 0097 e 0107) |
+| [0125](0125-encaminhamento-da-ouvidoria-ao-nsp-e-ao-canal-com-dados-minimos.md) | accepted | Encaminhamento da Ouvidoria ao Núcleo e ao Canal de Conduta com Dados mínimos (emenda 0087, 0088, 0097 e 0107) |
 | [0101](0101-dados-do-atendimento-e-espelho-so-para-super-admin.md) | accepted | Dados do Atendimento e o Espelho da Global Health ficam só com o Super admin (emenda 0031 e 0038) |
 | [0121](0121-substituto-na-vespera-gestor-no-vencimento-e-critico-aos-tres.md) | accepted | Substituto na véspera, gestor no vencimento e crítico direto aos três responsáveis (emenda 0034) |
 
