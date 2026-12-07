@@ -281,10 +281,16 @@ def _todas_as_linhas(supabase) -> list[dict[str, Any]]:
         inicio += TAMANHO_DA_PAGINA
 
 
-def listar(supabase, *, com_identidade: bool) -> list[dict[str, Any]]:
+def listar(supabase, *, com_identidade: bool, com_paciente: bool = False) -> list[dict[str, Any]]:
     """Todos os casos, do mais novo ao mais velho. A identidade de quem
-    notificou só entra quando `com_identidade` (Presidência e Acesso pleno)."""
-    return _apresentar(supabase, _todas_as_linhas(supabase), com_identidade=com_identidade)
+    notificou só entra quando `com_identidade` (Presidência e Acesso pleno).
+    O leito ou o atendimento do formulário do QR é o paciente e só entra
+    com `com_paciente`, como no caso aberto (issue #2560)."""
+    linhas = _todas_as_linhas(supabase)
+    if not com_paciente:
+        for linha in linhas:
+            linha.pop("leito_ou_atendimento", None)
+    return _apresentar(supabase, linhas, com_identidade=com_identidade)
 
 
 def abrir(supabase, caso_id: str, *, com_identidade: bool, com_paciente: bool = False) -> dict[str, Any] | None:

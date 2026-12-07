@@ -517,7 +517,8 @@ async def lista_de_casos(
         prazos.com_o_nivel_do_prazo(supabase, casos, relogio.agora())
         return {"notificacoes": casos}
     com_identidade = "identidade_notificante" in me["recursos_nsp"]
-    casos = notificacoes.listar(supabase, com_identidade=com_identidade)
+    com_paciente = ve_o_paciente(me["recursos_nsp"], investiga_o_caso=False)
+    casos = notificacoes.listar(supabase, com_identidade=com_identidade, com_paciente=com_paciente)
     por_caso = anexos.anexos_dos_casos(supabase, [caso["id"] for caso in casos])
     for caso in casos:
         caso["anexos"] = por_caso.get(caso["id"], [])
