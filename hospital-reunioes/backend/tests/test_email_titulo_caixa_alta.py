@@ -23,8 +23,9 @@ from app.services.reuniao_email_service import _montar_contexto, _renderizar
 FUSO = ZoneInfo("America/Sao_Paulo")
 AGORA = dt.datetime(2026, 8, 25, 14, 0, tzinfo=FUSO)
 
-# O parágrafo do título, logo abaixo da logo, no email_base.html.
-_TITULO = re.compile(r'<p style="color:#64748b;margin:10px 0 0;[^"]*">(.*?)</p>', re.S)
+# O parágrafo do título, logo abaixo da logo, no email_base.html. A cor muda
+# com a chave VISUAL_NOVO_DOCUMENTOS (#2546), então o seletor não a fixa.
+_TITULO = re.compile(r'<p style="color:#[0-9A-Fa-f]{6};margin:10px 0 0;[^"]*">(.*?)</p>', re.S)
 
 
 def _titulo(html: str) -> str:
