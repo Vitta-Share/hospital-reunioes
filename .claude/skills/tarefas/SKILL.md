@@ -1,13 +1,13 @@
 ---
 name: tarefas
-description: "Tela de início das tarefas (issues) abertas do repositório atual, que guia o próximo passo: o estado de cada PRD com cor, as Ondas vivas, os gargalos, o que fazer agora e o quadro por pessoa; embaixo, Suas tarefas, com o semáforo do Actions, onde cada coisa parou e o plano. Escolhido um item, conduz um passo por vez. Junta o antigo /resumo-issues, o antigo /minhas-issues e o antigo /pareamento (quem trava quem, o que cobrar, a passagem ao diretor) e serve para qualquer Projeto do fluxo. Separa o que o agente já pode fazer (inclusive tarefa de outra pessoa) do que depende do diretor e do que já está em sessão ou Onda. Gatilhos: tarefas, o que dá pra fazer, o que o agente pode fazer, o que depende do diretor, pareamento, quem está travando quem, o que eu devo ao diretor, minhas tarefas, o que eu faço agora, me guia, cards, minhas issues, resumo das issues, onde parei, o que tem pra mim, por onde começo, tarefas de fulano, status do Actions, /tarefas. Sintaxe `/tarefas [@login] [--visual]`."
+description: "Tela de início das tarefas (issues) abertas do repositório atual, que guia o próximo passo: o seu roteiro (a lista em ordem do que desenvolver e do que passar adiante até não sobrar pendência no seu nome), o estado de cada PRD com cor, as Ondas vivas, os gargalos e o quadro por pessoa; embaixo, Suas tarefas, com o semáforo do Actions, onde cada coisa parou e o plano. Escolhido um item, conduz um passo por vez. Junta o antigo /resumo-issues, o antigo /minhas-issues e o antigo /pareamento (quem trava quem, o que cobrar, a passagem ao diretor) e serve para qualquer Projeto do fluxo. Separa o que o agente já pode fazer (inclusive tarefa de outra pessoa) do que depende do diretor e do que já está em sessão ou Onda. Gatilhos: tarefas, o que dá pra fazer, o que o agente pode fazer, o que depende do diretor, pareamento, quem está travando quem, o que eu devo ao diretor, minhas tarefas, o que eu faço agora, me guia, cards, minhas issues, resumo das issues, onde parei, o que tem pra mim, por onde começo, tarefas de fulano, status do Actions, /tarefas. Sintaxe `/tarefas [@login] [--visual]`."
 ---
 
 # Tarefas: o que fazer agora, e como
 
 Chamar `/tarefas` responde "o que eu faço agora?" e leva até o fim do passo escolhido. Duas fases:
 
-1. **A tela** (só leitura): o que já está em sessão ou Onda, o que está pronto para fazer (de quem for), o que só o diretor resolve, quem segura o quê, o balanço por PRD e, no fim, o plano: as Ondas do que o agente pode fazer e uma sessão guiada para cada card humano.
+1. **A tela** (só leitura): o seu roteiro até zerar as pendências, o que já está em sessão ou Onda, o que está pronto para fazer (de quem for), o que só o diretor resolve, quem segura o quê, o balanço por PRD e, no fim, o plano: as Ondas do que o agente pode fazer e uma sessão guiada para cada card humano.
 2. **O guia**: a pessoa diz um número e a sessão conduz aquele item, um passo por vez.
 
 Na tela, "tarefa" é o nome de toda issue (card). O PRD continua PRD.
@@ -40,7 +40,7 @@ Sem argumento, "Suas tarefas" é a fila do login do `gh api user`. Com `@login`,
 
 2. Rode também `python3 .claude/skills/tarefas/scripts/resumo_issues.py | python3 .claude/skills/tarefas/scripts/quem_trava.py`: uma linha por bloqueio entre pessoas diferentes (`<dono> #raiz trava <outro> #card título`).
 
-3. **Confira o que já está sendo tocado.** Antes de sugerir qualquer tarefa, veja o que outra sessão já está fazendo. Tarefa em sessão não entra na tela, nem no 🎯, nem no Pronto para fazer:
+3. **Confira o que já está sendo tocado.** Antes de sugerir qualquer tarefa, veja o que outra sessão já está fazendo. Tarefa em sessão não entra na tela, nem no roteiro, nem no Pronto para fazer:
    - Ondas: cada Onda viva do Painel (`pronto-para-voce`, `rodando`, `quebrou`) tem dona. As tarefas dela e a tarefa que ela espera ficam com a sessão da Onda (no Claude Desktop, uma sessão `resolver-onda-<nome>` ou a própria `/onda-enxuta`).
    - Sessões: `mcp__ccd_session_mgmt__list_sessions` (onde houver) e o título de cada uma. Uma sessão viva com o número da tarefa, o nome da Onda ou a branch dela no título fica com ela.
    - Claim: tarefa com `in-progress`, PR aberto ou worktree com commit recente (`git worktree list`, `git -C <worktree> log -1 --format=%cr`) já tem dono.
@@ -54,11 +54,12 @@ Sem argumento, "Suas tarefas" é a fila do login do `gh api user`. Com `@login`,
 
 5. Monte a tela **enxuta**, para ler em 30 segundos, sempre falando com quem pediu ("você"). Só estas partes, nesta ordem:
 
-   **🎯 Faça agora.** Uma tarefa só, do grupo Pronto para fazer: a que mais destrava (gargalo, Onda que espera por ela, ou o primeiro passo do plano do `minhas_issues.py`). Leia o corpo (`gh issue view <N>`) e escreva:
-   - `**#N** <título curto>`
-   - *Para que serve:* uma ou duas frases simples, sem jargão.
-   - *O que destrava:* quantas tarefas e de quem (Onda, PRD).
-   - *Como fazer:* 2 a 4 passos curtos, tirados do Passo a passo do card.
+   **🗺️ Seu roteiro.** A primeira parte, sempre: a lista numerada, em ordem, de tudo o que quem pediu precisa fazer para ficar sem nenhuma pendência. Entra cada tarefa no nome dele (fora as que estão em sessão) e cada tarefa de outra pessoa que espera por ele. No fim do roteiro, ou ele desenvolveu, ou ele passou adiante: nada fica parado no nome dele. Cada passo é de um tipo:
+   - *Desenvolver:* tarefa de agente pronta (`/pegar-issue <N>`, ou várias juntas numa Onda pelo `/montar-ondas-enxutas`).
+   - *Fazer à mão:* tarefa humana dele, com o guia (`/guia-humano <N>` ou a Fase 2).
+   - *Passar:* o que depende de decisão, dado ou ação de outra pessoa sai do nome dele. Para o diretor, o card no nome dele pela passagem (`passagem.py`, onde houver); para outra pessoa do time, a troca de responsável com uma linha do que falta.
+   - *Cobrar:* card que já está com outra pessoa e segura uma tarefa dele, quando está parado há 3 dias ou mais.
+   Ordem: primeiro o que solta tarefa de outra pessoa (quem está esperando por ele), depois o que destrava mais tarefas no gargalo, depois o resto. Tarefa que depende de outra do próprio roteiro vem depois dela. Um item por passo, na forma `1. **#N** <tema em até 8 palavras>: <Desenvolver | Fazer à mão | Passar ao <nome> | Cobrar <nome>>`, e logo abaixo, recuado, `Próximo:` com o comando ou a ação. O roteiro fecha com uma linha: "Depois do passo <último>, você não tem nada parado no seu nome."
 
    **🤖 Pronto para fazer.** O resto do grupo, uma linha por tarefa, com o primeiro passo (`/pegar-issue <N>`, `/triage <N>`, o passo humano que falta) e, se a tarefa está no nome de outra pessoa, de quem é. Termine com a oferta: "Passo para você as que estão no nome de outra pessoa?"
 
@@ -89,7 +90,7 @@ Sem argumento, "Suas tarefas" é a fila do login do `gh api user`. Com `@login`,
    - *Ondas:* rode `/montar-ondas-enxutas` só até o "Posso lançar?", com `--exceto #PRD` para cada PRD que já tem Onda ou sessão viva. Mostre as filas e as Ondas que ele propõe (quais tarefas, em que ordem, o que roda em paralelo sem pisar no mesmo arquivo) e o que fica de fora e por quê. Tarefa que ainda está em triagem ou com passo humano antes do código não entra: ela vai para a parte de baixo. Lançar só com o "pode" de quem pediu.
    - *Sessões guiadas:* uma por tarefa humana ou de entendimento (a que precisa de uma ação, de uma confirmação externa ou de uma conversa com o diretor antes do código). Ofereça cada uma como sessão própria (`start_session`, `initiation` "own_initiative", contexto "fresh", onde houver) e, sem essa ferramenta, como o comando para abrir. O brief de cada uma pede que a sessão conduza a pessoa como leiga, um passo por vez, esperando o "feito" em cada um, e cubra: o que é o card em palavras simples e por que ele existe; o que o diretor já decidiu e o que ainda falta perguntar ou mostrar a ele (com o card no nome dele pela passagem, quando for o caso); o que a pessoa faz com as próprias mãos (onde clicar, o que digitar, o que aparece); e, no fim, o que esse card solta e como o desenvolvimento segue (a Onda que passa a poder rodar, o `/pegar-issue` seguinte). Para o card que tem guia publicado (marcador `<!-- guia: ... -->`), a sessão abre por ele; sem guia, `/guia-humano <N>` quando a pessoa quiser a página.
 
-   Feche com: "Diga o número (ou "faz o 🎯") e eu te guio." Não mostre painel de PRDs, quadro por pessoa nem a tabela da fila: só se a pessoa pedir ("mostra os PRDs", "mostra o quadro", "mostra a fila").
+   Feche com: "Diga o número do roteiro (ou "vai no 1") e eu te guio." Não mostre painel de PRDs, quadro por pessoa nem a tabela da fila: só se a pessoa pedir ("mostra os PRDs", "mostra o quadro", "mostra a fila").
 
 ### Regras de escrita
 
@@ -136,7 +137,7 @@ Quando a pessoa diz um número (ou "o 1", "vai no primeiro"), conduza aquele ite
    - *conta pessoal* (chave, acesso ou máquina que só uma pessoa tem): diga qual conta e confira se esta máquina tem o vínculo;
    - *decisão de domínio* (pacote grande, perguntas abertas na triagem, emenda de ADR): o passo 1 é juntar o insumo externo que falta antes do grill;
    - *as três paradas da regra 9 da decisão do fluxo* (migration, rollback, baixa `ready-for-human`): siga as notas e as memórias do Projeto (segredo só na tela da plataforma de deploy).
-5. **No fim do item**, confira o "Pronto quando", diga em uma linha o que mudou e mostre de novo só a lista "O que fazer agora", atualizada (rode o `resumo_issues.py` de novo), com "Diga o próximo número."
+5. **No fim do item**, confira o "Pronto quando", diga em uma linha o que mudou e mostre de novo só o 🗺️ Seu roteiro, atualizado (rode o `resumo_issues.py` de novo), com "Diga o próximo número."
 
 Ação que muda algo fora da máquina (merge, subida, comentário, fechar tarefa, mensagem) só roda depois que a pessoa escolheu o item ou disse "vai" naquele passo.
 

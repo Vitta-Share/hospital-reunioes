@@ -44,6 +44,70 @@ def nomes_do_fluxo(fluxo: dict) -> dict[str, str]:
     return {p["login"]: p["nome"] for p in fluxo.get("pessoas") or [] if p.get("login") and p.get("nome")}
 
 
+def diretores_do_fluxo(fluxo: dict) -> set[str]:
+    """Os logins com `papel: diretor` na lista `pessoas` do fluxo.json (ADR 0113 do Hospital); sem ninguém, vazio."""
+    return {p["login"] for p in fluxo.get("pessoas") or [] if p.get("login") and p.get("papel") == "diretor"}
+
+
+# O que o card do diretor espera dele. Um rótulo `falta:<tipo>` manda; sem ele, a pergunta (`needs-info`) é resposta,
+# o card com Arquivo de apoio é documento e o resto é decisão.
+FALTAS = ("documento", "resposta", "decisao")
+NOME_DA_FALTA = {"documento": "documento", "resposta": "resposta", "decisao": "decisão"}
+
+
+def falta_do_diretor(i: dict) -> str:
+    labels = set(i.get("labels") or [])
+    for f in FALTAS:
+        if f"falta:{f}" in labels:
+            return NOME_DA_FALTA[f]
+    if "needs-info" in labels:
+        return "resposta"
+    if "arquivo-de-apoio" in labels:
+        return "documento"
+    return "decisão"
+
+
+def marcar_diretor(issues: list[dict], diretores: set[str]) -> list[dict]:
+    """Marca o card do diretor (`diretor_falta`) e o card cuja cadeia de bloqueio tem por raiz um card do diretor
+    (`pelo_diretor`: [(número, falta)]). Raiz é o bloqueio aberto que não espera ninguém: o que só ele destrava.
+    O diretor não faz merge; quem fecha o card dele é o Pedro ou o agente, e o bloqueio nativo solta o resto."""
+    abertas = {i["number"]: i for i in issues}
+    do_diretor = {i["number"]: falta_do_diretor(i) for i in issues
+                  if set(i.get("assignees") or []) & diretores and not eh_prd(i)}
+
+    def raizes(n: int) -> set[int]:
+        vistos: set[int] = set()
+        achadas: set[int] = set()
+        pilha = list((abertas.get(n) or {}).get("bloqueios") or [])
+        while pilha:
+            b = pilha.pop()
+            if b in vistos:
+                continue
+            vistos.add(b)
+            acima = [x for x in (abertas.get(b) or {}).get("bloqueios") or [] if x in abertas]
+            if acima:
+                pilha.extend(acima)
+            else:
+                achadas.add(b)
+        return achadas
+
+    saida = []
+    for i in issues:
+        novo = dict(i)
+        if i["number"] in do_diretor:
+            novo["diretor_falta"] = do_diretor[i["number"]]
+        pelo = sorted(r for r in raizes(i["number"]) if r in do_diretor)
+        if pelo:
+            novo["pelo_diretor"] = [(r, do_diretor[r]) for r in pelo]
+        saida.append(novo)
+    return saida
+
+
+def linha_do_diretor(pelo: list[tuple[int, str]]) -> str:
+    """'travado pelo diretor: #2554, falta decisão' (com dois cards, os dois)."""
+    return "travado pelo diretor: " + "; ".join(f"#{n}, falta {f}" for n, f in pelo)
+
+
 def eh_prd(i: dict) -> bool:
     return i["title"].startswith("PRD")
 
@@ -63,6 +127,10 @@ def situacao(i: dict, na_onda: set[int] = frozenset()) -> str | None:
     bloqueios = i.get("bloqueios") or []
     if "in-progress" in labels:
         return "andando"
+    if i.get("pelo_diretor"):
+        return linha_do_diretor(i["pelo_diretor"])
+    if i.get("diretor_falta") and not bloqueios:
+        return f"espera o diretor (falta {i['diretor_falta']})"
     if bloqueios:  # na Onda mas travada continua travada: a Onda espera o bloqueio
         return "travada por " + ", ".join(f"#{n}" for n in sorted(bloqueios))
     if i["number"] in na_onda:
@@ -145,8 +213,12 @@ def painel(issues: list[dict], ondas: list[dict] | None = None, nomes: dict[str,
     for o in ondas:
         cards = []
         for n in o["issues"]:
-            travas = (abertas.get(n) or {}).get("bloqueios") or []
-            cards.append(f"#{n}" + (f" (travada por {', '.join(f'#{b}' for b in sorted(travas))})" if travas else ""))
+            card = abertas.get(n) or {}
+            travas = card.get("bloqueios") or []
+            if card.get("pelo_diretor"):
+                cards.append(f"#{n} ({linha_do_diretor(card['pelo_diretor'])})")
+            else:
+                cards.append(f"#{n}" + (f" (travada por {', '.join(f'#{b}' for b in sorted(travas))})" if travas else ""))
         linhas.append(f"  {o['id']} ({o['estado']}) PRD #{o['prd']}: " + ", ".join(cards))
     if not ondas:
         linhas.append("  nenhuma")
@@ -158,7 +230,7 @@ def painel(issues: list[dict], ondas: list[dict] | None = None, nomes: dict[str,
         filhos = [i for i in issues if _grupo(i) == n]
         cont: dict[str, int] = {}
         for i in filhos:
-            onde = (situacao(i, na_onda) or "sem label").split(" por ")[0]
+            onde = (situacao(i, na_onda) or "sem label").split(" por ")[0].split(":")[0]
             cont[onde] = cont.get(onde, 0) + 1
         prd = abertas.get(n)
         titulo = _titulo_prd(prd["title"] if prd else next(i["parent"]["title"] for i in filhos))
@@ -210,8 +282,18 @@ def painel(issues: list[dict], ondas: list[dict] | None = None, nomes: dict[str,
                 pilha.extend(trava.get(n, []))
         return vistos
 
-    # Só a raiz de cada cadeia: o bloqueio que não espera ninguém é o que dá para destravar já.
+    # Só a raiz de cada cadeia: o bloqueio que não espera ninguém é o que dá para destravar já. A raiz que é card do
+    # diretor sai dos gargalos comuns e ganha a seção dela: o que está preso nele não é o Pedro quem solta.
     raizes = [b for b in trava if not (abertas.get(b) or {}).get("bloqueios")]
+    do_diretor = [b for b in raizes if (abertas.get(b) or {}).get("diretor_falta")]
+    if any(i.get("diretor_falta") for i in issues):
+        linhas.append("Travas do diretor (o card dele e o que espera por ele)")
+        for i in sorted((i for i in issues if i.get("diretor_falta")), key=lambda x: x["number"]):
+            presos = sorted(cadeia(i["number"])) if i["number"] in do_diretor else []
+            segura = f"; segura {', '.join(f'#{n}' for n in presos)}" if presos else ""
+            linhas.append(f"  #{i['number']} {_donos(i, nomes)}, falta {i['diretor_falta']}{segura}: {limpo(i['title'])[:80]}")
+        linhas.append("")
+    raizes = [b for b in raizes if b not in do_diretor]
     linhas.append("Gargalos (a raiz que segura mais cards, direta ou indiretamente)")
     top = sorted(((b, cadeia(b)) for b in raizes), key=lambda kv: (-len(kv[1]), kv[0]))[:8]
     for b, travados in top:
@@ -299,6 +381,7 @@ def coletar() -> tuple[list[dict], str, dict[str, str], list[dict]]:
         for n in busca["nodes"]
     ]
     fluxo = fluxo_do_repo()
+    issues = marcar_diretor(issues, diretores_do_fluxo(fluxo))
     return issues, fluxo.get("nome") or repo.split("/")[-1], nomes_do_fluxo(fluxo), ler_ondas(fluxo.get("slug"))
 
 
