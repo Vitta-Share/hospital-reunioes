@@ -1,0 +1,14 @@
+{#- Escolha de valor visual dos e-mails (issue #2547, ADR 0124).
+
+Cada macro devolve o valor de hoje com a chave VISUAL_NOVO_DOCUMENTOS
+desligada e o do núcleo da marca com ela ligada. O valor de hoje vai escrito
+na chamada, igual ao que o modelo tinha, para o HTML com a chave desligada
+sair byte a byte igual. A fatia da virada (#2555) tira o valor de hoje.
+Sem espaço fora das tags: a saída entra no meio do atributo style. -#}
+{%- macro cor(antiga, papel) -%}{% if visual.novo %}{{ visual[papel] }}{% else %}{{ antiga }}{% endif %}{%- endmacro -%}
+{%- macro estado(antiga, nome, papel) -%}{% if visual.novo %}{{ visual.estados[nome][papel] }}{% else %}{{ antiga }}{% endif %}{%- endmacro -%}
+{%- macro peso(antigo) -%}{% if visual.novo %}{{ visual.peso_forte }}{% else %}{{ antigo }}{% endif %}{%- endmacro -%}
+{%- macro raio(antigo, papel="raio") -%}{% if visual.novo %}{{ visual[papel] }}{% else %}{{ antigo }}{% endif %}{%- endmacro -%}
+{%- macro fundo_do_botao(antigo) -%}{% if visual.novo %}background-color:{{ visual.cor_acao }}{% else %}{{ antigo }}{% endif %}{%- endmacro -%}
+{%- macro forte() -%}{% if visual.novo %}font-weight:{{ visual.peso_forte }};{% endif %}{%- endmacro -%}
+{%- macro estilo_forte() -%}{% if visual.novo %} style="font-weight:{{ visual.peso_forte }};"{% endif %}{%- endmacro -%}
