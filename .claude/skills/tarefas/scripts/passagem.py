@@ -3,13 +3,12 @@
 
 Escreve no começo do corpo a seção "🔁 Por que este card passou para você", que o Claude
 do diretor lê quando ele pergunta "o que está no meu nome?" (`/setup-diretor`, Parte 11),
-comenta com a menção a ele e troca o dono e a label de estado. Quem chama é a Ala Pareamento do PedroOS, pelo acao.py,
-(o botão Mandar ao diretor) ou a sessão de passagem, sempre depois do "pode" do Pedro.
+comenta com a menção a ele e troca o dono e a label de estado. Quem chama é a Fase 2 do /tarefas, sempre depois do "pode" do Pedro.
 
 Rascunho (JSON): {"tipo": "needs-info" | "ready-for-human", "por_que": "...", "preciso": "...",
 "opcoes": ["...", ...], "recomendacao": "...", "devolver": "..."}.
 
-Uso: python3 .claude/skills/pareamento/scripts/passagem.py --repo <dono/repo> --numero N --rascunho <arquivo.json>
+Uso: python3 .claude/skills/tarefas/scripts/passagem.py --repo <dono/repo> --numero N --rascunho <arquivo.json>
 """
 
 from __future__ import annotations
