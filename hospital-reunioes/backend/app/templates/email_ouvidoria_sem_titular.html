@@ -1,22 +1,23 @@
 {% extends "email_ouvidoria_caso_base.html" %}
+{% import "_email_visual.html" as e %}
 
 {% block title %}Ouvidoria {{ protocolo }}: setor {{ setor }} sem titular vigente - Hospital São Matheus{% endblock %}
 
 {% block corpo %}
-  <p style="color:#475569;font-size:15px;margin:0 0 16px;">
-    Olá, <strong style="color:#1e293b;">{{ destinatario_nome }}</strong>!
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:15px;margin:0 0 16px;">
+    Olá, <strong style="color:{{ e.cor('#1e293b', 'cor_texto') }};{{ e.forte() }}">{{ destinatario_nome }}</strong>!
   </p>
 
-  <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 20px;">
-    A manifestação <strong>{{ protocolo }}</strong> foi acionada no setor <strong>{{ setor }}</strong>,
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:14px;line-height:1.6;margin:0 0 20px;">
+    A manifestação <strong{{ e.estilo_forte() }}>{{ protocolo }}</strong> foi acionada no setor <strong{{ e.estilo_forte() }}>{{ setor }}</strong>,
     que está sem titular vigente cadastrado. Para o caso não ficar sem dono, a demanda subiu para
-    <strong>{{ gestor_nome }}</strong>, gestor da área, com prazo até {{ vencimento }}.
+    <strong{{ e.estilo_forte() }}>{{ gestor_nome }}</strong>, gestor da área, com prazo até {{ vencimento }}.
   </p>
 
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
     <tr>
-      <td style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:20px 24px;">
-        <p style="font-size:14px;color:#334155;line-height:1.6;margin:0;">
+      <td style="background:{{ e.cor('#f8fafc', 'cor_superficie_rebaixada') }};border:1px solid {{ e.cor('#e2e8f0', 'cor_borda_sutil') }};border-radius:{{ e.raio('10px') }};padding:20px 24px;">
+        <p style="font-size:14px;color:{{ e.cor('#334155', 'cor_texto') }};line-height:1.6;margin:0;">
           Enquanto o setor não tiver titular cadastrado com vigência aberta, toda demanda dele vai
           continuar subindo para o gestor.
         </p>
@@ -33,9 +34,9 @@
            por cima (issue #1583). #}
         <table cellpadding="0" cellspacing="0" role="presentation">
           <tr>
-            <td align="center" bgcolor="#2B2E7E" style="background-color:#2B2E7E;border-radius:10px;">
+            <td align="center" bgcolor="{{ e.cor('#2B2E7E', 'cor_acao') }}" style="background-color:{{ e.cor('#2B2E7E', 'cor_acao') }};border-radius:{{ e.raio('10px') }};">
               <a href="{{ link }}"
-                 style="display:inline-block;background-color:#2B2E7E;background-image:linear-gradient(135deg,#2B2E7E,#2558A0);color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;padding:13px 36px;border-radius:10px;">
+                 style="display:inline-block;{{ e.fundo_do_botao('background-color:#2B2E7E;background-image:linear-gradient(135deg,#2B2E7E,#2558A0)') }};color:{{ e.cor('#ffffff', 'cor_texto_sobre_cor') }};font-size:14px;font-weight:{{ e.peso(700) }};text-decoration:none;padding:13px 36px;border-radius:{{ e.raio('10px') }};">
                 Abrir a Ouvidoria
               </a>
             </td>
