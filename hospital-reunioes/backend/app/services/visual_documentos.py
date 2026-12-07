@@ -83,8 +83,14 @@ NUCLEO: dict[str, Any] = {
 class _Visual(Mapping):
     """O conjunto que a chave escolhe, lido a cada acesso (a chave pode mudar em teste)."""
 
+    @property
+    def novo(self) -> bool:
+        """Se a chave está ligada: o modelo que ainda escreve um valor de hoje
+        fora do `ATUAL` (um cinza do Tailwind, o degradê) escolhe por aqui."""
+        return bool(settings.visual_novo_documentos)
+
     def _conjunto(self) -> dict[str, Any]:
-        return NUCLEO if settings.visual_novo_documentos else ATUAL
+        return NUCLEO if self.novo else ATUAL
 
     def __getitem__(self, chave: str) -> Any:
         return self._conjunto()[chave]
