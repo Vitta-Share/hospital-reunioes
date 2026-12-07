@@ -93,11 +93,6 @@ class _Visual(Mapping):
         return NUCLEO if self.novo else ATUAL
 
     @property
-    def novo(self) -> bool:
-        """A chave ligada: o modelo que muda de forma (não só de valor) pergunta aqui."""
-        return settings.visual_novo_documentos
-
-    @property
     def url_fonte(self) -> str:
         """Endereço absoluto da HP Simplified que o front serve (ADR 0124, decisão 4)."""
         return f"{settings.frontend_url.rstrip('/')}/fonts/HPSimplified_Rg.ttf"
