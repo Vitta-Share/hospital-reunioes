@@ -7,7 +7,7 @@ description: "Tela de início das tarefas (issues) abertas do repositório atual
 
 Chamar `/tarefas` responde "o que eu faço agora?" e leva até o fim do passo escolhido. Duas fases:
 
-1. **A tela** (só leitura): o que já está em sessão ou Onda, o que está pronto para fazer (de quem for), o que só o diretor resolve e quem segura o quê.
+1. **A tela** (só leitura): o que já está em sessão ou Onda, o que está pronto para fazer (de quem for), o que só o diretor resolve, quem segura o quê e, no fim, o balanço por PRD.
 2. **O guia**: a pessoa diz um número e a sessão conduz aquele item, um passo por vez.
 
 Na tela, "tarefa" é o nome de toda issue (card). O PRD continua PRD.
@@ -75,6 +75,13 @@ Sem argumento, "Suas tarefas" é a fila do login do `gh api user`. Com `@login`,
    **Contexto em todo número.** Cada tarefa citada (em toda parte da tela) leva meia linha que lembra do que se trata, tirada da linha `muda:` do `resumo_issues.py` (ou do título), em palavras simples: `**#2369** (o caso da Ouvidoria chega ao Núcleo com paciente, data e setor)`. Nunca um número solto.
 
    Para ver tudo o que está pendente entre cada par de pessoas, com fluxograma, a aba Pareamento do Claude Desktop (o mod `mods/pareamento` do PedroOS) mostra o mesmo bloqueio em colunas.
+
+   **📋 Por PRD.** A última parte, sempre: uma linha por PRD aberto (e uma para as Avulsas), dizendo o que quem pediu já consegue tocar ali ou que não deve nada:
+   - *Dá para tocar:* os números do Pronto para fazer naquele PRD, em poucas palavras.
+   - *Em sessão:* tudo o que anda nele está com uma sessão ou Onda (diga qual).
+   - *Tudo com o diretor:* nada seu ali; diga o número e a decisão que ele segura.
+   - *Com outra pessoa:* nada seu ali; diga quem e o número.
+   Fecha com uma frase de balanço: "Você não deve nada ao diretor" quando nenhuma tarefa do diretor espera por quem pediu, ou a lista curta do que você deve a ele.
 
    Feche com: "Diga o número (ou "faz o 🎯") e eu te guio." Não mostre painel de PRDs, quadro por pessoa nem a tabela da fila: só se a pessoa pedir ("mostra os PRDs", "mostra o quadro", "mostra a fila").
 
