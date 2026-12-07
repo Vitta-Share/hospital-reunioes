@@ -50,7 +50,13 @@ REGISTRO = {
             ]
         },
         "pendencias_por_area": [
-            {"setor": "Recepção", "responsavel": "Ana Exemplo", "pendentes": 2, "vencidas": 1, "dias_uteis_de_atraso": 1.5}
+            {
+                "setor": "Recepção",
+                "responsavel": "Ana Exemplo",
+                "pendentes": 2,
+                "vencidas": 1,
+                "dias_uteis_de_atraso": 1.5,
+            }
         ],
         "ranking_areas": [{"setor": "Recepção", "respondidas": 3, "dias_uteis_medios": 2.0}],
         "prorrogacao": {"casos": 0, "com_a_area": 0, "taxa_pct": 0.0, "por_area": []},
@@ -109,8 +115,9 @@ def _html(modelo: str, monkeypatch, ligada: bool, de_antes: bool = False) -> str
 
 @pytest.mark.parametrize("modelo", sorted(MODELOS))
 def test_modelo_sai_igual_ao_de_hoje_com_a_chave_desligada(modelo, monkeypatch):
-    antes = _html(modelo, monkeypatch, ligada=False, de_antes=True)
+    # O de hoje primeiro: a cópia de antes fica no ambiente até o fim do teste.
     depois = _html(modelo, monkeypatch, ligada=False)
+    antes = _html(modelo, monkeypatch, ligada=False, de_antes=True)
     assert depois == antes
 
 
