@@ -6,14 +6,14 @@ import os
 
 from jinja2 import Environment, FileSystemLoader
 
-from app.services import relogio
+from app.services import relogio, visual_documentos
 from app.services.pdf import gerar_pdf
 
 logger = logging.getLogger(__name__)
 
 # Configuração do Jinja2
 TEMPLATE_DIR = os.path.join(os.path.dirname(__file__), "..", "templates")
-env = Environment(loader=FileSystemLoader(TEMPLATE_DIR), autoescape=True)
+env = visual_documentos.registrar(Environment(loader=FileSystemLoader(TEMPLATE_DIR), autoescape=True))
 
 
 def formatar_data(data_str: str) -> str:

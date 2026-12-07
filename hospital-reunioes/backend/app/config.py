@@ -233,6 +233,11 @@ class Settings(BaseSettings):
     # uma variável e um restart, sem esperar deploy de código.
     ouvidoria_retencao_ativa: bool = True
 
+    # Visual novo dos PDFs e dos e-mails (issue #2544, ADR 0124, decisão 1).
+    # Desligada, os modelos usam os valores de hoje; ligada, os do núcleo da
+    # marca (`app/services/visual_documentos.py`). Liga em produção só depois
+    # da conferência do diretor; o docker-compose local passa 1.
+    visual_novo_documentos: bool = False
     # Canal de Conduta (ADR 0097, decisões 1 e 11). A chave da cifra do
     # conteúdo dos casos: 32 bytes em base64. Vazia ou malformada, o módulo
     # recusa gravar e ler caso e o resto do app sobe normal. A chave de

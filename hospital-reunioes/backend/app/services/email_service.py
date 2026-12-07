@@ -12,13 +12,14 @@ import resend
 from jinja2 import Environment, FileSystemLoader
 
 from app.config import settings
+from app.services import visual_documentos
 
 logger = logging.getLogger(__name__)
 
 TEMPLATES_DIR = Path(__file__).parent.parent / "templates"
 # autoescape: variáveis renderizadas nos emails são texto puro vindo de input
 # de usuário (ex.: nome do POP) — mesmo padrão do reuniao_email_service.
-jinja_env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
+jinja_env = visual_documentos.registrar(Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True))
 
 # Quanto tempo o app espera o provedor de email, em segundos (issue #642).
 #
