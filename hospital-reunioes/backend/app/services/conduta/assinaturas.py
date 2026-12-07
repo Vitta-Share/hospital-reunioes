@@ -31,6 +31,7 @@ import logging
 from datetime import date
 from typing import Any
 
+from app.config import settings
 from app.services import clicksign_service, relogio, storage
 from app.services.conduta import cifra, trilha
 from app.services.conduta.membros import CADEIRAS
@@ -73,6 +74,9 @@ EVENTOS_DE_FECHAMENTO = frozenset({"auto_close", "close", "AutoClose", "Close"})
 EVENTO_DOCUMENTO_PRONTO = "document_closed"
 
 FALHA_DO_ENVIO = "A assinatura eletrônica não respondeu. Use Reenviar o Termo em instantes."
+SEM_PASTA_DO_COMITE = (
+    "A pasta do Comitê na ClickSign ainda não foi configurada, e o documento não sai sem ela. Avise a Tecnologia."
+)
 
 
 class TermoNaoGeradoError(Exception):
@@ -95,8 +99,15 @@ def _dia(valor: Any) -> str:
 
 def enviar_a_clicksign(pdf: bytes, nome: str, arquivo: str, signatarios: list[dict]) -> tuple[str, str] | str:
     """Um envelope com o documento e cada signatário (nome e e-mail). Devolve
-    (envelope, chave do documento) ou, em falha, a mensagem para a tela."""
-    envelope_id = clicksign_service.create_envelope(nome)
+    (envelope, chave do documento) ou, em falha, a mensagem para a tela.
+
+    O envelope nasce na pasta restrita do Comitê (issue #2319): o PDF vai em
+    claro, e a pasta é o que o esconde dos outros usuários da conta. Sem a
+    pasta configurada, nada sai."""
+    pasta = settings.clicksign_pasta_conduta
+    if not pasta:
+        return SEM_PASTA_DO_COMITE
+    envelope_id = clicksign_service.create_envelope(nome, pasta=pasta)
     if not envelope_id:
         return FALHA_DO_ENVIO
     documento_id = clicksign_service.add_document(envelope_id, pdf, arquivo)

@@ -72,7 +72,7 @@ class _ClickSign:
         self.documentos: list[bytes] = []
         self._n = 0
 
-    def create_envelope(self, nome):
+    def create_envelope(self, nome, pasta=None):
         self._n += 1
         self.chamadas.append(("create_envelope", nome))
         return f"env-{self._n}"
@@ -167,6 +167,7 @@ def emails(monkeypatch, transporte_falso) -> list[dict]:
 def _ambiente(monkeypatch):
     limiter._storage.reset()
     monkeypatch.setattr(settings, "conduta_chave_cifra", base64.b64encode(secrets.token_bytes(32)).decode())
+    monkeypatch.setattr(settings, "clicksign_pasta_conduta", "pasta-do-comite")
     monkeypatch.setattr(settings, "clicksign_webhook_secret", SEGREDO_DO_WEBHOOK)
     monkeypatch.setattr(assinaturas.storage, "upload_private", lambda *_a, **_kw: True)
     yield

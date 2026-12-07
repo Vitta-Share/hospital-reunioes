@@ -91,6 +91,7 @@
           { "name": "CLICKSIGN_API_KEY", "purpose": "Token da ClickSign para assinatura digital de atas" },
           { "name": "CLICKSIGN_BASE_URL", "purpose": "URL base da ClickSign (sandbox em dev, app em prod)" },
           { "name": "CLICKSIGN_WEBHOOK_SECRET", "purpose": "HMAC que valida callbacks de assinatura ClickSign" },
+          { "name": "CLICKSIGN_PASTA_CONDUTA", "purpose": "Canal de Conduta (issue #2319): id da pasta restrita da ClickSign onde nasce todo envelope do Canal, aberta só à administradora da conta. Vazia, o Canal não envia nenhum documento à ClickSign (o PDF vai em claro e não pode cair na conta aberta)." },
           { "name": "RESEND_API_KEY", "purpose": "Chave do Resend para emails transacionais" },
           { "name": "RESEND_FROM_EMAIL", "purpose": "Endereço remetente padrão (noreply@…)" },
           { "name": "RESEND_WEBHOOK_SECRET", "purpose": "Triagem de e-mail da Ouvidoria (issue #648, ADR 0051): segredo de assinatura (whsec_...) do webhook do Resend Inbound, copiado do painel do Resend no cadastro do webhook (URL /api/webhooks/resend, evento email.received). Obrigatório porque a falta é silenciosa: sem ele POST /api/webhooks/resend responde 503 a toda entrega, nada é gravado e nenhum e-mail de ouvidoria@ chega à triagem. Passo humano na issue #653." }
