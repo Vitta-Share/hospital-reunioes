@@ -1,6 +1,7 @@
 ---
 status: accepted
 amends: 0082, 0039
+amended_by: 0125
 ---
 
 # O agente de triagem da Ouvidoria lê toda manifestação e toda avaliação na chegada
