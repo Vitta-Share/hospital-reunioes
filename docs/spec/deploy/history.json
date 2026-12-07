@@ -2,6 +2,51 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-06T21:42:02-03:00",
+      "sha": "4e47fca41b3c9989024db94c325321241ddfa85f",
+      "app_version": "0.411.0",
+      "subject": "Onda onda-documentos-onda2: Amostra dos documentos, os 50 modelos com dados fictícios numa página; Moldura do e-mail no núcleo da marca, com a fonte HP Simplified, atrás da chave VISUAL_NOVO_DOCUMENTO",
+      "raw_subject": "chore(deploy): registro da onda onda-documentos-onda2 (#2564 #2562 #2563)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2526
+      ],
+      "result": "healthy",
+      "duration_seconds": 283,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-documentos-onda2: PR #2564 (issue #2545), PR #2562 (issue #2546), PR #2563 (issue #2547), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 10,
+        "build_s": {
+          "backend": 18
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-06T21:15:49-03:00",
       "sha": "2029d5cf58f02fb5139db2c077354b48abb83c81",
       "app_version": "0.410.0",
