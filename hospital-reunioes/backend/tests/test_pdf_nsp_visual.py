@@ -175,7 +175,12 @@ def _pdf_ata() -> bytes:
 def _pdf_documento() -> bytes:
     from app.services.seguranca_do_paciente import assinatura_dos_documentos
 
-    documento = {"tipo": "plano_seguranca_paciente", "titulo": DOCUMENTO["titulo"], "versao": 2, "texto": DOCUMENTO["texto"]}
+    documento = {
+        "tipo": "plano_seguranca_paciente",
+        "titulo": DOCUMENTO["titulo"],
+        "versao": 2,
+        "texto": DOCUMENTO["texto"],
+    }
     signatarios = [{"qualidade": "responsavel_tecnico", "nome": "Bruno Lima"}]
     return assinatura_dos_documentos._pdf(documento, signatarios, "env-2553")
 
