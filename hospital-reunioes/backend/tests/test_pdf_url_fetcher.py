@@ -12,6 +12,8 @@ nenhuma, nem inerte. Este arquivo cobre as duas coisas que a issue pede:
 1. a guarda compartilhada em si, incluindo a recusa de multicast que faltava;
 2. para cada um dos três geradores, que a guarda está LIGADA no render de
    verdade, o que só é verdade se o fetcher for para o construtor do `HTML`.
+   Desde a issue #2494 o fetcher nasce na operação única `app.services.pdf`,
+   e é lá que o espião se instala.
 
 O detector é o espião: ele registra o que a guarda recusou DURANTE o render. É
 por isso que a asserção é sobre as buscas, e não sobre a fábrica ter sido
@@ -199,10 +201,10 @@ class TestGuardaCompartilhada:
 @SO_UNIX_URI_DO_ASSET
 class TestGuardaLigadaNaAta:
     def test_render_recusa_file_uri_e_loopback_e_carrega_o_logo(self, monkeypatch):
-        from app.services import pdf_generator
+        from app.services import pdf, pdf_generator
 
         espiao = _EspiaoDaGuarda()
-        espiao.instalar(monkeypatch, pdf_generator)
+        espiao.instalar(monkeypatch, pdf)
 
         html = _html_de_ataque(f'<img src="{LOGO_URI}" alt="logo">')
         monkeypatch.setattr(pdf_generator.env, "get_template", lambda _nome: _TemplateFalso(html))
@@ -220,10 +222,10 @@ class TestGuardaLigadaNaAta:
 @SO_UNIX_URI_DO_ASSET
 class TestGuardaLigadaNoRelatorio:
     def test_render_recusa_file_uri_e_loopback_e_carrega_o_logo(self, monkeypatch):
-        from app.services import ouvidoria_relatorio
+        from app.services import ouvidoria_relatorio, pdf
 
         espiao = _EspiaoDaGuarda()
-        espiao.instalar(monkeypatch, ouvidoria_relatorio)
+        espiao.instalar(monkeypatch, pdf)
 
         html = _html_de_ataque(f'<img src="{LOGO_URI}" alt="logo">')
         monkeypatch.setattr(ouvidoria_relatorio, "montar_html", lambda _registro: html)
@@ -242,10 +244,10 @@ class TestGuardaLigadaNoCartaz:
         tem só a fonte HP Simplified, e a do A5 é vazia: logo e QR entram como
         `data:`. O contraste positivo aqui é o `data:`, que a guarda deixa
         passar."""
-        from app.services import ouvidoria_pontos
+        from app.services import ouvidoria_pontos, pdf
 
         espiao = _EspiaoDaGuarda()
-        espiao.instalar(monkeypatch, ouvidoria_pontos)
+        espiao.instalar(monkeypatch, pdf)
 
         data_uri = _logo_data_uri()
         html = _html_de_ataque(f'<img src="{data_uri}" alt="logo">')
@@ -270,3 +272,55 @@ class _TemplateFalso:
 
     def render(self, **_kwargs) -> str:
         return self._html
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# A operação única do PDF (issue #2494)
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+class TestOperacaoUnicaDoPdf:
+    """`gerar_pdf` recebe o html e os arquivos locais permitidos e devolve os
+    bytes. A guarda é dela: quem gera PDF não monta fetcher nenhum."""
+
+    @SO_UNIX_URI_DO_ASSET
+    def test_recusa_file_uri_fora_da_lista_e_host_privado_e_carrega_o_permitido(self, monkeypatch):
+        from app.services import pdf
+
+        espiao = _EspiaoDaGuarda()
+        espiao.instalar(monkeypatch, pdf)
+
+        bytes_do_pdf = pdf.gerar_pdf(_html_de_ataque(f'<img src="{LOGO_URI}" alt="logo">'), [LOGO_URI, None])
+
+        assert bytes_do_pdf.startswith(b"%PDF")
+        assert ARQUIVO_PROIBIDO in espiao.recusados
+        assert HOST_LOOPBACK in espiao.recusados
+        assert LOGO_URI in espiao.buscados
+
+    @SO_UNIX_URI_DO_ASSET
+    def test_sem_lista_recusa_ate_o_asset_do_app(self, monkeypatch):
+        from app.services import pdf
+
+        espiao = _EspiaoDaGuarda()
+        espiao.instalar(monkeypatch, pdf)
+
+        pdf.gerar_pdf(f'<html><body><img src="{LOGO_URI}" alt="logo"><p>x</p></body></html>')
+
+        assert LOGO_URI in espiao.recusados
+
+    def test_o_app_chama_o_weasyprint_num_lugar_so(self):
+        """Uma única chamada a `HTML(...).write_pdf` no app, a da operação. Um
+        gerador novo que chamasse o WeasyPrint direto ficaria sem a guarda se
+        esquecesse o fetcher; aqui ele cai."""
+        import pathlib
+        import re
+
+        raiz = pathlib.Path(__file__).resolve().parent.parent / "app"
+        arquivos_que_chamam = [
+            str(arquivo.relative_to(raiz))
+            for arquivo in sorted(raiz.rglob("*.py"))
+            for linha in arquivo.read_text(encoding="utf-8").splitlines()
+            if re.search(r"\.write_pdf\(", linha)
+        ]
+
+        assert arquivos_que_chamam == ["services/pdf.py"]

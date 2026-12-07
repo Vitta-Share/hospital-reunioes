@@ -51,10 +51,10 @@ export interface CasoDoCard {
  * `hsm-gray-40`. O caso ainda sem gravidade fica com o ponto vazado.
  */
 export const COR_DA_GRAVIDADE: Record<string, string> = {
-  critico: "bg-[#B3352B]",
-  alto: "bg-[#C78A1A]",
-  medio: "bg-[#1E4394]",
-  baixo: "bg-[#9BA1AB]",
+  critico: "bg-critico",
+  alto: "bg-gravidade-alta",
+  medio: "bg-gravidade-media",
+  baixo: "bg-gravidade-baixa",
 };
 
 export function GravidadeDoCaso({ gravidade }: { gravidade: string | null }) {
@@ -71,7 +71,7 @@ export function GravidadeDoCaso({ gravidade }: { gravidade: string | null }) {
 /** O estado em etiqueta neutra: fundo `hsm-azul-escuro-10`, texto `hsm-azul-escuro`. */
 function EtiquetaDoEstado({ status }: { status: StatusManifestacao }) {
   return (
-    <span className="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide bg-[#EAEAF0] text-[#282760]">
+    <span className="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide bg-marca-suave text-marca">
       {rotuloDoStatus(status)}
     </span>
   );
@@ -222,7 +222,7 @@ export function CardDeCaso({
         <>
           {prazo &&
             (typeof prazo === "string" ? (
-              <span className={atrasado ? "font-semibold text-[#B3352B]" : "text-slate-500"}>{prazo}</span>
+              <span className={atrasado ? "font-semibold text-critico" : "text-slate-500"}>{prazo}</span>
             ) : (
               prazo
             ))}

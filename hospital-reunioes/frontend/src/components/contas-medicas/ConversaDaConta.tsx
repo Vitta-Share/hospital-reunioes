@@ -148,7 +148,7 @@ export function ConversaDaConta({ contaId, token, dias, iniciais, escolha, abert
         <div key={apontamento.id} className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             {apontamento.origem === "AGENTE" && (
-              <span className="etiqueta inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#EEEEF6] text-primary">
+              <span className="etiqueta inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-realce-suave text-primary">
                 Achado pelo agente
               </span>
             )}
@@ -157,7 +157,7 @@ export function ConversaDaConta({ contaId, token, dias, iniciais, escolha, abert
           {apontamento.explicacao && (
             <article
               aria-label="Resposta do Auditor"
-              className="rounded-lg bg-[#EEEEF6] border border-border px-3 py-2 space-y-1"
+              className="rounded-lg bg-realce-suave border border-border px-3 py-2 space-y-1"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold text-primary">Auditor</span>

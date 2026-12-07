@@ -112,11 +112,13 @@ Depois da página publicada, registre o link no PRD com <!-- automacao --> na pr
 5. No passo a passo (6), a divulgação entra como item próprio: em qual momento colar cada prompt e a quem mandar o link depois (diretor, usuários do módulo). O envio do link é "precisa de você".
 6. **Mensagem de WhatsApp:** não entra no plano. A `/onda-enxuta` que fecha a última filha do PRD roda o `/mensagem-prd` sozinha depois da subida (nota da `onda-enxuta`). Se a página do `/divulgar` sair depois, o Pedro manda o link à parte.
 
-## minhas-issues
+## tarefas
 
 - *decisão de domínio*: o insumo externo costuma ser organograma, número ou resposta do diretor.
 - O PRD do leitor aqui é a melhoria que o diretor criou na aba Tecnologia (ADR 0077), reconhecida pelo marcador da Demanda (`prd_do_leitor` no `fluxo.json`). "Grill técnico pendente" é a que ainda não tem a marca de Refino: o próximo passo é o Refino (`/grill-with-docs #N`, o botão Refinar do PedroOS).
 - *divulgação* (`type:divulgacao`): a pessoa aprova a página; o resto é `/divulgar`.
+- *--visual* (só quando a pessoa pedir com essas palavras): soma o caminho das tarefas em Mermaid (Triagem, Fila de agente, Humana, Em andamento, PR aberto e Entregue nos últimos 14 dias), a árvore de cada PRD com os bloqueios nativos, os selos `[Humana]` e `[Diretor]` e a seção "Chegou da Tecnologia", com as tarefas do diretor separadas em Bug (`type:fix` ou `type:bug`) e Melhoria. A origem vem do marcador `<!-- demanda-vitta id="..." -->` que a aba grava no corpo; a aba também aplica a label `origem:diretor` (ADR 0083), mas o script reconhece a tarefa pelo marcador.
+- *cobrar o diretor*: a tarefa vai para o card no nome dele, com a passagem do `/tarefas` (o `passagem.py`, ADR 0113 do Hospital), nunca por WhatsApp.
 - *as três paradas*: migration copiada pelo botão do painel (ou `pbcopy`) e colada no Studio, segredo só na tela do Coolify.
 
 ## grill-with-docs

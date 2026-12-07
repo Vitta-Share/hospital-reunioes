@@ -24,11 +24,12 @@ from __future__ import annotations
 
 import calendar
 from collections.abc import Callable
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Any
 
 from postgrest.exceptions import APIError
 
+from app.services import relogio
 from app.services.seguranca_do_paciente import ao_confirmar, notificacoes, prazos
 from app.services.seguranca_do_paciente.triagem_do_agente import (
     CANAIS,
@@ -304,7 +305,7 @@ def salvar_cortes_de_frequencia(supabase, cortes: dict[str, int], *, autor_id: s
             "Os cortes crescem: incomum a partir de 1 ocorrência, ocasional depois do incomum, "
             "frequente depois do ocasional."
         )
-    linha = {**novos, "atualizado_por": autor_id, "atualizado_em": datetime.now(UTC).isoformat()}
+    linha = {**novos, "atualizado_por": autor_id, "atualizado_em": relogio.agora().isoformat()}
     gravadas = supabase.table("nsp_cortes_de_frequencia").update(linha).eq("id", True).execute().data
     if not gravadas:
         supabase.table("nsp_cortes_de_frequencia").insert({"id": True, **linha}).execute()

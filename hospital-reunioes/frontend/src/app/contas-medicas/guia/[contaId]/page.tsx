@@ -7,13 +7,13 @@
  * A conta aberta ocupa o monitor inteiro, com o MV no outro: cabeçalho da
  * conta, a faixa dos números (Nota de entrada, R$ a ajustar, Itens feitos) e
  * a Mesa de trabalho, com a lista das Linhas por dia e setor de um lado e o
- * Item da vez do outro. Abaixo de 1000 px a lista fica em cima do item. Depois
+ * Item da vez do outro. Abaixo do `lg` (1040 px) a lista fica em cima do item. Depois
  * de marcar, o Item da vez passa para a próxima Linha aberta. O rodapé fixo
  * tem a observação e o "Concluir e abrir a próxima", sempre habilitado; na
  * conta concluída, o "Reenviar conta corrigida" (issue #1136).
  *
  * A conversa com o Auditor abre num painel lateral (issue #1957), pelo botão
- * do cabeçalho e pelo "Faltou isto" de cada dia. A partir de 1600 px a página
+ * do cabeçalho e pelo "Faltou isto" de cada dia. A partir do `2xl` (1600 px) a página
  * guarda o lugar do painel, e o Item da vez fica à vista com ele aberto.
  *
  * Quem decide tudo é o servidor: a faturista só abre a própria conta, abrir
@@ -54,11 +54,11 @@ import { LEGENDA_DO_AUDITOR } from "@/lib/contas-medicas/textos";
 import { createClient } from "@/lib/supabase/client";
 
 const COR_DA_SITUACAO: Record<string, string> = {
-  A_FAZER: "bg-[#FEE2E2] text-[#991B1B]",
-  EM_CORRECAO: "bg-[#FEF3C7] text-[#92400E]",
-  CONCLUIDA: "bg-[#DCFCE7] text-[#166534]",
-  CONCLUIDA_COM_PENDENCIA: "bg-[#FEF3C7] text-[#92400E]",
-  RETORNO: "bg-[#FEF3C7] text-[#92400E]",
+  A_FAZER: "bg-erro-fundo text-erro-texto",
+  EM_CORRECAO: "bg-aviso-fundo text-aviso-texto",
+  CONCLUIDA: "bg-sucesso-fundo text-sucesso-texto",
+  CONCLUIDA_COM_PENDENCIA: "bg-aviso-fundo text-aviso-texto",
+  RETORNO: "bg-aviso-fundo text-aviso-texto",
 };
 
 const DICA_DE_DEVOLVER = "A conta volta para a Fila, livre, com as marcações que você já fez.";
@@ -327,7 +327,7 @@ export default function GuiaPage() {
     <div
       data-testid="guia"
       data-guia=""
-      className={`w-full min-w-0 overflow-x-clip space-y-4${conversaAberta ? " min-[1600px]:pr-[24rem]" : ""}`}
+      className={`w-full min-w-0 overflow-x-clip space-y-4${conversaAberta ? " 2xl:pr-[24rem]" : ""}`}
     >
       <VoltarParaContas />
 
@@ -339,13 +339,13 @@ export default function GuiaPage() {
           </h1>
           <span
             className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-              COR_DA_SITUACAO[cabecalho.situacao] ?? "bg-[#F1F5F9] text-[#475569]"
+              COR_DA_SITUACAO[cabecalho.situacao] ?? "bg-neutro-fundo text-neutro-texto"
             }`}
           >
             {ROTULO_SITUACAO[cabecalho.situacao] ?? cabecalho.situacao}
           </span>
           {guia.regra_nova_desde_analise && (
-            <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EDE9FE] text-[#5B21B6]">
+            <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-novidade-fundo text-novidade-texto">
               Regra nova desde a análise
             </span>
           )}
@@ -418,7 +418,7 @@ export default function GuiaPage() {
         <div
           role="note"
           aria-label="Parecer parcial"
-          className="rounded-xl border border-[#FDE68A] bg-[#FEF3C7] px-4 py-3 text-sm text-[#92400E]"
+          className="rounded-xl border border-aviso-borda bg-aviso-fundo px-4 py-3 text-sm text-aviso-texto"
         >
           <p className="font-semibold uppercase tracking-[0.04em]">PARECER PARCIAL</p>
           {cabecalho.faltantes.length > 0 && (
@@ -435,7 +435,7 @@ export default function GuiaPage() {
         <div
           role="note"
           aria-label="Resposta da Validação"
-          className="rounded-xl border border-border bg-[#EEEEF6] px-4 py-3 text-sm text-slate-700 space-y-2"
+          className="rounded-xl border border-border bg-realce-suave px-4 py-3 text-sm text-slate-700 space-y-2"
         >
           <p className="font-semibold uppercase tracking-[0.04em] text-primary">Resposta da Validação</p>
           {(guia.respostas ?? []).map((resposta, indice) => (
@@ -451,7 +451,7 @@ export default function GuiaPage() {
 
       <section
         aria-label="Mesa de trabalho"
-        className="grid grid-cols-1 min-[1000px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 items-start"
+        className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 items-start"
       >
         <ListaDoGuia
           grupos={guia.grupos}
@@ -538,8 +538,8 @@ export default function GuiaPage() {
             )}
           </>
         ) : (
-          <div className="flex flex-col min-[1000px]:flex-row min-[1000px]:items-start gap-3">
-            <p className="text-sm font-semibold text-slate-700 min-[1000px]:w-48 shrink-0">
+          <div className="flex flex-col lg:flex-row lg:items-start gap-3">
+            <p className="text-sm font-semibold text-slate-700 lg:w-48 shrink-0">
               {itensQueFaltam(numeros.itens_sem_marcacao)}
             </p>
             <div className="flex-1 min-w-0 space-y-1">
@@ -559,7 +559,7 @@ export default function GuiaPage() {
                 aoTranscrever={(ditado) => setObservacao((atual) => juntarDitado(atual, ditado))}
               />
             </div>
-            <div className="min-[1000px]:w-72 shrink-0">
+            <div className="lg:w-72 shrink-0">
               <button
                 type="button"
                 onClick={concluir}

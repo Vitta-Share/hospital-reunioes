@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-11-30T01:22+0000 -->
+<!-- last_update: 2026-12-06T22:54+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -19,6 +19,12 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | GET | `/admin/acertos-de-setor` | Listar sem setor | ✅ |
 | PATCH | `/admin/acertos-de-setor/responsaveis/{participante_id}` | Preencher setor do responsavel | ✅ |
 | PATCH | `/admin/acertos-de-setor/reunioes/{id_reuniao}` | Preencher setor da reuniao | ✅ |
+
+## acesso (`app/routers/acesso.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/acesso` | Meu acesso | ✅ |
 
 ## ana (`app/routers/ana.py`)
 
@@ -468,6 +474,7 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | Método | Rota | O que faz | Auth |
 |--------|------|-----------|------|
 | GET | `/inicio` | Get inicio | ✅ |
+| GET | `/inicio/contadores-do-menu` | Os contadores do menu (issue #2462): o que espera a pessoa em Pendências, | ✅ |
 | GET | `/inicio/meus-numeros` | Os próprios números de 90 dias e o que foi entregue nos últimos 7 dias | ✅ |
 | GET | `/inicio/quem-responde` | O bloco Quem responde a você (issue #1943), em pedido separado do resto | ✅ |
 
@@ -534,7 +541,7 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | POST | `/ouvidoria/manifestacoes/{manifestacao_id}/salvaguarda-da-resposta` | A salvaguarda da resposta no caso com o selo do Núcleo (issue #1627, | ✅ |
 | GET | `/ouvidoria/manifestacoes/{manifestacao_id}/tentativas-contato` | O que já se tentou NESTE ciclo do caso, em ordem cronológica. | ✅ |
 | POST | `/ouvidoria/manifestacoes/{manifestacao_id}/tentativas-contato` | Grava que a Ouvidoria tentou falar com o manifestante. | ✅ |
-| POST | `/ouvidoria/manifestacoes/{manifestacao_id}/transicoes` | Porta de entrada única da máquina de estados: valida a regra e grava o | ✅ |
+| POST | `/ouvidoria/manifestacoes/{manifestacao_id}/transicoes` | Porta de entrada única da máquina de estados: pausar, retomar e | ✅ |
 | POST | `/ouvidoria/manifestacoes/{manifestacao_id}/validar` | Valida a manifestação e aciona a área na mesma ação. | ✅ |
 | GET | `/ouvidoria/metricas` | Os números da Ouvidoria no período (PRD #319, fatia I1). | ✅ |
 | GET | `/ouvidoria/nota-externa` | A última nota de cada fonte, com a escala junto do número. | ✅ |
@@ -556,6 +563,7 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | POST | `/ouvidoria/relatorios/{relatorio_id}/reenvio` | Manda de novo um relatório já gerado, para recuperar email perdido. | ✅ |
 | GET | `/ouvidoria/responsaveis` | Quem responde por cada setor. O ouvidor precisa enxergar o cadastro para | ✅ |
 | POST | `/ouvidoria/responsaveis` | Cadastra titular, substituto ou gestor de um setor. | ✅ |
+| GET | `/ouvidoria/responsaveis/pessoas` | Os usuários ativos que o cadastro de responsáveis pode escolher (issue | ✅ |
 | DELETE | `/ouvidoria/responsaveis/{responsavel_id}` | Tira a pessoa do cadastro. Para guardar a história de quem respondeu | ✅ |
 | PUT | `/ouvidoria/responsaveis/{responsavel_id}` | Edita o cadastro. Encerrar a vigência aqui é o que faz a próxima demanda | ✅ |
 
@@ -691,6 +699,7 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | POST | `/reunioes/{id_reuniao}/signatarios/{participante_id}/aceite-manual` | Botão "Registrar aceite manualmente" do card de Signatários (issue #278). | ✅ |
 | POST | `/reunioes/{id_reuniao}/signatarios/{signer_id}/lembrar` | Reenvia o email de assinatura para um signatário pendente. | ✅ |
 | POST | `/reunioes/{id_reuniao}/transferir-facilitador` | Super admin troca o facilitador de uma reuniao por outro super admin. | ✅ |
+| POST | `/reunioes/{id_reuniao}/trocar-transcricao` | Apaga transcrição, Ata e PDF preliminar e volta a reunião para PROGRAMADA, | ✅ |
 
 ## pops (`app/routers/pops/revisao.py`)
 
@@ -707,6 +716,7 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | Método | Rota | O que faz | Auth |
 |--------|------|-----------|------|
 | GET | `/rotinas` | As Rotinas de quem pede, com os ciclos em aberto e as Verificações. | ✅ |
+| GET | `/rotinas/numeros` | A faixa e os cartões de Rotinas (issue #2406): as ativas no nome de | ✅ |
 | POST | `/rotinas/{id_rotina}/ciclos/{inicio}/nao-realizada` | Não realizada pede anotação. | ✅ |
 | POST | `/rotinas/{id_rotina}/ciclos/{inicio}/realizada` | Realizada é um clique, sem anotação. | ✅ |
 | POST | `/rotinas/{id_rotina}/encerrar` | O Facilitador (ou o Super admin) encerra a qualquer momento, com anotação. | ✅ |
@@ -940,4 +950,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 524 endpoints em 82 routers · 91% exigem auth.
+**Totais:** 529 endpoints em 83 routers · 92% exigem auth.

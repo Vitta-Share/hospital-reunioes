@@ -37,6 +37,15 @@ const { arquivos: TELLS_CONHECIDOS } = JSON.parse(
   readFileSync(new URL("./eslint-rules/tells_conhecidos.json", import.meta.url), "utf8"),
 );
 
+// Visual antigo (ADR 0118, issue #2399): hex na classe, peso e ponta
+// totalmente redonda. A regra vive em eslint-rules/visual-antigo.mjs; os
+// arquivos que ja tinham peso ou rounded-full quando ela nasceu ficam em
+// eslint-rules/visual_antigo_excecoes.json, lista que so encolhe (o teste da
+// regra trava classe listada que ja saiu do arquivo).
+const { arquivos: VISUAL_ANTIGO_EXCECOES } = JSON.parse(
+  readFileSync(new URL("./eslint-rules/visual_antigo_excecoes.json", import.meta.url), "utf8"),
+);
+
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
@@ -56,6 +65,7 @@ const eslintConfig = [
     plugins: { hospital: pluginHospital },
     rules: {
       "hospital/sem-tells": ["error", { conhecidos: TELLS_CONHECIDOS }],
+      "hospital/sem-visual-antigo": ["error", { excecoes: VISUAL_ANTIGO_EXCECOES }],
     },
   },
 ];

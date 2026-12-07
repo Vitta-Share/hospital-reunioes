@@ -41,10 +41,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.routers import seguranca_do_paciente_notificacoes as notificacoes_router  # noqa: E402
+from app.services import relogio  # noqa: E402
 from app.services.ouvidoria_acompanhamento import codigo_confere  # noqa: E402
-from app.services.seguranca_do_paciente.permissao import hoje_em_sao_paulo  # noqa: E402
 
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 ANO = HOJE.year
 NUCLEO = {"id": "col-nsp", "slug": "nsp", "nome": "Núcleo de Segurança do Paciente", "setor_id": None}
 SETOR = {"id": "11111111-1111-1111-1111-111111111111", "nome": "UTI Adulto", "ativo": True}

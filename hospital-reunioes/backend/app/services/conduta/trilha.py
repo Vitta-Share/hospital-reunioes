@@ -21,6 +21,8 @@ from typing import Any
 
 from postgrest.exceptions import APIError
 
+from app.services import relogio
+
 logger = logging.getLogger(__name__)
 
 _TENTATIVAS = 3
@@ -68,7 +70,7 @@ def registrar(supabase, caso_id: str, autor_id: str | None, acao: str, detalhe: 
             "autor_id": autor_id,
             "acao": acao,
             "detalhe": detalhe,
-            "registrado_em": datetime.now(UTC).isoformat(timespec="microseconds"),
+            "registrado_em": relogio.agora().isoformat(timespec="microseconds"),
             "codigo_anterior": anterior,
         }
         linha["codigo"] = codigo_da_linha(linha, anterior)

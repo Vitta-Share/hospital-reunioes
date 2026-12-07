@@ -9,9 +9,13 @@
  * estado em palavras simples, e a mesma recusa para todo dado que não confere.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AlertCircle, Loader2, Search, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { AcompanharProtocolo } from "@/components/publico/AcompanharProtocolo";
+import { CascaPublica, SoNoVisualDeHoje } from "@/components/publico/CascaPublica";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import {
   PerguntasDeEsclarecimento,
   usePerguntasDeEsclarecimento,
@@ -58,7 +62,25 @@ function corDoEstado(estado: string): string {
   return ESTADOS.find((e) => e.nome === estado)?.cor ?? "bg-slate-400";
 }
 
+/**
+ * No visual novo, o acompanhamento da notificação mora no Acompanhar único
+ * (issue #2463): esta rota leva para `/acompanhar`, com o que vier no endereço,
+ * e os links já enviados por e-mail continuam abrindo a consulta. Sem a chave,
+ * a página de hoje.
+ */
 export default function AcompanharNotificacaoPage() {
+  return useVisualNovo() ? <LevaAoAcompanharUnico /> : <AcompanharNotificacaoDeHoje />;
+}
+
+function LevaAoAcompanharUnico() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace(`/acompanhar${window.location.search}`);
+  }, [router]);
+  return <AcompanharProtocolo />;
+}
+
+function AcompanharNotificacaoDeHoje() {
   const [caminho, setCaminho] = useState<Caminho | null>(null);
   const [protocolo, setProtocolo] = useState("");
   const [chave, setChave] = useState("");
@@ -115,8 +137,14 @@ export default function AcompanharNotificacaoPage() {
   }
 
   return (
-    <main className="min-h-screen bg-bg">
+    <CascaPublica
+      classeDeHoje="min-h-screen bg-bg"
+      titulo="Acompanhar notificação"
+      proposito="Cuidar bem."
+      apoio="Informe o protocolo e o código, ou o e-mail ou telefone que você deixou."
+    >
       <div className="max-w-lg mx-auto px-4 py-8 space-y-5">
+        <SoNoVisualDeHoje>
         <div className="flex items-center justify-center">
           <Logo variant="default" size="sm" />
         </div>
@@ -126,6 +154,7 @@ export default function AcompanharNotificacaoPage() {
             Informe o protocolo e o código, ou o e-mail ou telefone que você deixou.
           </p>
         </div>
+        </SoNoVisualDeHoje>
 
         <form
           onSubmit={consultar}
@@ -241,6 +270,6 @@ export default function AcompanharNotificacaoPage() {
           {SEM_PUNICAO}
         </p>
       </div>
-    </main>
+    </CascaPublica>
   );
 }

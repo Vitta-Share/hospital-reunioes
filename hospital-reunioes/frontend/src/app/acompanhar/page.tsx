@@ -13,6 +13,9 @@
 import { useState } from "react";
 import { AlertCircle, Loader2, Search } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { AcompanharProtocolo } from "@/components/publico/AcompanharProtocolo";
+import { CascaPublica, SoNoVisualDeHoje } from "@/components/publico/CascaPublica";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 interface Situacao {
   protocolo: string;
@@ -59,7 +62,15 @@ function corDoEstado(estado: string): string {
   return ESTADOS.find((e) => e.nome === estado)?.cor ?? "bg-slate-400";
 }
 
+/**
+ * No visual novo, a página é o Acompanhar único da Ouvidoria e do Núcleo
+ * (issue #2463); sem a chave, a de hoje.
+ */
 export default function AcompanharPage() {
+  return useVisualNovo() ? <AcompanharProtocolo /> : <AcompanharManifestacaoDeHoje />;
+}
+
+function AcompanharManifestacaoDeHoje() {
   const [caminho, setCaminho] = useState<Caminho | null>(null);
   const [protocolo, setProtocolo] = useState("");
   const [chave, setChave] = useState("");
@@ -113,8 +124,14 @@ export default function AcompanharPage() {
   }
 
   return (
-    <main className="min-h-screen bg-bg">
+    <CascaPublica
+      classeDeHoje="min-h-screen bg-bg"
+      titulo="Acompanhar manifestação"
+      proposito="Cuidar bem."
+      apoio="Veja em que pé está a manifestação que você fez à Ouvidoria."
+    >
       <div className="max-w-lg mx-auto px-4 py-8 space-y-5">
+        <SoNoVisualDeHoje>
         <div className="flex items-center justify-center">
           <Logo variant="default" size="sm" />
         </div>
@@ -124,6 +141,7 @@ export default function AcompanharPage() {
             Veja em que pé está a manifestação que você fez à Ouvidoria.
           </p>
         </div>
+        </SoNoVisualDeHoje>
 
         <form
           onSubmit={consultar}
@@ -268,6 +286,6 @@ export default function AcompanharPage() {
           </ul>
         </section>
       </div>
-    </main>
+    </CascaPublica>
   );
 }

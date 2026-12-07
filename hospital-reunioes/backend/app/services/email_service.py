@@ -12,13 +12,14 @@ import resend
 from jinja2 import Environment, FileSystemLoader
 
 from app.config import settings
+from app.services import visual_documentos
 
 logger = logging.getLogger(__name__)
 
 TEMPLATES_DIR = Path(__file__).parent.parent / "templates"
 # autoescape: variáveis renderizadas nos emails são texto puro vindo de input
 # de usuário (ex.: nome do POP) — mesmo padrão do reuniao_email_service.
-jinja_env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
+jinja_env = visual_documentos.registrar(Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True))
 
 # Quanto tempo o app espera o provedor de email, em segundos (issue #642).
 #
@@ -74,7 +75,7 @@ def transporte_configurado() -> bool:
     """Existe transporte REAL de email nesta máquina (Resend ou SMTP)?
 
     `False` é o modo mock do desenvolvimento, e o detalhe que importa é o
-    retorno de `_enviar_email` nele: `True`, sem nada ter saído. Quem lê esse
+    retorno de `enviar_email` nele: `True`, sem nada ter saído. Quem lê esse
     `True` como entrega e PERSISTE estado a partir dele carimba "entregue" em
     cima de um email que ninguém recebeu.
 
@@ -430,7 +431,7 @@ def _enviar_via_smtp(
         return False
 
 
-def _enviar_email(
+def enviar_email(
     destinatario: str,
     assunto: str,
     html_content: str,
@@ -438,6 +439,26 @@ def _enviar_email(
     anexos: list[Anexo] | None = None,
     endereco_fora_do_log: bool = False,
     assunto_no_log: str | None = None,
+) -> bool:
+    """A porta oficial do envio de e-mail do app (issue #2497, ADR 0120).
+
+    Devolve `True` quando o transporte aceitou a mensagem. Sem transporte real
+    o modo de log também devolve `True`: quem persiste estado a partir disso
+    pergunta antes a `transporte_configurado()`. Nos testes, a fixture
+    `transporte_falso` troca só o `_transportar` de baixo."""
+    return _transportar(
+        destinatario, assunto, html_content, texto_fallback, anexos, endereco_fora_do_log, assunto_no_log
+    )
+
+
+def _transportar(
+    destinatario: str,
+    assunto: str,
+    html_content: str,
+    texto_fallback: str,
+    anexos: list[Anexo] | None,
+    endereco_fora_do_log: bool,
+    assunto_no_log: str | None,
 ) -> bool:
     """
     Tenta enviar email via Resend (primário). Se não configurado, tenta SMTP.
@@ -505,7 +526,7 @@ def enviar_com_anexo(
 ) -> bool:
     """A porta pública do envio com arquivo junto. Mesmo caminho de sempre
     (Resend primeiro, SMTP como reserva), só que carregando o anexo."""
-    return _enviar_email(destinatario, assunto, html_content, texto_fallback, anexos)
+    return enviar_email(destinatario, assunto, html_content, texto_fallback, anexos)
 
 
 def send_meeting_scheduled_notification(
@@ -517,7 +538,7 @@ def send_meeting_scheduled_notification(
     """Notifica o facilitador quando outra pessoa (ex: secretária) agendou uma reunião pra ele.
 
     Busca os dados da reunião, do facilitador (destinatário) e do criador,
-    renderiza o template `email_reuniao_agendada.html` e dispara via _enviar_email.
+    renderiza o template `email_reuniao_agendada.html` e dispara via enviar_email.
     Idempotente do ponto de vista do banco (não persiste nada além do log).
     """
     from app.services.email_constants import get_logo_data_uri
@@ -575,7 +596,7 @@ def send_meeting_scheduled_notification(
             f"Acesse o sistema em {settings.frontend_url}/reunioes\n"
         )
 
-        return _enviar_email(
+        return enviar_email(
             destinatario=facilitador["email"],
             assunto=f"Nova reunião agendada: {reuniao.get('titulo') or id_reuniao}",
             html_content=html,

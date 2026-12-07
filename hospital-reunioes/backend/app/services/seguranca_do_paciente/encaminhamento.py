@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 
 from app.config import settings
 from app.dependencies import selecionar_participantes
+from app.services import relogio
 from app.services.feriados import carregar_feriados
 from app.services.seguranca_do_paciente import emails, recebimento
 from app.services.seguranca_do_paciente.triagem import (
@@ -94,10 +95,6 @@ def estado_depois_do_encaminhamento(destinos: list[str]) -> str | None:
     if NUCLEO in destinos:
         return None
     return ESTADO_FORA_DE_ESCOPO if FORA_DE_ESCOPO in destinos else ENCAMINHADA
-
-
-def _agora() -> datetime:
-    return datetime.now(_FUSO)
 
 
 def _ouvidores(supabase) -> list[dict[str, Any]]:
@@ -195,7 +192,7 @@ def encaminhar_da_triagem(
     ouvidores = _ouvidores(supabase) if OUVIDORIA in escolhidos else []
     if OUVIDORIA in escolhidos and not ouvidores:
         raise EncaminhamentoInvalidoError("Não há ouvidor ativo no cadastro para receber o caso.")
-    agora = _agora()
+    agora = relogio.agora().astimezone(_FUSO)
     envios = recebimento.quem_recebe(supabase, escolhidos, setores, agora.date())
     gravado = (
         supabase.table(TABELA)

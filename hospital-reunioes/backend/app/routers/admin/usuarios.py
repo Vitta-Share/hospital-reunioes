@@ -43,10 +43,9 @@ from app.models.admin_schemas import (
     PromoteExternoPayload,
     ReasonRequest,
 )
-from app.services import audit, ouvidoria_escalonamento
+from app.services import audit, ouvidoria_escalonamento, relogio
 from app.services.auth_provisioning import definir_login_liberado
 from app.services.conduta import membros as membros_do_comite
-from app.services.conduta.acesso import hoje_em_sao_paulo
 from app.services.tecnologia_vinculo import (
     motivo_github_login_invalido,
     motivo_github_login_repetido,
@@ -66,7 +65,8 @@ router = APIRouter(prefix="/admin/usuarios", tags=["admin", "usuarios"])
 _SELECT_FIELDS = (
     "id, nome_completo, email, cargo, area, setor, role, ativo, is_externo, "
     "is_super_admin, access_profile, perfil_pop, perfil_ouvidoria, github_login, auth_user_id, data_cadastro, "
-    "perfil_nsp, conselho_profissional, registro_profissional, registro_uf, perfil_conduta, responsavel_tecnico"
+    "perfil_nsp, conselho_profissional, registro_profissional, registro_uf, perfil_conduta, responsavel_tecnico, "
+    "diretora_medica"
 )
 
 
@@ -457,8 +457,9 @@ async def update_usuario(
 
     data = body.model_dump(exclude_unset=True)
     reason = data.pop("reason", None)
-    if data.get("responsavel_tecnico", False) is None:
-        data.pop("responsavel_tecnico")
+    for marca in _MARCAS_DE_UMA_PESSOA:
+        if data.get(marca, False) is None:
+            data.pop(marca)
 
     if not data:
         raise HTTPException(
@@ -551,11 +552,11 @@ async def update_usuario(
         if "cargo" in data:
             data["cargo_id"] = resolved["cargo_id"]
 
-    # A marca de Responsável técnico nunca vai pelo update da tabela: só a
-    # função do banco desmarca quem estava na mesma transação (issue #2248).
-    marca_rt = data.pop("responsavel_tecnico", None)
-    if "responsavel_tecnico" not in changes:
-        marca_rt = None
+    # As marcas de uma pessoa só (Responsável técnico, diretora médica) nunca
+    # vão pelo update da tabela: só a função do banco desmarca quem estava na
+    # mesma transação (issues #2248 e #2528).
+    trocas = {marca: data.pop(marca) for marca in _MARCAS_DE_UMA_PESSOA if marca in data}
+    trocas = {marca: valor for marca, valor in trocas.items() if marca in changes}
 
     atualizado = dict(atual)
     if data:
@@ -579,9 +580,9 @@ async def update_usuario(
             )
         atualizado = update.data[0]
 
-    if marca_rt is not None:
-        _trocar_responsavel_tecnico(supabase, actor, participante_id, marca_rt, reason, request)
-        atualizado = {**atualizado, "responsavel_tecnico": marca_rt}
+    for marca, marcar in trocas.items():
+        _trocar_marca(supabase, actor, participante_id, marca, marcar, reason, request)
+        atualizado = {**atualizado, marca: marcar}
 
     reativou = "ativo" in changes and bool(atualizado.get("ativo"))
     if "ativo" in changes:
@@ -629,15 +630,28 @@ async def update_usuario(
     return atualizado
 
 
-def _trocar_responsavel_tecnico(
-    supabase: Client, actor: dict, participante_id: str, marcar: bool, reason: str | None, request: Request
+# Cada marca de uma pessoa só e a função do banco que a troca: Responsável
+# técnico (migration 241, ADR 0112) e diretora médica (migration 246).
+_MARCAS_DE_UMA_PESSOA = {
+    "responsavel_tecnico": "trocar_responsavel_tecnico",
+    "diretora_medica": "trocar_diretora_medica",
+}
+
+
+def _trocar_marca(
+    supabase: Client,
+    actor: dict,
+    participante_id: str,
+    marca: str,
+    marcar: bool,
+    reason: str | None,
+    request: Request,
 ) -> None:
-    """Marca ou desmarca o Responsável técnico pela função do banco, que
-    desmarca quem estava na mesma transação (migration 241, ADR 0112). Quem
-    perdeu a marca para outra pessoa ganha a própria linha no `audit_log`,
-    para o histórico dela também contar a troca."""
+    """Marca ou desmarca pela função do banco, que desmarca quem estava na
+    mesma transação. Quem perdeu a marca para outra pessoa ganha a própria
+    linha no `audit_log`, para o histórico dela também contar a troca."""
     anterior = (
-        supabase.rpc("trocar_responsavel_tecnico", {"p_participante_id": participante_id, "p_marcar": marcar})
+        supabase.rpc(_MARCAS_DE_UMA_PESSOA[marca], {"p_participante_id": participante_id, "p_marcar": marcar})
         .execute()
         .data
     )
@@ -649,7 +663,7 @@ def _trocar_responsavel_tecnico(
             target_type="participante",
             target_id=anterior,
             metadata={
-                "changes": {"responsavel_tecnico": {"antes": True, "depois": False}},
+                "changes": {marca: {"antes": True, "depois": False}},
                 "substituido_por": participante_id,
             },
             reason=reason,
@@ -682,7 +696,7 @@ def _avisar_o_comite_do_perfil(
             f"{nome} {'recebeu' if deu else 'perdeu'} o perfil "
             f"{_PERFIS_DO_CANAL.get(perfil or '', 'do Canal de Conduta')}."
         ),
-        hoje=hoje_em_sao_paulo(),
+        hoje=relogio.hoje(),
     )
     if tarefas is None:
         membros_do_comite.enviar_emails(supabase, avisados)

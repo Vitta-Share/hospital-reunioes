@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen } from "lucide-react";
 
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+
 interface Props {
   recolhido: boolean;
   onNavigate?: () => void;
@@ -17,12 +19,16 @@ interface Props {
  */
 export function ItemManual({ recolhido, onNavigate }: Props) {
   const ativo = usePathname() === "/manual";
+  // No menu do design system o Manual é do nível do subitem (issue #2401).
+  const visualNovo = useVisualNovo();
   return (
     <Link
       href="/manual"
       onClick={onNavigate}
       title={recolhido ? "Manual" : undefined}
       aria-current={ativo ? "page" : undefined}
+      data-item-menu={visualNovo ? "subitem" : undefined}
+      data-menu-ativo={visualNovo && ativo ? "" : undefined}
       className={`etiqueta flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
         recolhido ? "justify-center" : ""
       } ${

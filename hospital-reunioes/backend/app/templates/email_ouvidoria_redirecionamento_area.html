@@ -1,4 +1,5 @@
 {% extends "email_base.html" %}
+{% import "_email_visual.html" as e %}
 
 {# O aviso à área ANTIGA de que o caso saiu dela (issue #709, PRD #706,
    ADR 0055, decisão 4).
@@ -35,41 +36,41 @@
      caso. #}
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
     <tr>
-      <td style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px 24px;">
-        <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin:0 0 4px;">
+      <td style="background:{{ e.cor('#f8fafc', 'cor_superficie_rebaixada') }};border:1px solid {{ e.cor('#e2e8f0', 'cor_borda_sutil') }};border-radius:{{ e.raio('10px') }};padding:16px 24px;">
+        <p style="font-size:10px;font-weight:{{ e.peso(700) }};text-transform:uppercase;letter-spacing:.8px;color:{{ e.cor('#94a3b8', 'cor_texto_secundario') }};margin:0 0 4px;">
           Protocolo
         </p>
-        <p style="font-size:20px;font-weight:700;color:#1e293b;line-height:1.3;margin:0 0 10px;">
+        <p style="font-size:20px;font-weight:{{ e.peso(700) }};color:{{ e.cor('#1e293b', 'cor_texto') }};line-height:1.3;margin:0 0 10px;">
           {{ protocolo }}
         </p>
-        <p style="font-size:13px;color:#334155;margin:0;">
-          Setor: <strong>{{ setor }}</strong>
+        <p style="font-size:13px;color:{{ e.cor('#334155', 'cor_texto') }};margin:0;">
+          Setor: <strong{{ e.estilo_forte() }}>{{ setor }}</strong>
         </p>
       </td>
     </tr>
   </table>
 
-  <p style="color:#475569;font-size:15px;margin:0 0 16px;">
-    Olá, <strong style="color:#1e293b;">{{ destinatario_nome }}</strong>!
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:15px;margin:0 0 16px;">
+    Olá, <strong style="color:{{ e.cor('#1e293b', 'cor_texto') }};{{ e.forte() }}">{{ destinatario_nome }}</strong>!
   </p>
 
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
     <tr>
-      <td style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px 24px;">
-        <p style="font-size:14px;color:#334155;line-height:1.6;margin:0;">
-          A Ouvidoria encaminhou esta manifestação a outra área. <strong>Não é preciso responder.</strong>
+      <td style="background:{{ e.cor('#f8fafc', 'cor_superficie_rebaixada') }};border:1px solid {{ e.cor('#e2e8f0', 'cor_borda_sutil') }};border-radius:{{ e.raio('10px') }};padding:16px 24px;">
+        <p style="font-size:14px;color:{{ e.cor('#334155', 'cor_texto') }};line-height:1.6;margin:0;">
+          A Ouvidoria encaminhou esta manifestação a outra área. <strong{{ e.estilo_forte() }}>Não é preciso responder.</strong>
           A demanda do setor {{ setor }} sobre este protocolo está encerrada.
         </p>
       </td>
     </tr>
   </table>
 
-  <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 20px;">
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:14px;line-height:1.6;margin:0 0 20px;">
     Os links que você recebeu para responder este caso não valem mais. Se você já tinha começado a apurar
     alguma coisa, fale com a Ouvidoria informando o número do protocolo acima.
   </p>
 
-  <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;text-align:center;">
+  <p style="color:{{ e.cor('#94a3b8', 'cor_texto_secundario') }};font-size:12px;line-height:1.6;margin:0;text-align:center;">
     Não responda a este email. O encaminhamento fica registrado na manifestação.
   </p>
 {% endblock %}

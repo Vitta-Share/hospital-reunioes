@@ -24,11 +24,11 @@ const perfil = vi.hoisted(() => ({
   loading: false,
   error: null as string | null,
 }));
-const navegacao = vi.hoisted(() => ({ empurrou: [] as string[] }));
+const navegacao = vi.hoisted(() => ({ empurrou: [] as string[], busca: "" }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: (url: string) => navegacao.empurrou.push(url), replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(navegacao.busca),
 }));
 
 vi.mock("@/hooks/useCurrentParticipante", () => ({
@@ -71,6 +71,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(HOJE);
   navegacao.empurrou = [];
+  navegacao.busca = "";
   perfil.loading = false;
   perfil.error = null;
 });
@@ -111,6 +112,33 @@ describe("Secretária no Calendário", () => {
     fireEvent.click(await screen.findByTestId("slot-2026-11-12-14:00"));
 
     expect(navegacao.empurrou).toEqual(["/secretaria/nova?data=2026-11-12&hora=14%3A00"]);
+    expect(modalAberto()).toBe(false);
+  });
+});
+
+describe("O Agendar Reunião das Ações rápidas do Início (issue #2405)", () => {
+  it("com ?agendar=1, o agendamento abre sozinho quando o perfil chega", async () => {
+    perfil.participante = FACILITADOR;
+    navegacao.busca = "agendar=1";
+    montar();
+
+    await waitFor(() => expect(modalAberto()).toBe(true));
+    expect(navegacao.empurrou).toEqual([]);
+  });
+
+  it("para a Secretária, leva à Nova reunião com a data de hoje", async () => {
+    perfil.participante = SECRETARIA;
+    navegacao.busca = "agendar=1";
+    montar();
+
+    await waitFor(() => expect(navegacao.empurrou).toEqual(["/secretaria/nova?data=2026-11-10"]));
+  });
+
+  it("sem o pedido no endereço, nada abre sozinho", async () => {
+    perfil.participante = FACILITADOR;
+    montar();
+
+    await waitFor(() => expect(screen.getByRole("button", { name: /Agendar Reunião/ })).toBeTruthy());
     expect(modalAberto()).toBe(false);
   });
 });

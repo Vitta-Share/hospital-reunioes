@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-11-30T19:36:55-03:00",
-  "updated_by": "pr-avulso@fechar_onda",
-  "last_app_version": "0.397.3",
+  "updated_at": "2026-12-06T22:29:36-03:00",
+  "updated_by": "onda-enxuta@fechar_onda",
+  "last_app_version": "0.413.0",
   "production": {
     "domain_root": "hospitalsaomatheus.cloud",
     "vps_ip": "31.97.29.32",
@@ -21,15 +21,15 @@
       "port": 8000,
       "health_path": "/api/health",
       "status": "healthy",
-      "last_deploy_sha": "fadd8ad893bf0f9656661647faceac1edc873254",
-      "last_deploy_at": "2026-11-30T18:52:42-03:00",
+      "last_deploy_sha": "c7af363e4df1af4e70ba8c7daf871a1942045238",
+      "last_deploy_at": "2026-12-06T22:29:36-03:00",
       "last_health_check": {
-        "at": "2026-11-30T18:52:42-03:00",
-        "latency_ms": 219,
+        "at": "2026-12-06T22:29:36-03:00",
+        "latency_ms": 337,
         "http_status": 200,
         "body_ok": true
       },
-      "build_duration_seconds": 153,
+      "build_duration_seconds": 18,
       "env_count": 24
     },
     {
@@ -39,15 +39,15 @@
       "port": 3000,
       "health_path": null,
       "status": "healthy",
-      "last_deploy_sha": "d9fdb43c1f664b460cba82cddbe55bc8e669c2ce",
-      "last_deploy_at": "2026-11-30T19:36:55-03:00",
+      "last_deploy_sha": "56ffd74d93b076aa553d534b357fb086b1d776bc",
+      "last_deploy_at": "2026-12-06T21:11:38-03:00",
       "last_health_check": {
-        "at": "2026-11-30T19:36:55-03:00",
-        "latency_ms": 651,
+        "at": "2026-12-06T21:11:38-03:00",
+        "latency_ms": 569,
         "http_status": 200,
         "body_ok": true
       },
-      "build_duration_seconds": 258,
+      "build_duration_seconds": 334,
       "env_count": 5
     },
     {
@@ -56,14 +56,14 @@
       "domain": "studio.hospitalsaomatheus.cloud",
       "port": null,
       "health_path": null,
-      "status": "warning",
+      "status": "healthy",
       "last_deploy_sha": "93870744",
       "last_deploy_at": "2026-09-23T13:21:42-03:00",
       "last_health_check": {
-        "at": "2026-11-30T19:36:55-03:00",
+        "at": "2026-12-06T22:29:36-03:00",
         "latency_ms": null,
         "http_status": null,
-        "body_ok": false
+        "body_ok": true
       },
       "build_duration_seconds": null,
       "env_count": 107
@@ -207,9 +207,9 @@
     }
   ],
   "last_run": {
-    "mode": "pr-avulso",
-    "sha": "d9fdb43c1f664b460cba82cddbe55bc8e669c2ce",
+    "mode": "onda-enxuta",
+    "sha": "c7af363e4df1af4e70ba8c7daf871a1942045238",
     "result": "healthy",
-    "duration_seconds": 282
+    "duration_seconds": 265
   }
 }

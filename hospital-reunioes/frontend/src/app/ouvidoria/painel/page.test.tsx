@@ -254,7 +254,7 @@ describe("as seis faixas, da mais urgente para a menos urgente (issue #1628, se�
     const criticos = faixa("Críticos");
     expect(within(criticos).getByText("Nenhum caso crítico aberto.")).toBeTruthy();
     expect(within(criticos).queryByRole("list")).toBeNull();
-    expect(criticos.className).not.toMatch(/red|B3352B/);
+    expect(criticos.className).not.toMatch(/red|critico/);
   });
 
   it("com um crítico aberto, a faixa fica vermelha e mostra o caso", async () => {
@@ -268,7 +268,7 @@ describe("as seis faixas, da mais urgente para a menos urgente (issue #1628, se�
     const criticos = faixa("Críticos");
     expect(within(criticos).getByText("OUV-2026-0009")).toBeTruthy();
     expect(within(criticos).queryByText("Nenhum caso crítico aberto.")).toBeNull();
-    expect(criticos.className).toMatch(/B3352B/);
+    expect(criticos.className).toMatch(/border-critico/);
   });
 
   it("o atraso da área e o da Ouvidoria saem em faixas separadas", async () => {

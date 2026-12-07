@@ -34,7 +34,6 @@ cabe, e as três que ficam abertas dizem no próprio corpo por que ficaram:
   "esqueci minha senha" entregava a conta dele a qualquer pessoa logada.
 """
 
-import datetime as dt
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -54,11 +53,10 @@ from app.dependencies import (
     require_role,
 )
 from app.models.schemas import FacilitadorOption, ParticipanteCreate, ParticipanteResponse
-from app.services import link_pessoal, ouvidoria_papel
+from app.services import link_pessoal, ouvidoria_papel, relogio
 from app.services.auth_provisioning import definir_login_liberado
 from app.services.cargo_mapping import list_cargos
 from app.services.conduta import membros as membros_do_comite
-from app.services.conduta.acesso import hoje_em_sao_paulo
 from app.services.ouvidoria_prazos import FUSO as FUSO_HOSPITAL
 
 logger = logging.getLogger(__name__)
@@ -302,7 +300,7 @@ def _ve_membros_do_comite(supabase, me: dict) -> bool:
     """Se o menu mostra a tela Membros do Comitê de Conduta (issue #1822).
     Falha de leitura esconde o item: a rota decide de novo."""
     try:
-        return membros_do_comite.ve_os_membros(supabase, me, hoje_em_sao_paulo())
+        return membros_do_comite.ve_os_membros(supabase, me, relogio.hoje())
     except Exception as erro:  # noqa: BLE001
         logger.warning(f"[me] Não deu para saber se a pessoa vê os membros do Comitê: {erro}")
         return False
@@ -314,7 +312,7 @@ def _papel_ouvidoria(supabase, me: dict) -> str | None:
     Cadastro de responsáveis que não pôde ser lido vira `None`, e não
     `nenhum` nem 500: o `/me` monta o app inteiro, e o servidor da fila decide
     de novo na hora de devolver caso."""
-    hoje = dt.datetime.now(FUSO_HOSPITAL).date()
+    hoje = relogio.agora().astimezone(FUSO_HOSPITAL).date()
     try:
         return ouvidoria_papel.papel_de(supabase, me, hoje).papel
     except (APIError, HTTPError, OSError):
@@ -434,6 +432,6 @@ async def soft_delete_participante(
     # O link pessoal das Pendências (issue #1878) cai junto. Falha aqui não
     # desfaz o desligamento: a página do link já recusa a pessoa desligada.
     try:
-        link_pessoal.revogar_da_pessoa(supabase, participante_id, dt.datetime.now(dt.UTC))
+        link_pessoal.revogar_da_pessoa(supabase, participante_id, relogio.agora())
     except Exception as e:  # noqa: BLE001
         logger.error("[participantes] Não revogou o link pessoal de %s: %s", participante_id, e)

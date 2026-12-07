@@ -28,6 +28,7 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_ouvidoria_validacao_acionamento import (  # noqa: E402
     DENTRO_DO_EXPEDIENTE,
     OUVIDOR,
@@ -60,8 +61,8 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
-def emails(monkeypatch) -> list[dict]:
-    """Toda saída de email do módulo passa por `_enviar_email`. Nenhum teste
+def emails(monkeypatch, transporte_falso) -> list[dict]:
+    """Toda saída de email do módulo passa por `enviar_email`. Nenhum teste
     deste arquivo encosta no provedor de verdade."""
     enviados: list[dict] = []
 
@@ -69,7 +70,7 @@ def emails(monkeypatch) -> list[dict]:
         enviados.append({"destinatario": destinatario, "assunto": assunto, "html": html, "texto": texto})
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 
@@ -125,8 +126,7 @@ def _client(monkeypatch, supabase: _SupabaseFake | None = None, agora: dt.dateti
         return OUVIDOR
 
     monkeypatch.setattr(ouvidoria_router, "get_participante_for_user", _fake_participante)
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: agora)
-    monkeypatch.setattr(ouvidoria_setor_router, "agora_utc", lambda: agora)
+    parar_relogio(monkeypatch, lambda: agora)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "u@hsm.br"}
     app.dependency_overrides[get_supabase_client] = lambda: supabase
     return TestClient(app), supabase
@@ -634,7 +634,7 @@ class TestCobrancaDoRecebido:
         cobrancas: list[object] = []
         banco = object()
         monkeypatch.setattr(scheduler, "_supabase", lambda: banco)
-        monkeypatch.setattr(ouvidoria_router, "carregar_feriados", lambda _sb: frozenset())
+        monkeypatch.setattr("app.services.feriados.carregar_feriados", lambda _sb: frozenset())
         monkeypatch.setattr(ouvidoria_escalonamento, "escalar_prazos", _escada_quebrada)
         monkeypatch.setattr(ouvidoria_nucleo, "cobrar_o_recebido", lambda sb, *_a: cobrancas.append(sb) or 0)
 

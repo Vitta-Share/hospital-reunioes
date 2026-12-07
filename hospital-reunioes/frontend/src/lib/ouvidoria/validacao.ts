@@ -212,6 +212,26 @@ export interface Responsavel {
   tem_login: boolean;
 }
 
+/** Um usuário ativo do app que o cadastro pode escolher (issue #2366). */
+export interface PessoaComLogin {
+  nome: string;
+  email: string;
+}
+
+function normalizarEmail(email: string | null | undefined): string {
+  return (email ?? "").trim().toLowerCase();
+}
+
+/**
+ * O e-mail casa com o login de alguém da lista, pela mesma régua do servidor
+ * (`ouvidoria_papel.tem_login`): sem diferenciar maiúsculas e sem os espaços
+ * das pontas. Uma régua diferente faria o aviso do cadastro discordar do papel.
+ */
+export function emailTemLogin(email: string, pessoas: PessoaComLogin[]): boolean {
+  const chave = normalizarEmail(email);
+  return Boolean(chave) && pessoas.some((p) => normalizarEmail(p.email) === chave);
+}
+
 /**
  * A pessoa responde pelo setor neste dia. Mesma regra do servidor
  * (`app/services/ouvidoria_responsaveis.py`), com o fim inclusivo: quem sai no

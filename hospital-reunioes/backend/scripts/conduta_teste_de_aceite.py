@@ -34,7 +34,6 @@ from pathlib import Path
 from app.config import settings
 from app.services.conduta import agente_de_triagem as agente
 from app.services.conduta import aviso_fora_do_canal as aviso
-from app.services.ia_chaves import ClienteDaAnthropic
 from app.services.prompt_loader import load_prompt
 
 CASOS = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "conduta" / "casos-anexo-b.json"
@@ -86,12 +85,12 @@ def estimativa(casos: list[dict], modelo: str, vezes: int = VEZES, *, do_aviso: 
     return {"chamadas": chamadas, "custo_usd": custo}
 
 
-def rodar(cliente, casos: list[dict], modelo: str, vezes: int = VEZES) -> list[dict]:
+def rodar(casos: list[dict], modelo: str, vezes: int = VEZES) -> list[dict]:
     """Cada caso `vezes` vezes, pela função do app, sem a cota do banco."""
     resultados = []
     for rodada in range(1, vezes + 1):
         for caso in casos:
-            leitura = agente.ler_o_relato(cliente, mensagem(caso), modelo=modelo)
+            leitura = agente.ler_o_relato(mensagem(caso), modelo=modelo)
             resultados.append(
                 {
                     "id": caso["id"],
@@ -104,7 +103,7 @@ def rodar(cliente, casos: list[dict], modelo: str, vezes: int = VEZES) -> list[d
     return resultados
 
 
-def rodar_aviso(cliente, casos: list[dict], modelo: str, vezes: int = VEZES) -> list[dict]:
+def rodar_aviso(casos: list[dict], modelo: str, vezes: int = VEZES) -> list[dict]:
     """A leitura da revisão, cada caso `vezes` vezes, pela função do app,
     sem a cota do banco."""
     return [
@@ -112,7 +111,7 @@ def rodar_aviso(cliente, casos: list[dict], modelo: str, vezes: int = VEZES) -> 
             "id": caso["id"],
             "rodada": rodada,
             "aviso": aviso.ler_aviso_do_relato(
-                cliente, caso["relato"], mensagem_do_aviso(caso), modelo=modelo, reservar=lambda: True
+                caso["relato"], mensagem_do_aviso(caso), modelo=modelo, reservar=lambda: True
             )
             or "",
         }
@@ -262,7 +261,7 @@ def relatorio(linhas: list[dict], modelo: str, *, do_aviso: bool = False) -> str
     return "\n".join([*cabecalho, *corpo, "", f"Metas do Anexo B: {'batidas' if pode else 'NÃO batidas'}."])
 
 
-def main(argv: list[str] | None = None, *, perguntar: Callable[[str], str] = input, cliente=None) -> int:
+def main(argv: list[str] | None = None, *, perguntar: Callable[[str], str] = input) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--aviso", action="store_true", help='a coluna "Aviso em P5" (issue #1848)')
     parser.add_argument("--modelo", default=settings.conduta_agente_modelo)
@@ -279,13 +278,11 @@ def main(argv: list[str] | None = None, *, perguntar: Callable[[str], str] = inp
     if perguntar(f'Digite "{CONFIRMACAO}" para chamar a IA e gastar esse valor: ').strip() != CONFIRMACAO:
         print("Nada foi chamado.")
         return 1
-    if cliente is None:
-        if not settings.anthropic_api_key:
-            print("Sem ANTHROPIC_API_KEY no ambiente. Nada foi chamado.")
-            return 1
-        cliente = ClienteDaAnthropic(max_retries=2, timeout=agente.TEMPO_LIMITE_S)
+    if not settings.anthropic_api_key:
+        print("Sem ANTHROPIC_API_KEY no ambiente. Nada foi chamado.")
+        return 1
 
-    resultados = (rodar_aviso if args.aviso else rodar)(cliente, casos, args.modelo)
+    resultados = (rodar_aviso if args.aviso else rodar)(casos, args.modelo)
     Path(args.saida).write_text(json.dumps(resultados, ensure_ascii=False, indent=1), encoding="utf-8")
     linhas = (metricas_do_aviso if args.aviso else metricas)(casos, resultados)
     print(relatorio(linhas, args.modelo, do_aviso=args.aviso))

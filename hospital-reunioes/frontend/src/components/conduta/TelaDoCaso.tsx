@@ -39,9 +39,9 @@ import {
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
 const CAMPO = "w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-slate-900";
 const BOTAO =
-  "inline-flex items-center justify-center rounded-xl bg-[#282760] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1f1e4d] disabled:bg-slate-300 w-full sm:w-auto";
+  "inline-flex items-center justify-center rounded-xl bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-escura disabled:bg-slate-300 w-full sm:w-auto";
 const BOTAO_CLARO =
-  "inline-flex items-center justify-center rounded-xl border border-[#282760] bg-white px-4 py-2.5 text-sm font-semibold text-[#282760] w-full sm:w-auto";
+  "inline-flex items-center justify-center rounded-xl border border-marca bg-white px-4 py-2.5 text-sm font-semibold text-marca w-full sm:w-auto";
 
 interface TriagemDoFormulario {
   escopo: Escopo | "";
@@ -200,7 +200,7 @@ export function TelaDoCaso({ casoId }: { casoId: string }) {
         <p className="text-sm text-slate-800">
           Você se declarou impedido neste caso e não tem mais acesso a ele. Um suplente é convocado no seu lugar.
         </p>
-        <Link href="/comite-de-conduta/casos" className="text-sm font-semibold text-[#282760] underline">
+        <Link href="/comite-de-conduta/casos" className="text-sm font-semibold text-marca underline">
           Voltar aos casos
         </Link>
       </div>
@@ -240,7 +240,7 @@ export function TelaDoCaso({ casoId }: { casoId: string }) {
             aria-current={etapa.estado === "atual" ? "step" : undefined}
             className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
               etapa.estado === "atual"
-                ? "bg-[#282760] text-white"
+                ? "bg-marca text-white"
                 : etapa.estado === "concluida"
                   ? "bg-emerald-100 text-emerald-800"
                   : "bg-slate-100 text-slate-500"

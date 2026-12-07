@@ -13,7 +13,7 @@ recebe a mesma recusa do módulo.
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -30,8 +30,8 @@ from app.dependencies import (
     require_recurso_nsp,
 )
 from app.limiter import limiter
+from app.services import relogio
 from app.services.seguranca_do_paciente import capacitacoes
-from app.services.seguranca_do_paciente.permissao import hoje_em_sao_paulo
 
 router = APIRouter(prefix="/nsp/capacitacoes", tags=["seguranca-do-paciente"])
 
@@ -84,7 +84,7 @@ async def listar_capacitacoes(
     me: dict = Depends(require_recurso_nsp("capacitacoes")),
     supabase: Client = Depends(get_supabase_client),
 ) -> dict:
-    hoje = hoje_em_sao_paulo()
+    hoje = relogio.hoje()
     return {
         **capacitacoes.listar(supabase, hoje),
         "pode_editar": "gerir_nucleo" in me["recursos_nsp"],
@@ -185,7 +185,7 @@ async def editar_tema(
         _nome_livre(supabase, campos["nome"], exceto=tema_id)
     if not campos:
         return existe[0]
-    campos["updated_at"] = datetime.now().astimezone().isoformat()
+    campos["updated_at"] = relogio.agora().astimezone().isoformat()
     return supabase.table(capacitacoes.TABELA_TEMAS).update(campos).eq("id", tema_id).execute().data[0]
 
 
@@ -222,14 +222,14 @@ async def confirmar_minha_presenca(
     capacitacao = (
         supabase.table(capacitacoes.TABELA).select("data").eq("id", capacitacao_id).limit(1).execute().data
     ) or []
-    if not capacitacao or str(capacitacao[0]["data"]) > hoje_em_sao_paulo().isoformat():
+    if not capacitacao or str(capacitacao[0]["data"]) > relogio.hoje().isoformat():
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="A presença só se confirma a partir do dia da capacitação.",
         )
     linha = linhas[0]
     if not linha.get("presenca_confirmada_em"):
-        agora = datetime.now().astimezone().isoformat()
+        agora = relogio.agora().astimezone().isoformat()
         supabase.table(capacitacoes.TABELA_PARTICIPANTES).update({"presenca_confirmada_em": agora}).eq(
             "id", linha["id"]
         ).is_("presenca_confirmada_em", "null").execute()

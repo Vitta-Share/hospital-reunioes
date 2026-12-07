@@ -18,6 +18,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel
 
+from app.services.feriados import carregar_feriados
 from app.services.inicio import (
     fonte_contas_medicas,
     fonte_contestacoes,
@@ -39,7 +40,9 @@ from app.services.inicio.regras import (
     dias_esperando,
     frase_do_inicio,
     grupo_do_item,
+    saudacao_do_inicio,
 )
+from app.services.nivel_do_prazo import ATENCAO, Situacao, nivel_do_prazo
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +75,15 @@ FILAS_DO_PAPEL: tuple[Fonte, ...] = (
     Fonte("fila_da_ouvidoria", fonte_ouvidoria.ROTULO_DA_FILA, fonte_ouvidoria.fila_do_papel),
     Fonte("fila_de_contas", fonte_contas_medicas.ROTULO_DA_FILA, fonte_contas_medicas.fila_do_papel),
 )
+
+
+# A tabela situação para nível da Minha Fila (issue #2388, ADR 0118), pelo tipo
+# do item. Tudo na fila espera quem pede; "parado, aguardando alguém" é a Ata
+# parada na validação do Facilitador, amarela até vencer. O resto segue o prazo,
+# e a Pendência, aberta aqui, sai com o nível que tem na lista de Pendências.
+NIVEL_DA_SITUACAO: dict[str, Situacao] = {
+    "ata_parada": Situacao(ATENCAO, "Aguarda validação"),
+}
 
 
 class AcaoDeUmClique(BaseModel):
@@ -108,11 +120,20 @@ class ItemDoInicio(BaseModel):
     grupo: str | None = None
     dias_de_atraso: int | None = None
     dias_esperando: int | None = None
+    # O Nível do prazo (0 a 5) e o rótulo do selo (issue #2388, ADR 0118).
+    nivel_do_prazo: int | None = None
+    rotulo_do_selo: str | None = None
+    # A Reunião de onde o item veio, para o "Ver a Reunião de origem" do menu
+    # da linha no visual novo (issue #2405). Item sem Reunião deixa vazio.
+    id_reuniao: str | None = None
 
 
 class Frase(BaseModel):
     titulo: str
     apoio: str
+    # A frase inteira sem o nome na frente (issue #2405): no visual novo o
+    # nome já está na saudação ("Bom dia, Aurora!").
+    situacao: str = ""
 
 
 class Contadores(BaseModel):
@@ -159,6 +180,8 @@ class FilaDoPapel(BaseModel):
 
 class Inicio(BaseModel):
     hoje: date
+    # "Bom dia, Aurora!", pela hora de Brasília (issue #2405).
+    saudacao: str = ""
     frase: Frase
     # Nada vencido nem para as próximas 48 horas, como na frase: só quem está
     # em dia vê o que entregou nos últimos 7 dias (issue #1946).
@@ -191,6 +214,24 @@ def _aviso(nome: str, rotulo: str, me: dict) -> AvisoDeFonte:
     return AvisoDeFonte(fonte=nome, mensagem=f"Não foi possível carregar {rotulo} agora. Tente de novo em instantes.")
 
 
+def _feriados(supabase) -> frozenset[date]:
+    """Os feriados do nível do prazo. Como fonte que falha (decisão 4), o
+    calendário que não abre não derruba o Início: o nível conta sem feriado."""
+    try:
+        return carregar_feriados(supabase)
+    except Exception:
+        logger.exception("[Início] Os feriados não carregaram: o nível do prazo conta sem eles")
+        return frozenset()
+
+
+def _nivel(item: ItemDoInicio, agora: datetime, feriados: frozenset[date]) -> None:
+    # O item a que o módulo não dá prazo fica Sem prazo até o prazo que a fonte
+    # calculou vencer, como o grupo dele.
+    prazo = None if item.sem_prazo_no_modulo and item.grupo != PASSOU_DO_PRAZO else item.prazo
+    nivel = nivel_do_prazo(prazo, item.tipo, agora, tabela=NIVEL_DA_SITUACAO, feriados=feriados)
+    item.nivel_do_prazo, item.rotulo_do_selo = nivel.nivel, nivel.rotulo
+
+
 def _ler(fonte: Fonte, supabase, me: dict, agora: datetime, avisos: list[AvisoDeFonte]) -> list[dict]:
     """O que a fonte devolve, ou nada e um aviso quando ela falha (decisão 4)."""
     try:
@@ -198,6 +239,53 @@ def _ler(fonte: Fonte, supabase, me: dict, agora: datetime, avisos: list[AvisoDe
     except Exception:
         avisos.append(_aviso(fonte.nome, fonte.rotulo, me))
         return []
+
+
+class ContadoresDoMenu(BaseModel):
+    """O que espera a pessoa em cada área do menu (issue #2462, PLATAFORMA.md 3.2)."""
+
+    pendencias_atrasadas: int = 0
+    rotinas: int = 0
+    pops: int = 0
+    ouvidoria: int = 0
+    nsp: int = 0
+
+
+# A fonte que alimenta cada contador do menu, pelo nome dela em `FONTES`. O NSP
+# conta pela área, porque a Pendência do Núcleo vem da fonte de Pendências.
+CONTADOR_DA_FONTE: dict[str, str] = {"rotinas": "rotinas", "pops": "pops", "ouvidoria": "ouvidoria"}
+AREA_DO_NSP = fonte_nucleo.AREA
+
+
+def contadores_do_menu(
+    supabase,
+    me: dict | None,
+    agora: datetime,
+    fontes: tuple[Fonte, ...] | None = None,
+) -> ContadoresDoMenu:
+    """Os contadores do menu (issue #2462): os itens do Início da própria pessoa,
+    pelo mesmo grupo, sem montar o resto (trilho, frase, nível do prazo). Conta
+    o que está na fila, de vencido a 7 dias e Sem prazo; "Pendências" é o que
+    passou do prazo em qualquer área, o mesmo "Prazos vencidos" do Início. Fonte
+    que falha conta zero, como no Início (decisão 4)."""
+    contadores = ContadoresDoMenu()
+    if not me:
+        return contadores
+    avisos: list[AvisoDeFonte] = []
+    for fonte in FONTES if fontes is None else fontes:
+        for bruto in _ler(fonte, supabase, me, agora, avisos):
+            item = ItemDoInicio(**bruto)
+            grupo = grupo_do_item(item.prazo, item.sem_prazo_no_modulo, agora)
+            if grupo is None:
+                continue
+            if grupo == PASSOU_DO_PRAZO:
+                contadores.pendencias_atrasadas += 1
+            campo = CONTADOR_DA_FONTE.get(fonte.nome)
+            if campo:
+                setattr(contadores, campo, getattr(contadores, campo) + 1)
+            if item.area == AREA_DO_NSP:
+                contadores.nsp += 1
+    return contadores
 
 
 def montar_inicio(
@@ -233,6 +321,10 @@ def montar_inicio(
         # A Fila do papel fica fora da frase e dos contadores (decisão 6).
         for fila in filas_do_papel:
             filas.extend(FilaDoPapel(**bruto) for bruto in _ler(fila, supabase, me, agora, avisos))
+    if itens:
+        feriados = _feriados(supabase)
+        for item in itens:
+            _nivel(item, agora, feriados)
     itens.sort(key=_ordem)
 
     por_grupo = {grupo: [item for item in itens if item.grupo == grupo] for grupo in GRUPOS}
@@ -240,16 +332,19 @@ def montar_inicio(
     futuros = [
         item.prazo for item in itens if item.grupo != SEM_PRAZO and item.prazo is not None and item.prazo >= hoje
     ]
-    titulo, apoio = frase_do_inicio(
-        nome=_primeiro_nome(me),
-        vencidos=len(vencidos),
-        maior_atraso=max((item.dias_de_atraso or 0 for item in vencidos), default=0),
-        em_48_horas=len(por_grupo[ATE_48_HORAS]),
-        proximo_prazo=min(futuros, default=None),
-    )
+    numeros = {
+        "vencidos": len(vencidos),
+        "maior_atraso": max((item.dias_de_atraso or 0 for item in vencidos), default=0),
+        "em_48_horas": len(por_grupo[ATE_48_HORAS]),
+        "proximo_prazo": min(futuros, default=None),
+    }
+    nome = _primeiro_nome(me)
+    titulo, apoio = frase_do_inicio(nome=nome, **numeros)
+    sem_nome, _ = frase_do_inicio(nome=None, **numeros)
     return Inicio(
         hoje=hoje,
-        frase=Frase(titulo=titulo, apoio=apoio),
+        saudacao=saudacao_do_inicio(nome, agora),
+        frase=Frase(titulo=titulo, apoio=apoio, situacao=f"{sem_nome} {apoio}"),
         em_dia=not vencidos and not por_grupo[ATE_48_HORAS],
         contadores=Contadores(
             passou_do_prazo=len(vencidos),

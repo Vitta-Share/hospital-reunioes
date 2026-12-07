@@ -23,7 +23,6 @@ da Presidência e do Acesso pleno (issue #2154).
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
 from uuid import UUID
 
 import httpx
@@ -33,7 +32,7 @@ from pydantic import BaseModel, Field
 from supabase import Client
 
 from app.dependencies import get_supabase_client, require_recurso_nsp
-from app.services import limite_sem_ip, ouvidoria_nucleo
+from app.services import limite_sem_ip, ouvidoria_nucleo, relogio
 from app.services.seguranca_do_paciente import anexos, ao_confirmar, encaminhamento, lote, notificacoes, triagem
 
 logger = logging.getLogger(__name__)
@@ -295,16 +294,12 @@ async def gravar_cortes_de_frequencia(
         raise _indisponivel(erro, "Não foi possível gravar os cortes agora. Tente de novo em instantes.") from erro
 
 
-def agora_utc() -> datetime:
-    return datetime.now(UTC)
-
-
 def _marcar_o_recebido_na_ouvidoria(supabase, caso_id: str, me: dict) -> None:
     """Melhor esforço, como na tela do caso: o Recebido que não gravou volta
     no próximo abrir."""
     try:
         manifestacao_id = notificacoes.manifestacao_do_caso(supabase, caso_id)
         if manifestacao_id:
-            ouvidoria_nucleo.receber_pelo_modulo(supabase, manifestacao_id, me, agora_utc())
+            ouvidoria_nucleo.receber_pelo_modulo(supabase, manifestacao_id, me, relogio.agora())
     except (APIError, httpx.HTTPError) as erro:
         logger.error("Falha ao marcar o Recebido do Núcleo na Ouvidoria: %s", type(erro).__name__)

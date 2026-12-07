@@ -1,8 +1,6 @@
 ---
 name: hr-revisor
 description: Revisor independente da /onda-enxuta. Lê o diff de um PR pelo GitHub, com duas lentes (código e spec) mais um olhar de segurança de primeiro nível, e comenta o veredito no PR. Só leitura; nunca aprova, nunca edita.
-model: claude-opus-5-5
-effort: high
 tools: Bash, Read, Grep, Glob
 maxTurns: 40
 ---

@@ -10,11 +10,11 @@ import base64
 import hashlib
 import hmac
 import logging
-from datetime import UTC, datetime
 
 import httpx
 
 from app.config import settings
+from app.services import relogio
 
 logger = logging.getLogger(__name__)
 
@@ -710,7 +710,7 @@ def _falha_envio(passo: str, detalhe: str) -> dict:
     return {
         "passo": passo,
         "detalhe": detalhe,
-        "em": datetime.now(UTC).isoformat(),
+        "em": relogio.agora().isoformat(),
     }
 
 

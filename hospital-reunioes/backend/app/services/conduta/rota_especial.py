@@ -31,10 +31,11 @@ import json
 from datetime import UTC, date, datetime
 from typing import Any
 
+from app.services import relogio
 from app.services.conduta import avisos, cifra, membros, trilha
-from app.services.conduta.acesso import PAPEIS_DA_FILA_COMUM, hoje_em_sao_paulo
+from app.services.conduta.acesso import PAPEIS_DA_FILA_COMUM
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import agora_utc, data_do_envio, prazo_do_rito
+from app.services.conduta.ritos import data_do_envio, prazo_do_rito
 from app.services.conduta.triagem import AcaoRecusadaError, _mudar, registrar_vencidos
 
 RESPOSTAS_SOBRE_A_DIRECAO = ("sim", "nao", "nao_sei")
@@ -70,7 +71,7 @@ def selo_confere(selo: dict[str, Any]) -> bool:
 
 
 def _selar(supabase, caso_id: str, relato: str) -> None:
-    selado_em = datetime.now(UTC).isoformat(timespec="microseconds")
+    selado_em = relogio.agora().isoformat(timespec="microseconds")
     supabase.table("conduta_selos").insert(
         {
             "caso_id": caso_id,
@@ -115,7 +116,7 @@ def _citados(supabase, caso_id: str) -> set[str]:
 def entrar(supabase, caso_id: str, relato: str, autor_id: str | None, detalhe: str) -> None:
     """O caso entra na Rota Especial: a linha da trilha, o selo do relato e o
     grupo gravado nas atribuições do caso, com o Termo de cada um."""
-    grupo = grupo_da_entrada(supabase, hoje_em_sao_paulo(), _citados(supabase, caso_id))
+    grupo = grupo_da_entrada(supabase, relogio.hoje(), _citados(supabase, caso_id))
     trilha.registrar(supabase, caso_id, autor_id, "rota_especial", f"{detalhe}; grupo de {len(grupo)}, sem diretor")
     _selar(supabase, caso_id, relato)
     for p in grupo:
@@ -193,10 +194,10 @@ def confirmar_desvio(supabase, aberto: CasoAberto) -> dict:
         {
             **campos_da_entrada(caso["recebido_em"]),
             "desviado_por": aberto.autor_id,
-            "desviado_em": agora_utc().isoformat(),
+            "desviado_em": relogio.agora().isoformat(),
         },
     )
-    revogada_em = agora_utc().isoformat()
+    revogada_em = relogio.agora().isoformat()
     for atribuicao in da_fila_comum:
         supabase.table("conduta_atribuicoes").update({"revogada_em": revogada_em}).eq("id", atribuicao["id"]).execute()
     entrar(supabase, caso["id"], relato, None, "entrou na Rota Especial pelo desvio")
@@ -244,7 +245,7 @@ def registrar_entrega(supabase, aberto: CasoAberto, *, destinatario: str, entreg
         supabase,
         caso,
         caso.get("etapa") or "apuracao",
-        {"encerrado_em": agora_utc().isoformat(), "desfecho": "parecer_entregue", "etapa": "encerrado"},
+        {"encerrado_em": relogio.agora().isoformat(), "desfecho": "parecer_entregue", "etapa": "encerrado"},
     )
 
 

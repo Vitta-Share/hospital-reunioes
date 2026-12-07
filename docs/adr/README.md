@@ -38,6 +38,7 @@ Só `status: accepted` vale como decisão; `superseded` é histórico (CLAUDE.md
 | [0097](0097-canal-de-conduta-fundacao.md) | accepted | Canal de Conduta: fundação, sigilo do conteúdo e exceções de IA (emenda 0082, 0088 e 0095) |
 | [0118](0118-encaminhamento-da-ouvidoria-ao-nsp-e-ao-canal-com-dados-minimos.md) | proposed | Encaminhamento da Ouvidoria ao Núcleo e ao Canal de Conduta com Dados mínimos (emenda 0087, 0088, 0097 e 0107) |
 | [0101](0101-dados-do-atendimento-e-espelho-so-para-super-admin.md) | accepted | Dados do Atendimento e o Espelho da Global Health ficam só com o Super admin (emenda 0031 e 0038) |
+| [0121](0121-substituto-na-vespera-gestor-no-vencimento-e-critico-aos-tres.md) | accepted | Substituto na véspera, gestor no vencimento e crítico direto aos três responsáveis (emenda 0034) |
 
 ## Contas médicas
 
@@ -165,5 +166,11 @@ Só `status: accepted` vale como decisão; `superseded` é histórico (CLAUDE.md
 | [0002](0002-controle-acesso-aplicacao-service-role.md) | accepted | Controle de acesso na aplicação (SERVICE_ROLE_KEY), não RLS |
 | [0116](0116-servidor-ganha-backup-e-firewall-e-o-painel-passa-para-a-vitta-em-fevereiro.md) | accepted | Servidor ganha firewall e snapshot, perde o que não usa, e o Painel passa para a Vitta em fevereiro (emenda 0001) |
 | [0117](0117-email-so-o-essencial-para-caber-na-cota-gratis-da-resend.md) | accepted | E-mail só o essencial, para caber na cota grátis da Resend (emenda 0098) |
+| [0120](0120-modulos-profundos-para-o-que-o-app-repete.md) | accepted | Módulos profundos para o que o app repete (relógio, PDF, IA, e-mail, fila, banco, Manifestação, acesso, cliente da API) |
+| [0118](0118-design-system-do-hospital-no-codigo-do-app.md) | accepted | Design system do hospital no código do app (emenda 0080) |
+| [0124](0124-pdf-e-email-seguem-o-nucleo-da-marca-atras-de-chave-propria.md) | accepted | PDF e e-mail seguem o núcleo da marca, atrás de chave própria (emenda 0118) |
+| [0119](0119-origem-do-contato-pela-etiqueta-do-link-e-pela-frase-no-whatsapp.md) | accepted | Origem do contato pela etiqueta do link e pela frase no WhatsApp |
+| [0122](0122-fila-de-aprovacao-da-agencia-conferencia-revisao-medica-e-blog-pelo-sanity.md) | accepted | Fila de aprovação da agência: conferência por IA, revisão médica pela Minha Fila e blog pelo Sanity |
+| [0123](0123-agencia-digital-pauta-por-clique-duas-aprovacoes-e-tarefa-de-gravacao.md) | accepted | Agência digital: pauta por clique, duas aprovações e tarefa de gravação na Minha Fila |
 
 Novo ADR: acrescente a linha no tema certo neste índice, no mesmo commit.

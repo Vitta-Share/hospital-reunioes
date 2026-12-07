@@ -227,7 +227,7 @@ export function ReunioesDoNucleo() {
           <button
             type="button"
             onClick={() => setCriando(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#282760] text-white text-sm font-semibold px-4 py-2.5"
+            className="inline-flex items-center gap-2 rounded-xl bg-marca text-white text-sm font-semibold px-4 py-2.5"
           >
             <Plus className="w-4 h-4" aria-hidden />
             Nova reunião
@@ -293,7 +293,7 @@ export function ReunioesDoNucleo() {
             <button
               type="submit"
               disabled={salvando}
-              className="rounded-xl bg-[#282760] text-white text-sm font-semibold px-4 py-2.5 disabled:opacity-60"
+              className="rounded-xl bg-marca text-white text-sm font-semibold px-4 py-2.5 disabled:opacity-60"
             >
               Gerar
             </button>
@@ -436,7 +436,7 @@ export function ReunioesDoNucleo() {
             <button
               type="submit"
               disabled={salvando || (rapida && participantes.length === 0)}
-              className="rounded-xl bg-[#282760] text-white text-sm font-semibold px-4 py-2.5 disabled:opacity-60"
+              className="rounded-xl bg-marca text-white text-sm font-semibold px-4 py-2.5 disabled:opacity-60"
             >
               {rapida ? "Registrar" : "Criar reunião"}
             </button>
@@ -473,7 +473,7 @@ export function ReunioesDoNucleo() {
               {reunioes.map((r) => {
                 const miolo = (
                   <>
-                    <span className="shrink-0 w-12 text-sm font-bold text-[#282760]">{diaDe(r.data)}</span>
+                    <span className="shrink-0 w-12 text-sm font-bold text-marca">{diaDe(r.data)}</span>
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold text-slate-900 truncate">{r.titulo}</span>
                       <span className="block text-xs text-slate-500">
@@ -511,7 +511,7 @@ export function ReunioesDoNucleo() {
                           aria-expanded={aberta}
                           aria-label={`Pauta de ${r.titulo ?? r.tipo}`}
                           onClick={() => setPautaAberta(aberta ? null : r.id_reuniao)}
-                          className={`${CARTAO} shrink-0 inline-flex items-center gap-1.5 px-3 text-sm font-semibold text-[#282760]`}
+                          className={`${CARTAO} shrink-0 inline-flex items-center gap-1.5 px-3 text-sm font-semibold text-marca`}
                         >
                           <ClipboardList className="w-4 h-4" aria-hidden />
                           Pauta

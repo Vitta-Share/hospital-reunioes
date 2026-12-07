@@ -15,6 +15,7 @@ from app.middleware.request_context import RequestContextMiddleware, configure_l
 from app.middleware.sem_cache import SemCacheMiddleware
 from app.routers import (
     aceite,
+    acesso,
     admin,
     ana,
     assistente_do_app,
@@ -156,6 +157,7 @@ app.add_middleware(RequestContextMiddleware)
 # Routers
 app.include_router(health.router, prefix=settings.api_prefix)
 app.include_router(auth.router, prefix=settings.api_prefix)
+app.include_router(acesso.router, prefix=settings.api_prefix)
 app.include_router(participantes.router, prefix=settings.api_prefix)
 app.include_router(reunioes.router, prefix=settings.api_prefix)
 app.include_router(transcricao.router, prefix=settings.api_prefix)

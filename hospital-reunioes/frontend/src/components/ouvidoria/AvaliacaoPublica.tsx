@@ -19,6 +19,7 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { CascaPublica, SoNoVisualDeHoje, TituloDaTela } from "@/components/publico/CascaPublica";
 import { ManifestacaoPublica } from "@/components/ouvidoria/ManifestacaoPublica";
 import {
   MOTIVOS_DA_AVALIACAO,
@@ -303,15 +304,22 @@ export function AvaliacaoPublica({ codigoDoCartaz }: { codigoDoCartaz: string })
   }
 
   return (
-    <main className="min-h-screen bg-bg">
+    <CascaPublica
+      classeDeHoje="min-h-screen bg-bg"
+      titulo="Ouvidoria"
+      proposito="Cuidar bem."
+      apoio="Conte como foi o seu atendimento."
+    >
       <div className="max-w-lg mx-auto px-4 py-8 space-y-5">
+        <SoNoVisualDeHoje>
         <div className="flex items-center justify-center">
           <Logo variant="default" size="sm" />
         </div>
+        </SoNoVisualDeHoje>
         {tela.qual !== "carregando" && (
           <div className="text-center space-y-1">
             {cartaz.nomePublico && <p className="text-sm font-semibold text-slate-500">{cartaz.nomePublico}</p>}
-            <h1 className="text-xl font-bold text-slate-900">{tituloDaNota(cartaz.titulo)}</h1>
+            <TituloDaTela className="text-xl font-bold text-slate-900">{tituloDaNota(cartaz.titulo)}</TituloDaTela>
           </div>
         )}
         <div className="bg-white rounded-2xl border border-border shadow-premium px-5 py-6">{conteudo}</div>
@@ -323,6 +331,6 @@ export function AvaliacaoPublica({ codigoDoCartaz }: { codigoDoCartaz: string })
           </div>
         )}
       </div>
-    </main>
+    </CascaPublica>
   );
 }

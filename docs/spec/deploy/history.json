@@ -2,6 +2,1199 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-06T22:29:36-03:00",
+      "sha": "c7af363e4df1af4e70ba8c7daf871a1942045238",
+      "app_version": "0.413.0",
+      "subject": "Onda onda-documentos-onda4: PDFs da Ouvidoria no design system, relatório e cartazes, atrás da chave VISUAL_NOVO_DOCUMENTOS; PDFs do Canal de Conduta no design system, atrás da chave VISUAL_NOVO_DOCUM",
+      "raw_subject": "chore(deploy): registro da onda onda-documentos-onda4 (#2571 #2570 #2569)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2526
+      ],
+      "result": "healthy",
+      "duration_seconds": 265,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-documentos-onda4: PR #2571 (issue #2551), PR #2570 (issue #2552), PR #2569 (issue #2553), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 10,
+        "build_s": {
+          "backend": 18
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-06T22:11:46-03:00",
+      "sha": "bd1e9336874a97011aeb8e5b34c9ca027f92a8cb",
+      "app_version": "0.412.0",
+      "subject": "Onda onda-documentos-onda3: E-mails da Ouvidoria no design system, atrás da chave VISUAL_NOVO_DOCUMENTOS; E-mails do Canal de Conduta e do NSP no design system, atrás da chave VISUAL_NOVO_DOCUMENTOS; ",
+      "raw_subject": "chore(deploy): registro da onda onda-documentos-onda3 (#2567 #2565 #2566)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2526
+      ],
+      "result": "healthy",
+      "duration_seconds": 265,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-documentos-onda3: PR #2567 (issue #2548), PR #2565 (issue #2549), PR #2566 (issue #2550), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 10,
+        "build_s": {
+          "backend": 24
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-06T21:42:02-03:00",
+      "sha": "4e47fca41b3c9989024db94c325321241ddfa85f",
+      "app_version": "0.411.0",
+      "subject": "Onda onda-documentos-onda2: Amostra dos documentos, os 50 modelos com dados fictícios numa página; Moldura do e-mail no núcleo da marca, com a fonte HP Simplified, atrás da chave VISUAL_NOVO_DOCUMENTO",
+      "raw_subject": "chore(deploy): registro da onda onda-documentos-onda2 (#2564 #2562 #2563)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2526
+      ],
+      "result": "healthy",
+      "duration_seconds": 283,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-documentos-onda2: PR #2564 (issue #2545), PR #2562 (issue #2546), PR #2563 (issue #2547), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 10,
+        "build_s": {
+          "backend": 18
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-06T21:15:49-03:00",
+      "sha": "2029d5cf58f02fb5139db2c077354b48abb83c81",
+      "app_version": "0.410.0",
+      "subject": "Onda onda-documentos-onda1: Valores visuais dos PDFs e e-mails num lugar só, com a chave VISUAL_NOVO_DOCUMENTOS",
+      "raw_subject": "chore(deploy): registro da onda onda-documentos-onda1 (#2561)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2526
+      ],
+      "result": "healthy",
+      "duration_seconds": 118,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-documentos-onda1: PR #2561 (issue #2544), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 26
+        },
+        "health_s": 10
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-06T21:11:38-03:00",
+      "sha": "56ffd74d93b076aa553d534b357fb086b1d776bc",
+      "app_version": "0.409.0",
+      "subject": "Onda onda-nsp-onda1: Dados mínimos e paciente da notificação; Marca de diretora médica no cadastro de usuários",
+      "raw_subject": "chore(deploy): registro da onda onda-nsp-onda1 (#2559 #2556)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 1466,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "245_nsp_paciente_e_dados_minimos.sql",
+        "246_nsp_diretora_medica.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-nsp-onda1: PR #2559 (issue #2527), PR #2556 (issue #2528), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 7,
+        "build_s": {
+          "backend": 100,
+          "frontend": 334
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-06T20:00:34-03:00",
+      "sha": "59b25ab3c2555d7720f2aea65eaec79794d2eac4",
+      "app_version": "0.408.0",
+      "subject": "PR #2542, issue #2365: Trocar a transcrição anexada por engano",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2542)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 380,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2542, issue #2365. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 0,
+        "build_s": {
+          "backend": 29,
+          "frontend": 324
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-06T03:46:30-03:00",
+      "sha": "ddec2c28234319f3e78c8616541e4096db96502c",
+      "app_version": "0.407.0",
+      "subject": "Onda onda-a-onda1: Substituto na véspera, gestor no vencimento e crítico aos três responsáveis",
+      "raw_subject": "chore(deploy): registro da onda onda-a-onda1 (#2523)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 63,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-a-onda1: PR #2523 (issue #2368), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 21
+        },
+        "health_s": 20
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-06T03:07:30-03:00",
+      "sha": "d63fbc76763cf7eb23c3a5dd58f87eeaaf9f9756",
+      "app_version": "0.406.9",
+      "subject": "Onda onda-a-onda1: Histórico do setor em modo leitura e aviso de e-mail sem login no cadastro",
+      "raw_subject": "chore(deploy): registro da onda onda-a-onda1 (#2522)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 411,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-a-onda1: PR #2522 (sem issue), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 123,
+          "frontend": 388
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-05T19:51:24-03:00",
+      "sha": "9bbca2e5c93c6b3fedaa2d9a791ae6833b0af90e",
+      "app_version": "0.406.8",
+      "subject": "Onda arq-a-onda3: Redirecionar, pausar e retomar saem do router",
+      "raw_subject": "chore(deploy): registro da onda arq-a-onda3 (#2521)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2491
+      ],
+      "result": "healthy",
+      "duration_seconds": 50,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta arq-a-onda3: PR #2521 (issue #2502), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 22
+        },
+        "health_s": 10
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-05T19:33:25-03:00",
+      "sha": "bf0ab0edef29effbd01e3d3110fd50054cc3bc7c",
+      "app_version": "0.406.7",
+      "subject": "Onda arq-a-onda2: Os outros módulos leem a hora do relógio do hospital, e as cópias saem; Transições da Manifestação saem do router, fase 2",
+      "raw_subject": "chore(deploy): registro da onda arq-a-onda2 (#2519 #2518)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2491
+      ],
+      "result": "healthy",
+      "duration_seconds": 233,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta arq-a-onda2: PR #2519 (issue #2493), PR #2518 (issue #2487), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 7,
+        "build_s": {
+          "backend": 21
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-05T19:28:19-03:00",
+      "sha": "6b647a769b9e3a5ff3d9a9652d25e82279c4cf8a",
+      "app_version": "0.406.6",
+      "subject": "Onda arq-b-onda4: A Ouvidoria despacha pela Fila de avisos",
+      "raw_subject": "chore(deploy): registro da onda arq-b-onda4 (#2520)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2491
+      ],
+      "result": "healthy",
+      "duration_seconds": 51,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta arq-b-onda4: PR #2520 (issue #2499), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 19
+        },
+        "health_s": 10
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-05T19:06:09-03:00",
+      "sha": "2fb3b54f15e4cd3213d99750a37b4c9a014241ae",
+      "app_version": "0.406.5",
+      "subject": "Onda arq-b-onda3: Agentes de triagem chamam a IA pelo agente de texto; Fila de avisos, módulo único usado pelo Núcleo",
+      "raw_subject": "chore(deploy): registro da onda arq-b-onda3 (#2516 #2517)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2491
+      ],
+      "result": "healthy",
+      "duration_seconds": 472,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta arq-b-onda3: PR #2516 (issue #2496), PR #2517 (issue #2498), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 7,
+        "build_s": {
+          "backend": 20
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-05T19:00:51-03:00",
+      "sha": "85df5e3434ee51e0aab1654eb924b57cf39157a5",
+      "app_version": "0.406.4",
+      "subject": "Onda arq-a-onda1: Relógio do hospital, módulo único usado pela Ouvidoria e pelo cron; Acesso a dados traduz o erro do banco, e um banco em memória da casa; Leitura da Manifestação sai do router, e a C",
+      "raw_subject": "chore(deploy): registro da onda arq-a-onda1 (#2512 #2510 #2514)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2491
+      ],
+      "result": "healthy",
+      "duration_seconds": 633,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta arq-a-onda1: PR #2512 (issue #2492), PR #2510 (issue #2500), PR #2514 (issue #2501), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 10,
+        "build_s": {
+          "backend": 19
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-05T18:42:25-03:00",
+      "sha": "f2691311137bc50622aae1eb8bead103aa735ea5",
+      "app_version": "0.406.3",
+      "subject": "Onda arq-b-onda2: O que cada pessoa pode em cada módulo, numa rota só",
+      "raw_subject": "chore(deploy): registro da onda arq-b-onda2 (#2515)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2491
+      ],
+      "result": "healthy",
+      "duration_seconds": 63,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta arq-b-onda2: PR #2515 (issue #2503), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 20
+        },
+        "health_s": 20
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-05T18:33:12-03:00",
+      "sha": "fa584785f319e55dabdb786974a52a1f74489706",
+      "app_version": "0.406.2",
+      "subject": "Onda arq-b-onda1: Uma operação só gera todos os PDFs; Envio de e-mail público, com transporte falso para os testes; Agente de texto, uma chamada de IA usada pelo Canal de Conduta",
+      "raw_subject": "chore(deploy): registro da onda arq-b-onda1 (#2509 #2511 #2513)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2491
+      ],
+      "result": "healthy",
+      "duration_seconds": 265,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta arq-b-onda1: PR #2509 (issue #2494), PR #2511 (issue #2497), PR #2513 (issue #2495), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 10,
+        "build_s": {
+          "backend": 27
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-05T16:38:44-03:00",
+      "sha": "2081e7f91165107bcbed3f27d992fc07ca61a87e",
+      "app_version": "0.406.1",
+      "subject": "PR #2486, sem issue: Prazo, guarda do caso apagado e recusa de anexo saem do router",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2486)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 196,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2486, sem issue. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 158
+        },
+        "health_s": 10
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-04T01:36:26-03:00",
+      "sha": "3862b0f5fc09757110ce9bca2dc3a11b1bd33825",
+      "app_version": "0.406.0",
+      "subject": "Onda design-onda0-onda4: Telas públicas iguais à referência; Início igual ao site de referência no visual novo; Pendências (Lista, Quadro, Concluídas) e Rotinas iguais ao site de referência",
+      "raw_subject": "chore(deploy): registro da onda design-onda0-onda4 (#2484 #2452 #2448)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 1156,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda0-onda4: PR #2484 (issue #2463), PR #2452 (issue #2405), PR #2448 (issue #2406), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 12,
+        "build_s": {
+          "backend": 17,
+          "frontend": 192
+        },
+        "health_s": 0
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
+      "at": "2026-12-04T00:06:14-03:00",
+      "sha": "c684956c6c7d44f7a95a2f3e87f570ef14bc53f7",
+      "app_version": "0.405.0",
+      "subject": "Onda design-onda0-onda3: Menu do visual novo com os mesmos itens de hoje para cada pessoa, nas seções da referência",
+      "raw_subject": "chore(deploy): registro da onda design-onda0-onda3 (#2482)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 297,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda0-onda3: PR #2482 (issue #2473), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 30,
+          "frontend": 268
+        },
+        "health_s": 0
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
+      "at": "2026-12-03T23:08:40-03:00",
+      "sha": "dba842eea4156f9db13518b72183f5ac5f0d79be",
+      "app_version": "0.404.0",
+      "subject": "Onda design-onda0-onda2: Casca do app igual à referência no visual novo",
+      "raw_subject": "chore(deploy): registro da onda design-onda0-onda2 (#2471)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 436,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda0-onda2: PR #2471 (issue #2462), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 134,
+          "frontend": 406
+        },
+        "health_s": 0
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
+      "at": "2026-12-02T15:52:55-03:00",
+      "sha": "547763774b3775cc25fdea8a95f943ca79908f87",
+      "app_version": "0.403.0",
+      "subject": "Onda design-onda0-onda1: Conferência por foto das telas contra a referência; Kit compartilhado dos componentes das telas do design system",
+      "raw_subject": "chore(deploy): registro da onda design-onda0-onda1 (#2465 #2466)",
+      "scope": [
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 418,
+      "services_touched": [
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda0-onda1: PR #2465 (issue #2461), PR #2466 (issue #2464), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 8,
+        "build_s": {
+          "frontend": 362
+        },
+        "health_s": 0
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
+      "at": "2026-12-01T22:12:56-03:00",
+      "sha": "ff19c21dcaee596972a8cf106506338d62c7cfa1",
+      "app_version": "0.402.0",
+      "subject": "Onda design-onda5: Barra inferior do celular com quatro destinos e o Menu; Menu lateral do design system atrás da chave do visual novo; Faixa do topo e cartões de número do design system; Telas públic",
+      "raw_subject": "chore(deploy): registro da onda design-onda5 (#2444 #2445 #2443 #2446)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 696,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda5: PR #2444 (issue #2403), PR #2445 (issue #2401), PR #2443 (issue #2402), PR #2446 (issue #2404), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 17,
+        "build_s": {
+          "backend": 24,
+          "frontend": 213
+        },
+        "health_s": 20
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
+      "at": "2026-12-01T20:42:10-03:00",
+      "sha": "35a11d59c27819d29ba703c3f95d5392b4c192e8",
+      "app_version": "0.401.0",
+      "subject": "Onda design-onda4: Linha de lista e cabeçalho de grupo do design system; Virada dos tokens atrás da chave do visual novo; Trava de lint contra o visual antigo",
+      "raw_subject": "chore(deploy): registro da onda design-onda4 (#2442 #2441 #2440)",
+      "scope": [
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 299,
+      "services_touched": [
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda4: PR #2442 (issue #2398), PR #2441 (issue #2400), PR #2440 (issue #2399), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 13,
+        "build_s": {
+          "frontend": 206
+        },
+        "health_s": 0
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
+      "at": "2026-12-01T20:18:49-03:00",
+      "sha": "a0dbe4c61195fb8842db125fbfba9f2915abae68",
+      "app_version": "0.400.0",
+      "subject": "Onda design-onda3: Nível do prazo nas filas da Ouvidoria e do NSP; Nível do prazo nas listas do Comitê de Conduta e de Contratos; Aviso, abas e avatar do design system, com seção na vitrine",
+      "raw_subject": "chore(deploy): registro da onda design-onda3 (#2439 #2438 #2437)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 441,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda3: PR #2439 (issue #2389), PR #2438 (issue #2390), PR #2437 (issue #2393), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 12,
+        "build_s": {
+          "backend": 23,
+          "frontend": 217
+        },
+        "health_s": 10
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
+      "at": "2026-12-01T20:08:10-03:00",
+      "sha": "588376fbb72b9bd203f4354c51a2fd253fc91b78",
+      "app_version": "0.399.0",
+      "subject": "Onda design-onda2: Cores escritas à mão da Ouvidoria e da Conduta viram token; Cores escritas à mão viram token em Contas Médicas e no NSP; Cores escritas à mão do resto do app viram token; Tabela do ",
+      "raw_subject": "chore(deploy): registro da onda design-onda2 (#2429 #2431 #2433 #2430 #2434 #2436 #2435)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 1784,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda2: PR #2429 (issue #2395), PR #2431 (issue #2396), PR #2433 (issue #2397), PR #2430 (issue #2394), PR #2434 (issue #2392), PR #2436 (issue #2391), PR #2435 (issue #2388), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 28,
+        "build_s": {
+          "backend": 317,
+          "frontend": 24
+        },
+        "health_s": 0
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
+      "at": "2026-12-01T19:21:39-03:00",
+      "sha": "3e6f195a2d21a5148d80878a717213aec6d94cb9",
+      "app_version": "0.398.1",
+      "subject": "PR #2432, sem issue: Vitrine dos componentes só com a chave do visual novo ligada",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2432)",
+      "scope": [
+        "frontend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 254,
+      "services_touched": [
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2432, sem issue. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 5,
+        "build_s": {
+          "frontend": 232
+        },
+        "health_s": 0
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
+      "at": "2026-12-01T18:56:12-03:00",
+      "sha": "b9b495d9df143fcfb376ebfc98b6d4c3be0f3073",
+      "app_version": "0.398.0",
+      "subject": "Onda design-onda1: Pendência do Início abre em pop-up na própria tela; Chave do visual novo por ambiente; Regras do design system em docs/design-system; Tokens do design system no front e a vitrine do",
+      "raw_subject": "chore(deploy): registro da onda design-onda1 (#2426 #2427 #2422 #2428 #2425 #2424 #2423)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 855,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta design-onda1: PR #2426 (issue #2380), PR #2427 (issue #2382), PR #2422 (issue #2383), PR #2428 (issue #2384), PR #2425 (issue #2385), PR #2424 (issue #2386), PR #2423 (issue #2387), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 30,
+        "build_s": {
+          "backend": 21,
+          "frontend": 261
+        },
+        "health_s": 20
+      },
+      "responsavel": "lucassampaioc1"
+    },
+    {
       "at": "2026-11-30T19:36:55-03:00",
       "sha": "d9fdb43c1f664b460cba82cddbe55bc8e669c2ce",
       "app_version": "0.397.3",

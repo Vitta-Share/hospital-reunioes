@@ -99,7 +99,7 @@ export function BlocoDoCanalDeConduta({ caso, token, onSinalizado }: BlocoDoCana
                 type="button"
                 onClick={() => void sinalizar()}
                 disabled={enviando}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wide bg-[#282760] text-white hover:opacity-90 disabled:opacity-60 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wide bg-marca text-white hover:opacity-90 disabled:opacity-60 transition-colors"
               >
                 {enviando && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
                 Confirmar sinalização

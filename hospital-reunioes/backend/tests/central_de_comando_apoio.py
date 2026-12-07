@@ -272,10 +272,11 @@ def google_falso(monkeypatch, chave_rsa_da_central, cache_da_central) -> GoogleF
 
 @pytest.fixture
 def hoje_da_central(monkeypatch) -> date:
-    """O relógio é fronteira: o teste diz que dia é hoje para a Central."""
-    from app.services.central_de_comando import periodo
+    """O relógio é fronteira: o teste diz que dia é hoje para a Central. Para
+    o relógio do hospital em `AGORA_DE_TESTE`, que cai no `HOJE_DE_TESTE`."""
+    from relogio_apoio import parar as parar_relogio
 
-    monkeypatch.setattr(periodo, "hoje_utc", lambda: HOJE_DE_TESTE)
+    parar_relogio(monkeypatch, AGORA_DE_TESTE)
     return HOJE_DE_TESTE
 
 
@@ -589,14 +590,15 @@ class RelogioDeTeste:
 
 
 @pytest.fixture
-def relogio_da_central(monkeypatch) -> RelogioDeTeste:
-    """O relógio do cache com frescor nas mãos do teste, parado em
-    `AGORA_DE_TESTE`. É outro relógio que o do `hoje_da_central`: aquele diz
-    que dia é (os períodos), este diz há quanto tempo o número foi buscado."""
-    from app.services.central_de_comando import cache
+def relogio_da_central(monkeypatch, hoje_da_central) -> RelogioDeTeste:
+    """O relógio do hospital nas mãos do teste, parado em `AGORA_DE_TESTE` e
+    andando quando o teste manda: diz há quanto tempo o número foi buscado.
+    Vem depois do `hoje_da_central`, que para no mesmo instante."""
 
     relogio = RelogioDeTeste()
-    monkeypatch.setattr(cache, "agora_utc", relogio)
+    from relogio_apoio import parar as parar_relogio
+
+    parar_relogio(monkeypatch, relogio)
     return relogio
 
 

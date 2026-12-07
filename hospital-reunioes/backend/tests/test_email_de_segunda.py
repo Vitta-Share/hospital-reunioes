@@ -228,7 +228,7 @@ def _evento(id_acao, comando, criado_em, anotacao="Anotado.", *, prazo_depois=No
 
 
 @pytest.fixture
-def job(monkeypatch):
+def job(monkeypatch, transporte_falso, relogio_parado):
     """O job de segunda, com o banco de mentira e o e-mail capturado."""
     estado: dict = {"banco": _Banco(), "hoje": SEGUNDA, "enviados": [], "falhar": False, "transporte": True}
 
@@ -239,8 +239,8 @@ def job(monkeypatch):
         return not estado["falhar"]
 
     monkeypatch.setattr(cron, "_supabase", lambda: estado["banco"])
-    monkeypatch.setattr(cron, "_hoje", lambda: estado["hoje"])
-    monkeypatch.setattr(email_de_segunda, "_enviar_email", _enviar)
+    relogio_parado(lambda: estado["hoje"])
+    transporte_falso.responde(_enviar)
     monkeypatch.setattr(email_de_segunda, "transporte_configurado", lambda: estado["transporte"])
     monkeypatch.setattr(email_de_segunda, "reunioes_do_nucleo", lambda _sb: [])
 

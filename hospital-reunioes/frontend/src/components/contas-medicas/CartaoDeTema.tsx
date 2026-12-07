@@ -34,10 +34,10 @@ const CAMPO =
 const ETIQUETA = "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.04em]";
 
 const COR_DO_TIPO: Record<Tema["tipo"], string> = {
-  REGRA_PENDENTE: "bg-[#FEF3C7] text-[#92400E]",
-  BLOQUEADO: "bg-[#FEE2E2] text-[#991B1B]",
-  OBSERVACAO: "bg-[#EEEEF6] text-primary",
-  DICIONARIO: "bg-[#F1F5F9] text-[#475569]",
+  REGRA_PENDENTE: "bg-aviso-fundo text-aviso-texto",
+  BLOQUEADO: "bg-erro-fundo text-erro-texto",
+  OBSERVACAO: "bg-realce-suave text-primary",
+  DICIONARIO: "bg-neutro-fundo text-neutro-texto",
 };
 
 type Aberto = "regra" | "resposta" | null;
@@ -55,7 +55,7 @@ function Recomendacao({ tema }: { tema: Tema }) {
   return (
     <section
       aria-label="Recomendação do Auditor"
-      className="rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-2 space-y-1"
+      className="rounded-xl border border-recomendacao-borda bg-recomendacao-fundo px-3 py-2 space-y-1"
     >
       <p className="flex items-center gap-2 text-sm font-semibold text-primary">
         <Bot className="w-4 h-4 shrink-0" aria-hidden="true" /> O Auditor recomenda:{" "}
@@ -63,7 +63,7 @@ function Recomendacao({ tema }: { tema: Tema }) {
       </p>
       <p className="text-sm text-slate-700 break-words">{recomendacao.motivo}</p>
       {recomendacao.texto && (
-        <blockquote className="text-sm text-slate-700 border-l-2 border-[#C7D2FE] pl-3 whitespace-pre-line break-words">
+        <blockquote className="text-sm text-slate-700 border-l-2 border-recomendacao-borda pl-3 whitespace-pre-line break-words">
           {recomendacao.texto}
         </blockquote>
       )}

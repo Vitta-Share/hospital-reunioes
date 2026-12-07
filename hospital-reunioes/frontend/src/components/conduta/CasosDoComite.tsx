@@ -108,7 +108,7 @@ export function CasosDoComite() {
             <li key={caso.id}>
               <Link
                 href={`/comite-de-conduta/casos/${caso.id}`}
-                className={`${CARTAO} flex flex-col gap-1 px-4 py-3 hover:border-[#282760]`}
+                className={`${CARTAO} flex flex-col gap-1 px-4 py-3 hover:border-marca`}
               >
                 <span className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-base font-bold text-slate-900 tabular-nums">{caso.protocolo}</span>

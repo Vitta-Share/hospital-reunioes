@@ -43,8 +43,10 @@ from app.models.schemas import (
     ResolverParticipantesRequest,
     ReuniaoResponse,
     TipoReuniao,
+    TrocarTranscricaoRequest,
 )
-from app.services import audit, participantes_ata_service, reuniao_email_service
+from app.services import audit, participantes_ata_service, relogio, reuniao_email_service
+from app.services.id_da_reuniao import gerar as _generate_reuniao_id
 from app.services.quadro_classificacao import classificar_quadro, rotinas_incompletas
 from app.services.reunioes_consulta import consultar_reunioes, participantes_por_reuniao
 from app.services.seguranca_do_paciente import ata as ata_do_nucleo
@@ -90,14 +92,6 @@ class CorrecaoInternaRequest(BaseModel):
     texto: str
 
 
-def _generate_reuniao_id(data: date) -> str:
-    import uuid
-
-    ts = datetime.now().strftime("%H%M%S")
-    uid = uuid.uuid4().hex[:2].upper()
-    return f"RD_{data.strftime('%Y%m%d')}_{ts}{uid}"
-
-
 # Campos da reunião que carregam conteúdo de ata (ou ponteiros pra ele) e
 # NÃO devem ser servidos pra secretária — mesmo que ela tenha acesso a ver a
 # linha da reunião. Os endpoints de criação/manipulação de ata já bloqueiam
@@ -123,6 +117,135 @@ def _redact_ata_fields(row: dict) -> dict:
 # isso 300/minute e não os 10 das vizinhas: a tela de Recorrência manda até 52
 # POSTs sequenciais (o slider vai a 52 semanas), e um teto apertado derrubaria
 # a recorrência anual de quem estivesse ao lado.
+# Trocar a transcrição anexada por engano (issue #2365). Vale enquanto a Ata não
+# foi enviada para assinatura nem finalizada: antes disso não há Pendência,
+# Rotina nem envelope. Quem pode: os papéis que desmarcam reunião.
+_STATUS_QUE_TROCAM_TRANSCRICAO = ("AGUARDANDO_RESOLUCAO", "AGUARDANDO_VALIDACAO", "ERRO")
+_PAPEIS_QUE_TROCAM_TRANSCRICAO = ("diretor", "presidente", "gerente")
+
+
+def _remover_do_storage(supabase, bucket: str, caminhos: list[str]) -> None:
+    """Remove os arquivos e só aceita a resposta do Storage sem erro. Caminho
+    que não existe não volta na lista, e tudo bem: a troca pode repetir."""
+    resposta = supabase.storage.from_(bucket).remove(caminhos)
+    if not isinstance(resposta, list):
+        raise RuntimeError(f"resposta inesperada do Storage: {resposta!r}")
+    for item in resposta:
+        if not isinstance(item, dict) or item.get("error"):
+            raise RuntimeError(f"Storage recusou remover em {bucket}: {item!r}")
+
+
+@router.post("/{id_reuniao}/trocar-transcricao")
+@limiter.limit("5/minute")
+async def trocar_transcricao(
+    request: Request,
+    id_reuniao: str,
+    body: TrocarTranscricaoRequest,
+    current_user: dict = Depends(get_current_user),
+    supabase=Depends(get_supabase_client),
+):
+    """Apaga transcrição, Ata e PDF preliminar e volta a reunião para PROGRAMADA,
+    com data, pauta e participantes intactos, pronta para receber a transcrição
+    certa. Registra quem trocou e o motivo no audit_log."""
+    me = await get_participante_for_user(current_user, supabase)
+    if not me:
+        raise HTTPException(status_code=403, detail="Participante não encontrado")
+    if not (is_super_admin(me) or (me.get("role") or "") in _PAPEIS_QUE_TROCAM_TRANSCRICAO) or is_secretaria(me):
+        raise HTTPException(status_code=403, detail="Permissão insuficiente para trocar a transcrição desta reunião")
+
+    allowed_ids = await get_allowed_reuniao_ids(current_user, supabase)
+    if allowed_ids is not None and id_reuniao not in allowed_ids:
+        raise HTTPException(status_code=404, detail="Reunião não encontrada")
+
+    result = (
+        supabase.table("reunioes")
+        .select("status_ata, total_acoes, metodo_geracao")
+        .eq("id_reuniao", id_reuniao)
+        .execute()
+    )
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Reunião não encontrada")
+    _so_quem_conduz_a_ata_do_nucleo(supabase, me, id_reuniao)
+    if result.data[0].get("metodo_geracao") == "GUIADA":
+        raise HTTPException(status_code=400, detail="A Ata Guiada não tem transcrição para trocar.")
+
+    status_before = result.data[0].get("status_ata")
+    if status_before not in _STATUS_QUE_TROCAM_TRANSCRICAO:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "A transcrição só pode ser trocada enquanto a Ata aguarda validação, resolução "
+                f"de participantes ou está em erro (status atual: {status_before})."
+            ),
+        )
+    # ADR 0098: com Pendência, nada muda, mesmo que o status diga outra coisa.
+    if _reunioes_com_pendencia(supabase, [id_reuniao]):
+        raise HTTPException(
+            status_code=409,
+            detail="A transcrição desta reunião não pode ser trocada porque a Ata já gerou pendências.",
+        )
+
+    # Trava a reunião antes de apagar arquivo: o update só pega se o status
+    # ainda é o da janela, e PROCESSANDO barra o envio para assinatura e a
+    # correção enquanto a troca roda. Quem chegou depois recebe 409.
+    travada = (
+        supabase.table("reunioes")
+        .update({"status_ata": "PROCESSANDO"})
+        .eq("id_reuniao", id_reuniao)
+        .in_("status_ata", list(_STATUS_QUE_TROCAM_TRANSCRICAO))
+        .execute()
+    )
+    if not travada.data:
+        raise HTTPException(
+            status_code=409, detail="A reunião mudou de etapa enquanto a troca era pedida. Recarregue a tela."
+        )
+
+    from app.services.transcricao_extractor import CONTENT_TYPE_BY_EXT
+
+    transcricoes = sorted({f"{id_reuniao}/transcricao{ext}" for ext in CONTENT_TYPE_BY_EXT})
+    try:
+        _remover_do_storage(supabase, settings.supabase_storage_bucket_transcricoes, transcricoes)
+        _remover_do_storage(supabase, settings.supabase_storage_bucket_pdfs, [f"{id_reuniao}/ata_preliminar.pdf"])
+    except Exception as e:
+        logger.error(f"Troca de transcrição de {id_reuniao}: falha ao apagar arquivos: {e}")
+        supabase.table("reunioes").update({"status_ata": status_before}).eq("id_reuniao", id_reuniao).execute()
+        raise HTTPException(
+            status_code=502,
+            detail="Não foi possível apagar a transcrição anterior. A reunião continua como estava; tente de novo.",
+        )
+
+    supabase.table("reunioes").update(
+        {
+            "status_ata": "PROGRAMADA",
+            "json_ata": None,
+            "total_acoes": 0,
+            "hora_inicio": None,
+            "hora_fim": None,
+            "participantes_nao_reconhecidos": [],
+            "url_pdf_preliminar": None,
+            "url_transcricao": None,
+            "ciclo_correcao": 0,
+        }
+    ).eq("id_reuniao", id_reuniao).execute()
+
+    audit.log_action(
+        supabase,
+        actor=me,
+        action="TROCAR_TRANSCRICAO",
+        target_type="reuniao",
+        target_id=id_reuniao,
+        metadata={"status_before": status_before, "total_acoes_descartadas": result.data[0].get("total_acoes") or 0},
+        reason=body.motivo,
+        request=request,
+    )
+    logger.info(f"Transcrição da reunião {id_reuniao} trocada por {current_user['email']} (era {status_before})")
+    return {
+        "id_reuniao": id_reuniao,
+        "status": "PROGRAMADA",
+        "message": "Transcrição removida. Anexe a transcrição certa.",
+    }
+
+
 # O teto NÃO é uma segunda camada contra o token órfão: `@limiter.limit` embrulha
 # o endpoint, que só roda depois das dependencies, então quem o gate recusa leva
 # 403 sem nunca tocar o contador. O que o teto freia é a rajada de quem passou.
@@ -1744,7 +1867,7 @@ def _envio_interrompido(reuniao: dict) -> bool:
         return False
     if desde.tzinfo is None:
         desde = desde.replace(tzinfo=UTC)
-    return datetime.now(UTC) - desde > _PRAZO_ENVIO_INTERROMPIDO
+    return relogio.agora() - desde > _PRAZO_ENVIO_INTERROMPIDO
 
 
 def _falha_do_envio_interrompido(reuniao: dict) -> dict:

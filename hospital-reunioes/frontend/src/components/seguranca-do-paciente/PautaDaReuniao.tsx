@@ -213,7 +213,7 @@ export function PautaDaReuniao({ idReuniao }: { idReuniao: string }) {
             <button
               type="button"
               onClick={() => incluirItem(b)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#282760]"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-marca"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden />
               Incluir item em {bloco.titulo}
@@ -228,7 +228,7 @@ export function PautaDaReuniao({ idReuniao }: { idReuniao: string }) {
           onClick={() =>
             setRascunho((atual) => [...atual!, { chave: null, titulo: "Outros assuntos", sem_dados: false, itens: [{ texto: "" }] }])
           }
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[#282760]"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-marca"
         >
           <Plus className="w-3.5 h-3.5" aria-hidden />
           Incluir o bloco Outros assuntos
@@ -253,7 +253,7 @@ export function PautaDaReuniao({ idReuniao }: { idReuniao: string }) {
               type="button"
               disabled={ocupado}
               onClick={salvar}
-              className="rounded-xl bg-[#282760] text-white text-sm font-semibold px-4 py-2.5 disabled:opacity-60"
+              className="rounded-xl bg-marca text-white text-sm font-semibold px-4 py-2.5 disabled:opacity-60"
             >
               Salvar a pauta
             </button>
@@ -271,7 +271,7 @@ export function PautaDaReuniao({ idReuniao }: { idReuniao: string }) {
             type="button"
             disabled={ocupado || Boolean(pauta.recusa_da_convocacao)}
             onClick={convocar}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#282760] text-white text-sm font-semibold px-4 py-2.5 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-marca text-white text-sm font-semibold px-4 py-2.5 disabled:opacity-60"
           >
             <Send className="w-4 h-4" aria-hidden />
             Convocar os membros

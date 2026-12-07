@@ -18,7 +18,7 @@ from typing import Any
 import httpx
 import pdfplumber
 import pytest
-from anthropic_apoio import ClienteFalso
+from anthropic_apoio import FALHAS_DO_AGENTE, ClienteFalso, derrubar_o_agente
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from test_conduta_convites import _ClickSign
@@ -34,7 +34,7 @@ from app.config import settings
 from app.dependencies import get_current_user, get_supabase_client
 from app.limiter import limiter
 from app.routers import conduta_comite, conduta_depoimentos, webhooks
-from app.services import clicksign_service
+from app.services import agente_de_texto, clicksign_service
 from app.services.conduta import cifra, termo_de_declaracao, trilha
 from app.services.conhecimento import CONHECIMENTO_DIR
 
@@ -93,7 +93,8 @@ def _texto_da_chamada(chamada: dict) -> str:
 @pytest.fixture
 def agente(monkeypatch) -> Agente:
     cliente = Agente()
-    monkeypatch.setattr(termo_de_declaracao, "_cliente_do_agente_do_termo", lambda: cliente)
+    monkeypatch.setattr(settings, "anthropic_api_key", "chave-de-teste")
+    monkeypatch.setattr(agente_de_texto, "_cliente", lambda tempo_limite: cliente)
     return cliente
 
 
@@ -612,6 +613,18 @@ class TestRoteiroDePerguntas:
 
         assert resposta.status_code == 503
         assert resposta.json()["detail"] == termo_de_declaracao.AGENTE_FORA
+        assert comite.banco.tabelas.get("conduta_depoimento_termos", []) == []
+
+    @pytest.mark.parametrize("falha", FALHAS_DO_AGENTE)
+    def test_qualquer_falha_do_agente_da_a_mesma_frase(self, agente, monkeypatch, falha):
+        comite = Comite()
+        caso, dep = _com_transcricao(comite)
+        derrubar_o_agente(monkeypatch, falha)
+
+        resposta = _redigir(comite, caso, dep)
+
+        assert resposta.status_code == 503
+        assert resposta.json()["detail"] == "O agente não conseguiu responder agora. Tente de novo em instantes."
         assert comite.banco.tabelas.get("conduta_depoimento_termos", []) == []
 
 

@@ -30,6 +30,7 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_seguranca_do_paciente_notificacoes import (  # noqa: E402
     ANONIMO,
     DIRETOR,
@@ -59,6 +60,12 @@ from app.services.seguranca_do_paciente import caso_grave, emails  # noqa: E402
 SP = ZoneInfo("America/Sao_Paulo")
 # Sábado, três da manhã: fora de qualquer expediente.
 SABADO_3H = datetime(2026, 11, 14, 3, 0, tzinfo=SP)
+# O relógio do hospital parado no sábado vale para todo o app: o incidente
+# acontece nesse dia, não no dia em que a suíte roda.
+NO_SABADO = {"data_ocorrencia": SABADO_3H.date().isoformat()}
+RELATO = {**RELATO, **NO_SABADO}
+IDENTIFICADO = {**IDENTIFICADO, **NO_SABADO}
+ANONIMO = {**ANONIMO, **NO_SABADO}
 
 SUPLENTE = _pessoa("P7")
 DIRETORIA_EXECUTIVA = _pessoa("P8", perfil_ouvidoria="diretoria_executiva")
@@ -75,11 +82,11 @@ def _reset_rate_limiter():
 
 @pytest.fixture(autouse=True)
 def _madrugada_de_sabado(monkeypatch):
-    monkeypatch.setattr(caso_grave, "_agora", lambda: SABADO_3H)
+    parar_relogio(monkeypatch, SABADO_3H)
 
 
 @pytest.fixture
-def enviados(monkeypatch) -> list[dict[str, str]]:
+def enviados(monkeypatch, transporte_falso) -> list[dict[str, str]]:
     """O provedor de e-mail dublado: anota cada envio."""
     caixa: list[dict[str, str]] = []
 
@@ -87,7 +94,7 @@ def enviados(monkeypatch) -> list[dict[str, str]]:
         caixa.append({"para": destino, "assunto": assunto, "html": html, "texto": texto})
         return True
 
-    monkeypatch.setattr(emails, "_enviar_email", _enviar)
+    transporte_falso.responde(_enviar)
     return caixa
 
 

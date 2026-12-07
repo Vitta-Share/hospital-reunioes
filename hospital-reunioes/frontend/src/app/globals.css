@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Os tokens do design system do hospital (ADR 0118). */
+@import "./tokens.css";
 
 @font-face {
   font-family: "HP Simplified";
@@ -25,6 +27,182 @@
   --color-warning: #FFC067;
   --color-error: #FC9D9D;
   --color-info: #7CC2F2;
+
+  /* As cores escritas à mão que se repetem nas telas, com o mesmo valor de
+     hoje (issue #2387, ADR 0118 decisão 10). Os lotes seguintes trocam o hex
+     escrito por estes tokens; o teste é `app/tokens-das-cores-de-hoje.test.ts`. */
+  --color-marca: #282760;
+  --color-marca-escura: #1F1E4D;
+  --color-marca-suave: #EAEAF0;
+  --color-realce-suave: #EEEEF6;
+  --color-aviso-fundo: #FEF3C7;
+  --color-aviso-texto: #92400E;
+  --color-sucesso-fundo: #DCFCE7;
+  --color-sucesso-texto: #166534;
+  --color-erro-fundo: #FEE2E2;
+  --color-erro-texto: #991B1B;
+  --color-neutro-fundo: #F1F5F9;
+  --color-neutro-texto: #475569;
+  --color-neutro-traco: #94A3B8;
+  --color-critico: #B3352B;
+  --color-repactuada: #C084FC;
+
+  /* As cores de uso único da gravidade do caso da Ouvidoria (issue #2395),
+     com o mesmo valor de hoje; a Crítica é o `--color-critico`. O teste é
+     `app/cores-da-ouvidoria-e-da-conduta.test.ts`. */
+  --color-gravidade-alta: #C78A1A;
+  --color-gravidade-media: #1E4394;
+  --color-gravidade-baixa: #9BA1AB;
+
+  /* Cores com menos de três usos que Contas Médicas usa, com o mesmo valor
+     de hoje (issue #2396); o teste é `app/cores-a-mao-contas-medicas-e-nsp.test.ts`. */
+  --color-aviso-borda: #FDE68A;
+  --color-andamento-fundo: #DBEAFE;
+  --color-andamento-texto: #1E40AF;
+  --color-andamento-borda: #BFDBFE;
+  --color-andamento-suave: #EFF6FF;
+  --color-novidade-fundo: #EDE9FE;
+  --color-novidade-texto: #5B21B6;
+  --color-recomendacao-borda: #C7D2FE;
+  --color-recomendacao-fundo: #EEF2FF;
+
+  /* As cores de uso único do resto do app (lote 3, issue #2397), com o mesmo
+     valor de hoje: texto e degradê de cada situação da Pendência, o roxo da
+     Repactuada nos gráficos do Painel e o fundo da decisão no fluxograma do
+     Manual. O teste é `app/sem-cor-escrita-a-mao.test.ts`. */
+  --color-pendente-texto: #D99B4B;
+  --color-pendente-degrade: #FFAB40;
+  --color-em-progresso-texto: #4A90E2;
+  --color-em-progresso-degrade: #64B5F6;
+  --color-concluido-texto: #388E3C;
+  --color-concluido-degrade: #66BB6A;
+  --color-atrasado-texto: #D32F2F;
+  --color-atrasado-degrade: #FF8A80;
+  --color-repactuada-degrade: #A855F7;
+  --color-repactuada-grafico: #C4B5FD;
+  --color-decisao-fundo: #FFF7EA;
+}
+
+/* ─── A virada dos tokens atrás da chave (issue #2400, ADR 0118) ──────────
+   Com NEXT_PUBLIC_VISUAL_NOVO=1 o <html> ganha data-visual="hsm" e os tokens
+   de hoje passam a apontar para os do design system (tokens.css). Sem o
+   atributo, nada deste bloco vale e as telas ficam como estão. O teste é
+   `app/virada-dos-tokens.test.ts`. */
+:root[data-visual="hsm"] {
+  /* Cores por papel: cada token de hoje aponta para o papel do pacote que
+     cumpre a mesma função na tela. Nenhuma cor de hoje fica de fora, para
+     não misturar paletas. */
+  --color-primary: var(--cor-superficie-marca);
+  --color-primary-light: var(--cor-acao);
+  --color-primary-dark: var(--marinho-800);
+  --color-secondary: var(--cor-sucesso-solido);
+  --color-accent: var(--cor-atencao-solido);
+  --color-bg: var(--cor-fundo-tela);
+  --color-surface: var(--cor-superficie);
+  --color-text: var(--cor-texto);
+  --color-text-secondary: var(--cor-texto-secundario);
+  --color-border: var(--cor-borda-sutil);
+  --color-shadow: rgba(21, 26, 41, 0.08);
+  --color-shadow-strong: rgba(21, 26, 41, 0.12);
+  --color-success: var(--cor-sucesso-solido);
+  --color-warning: var(--cor-atencao-solido);
+  --color-error: var(--cor-critico-solido);
+  --color-info: var(--cor-informacao-solido);
+
+  --color-marca: var(--cor-superficie-marca);
+  --color-marca-escura: var(--marinho-800);
+  --color-marca-suave: var(--cor-superficie-rebaixada);
+  --color-realce-suave: var(--cor-superficie-selecionada);
+  --color-aviso-fundo: var(--cor-atencao-fundo);
+  --color-aviso-texto: var(--cor-atencao-texto);
+  --color-sucesso-fundo: var(--cor-sucesso-fundo);
+  --color-sucesso-texto: var(--cor-sucesso-texto);
+  --color-erro-fundo: var(--cor-critico-fundo);
+  --color-erro-texto: var(--cor-critico-texto);
+  --color-neutro-fundo: var(--cor-superficie-rebaixada);
+  --color-neutro-texto: var(--cor-texto-secundario);
+  --color-neutro-traco: var(--cor-texto-desabilitado);
+  --color-critico: var(--cor-critico-solido);
+  --color-repactuada: var(--cor-violeta-vivo);
+
+  --color-gravidade-alta: var(--cor-alerta-solido);
+  --color-gravidade-media: var(--cor-informacao-solido);
+  --color-gravidade-baixa: var(--cor-texto-desabilitado);
+
+  --color-aviso-borda: var(--cor-atencao-borda);
+  --color-andamento-fundo: var(--cor-informacao-fundo);
+  --color-andamento-texto: var(--cor-informacao-texto);
+  --color-andamento-borda: var(--cor-informacao-borda);
+  --color-andamento-suave: var(--cor-superficie-selecionada);
+  --color-novidade-fundo: var(--cor-violeta-suave);
+  --color-novidade-texto: var(--cor-violeta-texto);
+  --color-recomendacao-borda: var(--cor-informacao-borda);
+  --color-recomendacao-fundo: var(--cor-superficie-selecionada);
+
+  --color-pendente-texto: var(--cor-atencao-texto);
+  --color-pendente-degrade: var(--cor-atencao-solido);
+  --color-em-progresso-texto: var(--cor-informacao-texto);
+  --color-em-progresso-degrade: var(--cor-informacao-solido);
+  --color-concluido-texto: var(--cor-sucesso-texto);
+  --color-concluido-degrade: var(--cor-sucesso-solido);
+  --color-atrasado-texto: var(--cor-critico-texto);
+  --color-atrasado-degrade: var(--cor-critico-solido);
+  --color-repactuada-degrade: var(--cor-violeta-vivo);
+  --color-repactuada-grafico: var(--cor-violeta-claro);
+  --color-decisao-fundo: var(--cor-dourado-suave);
+
+  /* O raio segue a altura (PLATAFORMA.md 2.2): 12 px a partir de 32 px de
+     altura, 8 px abaixo disso e 4 px abaixo de 24 px. As classes menores do
+     Tailwind vão nos elementos baixos (caixa de seleção, etiqueta); do md
+     para cima, botão, campo, cartão e modal. O rounded-full fica com a trava
+     do lint (ADR 0118 decisão 4). */
+  --radius-xs: var(--raio-caixa-selecao);
+  --radius-sm: var(--raio-pequeno);
+  --radius-md: var(--raio);
+  --radius-lg: var(--raio);
+  --radius-xl: var(--raio);
+  --radius-2xl: var(--raio);
+  --radius-3xl: var(--raio);
+
+  /* A escala de texto do pacote (PLATAFORMA.md 2.1), em px: rótulo, botão,
+     corpo, leitura, título de seção, título de página, saudação e número de
+     destaque. Sem negrito, o salto de tamanho é o que faz a hierarquia. */
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 15px;
+  --text-base--line-height: 24px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-xl: 18px;
+  --text-xl--line-height: 24px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 28px;
+  --text-3xl: 28px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 32px;
+  --text-4xl--line-height: 36px;
+
+  /* Nenhum negrito em lugar nenhum (ADR 0118 decisão 8): toda classe de peso
+     do Tailwind sai em 400. */
+  --font-weight-thin: 400;
+  --font-weight-extralight: 400;
+  --font-weight-light: 400;
+  --font-weight-normal: 400;
+  --font-weight-medium: 400;
+  --font-weight-semibold: 400;
+  --font-weight-bold: 400;
+  --font-weight-extrabold: 400;
+  --font-weight-black: 400;
+}
+
+/* O peso que o navegador põe sozinho (strong, b, th e títulos) também sai em
+   400, e o do texto de SVG (Fluxograma do Manual e do POP), que vem em
+   atributo de apresentação e perde para qualquer regra de CSS. Fora de
+   camada, para vencer qualquer classe. */
+:root[data-visual="hsm"] :is(strong, b, th, h1, h2, h3, h4, h5, h6, text, tspan) {
+  font-weight: 400;
 }
 
 @theme {
@@ -42,6 +220,44 @@
   --color-warning: var(--color-warning);
   --color-error: var(--color-error);
   --color-info: var(--color-info);
+  --color-marca: var(--color-marca);
+  --color-marca-escura: var(--color-marca-escura);
+  --color-marca-suave: var(--color-marca-suave);
+  --color-realce-suave: var(--color-realce-suave);
+  --color-aviso-fundo: var(--color-aviso-fundo);
+  --color-aviso-texto: var(--color-aviso-texto);
+  --color-sucesso-fundo: var(--color-sucesso-fundo);
+  --color-sucesso-texto: var(--color-sucesso-texto);
+  --color-erro-fundo: var(--color-erro-fundo);
+  --color-erro-texto: var(--color-erro-texto);
+  --color-neutro-fundo: var(--color-neutro-fundo);
+  --color-neutro-texto: var(--color-neutro-texto);
+  --color-neutro-traco: var(--color-neutro-traco);
+  --color-critico: var(--color-critico);
+  --color-repactuada: var(--color-repactuada);
+  --color-gravidade-alta: var(--color-gravidade-alta);
+  --color-gravidade-media: var(--color-gravidade-media);
+  --color-gravidade-baixa: var(--color-gravidade-baixa);
+  --color-aviso-borda: var(--color-aviso-borda);
+  --color-andamento-fundo: var(--color-andamento-fundo);
+  --color-andamento-texto: var(--color-andamento-texto);
+  --color-andamento-borda: var(--color-andamento-borda);
+  --color-andamento-suave: var(--color-andamento-suave);
+  --color-novidade-fundo: var(--color-novidade-fundo);
+  --color-novidade-texto: var(--color-novidade-texto);
+  --color-recomendacao-borda: var(--color-recomendacao-borda);
+  --color-recomendacao-fundo: var(--color-recomendacao-fundo);
+  --color-pendente-texto: var(--color-pendente-texto);
+  --color-pendente-degrade: var(--color-pendente-degrade);
+  --color-em-progresso-texto: var(--color-em-progresso-texto);
+  --color-em-progresso-degrade: var(--color-em-progresso-degrade);
+  --color-concluido-texto: var(--color-concluido-texto);
+  --color-concluido-degrade: var(--color-concluido-degrade);
+  --color-atrasado-texto: var(--color-atrasado-texto);
+  --color-atrasado-degrade: var(--color-atrasado-degrade);
+  --color-repactuada-degrade: var(--color-repactuada-degrade);
+  --color-repactuada-grafico: var(--color-repactuada-grafico);
+  --color-decisao-fundo: var(--color-decisao-fundo);
 
   --shadow-premium: 0 10px 25px -5px var(--color-shadow), 0 8px 10px -6px var(--color-shadow);
   --shadow-premium-strong: 0 20px 25px -5px var(--color-shadow-strong), 0 8px 10px -6px var(--color-shadow-strong);
@@ -55,6 +271,16 @@
   --radius-xl: 6px;
   --radius-2xl: 8px;
   --radius-3xl: 12px;
+
+  /* Pontos de quebra (ADR 0118, issue #2386): o lugar único. O código lê o
+     espelho em `lib/pontosDeQuebra.ts`, travado igual a este bloco pelo teste.
+     Celular até 489 px, tablet até 1039 px, computador a partir de 1040 px;
+     o xl é o Quadro da Tecnologia (ADR 0090) e o 2xl, o painel da conversa. */
+  --breakpoint-sm: 490px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1040px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1600px;
 }
 
 html {
@@ -87,6 +313,12 @@ h1, h2, h3, h4, h5, h6 {
   .etiqueta {
     text-transform: uppercase;
     letter-spacing: 0.02em;
+  }
+
+  /* Com a chave do visual novo, a entreletra é a do design system (emenda da
+     ADR 0080 pela ADR 0118, issue #2400). Os mesmos elementos de cima. */
+  :root[data-visual="hsm"] :is(h1, h2, h3, button, label, th, [role="tab"], nav a, .etiqueta) {
+    letter-spacing: var(--entreletra-caixa-alta);
   }
 
   /* Texto corrido dentro de um Texto curto (cartão clicável, rótulo com
@@ -282,4 +514,391 @@ main:has([data-guia]) {
   outline: 3px solid var(--color-primary-light);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* ─── A casca do design system (issues #2401 e #2462, PLATAFORMA.md 3.1 a 3.3) ───
+   Só sob a chave do visual novo: o menu em seções (MenuDoVisualNovo), o topo
+   (Header) e a gaveta marcam as partes com data-* apenas quando a chave está
+   ligada, e as regras abaixo só valem sob o data-visual do <html>. Ficam fora
+   de camada para vencer as classes utilitárias dos componentes. A medida e a
+   cor seguem as seções 4 e 5 do hsm.css do site de referência. Os testes são
+   components/layout/menuDoVisualNovo.test.tsx e menuRecolhivel.test.tsx. */
+:root[data-visual="hsm"] [data-menu-lateral] {
+  background: var(--cor-superficie-marca);
+  border-color: var(--cor-menu-divisoria);
+  color: var(--cor-texto-sobre-marca-secundario);
+  gap: 4px;
+  padding: 20px 12px 12px;
+}
+
+:root[data-visual="hsm"] aside[data-menu-lateral]:not([data-recolhido]) {
+  width: var(--largura-menu);
+}
+
+/* Recolhido: 76 px, só ícones. */
+:root[data-visual="hsm"] aside[data-menu-lateral][data-recolhido] {
+  width: 76px;
+  padding-inline: 10px;
+}
+
+/* O menu do computador fica preso à altura da tela enquanto a página rola:
+   sem isso ele cresce com os itens, quem rola é a janela e o item ativo fica
+   abaixo da dobra. Preso, quem rola é a lista dele (data-menu-rolagem). */
+:root[data-visual="hsm"] aside[data-menu-lateral] {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+
+/* A gaveta do celular é o mesmo menu, na mesma superfície de marca. */
+:root[data-visual="hsm"] [data-gaveta-do-menu] {
+  background: var(--cor-superficie-marca);
+  border-color: var(--cor-menu-divisoria);
+}
+
+/* O logotipo branco, 112 px, na linha-guia dos rótulos. Recolhido, o
+   símbolo dos dois arcos no centro. */
+:root[data-visual="hsm"] [data-menu-topo] {
+  padding: 4px 12px 0;
+}
+
+:root[data-visual="hsm"] [data-menu-topo] [data-logo] {
+  width: 112px;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral][data-recolhido] [data-menu-topo] {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+:root[data-visual="hsm"] [data-simbolo-da-marca] {
+  color: var(--cor-texto-sobre-marca);
+}
+
+/* Nas duas pontas da área que rola, os itens somem aos poucos em vez de
+   aparecerem cortados ao meio. O piso zero deixa o item flex encolher, senão
+   ele cresce com a lista e nunca rola. */
+:root[data-visual="hsm"] [data-menu-rolagem] {
+  min-height: 0;
+  padding-block: 12px 16px;
+  mask-image: linear-gradient(to bottom, transparent, black 16px, black calc(100% - 16px), transparent);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] ul[hidden] {
+  display: none;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu] {
+  border-left: 0;
+  border-radius: var(--raio);
+  background-color: transparent;
+  color: var(--cor-texto-sobre-marca-secundario);
+  white-space: normal;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: var(--entreletra-caixa-alta);
+  cursor: pointer;
+  transition: background-color var(--tempo-hover) var(--curva);
+}
+
+/* Item, grupo, Buscar e Notificar incidente: 40 px, texto 14/20 que quebra em
+   duas linhas se precisar, nunca cortado. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu="item"] {
+  min-height: var(--altura-item-menu);
+  padding: 8px 12px;
+  font: var(--texto-botao);
+}
+
+/* Subitem, Em breve e Manual: 32 px, texto 12/16. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu="subitem"] {
+  min-height: 32px;
+  padding: 8px 12px;
+  font: var(--texto-rotulo);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu]:hover {
+  background-color: var(--cor-menu-hover);
+  color: var(--cor-texto-sobre-marca);
+}
+
+/* Buscar: o realce sobre a marca e a caixa do atalho. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-botao-buscar] {
+  margin-bottom: 4px;
+  background-color: var(--cor-realce-sobre-marca);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-botao-buscar] kbd {
+  padding: 2px 6px;
+  border: var(--espessura-borda) solid var(--cor-borda-sobre-marca);
+  border-radius: var(--raio-caixa-selecao);
+  font: var(--texto-rotulo);
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--cor-texto-sobre-marca-secundario);
+}
+
+/* O título da seção: 12/16 em azul claro, 24 px, com a seta que recolhe. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-titulo-da-secao] {
+  min-height: 24px;
+  margin: 12px 0 4px;
+  padding: 4px 12px;
+  border-radius: var(--raio-pequeno);
+  font: var(--texto-rotulo);
+  letter-spacing: var(--entreletra-caixa-alta);
+  text-transform: uppercase;
+  color: var(--azul-300);
+  cursor: pointer;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-titulo-da-secao]:hover {
+  background-color: var(--cor-menu-hover);
+}
+
+/* Recolhido, o título vira uma linha que separa as seções. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-divisa-da-secao] {
+  height: 1px;
+  margin: 10px 8px;
+  border: 0;
+  background: var(--cor-menu-divisoria);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral][data-recolhido] [data-item-menu] {
+  position: relative;
+  justify-content: center;
+  gap: 0;
+  padding-inline: 0;
+}
+
+/* A seta que abre e fecha a lista do grupo, sem trocar de tela. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-abre-grupo] {
+  color: inherit;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-menu-ativo] + [data-abre-grupo] {
+  color: var(--cor-menu-ativo-texto);
+}
+
+/* Os subitens do grupo: um fio à esquerda, 20 px para dentro. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-subitens-do-menu] {
+  margin: 4px 0 4px 20px;
+  padding-left: 8px;
+  border-left: var(--espessura-borda) solid var(--cor-menu-divisoria);
+}
+
+/* O grupo com a tela aberta dentro dele: aberto, só o rótulo fica claro. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-grupo-com-ativo] {
+  color: var(--cor-texto-sobre-marca);
+}
+
+/* O contador e o selo "Em breve": só preenchimento, sem contorno. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-contador-do-menu] {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--raio-pequeno);
+  font: var(--texto-rotulo);
+  letter-spacing: 0;
+  background: var(--cor-realce-sobre-marca);
+  color: var(--cor-texto-sobre-marca);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-contador-do-menu="vermelho"] {
+  background: var(--cor-critico-solido);
+  color: var(--cor-critico-sobre-solido);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-menu-ativo] [data-contador-do-menu]:not([data-contador-do-menu="vermelho"]) {
+  background: var(--azul-100);
+  color: var(--marinho-900);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral][data-recolhido] [data-contador-do-menu] {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-selo-em-breve] {
+  padding: 0 4px;
+  border-radius: var(--raio-caixa-selecao);
+  font: var(--texto-rotulo);
+  letter-spacing: 0;
+  background: var(--cor-realce-sobre-marca);
+  color: var(--cor-texto-sobre-marca);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-em-breve],
+:root[data-visual="hsm"] [data-menu-lateral] [data-em-breve]:hover,
+:root[data-visual="hsm"] [data-menu-lateral] [data-explicacao-do-menu] {
+  background-color: transparent;
+  color: var(--cor-texto-sobre-marca-secundario);
+  cursor: default;
+}
+
+/* Um só elemento branco por vez: o item da tela aberta, ou o grupo fechado
+   que o guarda. O ponteiro em cima não muda o item ativo. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-menu-ativo] {
+  background-color: var(--cor-menu-ativo);
+  color: var(--cor-menu-ativo-texto);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-menu-ativo]:hover {
+  background-color: var(--cor-menu-ativo);
+  color: var(--cor-menu-ativo-texto);
+}
+
+/* O anel azul não dá contraste sobre o azul-escuro: no menu, o foco é branco. */
+:root[data-visual="hsm"] [data-menu-lateral] :is(a, button):focus-visible {
+  outline: 2px solid var(--cor-foco-sobre-marca);
+  outline-offset: -2px;
+}
+
+/* A busca no menu: o campo sobre o realce da marca e os grupos de resultado. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-campo-da-busca] {
+  min-height: var(--altura-item-menu);
+  padding: 0 12px;
+  border-radius: var(--raio);
+  background: var(--cor-realce-sobre-marca);
+  color: var(--cor-texto-sobre-marca);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-campo-da-busca] input {
+  font: var(--texto-corpo);
+  color: var(--cor-texto-sobre-marca);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-campo-da-busca] input::placeholder {
+  color: var(--cor-texto-sobre-marca-secundario);
+  opacity: 1;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] :is([data-titulo-do-resultado], [data-dica-da-busca], [data-origem-do-resultado]) {
+  font: var(--texto-rotulo);
+  color: var(--cor-texto-sobre-marca-secundario);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-titulo-do-resultado] {
+  text-transform: uppercase;
+  letter-spacing: var(--entreletra-caixa-alta);
+}
+
+/* O título do item da fila é o que a equipe digitou: maiúsculas e minúsculas. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-busca-do-menu] [data-item-menu]:has([data-origem-do-resultado]) {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] :is([data-titulo-do-resultado], [data-dica-da-busca], [data-busca-sem-resultado]) {
+  padding: 8px 12px 4px;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-busca-sem-resultado] {
+  font: var(--texto-corpo);
+}
+
+/* O pé do menu, que não rola com a lista. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-rodape-do-menu] {
+  gap: 4px;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] :is([data-desenvolvido-por], [data-versao-do-app]) {
+  margin: 0;
+  padding: 0 12px;
+  color: var(--cor-texto-sobre-marca-secundario);
+  text-transform: none;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-desenvolvido-por] {
+  margin-top: 8px;
+  opacity: 0.75;
+  font: var(--texto-rotulo);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-versao-do-app] {
+  font: var(--texto-legenda);
+}
+
+/* O cartão da pessoa: separado por uma linha, avatar, nome 14/20 e cargo. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-cartao-da-pessoa] {
+  margin-top: 8px;
+  padding: 12px 12px 0;
+  border-top: var(--espessura-borda) solid var(--cor-menu-divisoria);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral][data-recolhido] [data-cartao-da-pessoa] {
+  padding-inline: 0;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-cartao-da-pessoa] > button [role="img"] {
+  width: 40px;
+  height: 40px;
+  background: var(--cor-realce-sobre-marca);
+  color: var(--cor-texto-sobre-marca);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-nome-da-pessoa] {
+  font: var(--texto-corpo);
+  color: var(--cor-texto-sobre-marca);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-cargo-da-pessoa] {
+  font: var(--texto-legenda);
+  color: var(--cor-texto-sobre-marca-secundario);
+}
+
+/* O menu da pessoa mora no fim da tela: a caixa abre para cima do cartão. */
+:root[data-visual="hsm"] [data-abre-para-cima] > [role="menu"] {
+  top: auto !important;
+  bottom: calc(100% + var(--espaco-1)) !important;
+}
+
+/* A barra do topo (a .topo do site de referência): 56 px, o nome da tela à
+   esquerda, o sino e a data à direita. */
+:root[data-visual="hsm"] [data-topo] {
+  min-height: 56px;
+  padding: 8px 32px;
+  background: var(--cor-fundo-tela);
+  border-bottom: var(--espessura-borda) solid var(--cor-borda-sutil);
+}
+
+:root[data-visual="hsm"] [data-nome-da-tela] {
+  font: var(--texto-rotulo);
+  letter-spacing: var(--entreletra-caixa-alta);
+  text-transform: uppercase;
+  color: var(--cor-texto-secundario);
+}
+
+:root[data-visual="hsm"] [data-data-de-hoje] {
+  font: var(--texto-legenda);
+  color: var(--cor-texto-secundario);
+}
+
+/* No celular: o topo com 16 px de margem e os itens do menu com 44 px de
+   toque. O ponto de quebra vem do @theme pela variante max-md (a regra do
+   pontosDeQuebra.test.ts): a largura não se escreve à mão. */
+:root[data-visual="hsm"] [data-topo] {
+  @variant max-md {
+    padding: 8px 16px;
+  }
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu] {
+  @variant max-md {
+    min-height: var(--altura-toque-min);
+  }
 }

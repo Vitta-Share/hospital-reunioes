@@ -25,7 +25,14 @@
  * dublê a deixa sempre montada, que é o estado em que o ouvidor a olha.
  */
 
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,6 +41,7 @@ import type { CurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { CSS_DO_ORCAMENTO } from "@/lib/ouvidoria/atalhos";
 import { AppShell } from "./AppShell";
 import { esquecerNovidades } from "@/hooks/useNovidadesOuvidoria";
+import { esquecerContadoresDoMenu } from "@/hooks/useContadoresDoMenu";
 
 const rota = vi.hoisted(() => ({ atual: "/dashboard" }));
 const sessao = vi.hoisted(() => ({
@@ -42,6 +50,7 @@ const sessao = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => rota.atual,
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
 vi.mock("@/hooks/useCurrentParticipante", () => ({
@@ -86,9 +95,13 @@ vi.mock("@/components/layout/Footer", () => ({
 }));
 
 vi.mock("@/components/layout/MobileDrawer", () => ({
-  MobileDrawer: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
-  ),
+  MobileDrawer: ({
+    children,
+    open,
+  }: {
+    children: React.ReactNode;
+    open: boolean;
+  }) => <div data-gaveta={open ? "aberta" : "fechada"}>{children}</div>,
 }));
 
 let buscar: ReturnType<typeof vi.fn>;
@@ -265,5 +278,112 @@ describe("o padding do main é o que o orçamento da Ouvidoria supõe", () => {
     const main = container.querySelector("main");
     expect(main).not.toBeNull();
     expect(main!.className.split(/\s+/)).toContain(CSS_DO_ORCAMENTO.paddingDoMain);
+  });
+});
+
+/**
+ * O "Menu" da barra inferior do visual novo abre a gaveta do celular, que é o
+ * menu completo (issue #2403, PLATAFORMA.md 3.3). O dublê da gaveta mostra o
+ * `open` que a casca passa.
+ */
+describe("o Menu da barra inferior abre o menu completo", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("tocar em Menu abre a gaveta", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    sessao.participante = {
+      id: "p4",
+      nome_completo: "Fulana de Tal",
+      email: "fulana@hsm",
+      access_profile: "regular",
+    };
+
+    const { container } = comAppShell();
+    const gaveta = container.querySelector("[data-gaveta]")!;
+    expect(gaveta.getAttribute("data-gaveta")).toBe("fechada");
+
+    // A busca parte do container: a montagem fora do `act`, mais acima, deixa
+    // uma casca dela no documento.
+    const barra = within(container as HTMLElement).getByRole("navigation", {
+      name: "Navegação principal",
+    });
+    fireEvent.click(within(barra).getByRole("button", { name: "Menu" }));
+
+    expect(gaveta.getAttribute("data-gaveta")).toBe("aberta");
+  });
+});
+
+/**
+ * A casca do visual novo (issue #2462): o Super admin tem um menu só, também
+ * nas telas da Administração, e os contadores do menu chegam ao menu do
+ * computador e à gaveta com uma ida só ao servidor.
+ */
+describe("a casca do visual novo", () => {
+  const SUPER_ADMIN: CurrentParticipante = {
+    id: "p9",
+    nome_completo: "Marcos Teixeira",
+    email: "marcos@hsm",
+    access_profile: "super_admin",
+  };
+
+  function comCascaDoAdmin() {
+    return render(
+      <AppShell userName="Marcos Teixeira" variant="admin">
+        <p>conteúdo</p>
+      </AppShell>
+    );
+  }
+
+  beforeEach(() => {
+    esquecerContadoresDoMenu();
+    buscar = vi.fn(async (url: string) =>
+      url === "/api/inicio/contadores-do-menu"
+        ? resposta({ pendencias_atrasadas: 3, rotinas: 2, pops: 0, ouvidoria: 0, nsp: 0 })
+        : resposta({ total: 0, degradado: [] })
+    );
+    vi.stubGlobal("fetch", buscar);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    esquecerContadoresDoMenu();
+  });
+
+  it("nas telas /admin o AdminSidebar não aparece: a Administração é uma seção do menu", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    sessao.participante = SUPER_ADMIN;
+    rota.atual = "/admin/usuarios";
+
+    comCascaDoAdmin();
+
+    expect(screen.queryByRole("link", { name: /Taxonomia|Setores/ })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Administração" })).toHaveLength(2);
+  });
+
+  it("os contadores chegam ao menu e à gaveta com uma ida só ao servidor", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    sessao.participante = SUPER_ADMIN;
+
+    comCascaDoAdmin();
+
+    await waitFor(() => {
+      expect(screen.getAllByLabelText("3 atrasadas")).toHaveLength(2);
+    });
+    const idas = buscar.mock.calls.filter(([url]) => url === "/api/inicio/contadores-do-menu");
+    expect(idas).toHaveLength(1);
+  });
+
+  it("com a chave desligada, o AdminSidebar continua nas telas de Admin e não há contador", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    sessao.participante = SUPER_ADMIN;
+    rota.atual = "/admin/usuarios";
+
+    comCascaDoAdmin();
+
+    expect(screen.getAllByRole("link", { name: /Setores/ }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Administração" })).toBeNull();
+    await waitFor(() => expect(buscar).not.toHaveBeenCalledWith("/api/inicio/contadores-do-menu", expect.anything()));
   });
 });

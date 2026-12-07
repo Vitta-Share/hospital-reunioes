@@ -3,12 +3,20 @@
 import { useState } from "react";
 import { Mail, AlertTriangle, CheckCircle } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { Aviso } from "@/components/ui/Aviso";
+import { Botao, classeDoBotao } from "@/components/ui/Botao";
+import { Campo } from "@/components/ui/Campo";
+import { CascaPublica } from "@/components/publico/CascaPublica";
+import { CartaoDePasso } from "@/components/publico/CartaoDePasso";
+import { IconeDeCerto } from "@/components/publico/TelaFinalPublica";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const visualNovo = useVisualNovo();
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -39,6 +47,65 @@ export default function ResetPasswordPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  // A recuperação de senha no visual novo (issues #2404 e #2463, `T.login`
+  // do protótipo no modo "esqueci"): o mesmo cartão da entrada.
+  if (visualNovo) {
+    return (
+      <CascaPublica
+        classeDeHoje=""
+        titulo="Hospital Reuniões"
+        proposito="Crescer juntos."
+        apoio="Reuniões, Pendências, POPs e a Ouvidoria do Hospital São Matheus num lugar só."
+      >
+        {submitted ? (
+          <CartaoDePasso
+            titulo="Confira o seu e-mail"
+            texto="Se o e-mail estiver cadastrado, o link chega em alguns minutos. Olhe também a caixa de spam."
+            principal={
+              <a href="/login" className={classeDoBotao()}>
+                Voltar para entrar
+              </a>
+            }
+          >
+            <IconeDeCerto />
+          </CartaoDePasso>
+        ) : (
+          <form onSubmit={handleSubmit} className="min-w-0">
+            <CartaoDePasso
+              titulo="Criar uma senha nova"
+              texto="Informe o e-mail que você usa no hospital. Mandamos um link para criar a senha nova."
+              voltar={
+                <a href="/login" className={classeDoBotao({ variante: "contorno" })}>
+                  Voltar
+                </a>
+              }
+              principal={
+                <Botao type="submit" carregando={loading}>
+                  {loading ? "Enviando" : "Enviar o link"}
+                </Botao>
+              }
+            >
+              <Campo
+                rotulo="E-mail"
+                id="email"
+                name="email"
+                type="email"
+                placeholder="nome@saomatheus.com.br"
+                required
+                autoComplete="email"
+              />
+              {error && (
+                <Aviso estado="critico" titulo="Não deu para enviar">
+                  {error}
+                </Aviso>
+              )}
+            </CartaoDePasso>
+          </form>
+        )}
+      </CascaPublica>
+    );
   }
 
   return (

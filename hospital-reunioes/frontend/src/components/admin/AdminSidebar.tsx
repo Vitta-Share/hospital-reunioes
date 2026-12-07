@@ -8,6 +8,7 @@ import { isSuperAdmin, type AuthUser } from "@/lib/auth";
 import { BotaoRecolherMenu } from "@/components/layout/BotaoRecolherMenu";
 import { ItemManual } from "@/components/layout/ItemManual";
 import { useMenuRecolhido } from "@/hooks/useMenuRecolhido";
+import { visualNovoLigado } from "@/lib/visual-novo";
 import {
   Users,
   ArrowLeft,
@@ -21,6 +22,7 @@ import {
   LayoutDashboard,
   LucideIcon,
   MapPinned,
+  Palette,
   Target,
 } from "lucide-react";
 
@@ -28,6 +30,8 @@ type Item = { href: string; label: string; icon: LucideIcon };
 type Section = {
   label: string;
   items: Item[];
+  /** A seção só aparece com a chave do visual novo ligada (ADR 0118). */
+  soComVisualNovo?: boolean;
 };
 
 const SECTIONS: Section[] = [
@@ -48,6 +52,14 @@ const SECTIONS: Section[] = [
         icon: CalendarRange,
       },
     ],
+  },
+  {
+    // A vitrine dos valores e dos componentes do design system do hospital,
+    // antes de entrarem nas telas (issue #2384, ADR 0118). Só com a chave do
+    // visual novo ligada: em produção ninguém vê antes da virada.
+    label: "Design system",
+    items: [{ href: "/admin/componentes", label: "Componentes", icon: Palette }],
+    soComVisualNovo: true,
   },
   {
     label: "Atendimento",
@@ -99,7 +111,9 @@ const SECTIONS: Section[] = [
  * Super admin (ADR 0101); o backend segue sendo o gate real, com 403.
  */
 export function secoesDoMenuAdmin(participante: AuthUser | null): Section[] {
-  return isSuperAdmin(participante) ? SECTIONS : [];
+  if (!isSuperAdmin(participante)) return [];
+  const ligado = visualNovoLigado();
+  return SECTIONS.filter((secao) => ligado || !secao.soComVisualNovo);
 }
 
 interface AdminSidebarProps {

@@ -190,17 +190,17 @@ function Faixa({
 }) {
   return (
     <section
-      className={`bg-white rounded-2xl border shadow-premium overflow-hidden ${destaque ? "border-[#B3352B]" : "border-border"}`}
+      className={`bg-white rounded-2xl border shadow-premium overflow-hidden ${destaque ? "border-critico" : "border-border"}`}
     >
       <header className={`px-4 md:px-5 py-3 border-b ${destaque ? "bg-red-50 border-red-100" : "bg-slate-50 border-slate-100"}`}>
         <div className="flex flex-wrap items-center gap-x-2">
           <h2
-            className={`font-bold text-sm uppercase tracking-[0.04em] ${destaque ? "text-[#B3352B]" : "text-slate-800"}`}
+            className={`font-bold text-sm uppercase tracking-[0.04em] ${destaque ? "text-critico" : "text-slate-800"}`}
           >
             {titulo}
           </h2>
           <Ajuda assunto={titulo} explicacao={explicacao} />
-          <p className={`basis-full text-xs ${destaque ? "text-[#B3352B]" : "text-slate-400"}`}>{linha}</p>
+          <p className={`basis-full text-xs ${destaque ? "text-critico" : "text-slate-400"}`}>{linha}</p>
         </div>
       </header>
       {children}
@@ -236,7 +236,7 @@ function Numero({
       type="button"
       aria-pressed={selecionado}
       onClick={onTocar}
-      className={`${caixa} ${selecionado ? "border-[#282760] bg-[#EAEAF0]" : "border-border hover:bg-slate-50"}`}
+      className={`${caixa} ${selecionado ? "border-marca bg-marca-suave" : "border-border hover:bg-slate-50"}`}
     >
       {conteudo}
     </button>
@@ -293,7 +293,7 @@ function TabelaPorArea({
                 {rotuloDoResponsavel(area.responsavel, degradado)}
               </td>
               <td className="px-5 py-3 text-slate-600">{area.pendentes}</td>
-              <td className={`px-5 py-3 ${area.vencidas > 0 ? "text-[#B3352B] font-semibold" : "text-slate-600"}`}>
+              <td className={`px-5 py-3 ${area.vencidas > 0 ? "text-critico font-semibold" : "text-slate-600"}`}>
                 {area.vencidas}
               </td>
               <td className="px-5 py-3 text-slate-600 whitespace-nowrap">
@@ -314,7 +314,7 @@ function TabelaPorArea({
               <dt className="text-slate-400">Pendentes</dt>
               <dd className="text-slate-700">{area.pendentes}</dd>
               <dt className="text-slate-400">Vencidas</dt>
-              <dd className={area.vencidas > 0 ? "text-[#B3352B] font-semibold" : "text-slate-700"}>
+              <dd className={area.vencidas > 0 ? "text-critico font-semibold" : "text-slate-700"}>
                 {area.vencidas}
               </dd>
               <dt className="text-slate-400">Atraso do pior caso</dt>
@@ -561,7 +561,7 @@ export default function PainelEmTempoRealPage() {
               type="button"
               disabled={cobranca?.fase === "enviando" || cobranca?.fase === "reenviada"}
               onClick={() => cobrar(caso)}
-              className={`inline-flex w-full md:w-auto items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wide bg-[#282760] text-white hover:bg-[#282760]/90 disabled:opacity-60 ${ALTURA_DE_TOQUE}`}
+              className={`inline-flex w-full md:w-auto items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wide bg-marca text-white hover:bg-marca/90 disabled:opacity-60 ${ALTURA_DE_TOQUE}`}
             >
               <Send className="w-3.5 h-3.5" />
               Cobrar

@@ -16,6 +16,7 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
+from anthropic_apoio import FALHAS_DO_AGENTE, derrubar_o_agente
 from fastapi.testclient import TestClient
 from test_conduta_voto import (
     BASE,
@@ -30,6 +31,7 @@ from test_conduta_voto import (
 
 from app.config import settings
 from app.routers import conduta_depoimentos, conduta_direcao, conduta_retorno
+from app.services import agente_de_texto
 from app.services.conduta import assinaturas, cifra, retorno
 from app.services.conhecimento import CONHECIMENTO_DIR
 
@@ -419,8 +421,7 @@ class ModeloDoRetorno(Modelo):
 @pytest.fixture
 def modelo(monkeypatch) -> ModeloDoRetorno:
     falso = ModeloDoRetorno()
-    monkeypatch.setattr(retorno, "_cliente_do_agente_do_retorno", lambda: falso)
-    monkeypatch.setattr(retorno, "_cliente_do_agente_da_correcao", lambda: falso)
+    monkeypatch.setattr(agente_de_texto, "_cliente", lambda tempo_limite: falso)
     return falso
 
 
@@ -610,6 +611,34 @@ class TestOQueORetornoNaoCita:
 
         assert resposta.status_code == 502
         assert comite.banco.tabelas.get("conduta_retornos", []) == []
+
+    @pytest.mark.parametrize("falha", FALHAS_DO_AGENTE)
+    @pytest.mark.parametrize(
+        ("pid", "acao", "tabela", "nao_devolveu"),
+        [
+            (COORDENACAO, "retorno", "conduta_retornos", "O agente não devolveu o retorno. Gere de novo."),
+            (
+                MEMBRO,
+                "correcoes/sugestao",
+                "conduta_correcoes_sugeridas",
+                "O agente não devolveu as correções. Peça de novo.",
+            ),
+        ],
+    )
+    def test_o_agente_fora_do_ar_da_a_mesma_frase_e_nao_grava_nada(
+        self, comite, modelo, monkeypatch, falha, pid, acao, tabela, nao_devolveu
+    ):
+        caso = _no_retorno(comite)
+        derrubar_o_agente(monkeypatch, falha)
+
+        resposta = comite.post(pid, f"/casos/{caso}/{acao}")
+
+        assert (resposta.status_code, resposta.json()["detail"]) == {
+            "sem_chave": (503, "O agente está fora do ar agora. Tente de novo em instantes."),
+            "rede": (503, "O agente não respondeu. Tente de novo em instantes."),
+            "recusa": (502, nao_devolveu),
+        }[falha]
+        assert comite.banco.tabelas.get(tabela, []) == []
 
     def test_na_comunicacao_so_o_nome_do_acusado_volta(self, comite, modelo):
         """O agente cita quem relatou pelo marcador: na volta ele vira "uma

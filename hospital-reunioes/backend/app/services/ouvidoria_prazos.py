@@ -14,9 +14,15 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+from app.services import relogio
+from app.services.ouvidoria_estados import (
+    entra_no_indicador_de_resolucao,
+    entra_no_indicador_de_resposta_conclusiva,
+)
+
 # RN-22 da especificação da Diretoria: expediente de segunda a sexta, 08h às
 # 17h, no fuso de São Paulo. O prazo é persistido em UTC.
-FUSO = ZoneInfo("America/Sao_Paulo")
+FUSO = relogio.FUSO
 UTC = ZoneInfo("UTC")
 ABERTURA = time(8, 0)
 FECHAMENTO = time(17, 0)
@@ -592,3 +598,61 @@ def formatar_vencimento(vencimento: datetime | str | None) -> str:
         return SEM_PRAZO_DEFINIDO
     instante = vencimento if isinstance(vencimento, datetime) else datetime.fromisoformat(str(vencimento))
     return instante.astimezone(FUSO).strftime("%d/%m/%Y às %Hh%M")
+
+
+def projetar_prazo(row: dict, agora: datetime, feriados: frozenset[date]) -> dict:
+    """Traduz o que está persistido no caso nos números que a tela mostra: o
+    prazo e os dois indicadores que saem dele. O prazo é lido, nunca
+    recalculado: caso já despachado mantém o que o setor recebeu.
+
+    `minutos_uteis_restantes` sai daqui porque o destaque visual precisa da
+    mesma régua do rótulo: medir a proximidade em dias corridos no navegador
+    apagaria o alerta justo quando o vencimento atravessa fim de semana.
+
+    Caso parado aguardando o manifestante mede tudo no instante em que parou,
+    não em `agora` (issue #335). O vencimento só é empurrado na retomada, então
+    medir contra o relógio de parede faria um caso parado atravessar o próprio
+    vencimento e aparecer estourado, com `cumprimento` carimbando falha contra
+    a área por uma espera que não é dela. A escada de cobrança escapa disso
+    porque filtra o status; esta projeção precisa da guarda própria."""
+    vencimento = ler_instante(row.get("prazo_area_em"))
+    medido_em = ler_instante(row.get("pausada_em")) or agora
+    estourado = esta_vencido(vencimento, medido_em)
+    if vencimento is None or estourado:
+        restantes = None if vencimento is None else 0
+    else:
+        restantes = minutos_uteis_entre(medido_em, vencimento, feriados)
+    return {
+        "rotulo_prazo": rotular_vencimento(vencimento, medido_em, feriados),
+        # A data e a hora do vencimento, formatadas pela MESMA função que monta
+        # o email de acionamento (issue #513): a tela do responsável dizia só
+        # "vence em N dias úteis" porque a projeção nunca devolveu o vencimento
+        # absoluto, e as duas superfícies do mesmo prazo discordavam. O texto
+        # vem pronto do servidor porque o navegador não tem o fuso do hospital.
+        # `None` quando a gravidade não define prazo: aí o rótulo já diz isso, e
+        # repetir a mesma frase duas vezes na tela não informa nada.
+        "vencimento_formatado": formatar_vencimento(vencimento) if vencimento else None,
+        "prazo_estourado": estourado,
+        "minutos_uteis_restantes": restantes,
+        # O indicador de prazo da área (PRD #318, história 5). A régua é o
+        # vencimento vigente, então prorrogação aprovada conta como cumprido
+        # sem nenhum caso especial aqui. `area_estourou_em` é a memória do
+        # estouro que a área já consumou num ciclo anterior: sem ela, a
+        # devolução por insuficiência (que limpa o marco T2 e empurra o prazo)
+        # fazia quem respondeu ATRASADO voltar a ler `em_prazo` (issue #374).
+        "cumprimento": cumprimento_da_area(
+            vencimento,
+            ler_instante(row.get("respondida_em")),
+            medido_em,
+            estouro_consumado_em=ler_instante(row.get("area_estourou_em")),
+        ),
+        # O indicador de resolução (PRD #318, história 12). Caso encerrado por
+        # "sem retorno do manifestante" fica de fora: ninguém apurou, e contá-lo
+        # de qualquer um dos lados mentiria sobre o número (issue #335).
+        "conta_no_indicador_de_resolucao": entra_no_indicador_de_resolucao(row.get("desfecho")),
+        # O indicador de resposta conclusiva ao manifestante (RN-81, ADR 0042).
+        # Caso anônimo ou sem email utilizável sai do denominador: ele nunca teve
+        # canal, e contá-lo ali carimbaria como falha do hospital a escolha de
+        # quem manifestou (issue #494).
+        "conta_no_indicador_de_resposta_conclusiva": entra_no_indicador_de_resposta_conclusiva(row),
+    }

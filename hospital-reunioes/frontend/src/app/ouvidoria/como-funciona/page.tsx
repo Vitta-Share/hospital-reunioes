@@ -34,7 +34,7 @@ export default function ComoFuncionaPage() {
           >
             <span
               aria-hidden="true"
-              className="flex items-center justify-center shrink-0 w-7 h-7 rounded-full bg-[#EAEAF0] text-[#282760] text-sm font-bold"
+              className="flex items-center justify-center shrink-0 w-7 h-7 rounded-full bg-marca-suave text-marca text-sm font-bold"
             >
               {indice + 1}
             </span>

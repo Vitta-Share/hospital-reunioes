@@ -29,14 +29,14 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.config import settings  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.routers import conduta_afastamento, conduta_comite, conduta_depoimentos  # noqa: E402
+from app.services import relogio  # noqa: E402
 from app.services.conduta import casos, cifra  # noqa: E402
-from app.services.conduta.acesso import hoje_em_sao_paulo  # noqa: E402
 
 BASE = "/api/comite-de-conduta"
 RELATO = "O supervisor Carlos Pereira ameaçou demitir quem depuser contra ele no caso da escala."
 ACUSADO = "Carlos Pereira"
 MOTIVO = "Ameaça às testemunhas durante a apuração."
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 COMITE = {"id": "col-conduta", "slug": "conduta", "nome": "Comitê de Conduta"}
 PDF = b"%PDF-1.4\n% parecer do Juridico\n"
 

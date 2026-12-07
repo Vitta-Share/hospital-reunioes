@@ -14,8 +14,9 @@ sai por e-mail, e a página só mostra o contato (decisão 4 do diretor no PRD
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Any
+
+from app.services import relogio
 
 
 @dataclass(frozen=True)
@@ -124,7 +125,7 @@ def salvar(supabase, chave: str, texto: str, autor_id: str) -> dict[str, Any]:
                 "versao": proxima,
                 "texto": texto,
                 "autor_id": autor_id,
-                "criado_em": datetime.now(UTC).isoformat(),
+                "criado_em": relogio.agora().isoformat(),
             }
         )
         .execute()

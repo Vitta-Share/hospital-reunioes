@@ -15,7 +15,7 @@ export default function CasoPage() {
   return (
     <div className="p-4 md:p-8 max-w-3xl mx-auto w-full min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href="/comite-de-conduta/casos" className="text-sm font-semibold text-[#282760] underline">
+        <Link href="/comite-de-conduta/casos" className="text-sm font-semibold text-marca underline">
           Voltar aos casos
         </Link>
         <LinkDoGuia />

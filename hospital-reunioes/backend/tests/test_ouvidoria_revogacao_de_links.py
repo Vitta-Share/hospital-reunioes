@@ -25,7 +25,6 @@ from postgrest.exceptions import APIError
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from app.limiter import limiter  # noqa: E402
-from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
 from app.services import ouvidoria_notificacoes, ouvidoria_setor_tokens  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -67,7 +66,7 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
-def _nunca_envia_email_de_verdade(monkeypatch):
+def _nunca_envia_email_de_verdade(monkeypatch, transporte_falso):
     """O pytest do backend carrega o `.env` real (Resend de produção). Mesma
     trava do arquivo do portal do setor, no mesmo ponto único."""
     enviados: list[dict] = []
@@ -76,7 +75,7 @@ def _nunca_envia_email_de_verdade(monkeypatch):
         enviados.append({"destinatario": destinatario, "assunto": assunto, "texto": texto_fallback})
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 
@@ -166,7 +165,7 @@ class TestLinksDaAreaAntiga:
         assert resposta.json()["setor"] == AREA_NOVA
         assert resposta.json()["aceita_resposta"] is True
 
-    def test_a_revogacao_nao_toca_a_marca_de_uso(self, monkeypatch, _nunca_envia_email_de_verdade):
+    def test_a_revogacao_nao_toca_a_marca_de_uso(self, monkeypatch, relogio_parado, _nunca_envia_email_de_verdade):
         """Critério 3: o link que a área consumiu para devolver continua dizendo
         que FOI USADO. São duas verdades diferentes na trilha, e uma não pode
         virar a outra: o carimbo de uso que estava lá continua igual depois da
@@ -185,7 +184,7 @@ class TestLinksDaAreaAntiga:
         # Com o instante congelado, uma revogação que reescrevesse `usado_em`
         # gravaria o MESMO valor que já estava lá, e a comparação abaixo ficaria
         # verde por cima da reescrita.
-        monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: DEPOIS_DA_REVOGACAO)
+        relogio_parado(DEPOIS_DA_REVOGACAO)
         reacionamento = client.post(
             "/api/ouvidoria/manifestacoes/uuid-7/validar",
             json=VALIDACAO | {"setor": AREA_NOVA},

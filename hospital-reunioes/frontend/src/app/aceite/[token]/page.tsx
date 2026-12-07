@@ -21,6 +21,7 @@ import {
   Users,
 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { CascaPublica, SoNoVisualDeHoje, TituloDaTela } from "@/components/publico/CascaPublica";
 import { Section } from "@/components/ui/Section";
 import AtaEnxutaView from "@/components/reunioes/AtaEnxutaView";
 import type { JsonAta } from "@/types";
@@ -97,11 +98,18 @@ export default function AceiteInternoPage() {
   const discussao = ata?.discussao ?? [];
 
   return (
-    <main className="min-h-screen bg-bg">
+    <CascaPublica
+      classeDeHoje="min-h-screen bg-bg"
+      titulo="Aceite da Ata"
+      proposito="Agir certo."
+      apoio="Leia a ata e registre o seu aceite no final da página."
+    >
       <div className="max-w-3xl mx-auto px-4 py-8 space-y-4">
+        <SoNoVisualDeHoje>
         <div className="flex items-center justify-center mb-2">
           <Logo variant="default" size="sm" />
         </div>
+        </SoNoVisualDeHoje>
 
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-16 text-slate-500">
@@ -119,7 +127,7 @@ export default function AceiteInternoPage() {
         ) : aceito ? (
           <div className="bg-white rounded-2xl border border-emerald-200 shadow-premium px-6 py-10 text-center space-y-3">
             <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
-            <h1 className="text-xl font-bold text-slate-900">Aceite registrado</h1>
+            <TituloDaTela className="text-xl font-bold text-slate-900">Aceite registrado</TituloDaTela>
             <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
               Obrigado, {data?.signatario.nome || "participante"}. Seu compromisso com as ações desta ata
               foi firmado e suas pendências já entraram no acompanhamento.
@@ -132,9 +140,9 @@ export default function AceiteInternoPage() {
               <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-1">
                 Ata de reunião para aceite
               </p>
-              <h1 className="text-xl font-bold text-slate-900 normal-case">
+              <TituloDaTela className="text-xl font-bold text-slate-900 normal-case">
                 {data.reuniao.titulo || "Reunião sem título"}
-              </h1>
+              </TituloDaTela>
               <p className="text-sm text-slate-500 mt-1">
                 {data.reuniao.tipo ? `${data.reuniao.tipo} · ` : ""}
                 {formatarData(data.reuniao.data)}
@@ -246,6 +254,6 @@ export default function AceiteInternoPage() {
           </>
         ) : null}
       </div>
-    </main>
+    </CascaPublica>
   );
 }

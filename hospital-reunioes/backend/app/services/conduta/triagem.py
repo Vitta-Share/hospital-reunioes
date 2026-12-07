@@ -16,18 +16,19 @@ from __future__ import annotations
 
 import logging
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
+from app.services import relogio
 from app.services.conduta import cifra, trilha
-from app.services.conduta.acesso import _atribuicoes_e_citacoes, hoje_em_sao_paulo, papel_no_caso
+from app.services.conduta.acesso import _atribuicoes_e_citacoes, papel_no_caso
 from app.services.conduta.portao import CasoAberto, NoComite
 from app.services.conduta.ritos import (
     CATEGORIAS,
     ETAPA_DO_RITO,
+    FUSO,
     Olhar,
     acao_pendente,
-    agora_utc,
     chave_de_urgencia,
     data_do_envio,
     erro_da_triagem,
@@ -40,6 +41,7 @@ from app.services.conduta.ritos import (
     votante,
 )
 from app.services.feriados import FALHAS_DE_LEITURA_DO_CALENDARIO, feriados_entre
+from app.services.nivel_do_prazo import CONCLUIDO, nivel_do_prazo
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +103,7 @@ def _com_a_verificacao(supabase, olhar: Olhar, caso: dict, hoje: date) -> Olhar:
 def olhar_do_caso(supabase, aberto: CasoAberto) -> Olhar:
     contestacao = _contestacoes(supabase, [aberto.caso["id"]]).get(aberto.caso["id"])
     olhar = _olhar(supabase, aberto.autor_id, aberto.pessoa.papel, aberto.atribuicoes, contestacao)
-    olhar = _com_a_verificacao(supabase, olhar, aberto.caso, hoje_em_sao_paulo())
+    olhar = _com_a_verificacao(supabase, olhar, aberto.caso, relogio.hoje())
     if aberto.caso.get("etapa") == "voto":
         # O voto (issue #1833). Import aqui, como o do relatório.
         from app.services.conduta import voto
@@ -139,13 +141,41 @@ def registrar_vencidos(supabase, casos: list[dict], hoje: date) -> set[str]:
     return {caso_id for caso_id, _ in registrados}
 
 
+# A situação que decide o Nível do prazo (issue #2390); as outras seguem o prazo do rito.
+_SITUACAO_DO_SELO = {"encerrado": CONCLUIDO}
+
+# Até onde o selo olha o calendário: o nível só conta os dias úteis até o 3º,
+# e um mês cobre qualquer emenda de feriados.
+_JANELA_DOS_FERIADOS_DO_SELO = timedelta(days=31)
+
+
+class _Selo:
+    """O Nível do prazo das listas do Comitê (issue #2390, ADR 0118): conta os
+    dias úteis até o prazo do rito, que não muda. Os feriados são lidos uma vez
+    por lista e, fora do ar, o nível conta sem eles (erra para mais urgente)."""
+
+    def __init__(self, supabase, hoje: date):
+        # O prazo do rito é um dia inteiro: do instante só conta o dia de hoje.
+        self._agora = datetime.combine(hoje, time.min, tzinfo=FUSO)
+        try:
+            self._feriados = feriados_entre(supabase, hoje, hoje + _JANELA_DOS_FERIADOS_DO_SELO)
+        except FALHAS_DE_LEITURA_DO_CALENDARIO:
+            logger.warning("Feriados fora do ar: o nível do prazo conta sem eles", exc_info=True)
+            self._feriados = frozenset()
+
+    def __call__(self, prazo, situacao_do_caso: str | None = None) -> dict:
+        dia = date.fromisoformat(str(prazo)[:10]) if prazo else None
+        selo = nivel_do_prazo(dia, situacao_do_caso, self._agora, tabela=_SITUACAO_DO_SELO, feriados=self._feriados)
+        return {"nivel_do_prazo": selo.nivel, "rotulo_do_selo": selo.rotulo}
+
+
 def _no_dia(hoje: date, caso: dict) -> dict:
     prazo = caso.get("prazo_em")
     faltam = (date.fromisoformat(str(prazo)[:10]) - hoje).days if prazo else None
     return {"faltam_dias": faltam}
 
 
-def _item_da_verificacao(caso: dict, acao: str, marco: int, hoje: date) -> dict:
+def _item_da_verificacao(caso: dict, acao: str, marco: int, hoje: date, selo: _Selo) -> dict:
     """A verificação de retaliação na MINHA VEZ (issue #1839): o prazo é o dia
     dela, e o prazo do rito, já encerrado, não conta."""
     from app.services.conduta import retaliacao
@@ -160,6 +190,7 @@ def _item_da_verificacao(caso: dict, acao: str, marco: int, hoje: date) -> dict:
         "prazo_em": dia,
         "prazo_vencido": False,
         **_no_dia(hoje, {"prazo_em": dia}),
+        **selo(dia),
         "_urgencia": (dia, str(caso.get("recebido_em") or "")),
     }
 
@@ -169,6 +200,7 @@ def minha_vez(supabase, comite: NoComite, hoje: date) -> list[dict]:
     vencidos = registrar_vencidos(supabase, comite.casos, hoje)
     atribuicoes, _ = _atribuicoes_e_citacoes(supabase, comite.pessoa)
     contestacoes = _contestacoes(supabase, [c["id"] for c in comite.casos if c.get("etapa") == "contestada"])
+    selo = _Selo(supabase, hoje)
     itens = []
     for caso in comite.casos:
         do_caso = atribuicoes.get(caso["id"], [])
@@ -185,7 +217,7 @@ def minha_vez(supabase, comite: NoComite, hoje: date) -> list[dict]:
         if acao is None:
             continue
         if olhar.verificacao_pendente:
-            itens.append(_item_da_verificacao(caso, acao, olhar.verificacao_pendente, hoje))
+            itens.append(_item_da_verificacao(caso, acao, olhar.verificacao_pendente, hoje, selo))
             continue
         itens.append(
             {
@@ -197,6 +229,7 @@ def minha_vez(supabase, comite: NoComite, hoje: date) -> list[dict]:
                 "prazo_em": caso.get("prazo_em"),
                 "prazo_vencido": caso["id"] in vencidos,
                 **_no_dia(hoje, caso),
+                **selo(caso.get("prazo_em")),
                 "_urgencia": chave_de_urgencia(caso),
             }
         )
@@ -206,6 +239,7 @@ def minha_vez(supabase, comite: NoComite, hoje: date) -> list[dict]:
 
 def lista_de_casos(supabase, comite: NoComite, hoje: date, *, situacao_pedida: str | None, rito: str | None):
     vencidos = registrar_vencidos(supabase, comite.casos, hoje)
+    selo = _Selo(supabase, hoje)
     saida = []
     for caso in comite.casos:
         if situacao_pedida and situacao(caso) != situacao_pedida:
@@ -213,7 +247,13 @@ def lista_de_casos(supabase, comite: NoComite, hoje: date, *, situacao_pedida: s
         if rito and (caso.get("rito") or "sem_rito") != rito:
             continue
         saida.append(
-            {**caso, "situacao": situacao(caso), "prazo_vencido": caso["id"] in vencidos, **_no_dia(hoje, caso)}
+            {
+                **caso,
+                "situacao": situacao(caso),
+                "prazo_vencido": caso["id"] in vencidos,
+                **_no_dia(hoje, caso),
+                **selo(caso.get("prazo_em"), situacao(caso)),
+            }
         )
     return saida
 
@@ -298,7 +338,7 @@ def confirmar_triagem(supabase, aberto: CasoAberto, *, escopo, categoria, rito, 
             "rito": rito,
             "destino": destino or None,
             "triagem_por": aberto.autor_id,
-            "triagem_em": agora_utc().isoformat(),
+            "triagem_em": relogio.agora().isoformat(),
             "prazo_em": _prazo(supabase, caso, rito),
             "etapa": ETAPA_DO_RITO[rito],
         },
@@ -323,7 +363,7 @@ def conferir_triagem(supabase, aberto: CasoAberto) -> dict:
         supabase,
         aberto.caso,
         etapa,
-        {"conferida_por": aberto.autor_id, "conferida_em": agora_utc().isoformat()},
+        {"conferida_por": aberto.autor_id, "conferida_em": relogio.agora().isoformat()},
     )
 
 
@@ -374,7 +414,7 @@ def decidir_contestacao(supabase, aberto: CasoAberto, *, escolha: str) -> dict:
     resultado = resultado_da_contestacao(_votos(supabase, contestacao["id"]))
     if resultado is None:
         return caso
-    agora = agora_utc().isoformat()
+    agora = relogio.agora().isoformat()
     trilha.registrar(supabase, caso["id"], None, "triagem_decidida", f"contestação {resultado} pelos três")
     supabase.table("conduta_contestacoes").update({"resultado": resultado, "decidida_em": agora}).eq(
         "id", contestacao["id"]
@@ -410,7 +450,7 @@ def prorrogar_prazo(supabase, aberto: CasoAberto, *, justificativa: str, hoje: d
         caso.get("etapa") or "triagem",
         {
             "prorrogado_por": aberto.autor_id,
-            "prorrogado_em": agora_utc().isoformat(),
+            "prorrogado_em": relogio.agora().isoformat(),
             "prorrogacao_cifrada": cifra.cifrar_texto(justificativa),
             "prazo_em": _prazo(supabase, caso, "completo", prorrogado=True),
         },
@@ -432,7 +472,7 @@ def enviar_orientacao(supabase, aberto: CasoAberto, *, hoje: date) -> dict:
         etapa,
         {
             "orientacao_cifrada": cifra.cifrar_texto(orientacao_do_encaminhamento(caso["destino"])),
-            "encerrado_em": agora_utc().isoformat(),
+            "encerrado_em": relogio.agora().isoformat(),
             "desfecho": "encaminhado",
             "etapa": "encerrado",
         },

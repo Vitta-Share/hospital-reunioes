@@ -56,14 +56,14 @@ export const ETIQUETA =
   "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.04em]";
 
 export const ESTADO_MARCADO: Record<string, { rotulo: string; cor: string }> = {
-  FEITO: { rotulo: "Feito", cor: "bg-[#DCFCE7] text-[#166534]" },
-  NAO_PROCEDE: { rotulo: "Não procede", cor: "bg-[#F1F5F9] text-[#475569]" },
-  BLOQUEADO: { rotulo: "Bloqueado", cor: "bg-[#FEF3C7] text-[#92400E]" },
+  FEITO: { rotulo: "Feito", cor: "bg-sucesso-fundo text-sucesso-texto" },
+  NAO_PROCEDE: { rotulo: "Não procede", cor: "bg-neutro-fundo text-neutro-texto" },
+  BLOQUEADO: { rotulo: "Bloqueado", cor: "bg-aviso-fundo text-aviso-texto" },
 };
 
 export const COR_DO_REENVIO = {
-  CORRIGIDA: "bg-[#DCFCE7] text-[#166534]",
-  AINDA_NA_CONTA: "bg-[#FEE2E2] text-[#991B1B]",
+  CORRIGIDA: "bg-sucesso-fundo text-sucesso-texto",
+  AINDA_NA_CONTA: "bg-erro-fundo text-erro-texto",
 } as const;
 
 const BOTAO = "px-4 py-2 rounded-lg text-sm font-semibold uppercase tracking-[0.04em] disabled:opacity-50";
@@ -102,7 +102,7 @@ export function ItemDaVez({ linha, posicao, total, grupo, concluida, ocupado, on
       </p>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className={`${ETIQUETA} ${validar ? "bg-[#FEF3C7] text-[#92400E]" : "bg-[#EEEEF6] text-primary"}`}>
+        <span className={`${ETIQUETA} ${validar ? "bg-aviso-fundo text-aviso-texto" : "bg-realce-suave text-primary"}`}>
           {ROTULO_ACAO[linha.acao]}
         </span>
         {marcado && <span className={`${ETIQUETA} ${marcado.cor}`}>{marcado.rotulo}</span>}
@@ -110,14 +110,14 @@ export function ItemDaVez({ linha, posicao, total, grupo, concluida, ocupado, on
           <span className={`${ETIQUETA} ${COR_DO_REENVIO[linha.reenvio]}`}>{ROTULO_REENVIO[linha.reenvio]}</span>
         )}
         {linha.nivel_evidencia === "PRESCRITO_SN" && (
-          <span className={`${ETIQUETA} bg-[#FEF3C7] text-[#92400E]`}>{ETIQUETA_SE_NECESSARIO}</span>
+          <span className={`${ETIQUETA} bg-aviso-fundo text-aviso-texto`}>{ETIQUETA_SE_NECESSARIO}</span>
         )}
         {decidida && !validar && (
-          <span className={`${ETIQUETA} bg-[#FEF3C7] text-[#92400E]`}>Decidida na validação</span>
+          <span className={`${ETIQUETA} bg-aviso-fundo text-aviso-texto`}>Decidida na validação</span>
         )}
-        {linha.nao_conferido && <span className={`${ETIQUETA} bg-[#F1F5F9] text-[#475569]`}>Não conferido</span>}
+        {linha.nao_conferido && <span className={`${ETIQUETA} bg-neutro-fundo text-neutro-texto`}>Não conferido</span>}
         {linha.confianca === "BAIXA" && (
-          <span className={`${ETIQUETA} bg-[#FEF3C7] text-[#92400E]`}>conferir evidência</span>
+          <span className={`${ETIQUETA} bg-aviso-fundo text-aviso-texto`}>conferir evidência</span>
         )}
       </div>
 
@@ -168,7 +168,7 @@ export function ItemDaVez({ linha, posicao, total, grupo, concluida, ocupado, on
             )}
             {linha.nivel_evidencia && (
               <Dica texto={DICA_DO_NIVEL[linha.nivel_evidencia]}>
-                <span tabIndex={0} className={`${ETIQUETA} bg-[#EEEEF6] text-primary`}>
+                <span tabIndex={0} className={`${ETIQUETA} bg-realce-suave text-primary`}>
                   {ROTULO_NIVEL[linha.nivel_evidencia]}
                 </span>
               </Dica>
@@ -185,7 +185,7 @@ export function ItemDaVez({ linha, posicao, total, grupo, concluida, ocupado, on
       {validar && decidida ? (
         <p className="text-sm text-slate-500">Decidida na validação, sem ação no MV</p>
       ) : validar ? (
-        <div className="text-sm text-[#92400E] space-y-0.5">
+        <div className="text-sm text-aviso-texto space-y-0.5">
           <p>Nada a decidir aqui: o item já foi para a validação</p>
           {linha.valor_diferenca != null && (
             <p className="font-semibold">Em jogo: R$ {reais(Math.abs(linha.valor_diferenca))}</p>

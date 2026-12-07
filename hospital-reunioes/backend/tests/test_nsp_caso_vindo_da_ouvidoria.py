@@ -24,7 +24,8 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from fastapi import FastAPI, HTTPException
+from anthropic_apoio import trocar_o_agente
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from postgrest.exceptions import APIError
 from slowapi import _rate_limit_exceeded_handler
@@ -32,6 +33,7 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_ouvidoria_nucleo_seguranca_paciente import (  # noqa: E402
     JUSTIFICATIVA_TECNICA,
     NUCLEO,
@@ -57,7 +59,7 @@ from app.middleware.request_context import RequestContextMiddleware  # noqa: E40
 from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
 from app.routers import ouvidoria_setor as ouvidoria_setor_router  # noqa: E402
 from app.routers import seguranca_do_paciente_notificacoes as nsp_router  # noqa: E402
-from app.services import ouvidoria_acionamentos, ouvidoria_notificacoes, ouvidoria_nucleo  # noqa: E402
+from app.services import ouvidoria_acionamentos, ouvidoria_manifestacao, ouvidoria_nucleo  # noqa: E402
 from app.services.seguranca_do_paciente import agente_de_triagem  # noqa: E402
 
 SETOR_ID = "11111111-1111-1111-1111-111111111111"
@@ -72,14 +74,14 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
-def emails(monkeypatch) -> list[dict]:
+def emails(monkeypatch, transporte_falso) -> list[dict]:
     enviados: list[dict] = []
 
     def _fake(destinatario, assunto, html, texto=None, **_kwargs):
         enviados.append({"destinatario": destinatario, "assunto": assunto, "html": html, "texto": texto})
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 
@@ -140,7 +142,7 @@ class _Banco(_SupabaseFake):
             return super().table(nome)
         if nome == "nsp_notificacoes":
             return _NotificacoesDoNucleo(nome, self.tabelas.setdefault(nome, []))
-        if nome in ("setores", "ouvidoria_protocolos", "nsp_notificacao_anexos"):
+        if nome in ("setores", "ouvidoria_protocolos", "nsp_notificacao_anexos", "nsp_prazos_do_caso"):
             return _TabelaComIn(nome, self.tabelas.setdefault(nome, []))
         return super().table(nome)
 
@@ -184,9 +186,7 @@ def _client(monkeypatch, supabase: _Banco | None = None, recursos=("casos",)):
     monkeypatch.setattr(ouvidoria_router, "get_participante_for_user", _ouvidor)
     monkeypatch.setattr(dependencies, "get_participante_for_user", _membro)
     monkeypatch.setattr(dependencies, "recursos_nsp_da_pessoa", lambda _sb, _me: frozenset(recursos))
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: DENTRO_DO_EXPEDIENTE)
-    monkeypatch.setattr(ouvidoria_setor_router, "agora_utc", lambda: DENTRO_DO_EXPEDIENTE)
-    monkeypatch.setattr(nsp_router, "agora_utc", lambda: DENTRO_DO_EXPEDIENTE, raising=False)
+    parar_relogio(monkeypatch, DENTRO_DO_EXPEDIENTE)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "u@hsm.br"}
     app.dependency_overrides[get_supabase_client] = lambda: supabase
     return TestClient(app), supabase
@@ -706,7 +706,7 @@ def agente_ligado(monkeypatch):
 
 def _com_modelo(monkeypatch, *respostas) -> _ModeloDublado:
     modelo = _ModeloDublado(*respostas)
-    monkeypatch.setattr(agente_de_triagem, "_cliente_do_nucleo", lambda: modelo)
+    trocar_o_agente(monkeypatch, modelo)
     return modelo
 
 
@@ -772,7 +772,7 @@ class TestOAgenteTriaOQueNascePelaPonte:
         então a leitura do agente tem de sair da primeira."""
         modelo = _com_modelo(monkeypatch, SUGESTAO_DA_QUEDA)
         client, supabase = _client(monkeypatch, _banco_com_cota(_caso_apontado(setor_id=SETOR_ID)))
-        acionador_original = ouvidoria_router.acionador_do_tipo
+        acionador_original = ouvidoria_manifestacao.acionador_do_tipo
         quedas = [1]
 
         def _acionador(pedido):
@@ -780,12 +780,12 @@ class TestOAgenteTriaOQueNascePelaPonte:
                 quedas[0] -= 1
 
                 def _caiu(*_a, **_kw):
-                    raise HTTPException(status_code=503, detail="O acionamento da área caiu.")
+                    raise ouvidoria_manifestacao.ForaDoAr("O acionamento da área caiu.")
 
                 return _caiu
             return acionador_original(pedido)
 
-        monkeypatch.setattr(ouvidoria_router, "acionador_do_tipo", _acionador)
+        monkeypatch.setattr(ouvidoria_manifestacao, "acionador_do_tipo", _acionador)
 
         primeira = _validar(client, nsp_decisao="confirmado")
 

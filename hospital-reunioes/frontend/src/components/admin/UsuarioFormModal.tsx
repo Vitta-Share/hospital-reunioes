@@ -95,6 +95,8 @@ export function UsuarioFormModal({
   const [acessoPleno, setAcessoPleno] = useState(initialAcessoPleno);
   const initialResponsavelTecnico = initial?.responsavel_tecnico === true;
   const [responsavelTecnico, setResponsavelTecnico] = useState(initialResponsavelTecnico);
+  const initialDiretoraMedica = initial?.diretora_medica === true;
+  const [diretoraMedica, setDiretoraMedica] = useState(initialDiretoraMedica);
   const initialPerfilConduta: PerfilConduta | "" = initial?.perfil_conduta ?? "";
   const [perfilConduta, setPerfilConduta] = useState<PerfilConduta | "">(initialPerfilConduta);
   const [reason, setReason] = useState("");
@@ -156,6 +158,7 @@ export function UsuarioFormModal({
           payload.registro_uf = registroUf.trim().toUpperCase() || null;
         if (acessoPleno !== initialAcessoPleno) payload.perfil_nsp = acessoPleno ? "acesso_pleno" : null;
         if (responsavelTecnico !== initialResponsavelTecnico) payload.responsavel_tecnico = responsavelTecnico;
+        if (diretoraMedica !== initialDiretoraMedica) payload.diretora_medica = diretoraMedica;
         if (perfilConduta !== initialPerfilConduta) payload.perfil_conduta = perfilConduta || null;
         if (reason.trim()) payload.reason = reason.trim();
       }
@@ -323,6 +326,18 @@ export function UsuarioFormModal({
               Responsável técnico
             </label>
             <p className="text-xs text-slate-500 leading-snug">Marcar aqui desmarca quem estava.</p>
+            <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={diretoraMedica}
+                onChange={(e) => setDiretoraMedica(e.target.checked)}
+                className="accent-primary"
+              />
+              Diretora médica
+            </label>
+            <p className="text-xs text-slate-500 leading-snug">
+              Pode investigar os casos graves. Marcar aqui desmarca quem estava.
+            </p>
           </fieldset>
         )}
 

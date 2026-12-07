@@ -31,6 +31,7 @@ from postgrest.exceptions import APIError
 
 from app.config import settings
 from app.dependencies import selecionar_participantes
+from app.services import relogio
 from app.services.ouvidoria_contato import email_utilizavel
 from app.services.ouvidoria_notificacoes import avisar_admins_tecnicos, ler_diretoria_executiva
 from app.services.seguranca_do_paciente import emails, pauta, prazos
@@ -50,10 +51,6 @@ ANALISE_DE_EVENTO = TipoReuniaoNsp.ANALISE_DE_EVENTO.value
 
 _CAMPOS_DO_CASO = "id, protocolo, anonimo, notificante_nome, notificante_contato"
 _CAMPOS_DA_REUNIAO = "id_reuniao, data, tipo, colegiado_id, status_ata, nsp_caso_id"
-
-
-def _agora() -> datetime:
-    return datetime.now(_FUSO)
 
 
 def _instante(bruto: Any) -> datetime:
@@ -93,10 +90,10 @@ def _reuniao_do_caso(supabase, caso_id: str) -> dict[str, Any] | None:
 
 
 def _criar_a_reuniao(supabase, caso: dict, dia: date, nucleo_id: str, autor_id: str) -> dict[str, Any]:
-    from app.routers.reunioes import _generate_reuniao_id
+    from app.services import id_da_reuniao
 
     linha = {
-        "id_reuniao": _generate_reuniao_id(dia),
+        "id_reuniao": id_da_reuniao.gerar(dia),
         "titulo": f"Análise do caso {caso['protocolo']}",
         "data": dia.isoformat(),
         "hora_inicio": None,
@@ -293,7 +290,7 @@ _CAMPOS_DO_REGISTRO = (
 def entregar_os_avisos(supabase, caso_id: str) -> None:
     """A tarefa de fundo da confirmação: entrega o que já pode sair. O que
     falhar ou esperar o expediente fica com o job de 10 em 10 minutos."""
-    agora = _agora()
+    agora = relogio.agora().astimezone(_FUSO)
     try:
         registros = (
             supabase.table(emails.TABELA)
@@ -325,7 +322,7 @@ def ao_confirmar(supabase, notificacao: dict[str, Any], decisao: dict[str, Any],
     caso = _caso(supabase, notificacao["id"])
     if caso is None:
         return
-    agora = _agora()
+    agora = relogio.agora().astimezone(_FUSO)
     if prazos.sem_reuniao_extraordinaria(decisao.get("evento_item"), decisao.get("grau_de_dano")):
         confirmada_em = _instante(decisao["criado_em"]) if decisao.get("criado_em") else agora
         _levar_a_ordinaria_seguinte(supabase, caso, confirmada_em)

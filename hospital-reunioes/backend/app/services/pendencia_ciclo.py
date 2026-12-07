@@ -20,8 +20,10 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
+
+from app.services.nivel_do_prazo import CONCLUIDO_NIVEL, NivelDoPrazo, Situacao, nivel_do_prazo
 
 
 class Comando(StrEnum):
@@ -112,6 +114,21 @@ def situacao(status: str, prazo: date | None, hoje: date, *, repactuada: bool) -
     if status in ABERTOS and repactuada:
         return "REPACTUADA"
     return status
+
+
+# A tabela situação para nível da fila de Pendências (issue #2388, ADR 0118):
+# concluída e cancelada saíram da fila; aberta, atrasada e repactuada seguem o
+# prazo. Nenhum estado da Pendência é "parado, aguardando alguém".
+NIVEL_DA_SITUACAO: dict[str, Situacao] = {
+    "CONCLUIDO": Situacao(CONCLUIDO_NIVEL, "Concluída"),
+    "CANCELADO": Situacao(CONCLUIDO_NIVEL, "Cancelada"),
+}
+
+
+def nivel_da_pendencia(status: str, prazo: date | None, agora: datetime, feriados: frozenset[date]) -> NivelDoPrazo:
+    """O nível do prazo e o rótulo do selo da Pendência, os mesmos na lista de
+    Pendências e na Minha Fila do Início."""
+    return nivel_do_prazo(prazo, status, agora, tabela=NIVEL_DA_SITUACAO, feriados=feriados)
 
 
 def _permitidos(papeis: Iterable[Papel]) -> frozenset[Comando]:

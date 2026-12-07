@@ -43,16 +43,19 @@ from app.dependencies import (  # noqa: E402
 )
 from app.limiter import limiter  # noqa: E402
 from app.routers import conduta_comite, conduta_convites, webhooks  # noqa: E402
-from app.services import auth_provisioning, clicksign_service  # noqa: E402
+from app.services import (  # noqa: E402
+    auth_provisioning,
+    clicksign_service,
+    relogio,  # noqa: E402
+)
 from app.services.conduta import assinaturas, casos, convites, trilha  # noqa: E402
-from app.services.conduta.acesso import hoje_em_sao_paulo  # noqa: E402
 
 ROTA_DOS_CASOS = "/api/comite-de-conduta/casos"
 RELATO = "O encarregado da manutenção ameaçou demitir quem reclamasse das horas extras."
 RECUSA = {"detail": "Sem acesso a este conteúdo do Canal de Conduta"}
 SEGREDO_DO_WEBHOOK = "segredo-de-teste-do-webhook"
 
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 COMITE = {"id": "col-conduta", "slug": "conduta", "nome": "Comitê de Conduta"}
 
 
@@ -148,7 +151,7 @@ def logins(monkeypatch) -> list[dict]:
 
 
 @pytest.fixture(autouse=True)
-def emails(monkeypatch) -> list[dict]:
+def emails(monkeypatch, transporte_falso) -> list[dict]:
     """Todo e-mail que o módulo manda, com destinatário, assunto e corpo."""
     enviados: list[dict] = []
 
@@ -156,7 +159,7 @@ def emails(monkeypatch) -> list[dict]:
         enviados.append({"para": destinatario, "assunto": assunto, "html": html, "texto": texto})
         return True
 
-    monkeypatch.setattr(convites, "_enviar_email", _enviar)
+    transporte_falso.responde(_enviar)
     return enviados
 
 

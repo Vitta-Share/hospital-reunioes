@@ -19,6 +19,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
+from app.services import relogio
 from app.services.paginacao import ler_tudo
 from app.services.pendencias_recorte import RecorteDasPendencias
 
@@ -28,8 +29,12 @@ ABERTOS = ["PENDENTE", "EM_PROGRESSO"]
 _LOTE_DO_IN = 200
 
 
+def agora_em_brasilia() -> datetime:
+    return relogio.agora().astimezone(FUSO)
+
+
 def hoje_em_brasilia() -> date:
-    return datetime.now(FUSO).date()
+    return relogio.agora().astimezone(FUSO).date()
 
 
 def as_data(valor) -> date | None:

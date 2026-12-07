@@ -918,3 +918,142 @@ class TestItemNspDoMenuNoKit:
     def test_reunioes_diz_que_as_reunioes_do_nucleo_ficam_no_item_nsp(self):
         nucleo = _secao(_texto("reunioes.md"), "As reuniões do Núcleo de Segurança do Paciente")
         assert "(no menu, o item NSP)" in nucleo
+
+
+class TestBarraDeBaixoDoCelularNoKit:
+    """A barra de baixo do celular no visual novo (issue #2403): o diretor
+    pergunta ao Assistente por que a barra mudou, ou por que o Admin saiu
+    dela, e a resposta tem que estar no texto de Infra, que guarda as decisoes
+    do aplicativo inteiro."""
+
+    @pytest.fixture
+    def decisao(self) -> str:
+        achadas = [d for d in _decisoes("infra.md") if "barra de baixo" in d]
+        assert len(achadas) == 1, achadas
+        return achadas[0]
+
+    @pytest.mark.parametrize(
+        "termo",
+        ["visual novo", "quatro destinos", "cargo", "Menu", "menu completo", "44 px", "a de antes"],
+    )
+    def test_diz_como_fica_a_barra(self, decisao, termo):
+        assert termo in decisao
+
+
+def test_infra_diz_o_menu_lateral_do_visual_novo():
+    """O menu lateral do design system (issue #2401): o diretor pergunta ao
+    Assistente por que o menu ficou azul e por que o clique no grupo trocou de
+    tela, e a resposta tem que estar no que ele le.
+
+    Mutante: apagar a decisao do menu lateral do texto de Infra.
+    """
+    decisoes = [d for d in _decisoes("infra.md") if "menu lateral" in d]
+    assert len(decisoes) == 1, decisoes
+    for termo in (
+        "visual novo",
+        "azul-escuro",
+        "só o item da tela aberta fica branco",
+        "o clique num grupo leva à primeira tela dele",
+        "rola sozinho até o item da tela aberta",
+        "tablet",
+        "só com os ícones",
+    ):
+        assert termo in decisoes[0], termo
+
+
+def test_reunioes_diz_o_inicio_no_visual_novo():
+    """O Início igual ao site de referência (issue #2405): o diretor pergunta
+    ao Assistente onde foram parar os números de 90 dias, o que é o cartão de
+    48 horas, onde está a tabela de quem responde a ele e o que a cor do selo
+    quer dizer, e a resposta tem que estar no que ele lê.
+
+    Mutante: apagar a decisão do Início no visual novo do texto de Reuniões.
+    """
+    decisoes = [d for d in _decisoes("reunioes.md") if "Início" in d and "visual novo" in d]
+    assert len(decisoes) == 1, decisoes
+    for termo in (
+        "saudação",
+        "próxima Reunião",
+        "quatro cartões",
+        "no prazo em 90 dias",
+        "até 48 horas",
+        "abas",
+        "10 por página",
+        "Ações rápidas",
+        "tela própria",
+        "selo",
+        "o que venceu",
+        "cinza",
+        "há quantos dias ele espera",
+        "motivo da contestação",
+        "cartão",
+        "nada rola de lado",
+        "como antes",
+    ):
+        assert termo in decisoes[0], termo
+    secao = _secao(_texto("reunioes.md"), "O Início")
+    for termo in ("visual novo", "Bom dia", "Minhas pendências", "Reunião de origem", "Fila do papel", "Ver todas"):
+        assert termo in secao, termo
+
+
+@pytest.mark.parametrize(
+    ("assunto", "termos"),
+    [
+        ("menu lateral", ["seções", "Super admin tem um menu só", "sem mudar quem vê cada item"]),
+        ("Ctrl K", ["Buscar", "telas do menu da pessoa", "fila", "Enter", "Esc"]),
+        ("atrasadas", ["Pendências", "Rotinas", "POPs", "Ouvidoria", "NSP", "Início", "vermelho"]),
+        (
+            "pé do menu",
+            ["cartão da pessoa", "Notificar incidente", "Manual", "Meu perfil", "Configurações", "Sair", "sino"],
+        ),
+        ("barra de baixo", ["Menu", "busca", "seções", "cartão da pessoa", "nada flutua"]),
+    ],
+)
+def test_infra_diz_a_casca_do_visual_novo(assunto, termos):
+    """A casca do visual novo (issue #2462): o diretor pergunta ao Assistente
+    onde foi parar a busca do topo, o que é o número ao lado de Pendências ou
+    onde fica o Sair, e a resposta tem que estar no texto de Infra.
+
+    Mutante: apagar a decisão da busca do menu do texto de Infra.
+    """
+    decisoes = [d for d in _decisoes("infra.md") if assunto in d]
+    assert len(decisoes) == 1, decisoes
+    for termo in termos:
+        assert termo in decisoes[0], termo
+
+
+def test_reunioes_diz_as_pendencias_no_visual_novo():
+    """As Pendências e as Rotinas no design system (issue #2406): o diretor
+    pergunta ao Assistente onde foram parar as abas, por que a lista começa no
+    nome dele, por que o selo mudou de cor e onde está o botão de encerrar a
+    Rotina, e a resposta tem que estar no que ele le.
+
+    Mutante: apagar a decisao das Pendencias no visual novo do texto de Reunioes.
+    """
+    decisoes = [d for d in _decisoes("reunioes.md") if "Pendências" in d and "visual novo" in d]
+    assert len(decisoes) == 1, decisoes
+    for termo in (
+        "Lista",
+        "Quadro",
+        "Concluídas",
+        "No meu nome",
+        "título, pessoa ou setor",
+        "etapa",
+        "selo",
+        "vencido",
+        "cinza",
+        "uma só ação cheia",
+        "Kanban",
+        "colunas",
+        "anotação",
+        "No prazo",
+        "Fora do prazo",
+        "Rotinas",
+        "últimos ciclos",
+        "Não realizada",
+        "⋮",
+        "celular",
+        "Filtros",
+        "rolar de lado",
+    ):
+        assert termo in decisoes[0], termo

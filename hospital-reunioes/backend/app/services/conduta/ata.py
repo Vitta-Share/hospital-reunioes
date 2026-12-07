@@ -31,14 +31,11 @@ from typing import Any
 from postgrest.exceptions import APIError
 
 from app.config import settings
-from app.services import storage
+from app.services import agente_de_texto, relogio, storage
+from app.services.agente_de_texto import AgenteDeTextoError
 from app.services.conduta import assinaturas, cifra, depoimentos, membros, relatorio, trilha
-from app.services.conduta.acesso import hoje_em_sao_paulo
 from app.services.conduta.marcadores import Marcacao
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import agora_utc
-from app.services.ia_chaves import ClienteDaAnthropic
-from app.services.prompt_loader import load_prompt
 from app.utils.text_sanitizer import sanitizar_estrutura
 
 logger = logging.getLogger(__name__)
@@ -71,6 +68,7 @@ _TAMANHO_DO_TEXTO = 3000
 _ITENS = 30
 MAX_TOKENS = 4096
 TEMPO_LIMITE_S = 120.0
+NAO_DEVOLVEU_A_ATA = "O agente não devolveu a ata. Gere de novo."
 
 
 class AtaRecusadaError(Exception):
@@ -366,7 +364,7 @@ def anexar_transcricao_da_reuniao(supabase, aberto: CasoAberto, nome: str, conte
                 "content_type": content_type,
                 "tamanho_bytes": len(conteudo),
                 "enviado_por": aberto.autor_id,
-                "enviado_em": agora_utc().isoformat(),
+                "enviado_em": relogio.agora().isoformat(),
             }
         ).execute()
     except APIError:
@@ -389,7 +387,12 @@ def marcar_item_da_reuniao(supabase, aberto: CasoAberto, item: str) -> None:
     )
     try:
         supabase.table(CONFERENCIA).insert(
-            {"caso_id": caso["id"], "item": item, "marcado_por": aberto.autor_id, "marcado_em": agora_utc().isoformat()}
+            {
+                "caso_id": caso["id"],
+                "item": item,
+                "marcado_por": aberto.autor_id,
+                "marcado_em": relogio.agora().isoformat(),
+            }
         ).execute()
     except APIError as erro:
         if getattr(erro, "code", None) == "23505":
@@ -429,7 +432,7 @@ def eliminar_transcricao_da_reuniao(supabase, caso: dict) -> None:
             continue
         supabase.table(TRANSCRICOES).delete().eq("id", transcricao["id"]).execute()
     if not sobrou:
-        agora = agora_utc().isoformat()
+        agora = relogio.agora().isoformat()
         supabase.table("conduta_casos").update({"transcricao_eliminada_em": agora}).eq("id", caso["id"]).execute()
         caso["transcricao_eliminada_em"] = agora
 
@@ -445,7 +448,7 @@ def concluir_reuniao(supabase, aberto: CasoAberto) -> dict:
     if falta:
         raise AtaRecusadaError(409, falta)
     trilha.registrar(supabase, caso["id"], aberto.autor_id, "concluiu_reuniao", "concluiu a reunião do Comitê")
-    agora = agora_utc().isoformat()
+    agora = relogio.agora().isoformat()
     linhas = (
         supabase.table("conduta_casos")
         .update({"reuniao_concluida_em": agora, "reuniao_concluida_por": aberto.autor_id})
@@ -521,7 +524,7 @@ def _parte_do_aplicativo(supabase, caso: dict, situacao_do_voto) -> dict[str, An
     return {
         "identificacao": {
             "rito": RITOS.get(caso.get("rito") or "", caso.get("rito") or ""),
-            "data": hoje_em_sao_paulo().strftime("%d/%m/%Y"),
+            "data": relogio.hoje().strftime("%d/%m/%Y"),
             "presentes": [
                 nomes.get(pid, "") for pid in sorted(situacao_do_voto.votantes, key=lambda p: nomes.get(p, ""))
             ],
@@ -586,23 +589,6 @@ def _mensagem_da_ata(
     return "\n\n".join(partes)
 
 
-def _cliente_do_agente_da_ata() -> ClienteDaAnthropic:
-    return ClienteDaAnthropic(max_retries=0, timeout=TEMPO_LIMITE_S)
-
-
-def _pedir_ao_agente_da_ata(cliente, sistema: str, mensagem: str) -> str | None:
-    """Uma chamada ao modelo. None quando ele recusa ou corta no teto."""
-    resposta = cliente.messages.create(
-        model=settings.conduta_agente_modelo,
-        max_tokens=MAX_TOKENS,
-        system=sistema,
-        messages=[{"role": "user", "content": mensagem}],
-    )
-    if resposta.stop_reason in ("refusal", "max_tokens"):
-        return None
-    return "".join(bloco.text for bloco in resposta.content if bloco.type == "text").strip()
-
-
 def _texto(valor: Any, marcacao: Marcacao) -> str:
     return marcacao.devolver(" ".join(str(valor or "").split()))[:_TAMANHO_DO_TEXTO]
 
@@ -613,13 +599,9 @@ def _lista(valor: Any, marcacao: Marcacao) -> list[str]:
     return [_texto(item, marcacao) for item in valor if isinstance(item, str) and item.strip()][:_ITENS]
 
 
-def _parte_do_agente_da_ata(bruto: str, marcacao: Marcacao) -> tuple[dict[str, Any], list[str]]:
+def _parte_do_agente_da_ata(objeto: dict, marcacao: Marcacao) -> tuple[dict[str, Any], list[str]]:
     """O que o agente escreve, com os nomes de volta. Qualquer outra chave que
     ele devolva (um resultado, um voto) é ignorada: a decisão é do aplicativo."""
-    inicio, fim = bruto.find("{"), bruto.rfind("}")
-    objeto = json.loads(bruto[inicio : fim + 1] if 0 <= inicio < fim else bruto)
-    if not isinstance(objeto, dict):
-        raise ValueError("a resposta não é um objeto")
     escrito = {
         "resumo": _texto(objeto.get("resumo"), marcacao),
         "provas": _lista(objeto.get("provas"), marcacao),
@@ -644,22 +626,25 @@ def gerar_ata_de_deliberacao(supabase, aberto: CasoAberto) -> dict:
     bloqueio = bloqueio_da_geracao(supabase, aberto, atual)
     if bloqueio:
         raise AtaRecusadaError(403 if aberto.pessoa.papel != "coordenacao" else 409, bloqueio)
-    if not settings.anthropic_api_key:
-        raise AtaRecusadaError(503, "O agente está fora do ar agora. Tente de novo em instantes.")
     parte = _parte_do_aplicativo(supabase, caso, atual)
     transcricoes = _transcricoes(supabase, caso["id"]) if _completo(caso) else []
     transcricao = _texto_da_transcricao(supabase, transcricoes[-1]) if transcricoes else None
     marcacao = Marcacao()
     mensagem = _mensagem_da_ata(supabase, caso, atual, parte, transcricao, marcacao)
     try:
-        bruto = _pedir_ao_agente_da_ata(_cliente_do_agente_da_ata(), load_prompt(PROMPT_DA_ATA), mensagem)
-    except Exception as exc:  # noqa: BLE001 (o erro da API vira a recusa da tela)
-        logger.warning("[Conduta] Agente da ata não respondeu (%s)", type(exc).__name__)
-        raise AtaRecusadaError(503, "O agente não respondeu. Tente de novo em instantes.") from exc
+        objeto = agente_de_texto.pedir_json(
+            PROMPT_DA_ATA,
+            mensagem,
+            modelo=settings.conduta_agente_modelo,
+            max_tokens=MAX_TOKENS,
+            tempo_limite=TEMPO_LIMITE_S,
+        )
+    except AgenteDeTextoError as erro:
+        raise AtaRecusadaError(*relatorio.recusa_do_agente(erro, NAO_DEVOLVEU_A_ATA)) from erro
     try:
-        escrito, pontos = _parte_do_agente_da_ata(bruto or "", marcacao)
+        escrito, pontos = _parte_do_agente_da_ata(objeto, marcacao)
     except (ValueError, KeyError, TypeError) as exc:
-        raise AtaRecusadaError(502, "O agente não devolveu a ata. Gere de novo.") from exc
+        raise AtaRecusadaError(502, NAO_DEVOLVEU_A_ATA) from exc
     ata = sanitizar_estrutura({**parte, **escrito})
     pontos = sanitizar_estrutura(pontos)
     versao = max((v["versao"] for v in _versoes(supabase, caso["id"])), default=0) + 1
@@ -682,7 +667,7 @@ def gerar_ata_de_deliberacao(supabase, aberto: CasoAberto) -> dict:
                     "ata_cifrada": ata_cifrada,
                     "pontos_cifrados": pontos_cifrados,
                     "autor_id": aberto.autor_id,
-                    "criado_em": agora_utc().isoformat(),
+                    "criado_em": relogio.agora().isoformat(),
                 }
             )
             .execute()

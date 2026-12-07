@@ -21,9 +21,8 @@ from supabase import Client
 from app.config import settings
 from app.dependencies import get_supabase_client
 from app.routers.conduta_codigo import resposta_em_pdf
-from app.services import ai_processor, limite_sem_ip
+from app.services import ai_processor, limite_sem_ip, relogio
 from app.services.conduta import anexos, aviso_fora_do_canal, cifra, codigo, configuracoes, protecao, relato_publico
-from app.services.conduta.acesso import hoje_em_sao_paulo
 
 
 def exigir_canal_aberto() -> None:
@@ -57,7 +56,7 @@ async def codigo_de_conduta(request: Request, supabase: Client = Depends(get_sup
     não muda de uma versão para a outra. O número da versão vai no cabeçalho
     `X-Codigo-De-Conduta-Versao`."""
     try:
-        achada = codigo.pdf_vigente_em(supabase, hoje_em_sao_paulo())
+        achada = codigo.pdf_vigente_em(supabase, relogio.hoje())
     except codigo.RecusaDoCodigo as recusa:
         raise HTTPException(status_code=recusa.status_code, detail=recusa.motivo) from recusa
     if achada is None:

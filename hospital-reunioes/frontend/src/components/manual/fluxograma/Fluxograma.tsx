@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
+import { abaixoDe } from "@/lib/pontosDeQuebra";
+
 import {
   caminhoPor,
   desenharFluxo,
@@ -33,7 +35,8 @@ import {
  */
 
 const CONSULTA_DO_MOVIMENTO_REDUZIDO = "(prefers-reduced-motion: reduce)";
-const CONSULTA_DO_CELULAR = "(max-width: 767px)";
+/** Abaixo do tablet (`md`, 768 px) a grade desce para uma coluna. */
+const CONSULTA_DO_CELULAR = abaixoDe("md");
 
 function useConsulta(consulta: string): boolean {
   return useSyncExternalStore(
@@ -207,10 +210,10 @@ function Desenho({ fluxo }: { fluxo: Fluxo }) {
 }
 
 const COR_DA_FORMA: Record<Passo["forma"], { fundo: string; borda: string; texto: string }> = {
-  inicio: { fundo: "var(--color-primary)", borda: "var(--color-primary)", texto: "#ffffff" },
+  inicio: { fundo: "var(--color-primary)", borda: "var(--color-primary)", texto: "var(--color-surface)" },
   fim: { fundo: "var(--color-secondary)", borda: "var(--color-secondary)", texto: "var(--color-primary-dark)" },
   passo: { fundo: "var(--color-surface)", borda: "var(--color-border)", texto: "var(--color-text)" },
-  decisao: { fundo: "#FFF7EA", borda: "var(--color-accent)", texto: "var(--color-text)" },
+  decisao: { fundo: "var(--color-decisao-fundo)", borda: "var(--color-accent)", texto: "var(--color-text)" },
 };
 
 function DesenhoDoPasso({
@@ -319,7 +322,7 @@ function DesenhoDaLigacao({
   const [xFim, yFim] = pontos[pontos.length - 1];
   const [xAntes, yAntes] = pontos[pontos.length - 2];
   const angulo = (Math.atan2(yFim - yAntes, xFim - xAntes) * 180) / Math.PI;
-  const cor = realcada ? "var(--color-primary-light)" : "#94A3B8";
+  const cor = realcada ? "var(--color-primary-light)" : "var(--color-neutro-traco)";
   const anima = atraso !== null && !escondida;
   const surge = anima ? `fluxograma-surge 150ms ease-out ${atraso! + DURACAO_DA_LIGACAO}ms both` : undefined;
 

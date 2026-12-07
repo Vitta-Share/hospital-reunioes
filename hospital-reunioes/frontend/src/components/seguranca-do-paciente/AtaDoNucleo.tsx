@@ -235,7 +235,7 @@ export function AtaDoNucleo({ idReuniao, onMudou }: { idReuniao: string; onMudou
             type="button"
             onClick={reenviar}
             disabled={salvando}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#282760] text-white text-sm font-semibold px-4 py-2.5 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-marca text-white text-sm font-semibold px-4 py-2.5 disabled:opacity-60"
           >
             <Send className="w-4 h-4" aria-hidden />
             Reenviar para assinatura
@@ -325,7 +325,7 @@ export function AtaDoNucleo({ idReuniao, onMudou }: { idReuniao: string; onMudou
               <button
                 type="button"
                 onClick={() => setDeliberacoes((atual) => [...atual, { texto: "", responsavel: "", prazo: "" }])}
-                className="inline-flex items-center gap-1 text-sm font-semibold text-[#282760]"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-marca"
               >
                 <Plus className="w-4 h-4" aria-hidden />
                 Incluir deliberação
@@ -381,7 +381,7 @@ export function AtaDoNucleo({ idReuniao, onMudou }: { idReuniao: string; onMudou
             type="button"
             onClick={validar}
             disabled={salvando}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#282760] text-white text-sm font-semibold px-4 py-2.5 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-marca text-white text-sm font-semibold px-4 py-2.5 disabled:opacity-60"
           >
             <BadgeCheck className="w-4 h-4" aria-hidden />
             Validar a ata

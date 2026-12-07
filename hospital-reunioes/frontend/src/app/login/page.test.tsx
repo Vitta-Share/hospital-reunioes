@@ -14,7 +14,7 @@
  * (essa é a da action, que mede de novo), é higiene: não montar o campo evita
  * que o valor hostil viaje mais um trecho.
  */
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const parametros = { atual: new URLSearchParams() };
@@ -92,5 +92,90 @@ describe("a identidade na tela de login", () => {
     expect(texto).not.toMatch(
       /Gestão de Atas|gestão de reuniões|gestão automatizada de atas|Hospital Reuniões/i,
     );
+  });
+});
+
+/**
+ * A entrada igual à referência (issue #2463, PRD #2342, `T.login` do
+ * protótipo): a faixa "Hospital Reuniões", o cartão "Entre no app" com o
+ * Mostrar ao lado da senha, Esqueci à esquerda e Entrar à direita, e o cartão
+ * "Não trabalha no hospital?" com as portas públicas.
+ */
+describe("a entrada no visual novo", () => {
+  function abrirCom(canal: "aberto" | "fechado") {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response("{}", { status: canal === "aberto" ? 200 : 404 }))),
+    );
+    return telaCom("");
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("a faixa diz Hospital Reuniões, o apoio e o propósito", () => {
+    const container = abrirCom("fechado");
+
+    const faixa = container.querySelector("[data-faixa-de-marca]")!;
+    expect(faixa.querySelector("h1")?.textContent).toBe("Hospital Reuniões");
+    expect(faixa.textContent).toContain(
+      "Reuniões, Pendências, POPs e a Ouvidoria do Hospital São Matheus num lugar só.",
+    );
+    expect(faixa.textContent).toContain("Crescer juntos.");
+  });
+
+  it("o cartão Entre no app pede E-mail e Senha, com o Mostrar ao lado da senha", () => {
+    const container = abrirCom("fechado");
+
+    expect(screen.getByRole("heading", { level: 2, name: "Entre no app" })).toBeTruthy();
+    const email = screen.getByLabelText("E-mail") as HTMLInputElement;
+    expect(email.placeholder).toBe("nome@saomatheus.com.br");
+    const senha = screen.getByLabelText("Senha") as HTMLInputElement;
+    const mostrar = screen.getByRole("button", { name: /Mostrar/ });
+    expect(mostrar.getAttribute("aria-pressed")).toBe("false");
+    expect(senha.parentElement?.contains(mostrar)).toBe(true);
+
+    fireEvent.click(mostrar);
+    expect(senha.type).toBe("text");
+    expect(screen.getByRole("button", { name: /Esconder/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(container.querySelector("form")).not.toBeNull();
+  });
+
+  it("o pé tem Esqueci minha senha à esquerda e Entrar à direita", () => {
+    const container = abrirCom("fechado");
+
+    const pe = container.querySelector("form [data-pe-do-passo]")!;
+    expect([...pe.children].map((c) => c.textContent)).toEqual(["Esqueci minha senha", "Entrar"]);
+    expect(pe.querySelector("a")?.getAttribute("href")).toBe("/reset-password");
+  });
+
+  it("com o canal aberto, Não trabalha no hospital? tem as quatro portas nas rotas certas", async () => {
+    abrirCom("aberto");
+
+    const portas = screen.getByRole("navigation", { name: "Não trabalha no hospital?" });
+    await waitFor(() => expect(portas.querySelectorAll("a")).toHaveLength(4));
+    expect([...portas.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["Falar com a Ouvidoria", "/manifestacao"],
+      ["Notificar um incidente", "/notificar"],
+      ["Acompanhar um protocolo", "/acompanhar"],
+      ["Canal de Conduta", "/conduta"],
+    ]);
+  });
+
+  it("com o canal fechado, a grade fica com três portas", async () => {
+    abrirCom("fechado");
+
+    const portas = screen.getByRole("navigation", { name: "Não trabalha no hospital?" });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect([...portas.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
+      "/manifestacao",
+      "/notificar",
+      "/acompanhar",
+    ]);
   });
 });

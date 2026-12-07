@@ -28,14 +28,11 @@ chamado, e nada daqui volta para quem preencheu o formulário.
 
 from __future__ import annotations
 
-import json
 import logging
 
 from app.config import settings
-from app.services import ai_processor
-from app.services.ia_chaves import ClienteDaAnthropic
+from app.services import agente_de_texto, ai_processor
 from app.services.ouvidoria_pseudonimizacao import pseudonimizar
-from app.services.prompt_loader import load_prompt
 from app.utils.text_sanitizer import sanitizar_travessao
 
 logger = logging.getLogger(__name__)
@@ -55,12 +52,10 @@ TEMPO_LIMITE_S = 60.0
 TAMANHO_DO_ASSUNTO = 120
 
 
-def _cliente() -> ClienteDaAnthropic | None:
-    """O cliente da Anthropic, ou None sem chave (ambiente local e CI): sem
-    chave o agente fica desligado e o caso entra como sempre entrou."""
-    if not settings.anthropic_api_key:
-        return None
-    return ClienteDaAnthropic(max_retries=0, timeout=TEMPO_LIMITE_S)
+def _ligado() -> bool:
+    """Sem chave (ambiente local e CI) o agente fica desligado e o caso entra
+    como sempre entrou: nem a cota do dia é gasta."""
+    return bool(settings.anthropic_api_key)
 
 
 def agendar_caso(tarefas, supabase, caso: dict) -> None:
@@ -90,15 +85,14 @@ def triar_caso(supabase, caso: dict) -> None:
     relato = caso.get("relato_integral") or caso.get("resumo") or ""
     if not relato.strip():
         return
-    cliente = _cliente()
-    if cliente is None:
+    if not _ligado():
         return
     try:
         if not _reservar(supabase):
             logger.warning("[Ouvidoria] Agente de triagem: teto diário atingido, caso %s sem assunto", caso.get("id"))
             _registrar_na_trilha(supabase, caso, MOTIVO_TETO)
             return
-        resposta = _perguntar(cliente, "ouvidoria_agente_triagem_caso", pseudonimizar(relato))
+        resposta = _perguntar("ouvidoria_agente_triagem_caso", pseudonimizar(relato))
         sugestao = _sugestao_do_caso(resposta)
         supabase.table("ouvidoria_protocolos").update(sugestao).eq("id", caso["id"]).execute()
     except Exception as exc:
@@ -112,8 +106,7 @@ def triar_avaliacao(supabase, avaliacao: dict) -> None:
     comentario = (avaliacao.get("comentario") or "").strip()
     if not comentario:
         return
-    cliente = _cliente()
-    if cliente is None:
+    if not _ligado():
         return
     try:
         if not _reservar(supabase):
@@ -121,7 +114,7 @@ def triar_avaliacao(supabase, avaliacao: dict) -> None:
                 "[Ouvidoria] Agente de triagem: teto diário atingido, avaliação %s não lida", avaliacao.get("id")
             )
             return
-        resposta = _perguntar(cliente, "ouvidoria_agente_triagem_avaliacao", pseudonimizar(comentario))
+        resposta = _perguntar("ouvidoria_agente_triagem_avaliacao", pseudonimizar(comentario))
         marca = _marca_da_avaliacao(resposta)
         if marca:
             supabase.table("ouvidoria_avaliacoes").update(marca).eq("id", avaliacao["id"]).execute()
@@ -138,11 +131,10 @@ def apontar_trechos_da_resposta(texto: str) -> list[dict] | None:
     chave, falha, resposta fora do formato). Quem dispara é o clique do
     ouvidor, então a chamada não entra no teto diário da chegada. Nunca
     levanta: o envio não depende dela."""
-    cliente = _cliente()
-    if cliente is None:
+    if not _ligado():
         return None
     try:
-        resposta = _perguntar(cliente, "ouvidoria_salvaguarda_resposta", pseudonimizar(texto))
+        resposta = _perguntar("ouvidoria_salvaguarda_resposta", pseudonimizar(texto))
         return _trechos_da_resposta(resposta)
     except Exception as exc:
         logger.warning("[Ouvidoria] Salvaguarda da resposta falhou (%s)", type(exc).__name__)
@@ -172,23 +164,17 @@ def _reservar(supabase) -> bool:
     return isinstance(dados, list) and len(dados) == 1 and dados[0].get("reservada") is True
 
 
-def _perguntar(cliente, prompt: str, texto: str) -> dict:
-    """Uma chamada ao modelo. Devolve o objeto JSON da resposta; recusa,
-    resposta cortada ou texto que não é objeto viram erro."""
-    resposta = cliente.messages.create(
-        model=settings.ouvidoria_agente_modelo,
+def _perguntar(prompt: str, texto: str) -> dict:
+    """Uma chamada ao agente de texto. Devolve o objeto JSON da resposta;
+    recusa, resposta cortada ou texto que não é objeto viram
+    `AgenteDeTextoError`."""
+    return agente_de_texto.pedir_json(
+        prompt,
+        texto,
+        modelo=settings.ouvidoria_agente_modelo,
         max_tokens=MAX_TOKENS,
-        system=load_prompt(prompt),
-        messages=[{"role": "user", "content": texto}],
+        tempo_limite=TEMPO_LIMITE_S,
     )
-    if resposta.stop_reason in ("refusal", "max_tokens"):
-        raise ValueError(f"resposta interrompida ({resposta.stop_reason})")
-    bruto = "".join(bloco.text for bloco in resposta.content if bloco.type == "text")
-    inicio, fim = bruto.find("{"), bruto.rfind("}")
-    objeto = json.loads(bruto[inicio : fim + 1] if 0 <= inicio < fim else bruto)
-    if not isinstance(objeto, dict):
-        raise ValueError("a resposta não é um objeto")
-    return objeto
 
 
 def _linha(valor) -> str | None:

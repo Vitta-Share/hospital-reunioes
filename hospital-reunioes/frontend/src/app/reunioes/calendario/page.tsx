@@ -1255,6 +1255,18 @@ export default function CalendarioPage() {
     setShowModal(true);
   }
 
+  // O "Agendar Reunião" das Ações rápidas do Início (issue #2405) chega com
+  // `?agendar=1`: o agendamento abre uma vez, com a data de hoje, quando o
+  // perfil chega. Passa pelo mesmo `abrirAgendamento` do botão.
+  const pediuAgendar = searchParams.get("agendar") === "1";
+  const jaAbriuPeloEndereco = useRef(false);
+  useEffect(() => {
+    if (!pediuAgendar || !perfilPronto || jaAbriuPeloEndereco.current) return;
+    jaAbriuPeloEndereco.current = true;
+    abrirAgendamento(new Date());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- abre uma vez só, pelo endereço
+  }, [pediuAgendar, perfilPronto]);
+
   function handleDayClick(date: Date) {
     abrirAgendamento(date);
   }

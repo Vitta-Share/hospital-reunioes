@@ -8,7 +8,7 @@ import { chamarComite, type CasoAberto, type ContagemDaRotaEspecial } from "@/li
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
 const CAMPO = "w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-slate-900";
 const BOTAO =
-  "inline-flex items-center justify-center rounded-xl bg-[#282760] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1f1e4d] disabled:bg-slate-300 w-full sm:w-auto";
+  "inline-flex items-center justify-center rounded-xl bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-escura disabled:bg-slate-300 w-full sm:w-auto";
 
 /** "2026-11-21T13:00:00+00:00" vira "21/11/2026 às 10:00", no fuso do hospital. */
 function dataEHora(iso: string): string {

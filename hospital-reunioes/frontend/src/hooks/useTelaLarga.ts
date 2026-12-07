@@ -2,8 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 
-/** A tela larga do Quadro da Tecnologia (ADR 0090): o `xl` do Tailwind, 1280px. */
-export const CONSULTA_DA_TELA_LARGA = "(min-width: 1280px)";
+import { aPartirDe } from "@/lib/pontosDeQuebra";
+
+/** A tela larga do Quadro da Tecnologia (ADR 0090): o `xl` do `@theme`, 1280px. */
+export const CONSULTA_DA_TELA_LARGA = aPartirDe("xl");
 
 function consulta(): MediaQueryList | null {
   return typeof window !== "undefined" && typeof window.matchMedia === "function"

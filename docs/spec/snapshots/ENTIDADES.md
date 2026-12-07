@@ -1,12 +1,12 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-11-27T17:21+0000 -->
+<!-- last_update: 2026-12-07T00:06+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## participantes
 
-> Origem: `001_create_participantes.sql` (alterada em: 014_add_externo_co_responsavel.sql, 017_add_super_admin.sql, 028_add_taxonomy_fks.sql, 036_add_access_profile.sql, 045_pops_fundacao_acesso.sql, 064_ouvidoria_manifestacao.sql, 103_tecnologia_vinculo.sql, 116_contas_medicas_fundacao.sql, 146_nsp_fundacao.sql, 175_conduta_fundacao.sql, 241_nsp_responsavel_tecnico.sql)
+> Origem: `001_create_participantes.sql` (alterada em: 014_add_externo_co_responsavel.sql, 017_add_super_admin.sql, 028_add_taxonomy_fks.sql, 036_add_access_profile.sql, 045_pops_fundacao_acesso.sql, 064_ouvidoria_manifestacao.sql, 103_tecnologia_vinculo.sql, 116_contas_medicas_fundacao.sql, 146_nsp_fundacao.sql, 175_conduta_fundacao.sql, 241_nsp_responsavel_tecnico.sql, 246_nsp_diretora_medica.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -35,6 +35,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `registro_uf` | `TEXT` | — | — | — |
 | `perfil_conduta` | `TEXT` | — | — | — |
 | `responsavel_tecnico` | `BOOLEAN` | NOT NULL | `false` | — |
+| `diretora_medica` | `BOOLEAN` | NOT NULL | `false` | — |
 
 **Indexes:**
 - `idx_participantes_email` em `(email)` (de `001_create_participantes.sql`)
@@ -50,6 +51,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 - `participantes_github_login_lower_idx` em `((lower(github_login)` (de `103_tecnologia_vinculo.sql`)
 - `idx_participantes_perfil_contas_medicas` em `(perfil_contas_medicas)` (de `116_contas_medicas_fundacao.sql`)
 - `uq_participantes_responsavel_tecnico` em `(responsavel_tecnico)` (de `241_nsp_responsavel_tecnico.sql`)
+- `uq_participantes_diretora_medica` em `(diretora_medica)` (de `246_nsp_diretora_medica.sql`)
 
 ## reunioes
 
@@ -2324,7 +2326,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## nsp_notificacoes
 
-> Origem: `174_nsp_notificacao_de_incidente.sql` (alterada em: 183_nsp_caso_vindo_da_ouvidoria.sql, 188_nsp_agente_de_triagem.sql)
+> Origem: `174_nsp_notificacao_de_incidente.sql` (alterada em: 183_nsp_caso_vindo_da_ouvidoria.sql, 188_nsp_agente_de_triagem.sql, 245_nsp_paciente_e_dados_minimos.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -2354,6 +2356,10 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `manifestacao_id` | `UUID` | — | — | `ouvidoria_protocolos.id` |
 | `classificar_manualmente` | `BOOLEAN` | NOT NULL | `false` | — |
 | `motivo_classificar_manualmente` | `TEXT` | — | — | — |
+| `envolveu_paciente` | `BOOLEAN` | — | — | — |
+| `nao_informados` | `TEXT[]` | NOT NULL | `'{}'` | — |
+| `notivisa_tipo` | `TEXT` | — | — | — |
+| `notivisa_sublista` | `JSONB` | — | — | — |
 
 **Indexes:**
 - `idx_nsp_notificacoes_criado_em` em `(criado_em DESC)` (de `174_nsp_notificacao_de_incidente.sql`)
@@ -3567,6 +3573,19 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 **Indexes:**
 - `idx_pendencia_anexos_acao` em `(id_acao)` (de `239_anexo_da_conclusao_da_pendencia.sql`)
 
+## nsp_pacientes_da_notificacao
+
+> Origem: `245_nsp_paciente_e_dados_minimos.sql`
+
+| Campo | Tipo | Constraints | Default | FK |
+|-------|------|-------------|---------|-----|
+| `notificacao_id` | `UUID` | PK | — | `nsp_notificacoes.id` |
+| `nome` | `TEXT` | — | — | — |
+| `leito` | `TEXT` | — | — | — |
+| `atendimento` | `TEXT` | — | — | — |
+| `criado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `atualizado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+
 ---
 
-**Resumo:** 178 tabelas vivas.
+**Resumo:** 179 tabelas vivas.

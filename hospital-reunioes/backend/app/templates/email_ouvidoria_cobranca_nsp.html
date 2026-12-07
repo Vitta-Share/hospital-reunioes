@@ -1,4 +1,5 @@
 {% extends "email_base.html" %}
+{% import "_email_visual.html" as e %}
 
 {# A cobranca do Recebido do Nucleo de Seguranca do Paciente (issue #1621,
    ADR 0088, decisao 8). Vai ao gestor do setor do Nucleo e depois a Diretoria
@@ -11,27 +12,27 @@
 {% block title %}Ouvidoria {{ protocolo }}: o Núcleo ainda não confirmou o recebimento - Hospital São Matheus{% endblock %}
 
 {% block body %}
-  <p style="color:#475569;font-size:15px;margin:0 0 16px;">
-    Olá, <strong style="color:#1e293b;">{{ destinatario_nome }}</strong>!
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:15px;margin:0 0 16px;">
+    Olá, <strong style="color:{{ e.cor('#1e293b', 'cor_texto') }};{{ e.forte() }}">{{ destinatario_nome }}</strong>!
   </p>
 
-  <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 16px;">
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:14px;line-height:1.6;margin:0 0 16px;">
     O caso {{ protocolo }} foi enviado ao Núcleo de Segurança do Paciente, e
-    <strong>{{ responsavel }}</strong> ainda não clicou em Recebido pelo NSP. O prazo para
+    <strong{{ e.estilo_forte() }}>{{ responsavel }}</strong> ainda não clicou em Recebido pelo NSP. O prazo para
     confirmar já venceu.
   </p>
 
-  <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 16px;">
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:14px;line-height:1.6;margin:0 0 16px;">
     Peça a {{ responsavel }} que abra o link do email do Núcleo e confirme o recebimento.
   </p>
 
   {% if link %}
-  <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 16px;">
-    O caso está no aplicativo: <a href="{{ link }}" style="color:#2B2E7E;">{{ link }}</a>
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:14px;line-height:1.6;margin:0 0 16px;">
+    O caso está no aplicativo: <a href="{{ link }}" style="color:{{ e.cor('#2B2E7E', 'cor_texto_link') }};">{{ link }}</a>
   </p>
   {% endif %}
 
-  <p style="font-size:12px;color:#64748b;margin:0;">
+  <p style="font-size:12px;color:{{ e.cor('#64748b', 'cor_texto_secundario') }};margin:0;">
     Protocolo {{ protocolo }}
   </p>
 {% endblock %}

@@ -16,6 +16,7 @@ from typing import Any
 
 from postgrest.exceptions import APIError
 
+from app.services import relogio
 from app.services.conduta import agente_de_triagem, avisos, cifra, rota_especial, trilha
 from app.services.ouvidoria_acompanhamento import ALFABETO, gerar_codigo, hash_do_codigo
 
@@ -82,7 +83,7 @@ def registrar_caso(
     if extras:
         linha |= extras
     if especial:
-        linha |= rota_especial.campos_da_entrada(rota_especial.agora_utc())
+        linha |= rota_especial.campos_da_entrada(relogio.agora())
     for tentativa in range(1, _TENTATIVAS_DO_PROTOCOLO + 1):
         try:
             caso = supabase.table("conduta_casos").insert({**linha, "protocolo": novo_protocolo()}).execute().data[0]

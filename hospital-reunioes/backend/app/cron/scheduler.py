@@ -115,13 +115,13 @@ pede uma ADR que emende a 0082.
 """
 
 import logging
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.dependencies import get_supabase_client
-from app.services import reuniao_email_service
+from app.services import relogio, reuniao_email_service
 
 logger = logging.getLogger(__name__)
 
@@ -143,7 +143,7 @@ def apagar_registro_de_acesso_antigo() -> None:
     from app.services.inicio import registro_de_acesso
 
     try:
-        apagadas = registro_de_acesso.apagar_antigas(supabase, _hoje())
+        apagadas = registro_de_acesso.apagar_antigas(supabase, relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro ao apagar o Registro de acesso antigo: {type(e).__name__}")
         return
@@ -151,19 +151,15 @@ def apagar_registro_de_acesso_antigo() -> None:
         logger.info(f"[Cron] {apagadas} marca(s) do Registro de acesso apagada(s) por retenção.")
 
 
-def _hoje() -> date:
-    return datetime.now(tz=_TZ).date()
-
-
 def fotografar_painel_de_reunioes() -> None:
     """A fotografia semanal do painel de Reuniões (issue #1873). Roda na
     segunda, de hora em hora das 07h às 12h: o jobstore é em memória, e um
     deploy às 07h não perde a semana, que sai na hora seguinte. A segunda
     passada não regrava nada. Sem IA."""
-    from app.services import fotografia_do_painel, painel_reunioes
+    from app.services import fotografia_do_painel
 
     try:
-        gravadas = fotografia_do_painel.fotografar_semana(_supabase(), hoje=_hoje(), agora=painel_reunioes.agora_utc())
+        gravadas = fotografia_do_painel.fotografar_semana(_supabase(), hoje=relogio.hoje(), agora=relogio.agora())
     except Exception as e:
         logger.error(f"[Cron] Erro em fotografar_painel_de_reunioes: {type(e).__name__}")
         return
@@ -185,7 +181,7 @@ def enviar_lembretes_24h() -> None:
          completamente, deixa para o tick seguinte.
     """
     supabase = _supabase()
-    agora = datetime.now(tz=_TZ)
+    agora = relogio.agora().astimezone(_TZ)
     hoje_iso = agora.date().isoformat()
     # +25h dá margem pra capturar reuniões da virada de dia mesmo se o job atrasar uns minutos.
     limite_iso = (agora + timedelta(hours=25)).date().isoformat()
@@ -311,7 +307,7 @@ def reconciliar_vinculos_tecnologia() -> None:
     from app.services import tecnologia_perguntas
 
     try:
-        lembradas = tecnologia_perguntas.lembrar(_supabase(), datetime.now(tz=ZoneInfo("UTC")))
+        lembradas = tecnologia_perguntas.lembrar(_supabase(), relogio.agora())
     except Exception as e:
         logger.error(f"[Cron] Erro no lembrete das Perguntas da Vitta: {e}", exc_info=True)
     else:
@@ -325,14 +321,12 @@ def despachar_notificacoes_ouvidoria() -> None:
     Duas filas caem aqui: a que esperou a janela comercial (notificação não
     crítica gerada fora do expediente) e a que falhou e voltou com backoff.
     Idempotente: o que já saiu está marcado como enviada e não é lido de novo."""
-    from app.routers.ouvidoria import carregar_feriados
     from app.services import ouvidoria_notificacoes
+    from app.services.feriados import carregar_feriados
 
     supabase = _supabase()
     try:
-        entregues = ouvidoria_notificacoes.despachar_pendentes(
-            supabase, datetime.now(tz=ZoneInfo("UTC")), carregar_feriados(supabase)
-        )
+        entregues = ouvidoria_notificacoes.despachar_pendentes(supabase, relogio.agora(), carregar_feriados(supabase))
     except Exception as e:
         logger.error(f"[Cron] Erro em despachar_notificacoes_ouvidoria: {e}", exc_info=True)
         return
@@ -346,14 +340,12 @@ def cobrar_prazos_ouvidoria() -> None:
     O degrau do vencimento: titular e substituto recebem PRAZO_ROMPIDO e o
     movimento entra na trilha uma única vez por caso. Idempotente: o carimbo
     `prazo_rompido_em` impede cobrança dupla."""
-    from app.routers.ouvidoria import carregar_feriados
     from app.services import ouvidoria_cobranca
+    from app.services.feriados import carregar_feriados
 
     supabase = _supabase()
     try:
-        cobrados = ouvidoria_cobranca.cobrar_prazos_rompidos(
-            supabase, datetime.now(tz=ZoneInfo("UTC")), carregar_feriados(supabase)
-        )
+        cobrados = ouvidoria_cobranca.cobrar_prazos_rompidos(supabase, relogio.agora(), carregar_feriados(supabase))
     except Exception as e:
         logger.error(f"[Cron] Erro em cobrar_prazos_ouvidoria: {e}", exc_info=True)
         return
@@ -364,18 +356,16 @@ def cobrar_prazos_ouvidoria() -> None:
 def escalonar_prazos_ouvidoria() -> None:
     """Sobe os degraus da escada de escalonamento da Ouvidoria (issue #336).
 
-    Véspera do vencimento avisa o titular; 24h úteis sem resposta cobram o
-    gestor da área (ou a Diretoria, quando o setor não tem gestor); 48h úteis
-    levam o caso à Diretoria Executiva. Idempotente: cada degrau tem carimbo
-    próprio e não sobe duas vezes."""
-    from app.routers.ouvidoria import carregar_feriados
+    Véspera do vencimento avisa titular e substituto; 48h úteis levam o caso à
+    Diretoria Executiva. O gestor é cobrado no vencimento, pela cobrança de
+    prazo rompido (ADR 0121). Idempotente: cada degrau tem carimbo próprio e
+    não sobe duas vezes."""
     from app.services import ouvidoria_escalonamento
+    from app.services.feriados import carregar_feriados
 
     supabase = _supabase()
     try:
-        subidos = ouvidoria_escalonamento.escalar_prazos(
-            supabase, datetime.now(tz=ZoneInfo("UTC")), carregar_feriados(supabase)
-        )
+        subidos = ouvidoria_escalonamento.escalar_prazos(supabase, relogio.agora(), carregar_feriados(supabase))
     except Exception as e:
         logger.error(f"[Cron] Erro em escalonar_prazos_ouvidoria: {e}", exc_info=True)
     else:
@@ -389,9 +379,7 @@ def escalonar_prazos_ouvidoria() -> None:
     from app.services import ouvidoria_nucleo
 
     try:
-        do_nucleo = ouvidoria_nucleo.cobrar_o_recebido(
-            supabase, datetime.now(tz=ZoneInfo("UTC")), carregar_feriados(supabase)
-        )
+        do_nucleo = ouvidoria_nucleo.cobrar_o_recebido(supabase, relogio.agora(), carregar_feriados(supabase))
     except Exception as e:
         logger.error(f"[Cron] Erro na cobrança do Núcleo de Segurança do Paciente: {e}", exc_info=True)
         return
@@ -403,13 +391,13 @@ def reenviar_elogios_ouvidoria() -> None:
     """Reenvia, uma vez só, o elogio que o setor não confirmou em 5 dias úteis
     (issue #1618, ADR 0088). Idempotente: o carimbo `reenviado_em` impede o
     segundo reenvio."""
-    from app.routers.ouvidoria import carregar_feriados
     from app.services import ouvidoria_acionamentos
+    from app.services.feriados import carregar_feriados
 
     supabase = _supabase()
     try:
         reenviados = ouvidoria_acionamentos.reenviar_os_esquecidos(
-            supabase, datetime.now(tz=ZoneInfo("UTC")), carregar_feriados(supabase)
+            supabase, relogio.agora(), carregar_feriados(supabase)
         )
     except Exception as e:
         logger.error(f"[Cron] Erro em reenviar_elogios_ouvidoria: {e}", exc_info=True)
@@ -440,7 +428,7 @@ def anonimizar_manifestacoes_antigas() -> None:
     from app.services import ouvidoria_retencao
 
     supabase = _supabase()
-    agora = datetime.now(tz=ZoneInfo("UTC"))
+    agora = relogio.agora()
     try:
         anonimizadas = ouvidoria_retencao.anonimizar_encerradas_antigas(supabase, agora)
     except Exception as e:
@@ -480,7 +468,7 @@ def expurgar_arquivos_contas_medicas() -> None:
     e o traceback podem carregar a chave do bucket, e o arquivo é prontuário."""
     from app.services import contas_medicas_retencao
 
-    agora = datetime.now(tz=ZoneInfo("UTC"))
+    agora = relogio.agora()
     try:
         rodada = contas_medicas_retencao.apagar_arquivos_vencidos(_supabase(), agora)
     except Exception as e:
@@ -502,13 +490,9 @@ def processar_fila_contas_medicas() -> None:
     from app.services.contas_medicas import processamento
 
     try:
-        processamento.alimentar_fila(_supabase(), datetime.now(tz=ZoneInfo("UTC")))
+        processamento.alimentar_fila(_supabase(), relogio.agora())
     except Exception as e:
         logger.error(f"[Cron] Erro em processar_fila_contas_medicas: {type(e).__name__}")
-
-
-def _hoje_em_sao_paulo() -> date:
-    return datetime.now(tz=_TZ).date()
 
 
 def avisar_contratos_contas_medicas() -> None:
@@ -521,7 +505,7 @@ def avisar_contratos_contas_medicas() -> None:
     from app.services.contas_medicas import contratos
 
     try:
-        avisados = contratos.avisar_contratos(_supabase(), _hoje_em_sao_paulo())
+        avisados = contratos.avisar_contratos(_supabase(), relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em avisar_contratos_contas_medicas: {type(e).__name__}")
         return
@@ -537,7 +521,7 @@ def buscar_nota_do_google() -> None:
 
     try:
         linha = ouvidoria_nota_google.buscar_e_gravar(
-            _supabase(), datetime.now(tz=ZoneInfo("UTC")), chave=settings.google_places_api_key
+            _supabase(), relogio.agora(), chave=settings.google_places_api_key
         )
     except Exception as e:
         logger.error(f"[Cron] Erro em buscar_nota_do_google: {type(e).__name__}")
@@ -552,7 +536,7 @@ def lembrar_agenda_regulatoria() -> None:
     from app.services.seguranca_do_paciente import agenda
 
     try:
-        criados = agenda.lembrar(_supabase(), _hoje_em_sao_paulo())
+        criados = agenda.lembrar(_supabase(), relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em lembrar_agenda_regulatoria: {type(e).__name__}")
         return
@@ -566,7 +550,7 @@ def lembrar_recalibracao_do_agente() -> None:
     from app.services.seguranca_do_paciente import recalibracao
 
     try:
-        criadas = recalibracao.lembrar(_supabase(), _hoje_em_sao_paulo())
+        criadas = recalibracao.lembrar(_supabase(), relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em lembrar_recalibracao_do_agente: {type(e).__name__}")
         return
@@ -581,7 +565,7 @@ def alertar_prazos_de_72_horas_nsp() -> None:
     from app.services.seguranca_do_paciente import acao_de_hoje
 
     try:
-        registrados = acao_de_hoje.alertar_os_prazos_de_72_horas(_supabase(), datetime.now(tz=ZoneInfo("UTC")))
+        registrados = acao_de_hoje.alertar_os_prazos_de_72_horas(_supabase(), relogio.agora())
     except Exception as e:
         logger.error(f"[Cron] Erro em alertar_prazos_de_72_horas_nsp: {type(e).__name__}")
         return
@@ -593,7 +577,7 @@ def avisar_termo_e_vigencia_nsp() -> None:
     """Os avisos do Termo sem assinatura e do fim da vigência do Núcleo (issue
     #1770). Os marcos, os destinatários e a guarda de um aviso por marco vivem
     no serviço; aqui, só o relógio."""
-    from app.routers.ouvidoria import carregar_feriados
+    from app.services.feriados import carregar_feriados
     from app.services.seguranca_do_paciente import avisos
 
     try:
@@ -602,8 +586,8 @@ def avisar_termo_e_vigencia_nsp() -> None:
         # e-mail (issue #1985): no fim de semana e no feriado, o aviso espera.
         resultado = avisos.avisar(
             supabase,
-            _hoje_em_sao_paulo(),
-            agora=datetime.now(tz=ZoneInfo("UTC")),
+            relogio.hoje(),
+            agora=relogio.agora(),
             feriados=carregar_feriados(supabase),
         )
     except Exception as e:
@@ -623,7 +607,7 @@ def enviar_email_de_segunda() -> None:
     from app.services import email_de_segunda
 
     try:
-        enviados = email_de_segunda.enviar_semana(_supabase(), hoje=_hoje())
+        enviados = email_de_segunda.enviar_semana(_supabase(), hoje=relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em enviar_email_de_segunda: {type(e).__name__}")
         return
@@ -637,7 +621,7 @@ def despachar_emails_nsp() -> None:
     reenvio único do encaminhamento sem Recebido (issue #1996)."""
     from app.services.seguranca_do_paciente import emails, recebimento
 
-    agora = datetime.now(tz=ZoneInfo("UTC"))
+    agora = relogio.agora()
     try:
         reenviados = recebimento.reenviar_os_esquecidos(_supabase(), agora)
     except Exception as e:
@@ -664,7 +648,7 @@ def avisar_na_hora_conduta() -> None:
     from app.services.conduta import avisos
 
     try:
-        resultado = avisos.despachar(_supabase(), _hoje_em_sao_paulo(), so_na_hora=True)
+        resultado = avisos.despachar(_supabase(), relogio.hoje(), so_na_hora=True)
     except Exception as e:
         logger.error(f"[Cron] Erro em avisar_na_hora_conduta: {type(e).__name__}")
         return
@@ -679,7 +663,7 @@ def rodada_de_avisos_conduta() -> None:
     from app.services.conduta import avisos
 
     try:
-        resultado = avisos.rodada_do_dia(_supabase(), _hoje_em_sao_paulo())
+        resultado = avisos.rodada_do_dia(_supabase(), relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em rodada_de_avisos_conduta: {type(e).__name__}")
         return
@@ -694,7 +678,7 @@ def guarda_conduta() -> None:
     from app.services.conduta import guarda
 
     try:
-        resultado = guarda.rodada(_supabase(), _hoje_em_sao_paulo())
+        resultado = guarda.rodada(_supabase(), relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em guarda_conduta: {type(e).__name__}")
         return
@@ -712,7 +696,7 @@ def encerrar_atas_do_nucleo() -> None:
     from app.services.seguranca_do_paciente import assinatura_da_ata
 
     try:
-        resultado = assinatura_da_ata.encerrar_atas(_supabase(), _hoje_em_sao_paulo())
+        resultado = assinatura_da_ata.encerrar_atas(_supabase(), relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em encerrar_atas_do_nucleo: {type(e).__name__}")
         return
@@ -726,7 +710,7 @@ def apagar_transcricoes_do_nucleo() -> None:
     from app.services.seguranca_do_paciente import assinatura_da_ata
 
     try:
-        apagadas = assinatura_da_ata.apagar_transcricoes(_supabase(), _hoje_em_sao_paulo())
+        apagadas = assinatura_da_ata.apagar_transcricoes(_supabase(), relogio.hoje())
     except Exception as e:
         logger.error(f"[Cron] Erro em apagar_transcricoes_do_nucleo: {type(e).__name__}")
         return
@@ -779,7 +763,7 @@ def enviar_relatorio_quinzenal() -> None:
     PDF todo dia e passa a depender do reenvio pelo painel (issue #434)."""
     from app.services import ouvidoria_relatorio
 
-    agora = datetime.now(tz=ZoneInfo("UTC"))
+    agora = relogio.agora()
     try:
         supabase = _supabase()
         periodo = ouvidoria_relatorio.quinzena_encerrada(agora.astimezone(_TZ).date())
@@ -817,7 +801,7 @@ def enviar_relatorio_mensal() -> None:
     envio: o relatório sai sem a seção de sugestões, com aviso no lugar."""
     from app.services import ouvidoria_relatorio
 
-    agora = datetime.now(tz=ZoneInfo("UTC"))
+    agora = relogio.agora()
     try:
         supabase = _supabase()
         periodo = ouvidoria_relatorio.mes_encerrado(agora.astimezone(_TZ).date())

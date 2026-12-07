@@ -12,7 +12,7 @@
  * intenção de hover; o mouse numa semana abre a prévia do que saiu nela, e o
  * clique (no celular, o toque) marca a semana para a lista filtrar (issue
  * #1704); as outras semanas ficam apagadas até desmarcar. Os números sobem contando e as barras crescem escalonadas; para quem pede menos
- * movimento, tudo aparece pronto. Abaixo de 720px, tudo vira uma coluna.
+ * movimento, tudo aparece pronto. Abaixo do `md` (768 px), tudo vira uma coluna.
  */
 
 import { useId } from "react";
@@ -295,7 +295,7 @@ export function RitmoDasEntregas({
   return (
     <section
       aria-label="Ritmo das entregas"
-      className="grid gap-3 min-[720px]:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] min-[720px]:items-start"
+      className="grid gap-3 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:items-start"
     >
       <div className="grid gap-3">
         <NumeroDoRitmo

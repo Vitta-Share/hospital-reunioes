@@ -1,5 +1,17 @@
 import Link from "next/link";
 
+import { visualNovoLigado } from "@/lib/visual-novo";
+
+/**
+ * O link de cada linha do trilho. No visual novo o fundo do ponteiro em cima é
+ * o token da superfície rebaixada (issue #2405); sem a chave, fica como hoje.
+ */
+function classeDoLinkDoTrilho(): string {
+  return visualNovoLigado()
+    ? "block py-3 px-1 rounded-lg hover:bg-(--cor-superficie-rebaixada)"
+    : "block py-3 px-1 rounded-lg hover:bg-slate-50";
+}
+
 /** Uma linha do trilho do Início (issue #1936): a próxima Reunião. */
 export interface ItemDoTrilho {
   tipo: string;
@@ -58,7 +70,7 @@ function RotinasDoCicloNoTrilho({ rotinas }: { rotinas: RotinaDoCiclo[] }) {
       <ul>
         {rotinas.map((rotina) => (
           <li key={rotina.id} className="border-b border-border">
-            <Link href={rotina.destino} className="block py-3 px-1 rounded-lg hover:bg-slate-50">
+            <Link href={rotina.destino} className={classeDoLinkDoTrilho()}>
               <span className="block text-sm text-text leading-snug">{rotina.titulo}</span>
               <span className="block text-xs text-text-secondary mt-0.5 tabular-nums">
                 {`Até ${diaEMes(rotina.ciclo_fim)}, ${rotina.verificacao ? MARCA[rotina.verificacao] : "falta marcar"}`}
@@ -105,7 +117,7 @@ function ProximasReunioes({ itens, hoje }: { itens: ItemDoTrilho[]; hoje: string
         <ul>
           {itens.map((item) => (
             <li key={`${item.tipo}:${item.id}`} className="border-b border-border">
-              <Link href={item.destino} className="block py-3 px-1 rounded-lg hover:bg-slate-50">
+              <Link href={item.destino} className={classeDoLinkDoTrilho()}>
                 <span className="block text-xs text-text-secondary tabular-nums">{quando(item, hoje)}</span>
                 <span className="block text-sm text-text mt-0.5 leading-snug">{item.titulo}</span>
                 <span className="block text-xs text-text-secondary mt-0.5">

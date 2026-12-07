@@ -57,10 +57,6 @@ DIAS_DA_ATA_PARADA = 3
 DIAS_DO_RANKING = 90
 
 
-def agora_utc() -> datetime:
-    return datetime.now(UTC)
-
-
 class CardsDoPainel(BaseModel):
     atas_paradas: int = 0
     aguardam_assinatura: int = 0

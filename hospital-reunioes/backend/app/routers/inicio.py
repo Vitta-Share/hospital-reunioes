@@ -18,14 +18,23 @@ from app.dependencies import (
     get_supabase_client,
     is_secretaria,
 )
-from app.services.inicio import Inicio, entregas, montar_inicio, quem_responde, registro_de_acesso
+from app.services import relogio
+from app.services.inicio import (
+    ContadoresDoMenu,
+    Inicio,
+    contadores_do_menu,
+    entregas,
+    montar_inicio,
+    quem_responde,
+    registro_de_acesso,
+)
 from app.services.inicio.regras import FUSO
 
 router = APIRouter(prefix="/inicio", tags=["inicio"])
 
 
 def agora_em_brasilia() -> datetime:
-    return datetime.now(tz=FUSO)
+    return relogio.agora().astimezone(FUSO)
 
 
 @router.get("", response_model=Inicio)
@@ -42,6 +51,22 @@ async def get_inicio(
     if me:
         registro_de_acesso.marcar(supabase, me["id"], agora.astimezone(FUSO).date())
     return montar_inicio(supabase, me, agora)
+
+
+@router.get("/contadores-do-menu", response_model=ContadoresDoMenu)
+async def get_contadores_do_menu(
+    current_user: dict = Depends(get_current_user),
+    supabase=Depends(get_supabase_client),
+) -> ContadoresDoMenu:
+    """Os contadores do menu (issue #2462): o que espera a pessoa em Pendências,
+    Rotinas, POPs, Ouvidoria e NSP, pelas fontes do Início. A Secretária não tem
+    Início: o menu dela fica sem contador, sem erro, porque o menu pede em toda
+    tela."""
+    me = await get_participante_for_user(current_user, supabase)
+    barrar_desligado(me)
+    if is_secretaria(me):
+        return ContadoresDoMenu()
+    return contadores_do_menu(supabase, me, agora_em_brasilia())
 
 
 @router.get("/quem-responde", response_model=quem_responde.QuemRespondeAVoce | None)

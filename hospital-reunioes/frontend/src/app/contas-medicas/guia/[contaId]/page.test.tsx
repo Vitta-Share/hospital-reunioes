@@ -354,11 +354,11 @@ describe("a faixa dos números", () => {
 });
 
 describe("a Mesa de trabalho", () => {
-  it("duas colunas a partir de 1000 px, com a lista antes do Item da vez", async () => {
+  it("duas colunas a partir do computador (lg, 1040 px), com a lista antes do Item da vez", async () => {
     await abrir();
 
     const mesa = screen.getByRole("region", { name: "Mesa de trabalho" });
-    expect(mesa.className).toContain("min-[1000px]:grid-cols-");
+    expect(mesa.className).toContain("lg:grid-cols-");
     expect(mesa.className).toMatch(/(^| )grid-cols-1( |$)/);
     expect(aLista().compareDocumentPosition(oItem()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -458,7 +458,7 @@ describe("o Item da vez", () => {
     await abrir();
 
     const etiqueta = within(oItem()).getByText("SE NECESSÁRIO · SEM REGISTRO NO MV");
-    expect(etiqueta.className).toContain("bg-[#FEF3C7]");
+    expect(etiqueta.className).toContain("bg-aviso-fundo");
     fireEvent.click(within(oItem()).getByRole("button", { name: "Não procede" }));
     expect((within(oItem()).getByLabelText("Sem evidência no prontuário") as HTMLInputElement).checked).toBe(true);
     fireEvent.click(within(oItem()).getByRole("button", { name: "Confirmar Não procede" }));
@@ -819,9 +819,9 @@ describe("o Auditor em painel lateral (issue #1957)", () => {
     expect(screen.queryByRole("dialog", { name: "Falar com o auditor" })).toBeNull();
   });
 
-  it("com o painel aberto, a página guarda o lugar dele a partir de 1600 px e o Item da vez fica à vista", async () => {
+  it("com o painel aberto, a página guarda o lugar dele a partir do 2xl (1600 px) e o Item da vez fica à vista", async () => {
     await abrir();
-    const RESERVA = "min-[1600px]:pr-[24rem]";
+    const RESERVA = "2xl:pr-[24rem]";
     expect(screen.getByTestId("guia").className.split(" ")).not.toContain(RESERVA);
 
     fireEvent.click(screen.getByRole("button", { name: "Falar com o auditor" }));

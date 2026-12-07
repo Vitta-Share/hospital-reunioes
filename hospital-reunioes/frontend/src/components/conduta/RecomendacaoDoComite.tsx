@@ -18,9 +18,9 @@ import {
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
 const CAMPO = "w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-slate-900";
 const BOTAO =
-  "inline-flex items-center justify-center rounded-xl bg-[#282760] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1f1e4d] disabled:bg-slate-300 w-full sm:w-auto";
+  "inline-flex items-center justify-center rounded-xl bg-marca px-4 py-2.5 text-sm font-semibold text-white hover:bg-marca-escura disabled:bg-slate-300 w-full sm:w-auto";
 const BOTAO_CLARO =
-  "inline-flex items-center justify-center rounded-xl border border-[#282760] bg-white px-4 py-2.5 text-sm font-semibold text-[#282760] disabled:opacity-50 w-full sm:w-auto";
+  "inline-flex items-center justify-center rounded-xl border border-marca bg-white px-4 py-2.5 text-sm font-semibold text-marca disabled:opacity-50 w-full sm:w-auto";
 
 function Falha({ texto }: { texto: string }) {
   return (
@@ -53,7 +53,7 @@ export function ListaDeRecomendacoes() {
         <li key={r.id}>
           <Link
             href={`/comite-de-conduta/recomendacoes/${r.id}`}
-            className={`${CARTAO} flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 px-4 py-3 hover:border-[#282760]`}
+            className={`${CARTAO} flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 px-4 py-3 hover:border-marca`}
           >
             <span className="text-sm font-semibold text-slate-900 tabular-nums">{r.protocolo}</span>
             <span className="text-xs text-slate-500">{`Enviada em ${dataCurta(r.enviado_a_direcao_em)}`}</span>

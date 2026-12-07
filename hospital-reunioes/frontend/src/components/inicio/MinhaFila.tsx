@@ -1,11 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 
+import { PendenciaDetailModal } from "@/components/pendencias/PendenciaDetailModal";
 import { useMovimentoReduzido } from "@/hooks/useMovimentoReduzido";
-import { createClient } from "@/lib/supabase/client";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import type { Pendencia } from "@/types";
 
+import { cabecalhoDeAcesso, eCliqueComum, tokenDeAcesso } from "./acesso";
+import { InicioNoVisualNovo } from "./InicioNoVisualNovo";
 import { Trilho, type ItemDoTrilho, type RotinaDoCiclo } from "./Trilho";
 
 export type GrupoDoInicio = "passou_do_prazo" | "ate_48_horas" | "proximos_7_dias";
@@ -31,6 +35,12 @@ export interface ItemDoInicio {
   dias_de_atraso: number | null;
   /** Só no grupo Sem prazo: há quantos dias o item espera. */
   dias_esperando?: number | null;
+  /** O Nível do prazo (0 a 5) que o servidor calculou (issue #2388, ADR 0118). */
+  nivel_do_prazo?: number | null;
+  /** O que o selo de situação diz, em até 20 letras ("Vencido há 9 dias"). */
+  rotulo_do_selo?: string | null;
+  /** A Reunião de onde o item veio: o "Ver a Reunião de origem" (issue #2405). */
+  id_reuniao?: string | null;
 }
 
 /** A linha de resumo de uma fila sem responsável nomeado (ADR 0104, decisão 6). */
@@ -45,7 +55,10 @@ export interface FilaDoPapel {
 
 export interface InicioDaPessoa {
   hoje: string;
-  frase: { titulo: string; apoio: string };
+  /** "Bom dia, Aurora!", pela hora de Brasília: o título do visual novo (issue #2405). */
+  saudacao?: string;
+  /** `situacao`: a frase inteira sem o nome na frente, para o visual novo (issue #2405). */
+  frase: { titulo: string; apoio: string; situacao?: string };
   /** Nada vencido nem para as próximas 48 horas, como na frase (issue #1946). */
   em_dia?: boolean;
   contadores: Record<GrupoDoInicio, number>;
@@ -119,13 +132,6 @@ function Quando({ item, hoje }: { item: ItemDoInicio; hoje: string }) {
   );
 }
 
-async function cabecalhoDeAcesso(): Promise<Record<string, string>> {
-  const {
-    data: { session },
-  } = await createClient().auth.getSession();
-  return session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
-}
-
 /**
  * A ação de um clique (ADR 0104, decisão 3): chama a rota que o servidor
  * mandou, sem sair do Início, e pede o Início de novo para a linha sair e a
@@ -187,12 +193,23 @@ function Linha({
   hoje,
   entrada,
   aoResolver,
+  aoAbrirPendencia,
 }: {
   item: ItemDoInicio;
   hoje: string;
   entrada: number | null;
   aoResolver: () => void;
+  aoAbrirPendencia: (id: string) => void;
 }) {
+  // A Pendência abre em pop-up no próprio Início; o destino continua no link.
+  const abrirNoPopUp =
+    item.tipo === "pendencia"
+      ? (evento: MouseEvent) => {
+          if (!eCliqueComum(evento)) return;
+          evento.preventDefault();
+          aoAbrirPendencia(item.id);
+        }
+      : undefined;
   const classeDoBotao = `uppercase tracking-wide text-xs text-center max-w-full sm:whitespace-nowrap rounded-lg px-3.5 py-2 border border-primary motion-safe:transition-colors ${
     item.grupo === "passou_do_prazo" ? BOTAO_VENCIDO : BOTAO_DOS_OUTROS
   }`;
@@ -222,7 +239,12 @@ function Linha({
         {item.acao_de_um_clique ? (
           <BotaoDeUmClique acao={item.acao_de_um_clique} className={classeDoBotao} aoResolver={aoResolver} />
         ) : (
-          <Link href={item.destino} aria-label={`${item.acao}: ${item.titulo}`} className={classeDoBotao}>
+          <Link
+            href={item.destino}
+            onClick={abrirNoPopUp}
+            aria-label={`${item.acao}: ${item.titulo}`}
+            className={classeDoBotao}
+          >
             {item.acao}
           </Link>
         )}
@@ -257,7 +279,10 @@ function tituloDaAba(vencidos: number): string {
 export function MinhaFila({ aoCarregar }: { aoCarregar?: (inicio: InicioDaPessoa) => void } = {}) {
   const [inicio, setInicio] = useState<InicioDaPessoa | null>(null);
   const [falhou, setFalhou] = useState(false);
+  const [aberta, setAberta] = useState<{ pendencia: Pendencia; token: string | null } | null>(null);
+  const [falhouAoAbrir, setFalhouAoAbrir] = useState(false);
   const movimentoReduzido = useMovimentoReduzido();
+  const visualNovo = useVisualNovo();
   // Quem monta a tela fica sabendo do Início que chegou (se a pessoa está em
   // dia, issue #1946), sem refazer o pedido quando a função muda.
   const avisar = useRef(aoCarregar);
@@ -278,6 +303,22 @@ export function MinhaFila({ aoCarregar }: { aoCarregar?: (inicio: InicioDaPessoa
       }
     } catch {
       if (vivo()) setFalhou(true);
+    }
+  }, []);
+
+  // A Pendência do Início abre em pop-up, sem sair da tela: o mesmo detalhe
+  // do quadro de pendências, com as ações que o servidor permite.
+  const abrirPendencia = useCallback(async (id: string) => {
+    setFalhouAoAbrir(false);
+    try {
+      const token = await tokenDeAcesso();
+      const res = await fetch(`/api/pendencias/${encodeURIComponent(id)}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      setAberta({ pendencia: (await res.json()) as Pendencia, token });
+    } catch {
+      setFalhouAoAbrir(true);
     }
   }, []);
 
@@ -319,6 +360,30 @@ export function MinhaFila({ aoCarregar }: { aoCarregar?: (inicio: InicioDaPessoa
         ["proximos_7_dias", inicio.contadores.proximos_7_dias, "nos próximos 7 dias"],
       ]
     : [];
+
+  if (visualNovo) {
+    return (
+      <>
+        <InicioNoVisualNovo
+          inicio={inicio}
+          falhouAoAbrir={falhouAoAbrir}
+          aoResolver={() => carregar()}
+          aoAbrirPendencia={abrirPendencia}
+        />
+        {aberta && (
+          <PendenciaDetailModal
+            pendencia={aberta.pendencia}
+            token={aberta.token}
+            onClose={() => {
+              setAberta(null);
+              carregar();
+            }}
+            onPendenciaUpdated={(atualizada) => setAberta((atual) => (atual ? { ...atual, pendencia: atualizada } : atual))}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="bg-white rounded-2xl border border-border overflow-hidden">
@@ -377,6 +442,12 @@ export function MinhaFila({ aoCarregar }: { aoCarregar?: (inicio: InicioDaPessoa
               </p>
             ))}
 
+            {falhouAoAbrir && (
+              <p role="alert" className="text-sm text-text-secondary">
+                Não deu para abrir a Pendência agora. Tente de novo em instantes.
+              </p>
+            )}
+
             {grupos.length === 0 ? (
               <p className="text-base text-text">Nada vencido e nada para os próximos 7 dias.</p>
             ) : (
@@ -398,6 +469,7 @@ export function MinhaFila({ aoCarregar }: { aoCarregar?: (inicio: InicioDaPessoa
                         hoje={inicio.hoje}
                         entrada={grupo.chave === "passou_do_prazo" && !movimentoReduzido ? indice : null}
                         aoResolver={() => carregar()}
+                        aoAbrirPendencia={abrirPendencia}
                       />
                     ))}
                   </ul>
@@ -437,6 +509,20 @@ export function MinhaFila({ aoCarregar }: { aoCarregar?: (inicio: InicioDaPessoa
           </div>
           <Trilho itens={inicio.trilho} hoje={inicio.hoje} rotinas={inicio.rotinas_do_ciclo ?? []} />
         </div>
+      )}
+
+      {/* Fechar o pop-up deixa a pessoa no Início e pede a fila de novo: a
+          Pendência concluída ali sai do grupo dela. */}
+      {aberta && (
+        <PendenciaDetailModal
+          pendencia={aberta.pendencia}
+          token={aberta.token}
+          onClose={() => {
+            setAberta(null);
+            carregar();
+          }}
+          onPendenciaUpdated={(atualizada) => setAberta((atual) => (atual ? { ...atual, pendencia: atualizada } : atual))}
+        />
       )}
     </div>
   );
