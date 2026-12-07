@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -85,3 +86,56 @@ def test_amostra_com_a_chave_desligada_gera_os_15_pdfs_e_os_35_emails(amostra_de
     assert emails == _modelos_de_email()
     for pdf in (amostra_desligada / "pdf").glob("*.pdf"):
         assert pdf.read_bytes().startswith(b"%PDF"), pdf.name
+
+
+def test_pagina_lista_cada_modelo_pelo_nome_com_o_documento_aberto(amostra_desligada):
+    pagina = (amostra_desligada / "index.html").read_text(encoding="utf-8")
+    secoes = re.findall(r"<section><h3>(.+?)</h3>.*?<iframe src=\"(.+?)\"", pagina)
+
+    abertos = {caminho for _nome, caminho in secoes}
+    arquivos = {f"pdf/{f.name}" for f in (amostra_desligada / "pdf").glob("*.pdf")}
+    arquivos |= {f"email/{f.name}" for f in (amostra_desligada / "email").glob("*.html")}
+    assert len(secoes) == 50
+    assert abertos == arquivos
+    nomes = {caminho: nome for nome, caminho in secoes}
+    assert nomes["pdf/ata_template.pdf"] == "Ata de reunião"
+    assert nomes["email/acesso_recovery.html"] == "Acesso: troca de senha"
+    assert len(set(nomes.values())) == 50
+
+
+def test_sem_a_opcao_de_envio_nenhum_email_sai(tmp_path, envios):
+    _script().main(["--saida", str(tmp_path), "--chave", "desligada"])
+
+    assert envios == []
+
+
+def test_com_a_opcao_e_um_endereco_sai_um_email_de_cada_um_dos_35_modelos(tmp_path, envios):
+    _script().main(["--saida", str(tmp_path), "--chave", "desligada", "--enviar-para", "diretor@exemplo.com.br"])
+
+    assert len(envios) == 35
+    assert {destinatario for destinatario, _ in envios} == {"diretor@exemplo.com.br"}
+    corpos = {corpo for _, corpo in envios}
+    for arquivo in (tmp_path / "email").glob("*.html"):
+        assert arquivo.read_text(encoding="utf-8") in corpos, arquivo.name
+
+
+def test_opcao_de_envio_sem_endereco_e_recusada(tmp_path, envios):
+    with pytest.raises(SystemExit):
+        _script().main(["--saida", str(tmp_path), "--enviar-para"])
+
+    assert envios == []
+
+
+def test_nenhum_dado_real_entra_nos_exemplos(amostra_desligada):
+    """Endereço de e-mail e link só saem fictícios: o que não é do domínio de
+    exemplo tem que vir escrito no próprio modelo."""
+    modelos = "".join(f.read_text(encoding="utf-8") for f in TEMPLATES.glob("*.html"))
+    modelos += "".join(f.read_text(encoding="utf-8") for f in TEMPLATES_DE_ACESSO.glob("*.html"))
+    saidas = [f.read_text(encoding="utf-8") for f in (amostra_desligada / "email").glob("*.html")]
+    saidas.append((amostra_desligada / "index.html").read_text(encoding="utf-8"))
+
+    for saida in saidas:
+        for endereco in re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", saida):
+            assert endereco.endswith("exemplo.com.br") or endereco in modelos, endereco
+        for link in re.findall(r"https?://[^\s\"'<>)]+", saida):
+            assert "exemplo.com.br" in link or link in modelos, link
