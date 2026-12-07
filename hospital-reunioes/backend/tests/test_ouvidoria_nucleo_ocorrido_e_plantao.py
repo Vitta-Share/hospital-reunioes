@@ -19,6 +19,7 @@ from test_nsp_caso_vindo_da_ouvidoria import (  # noqa: E402, F401
     SETOR_ID,
     _banco,
     _client,
+    _paragrafo,
     _reset_rate_limiter,
     emails,
 )
@@ -77,3 +78,14 @@ class TestOPlantao:
         notificacao = _notificacao(supabase)
         assert notificacao["turno"] is None
         assert dados_minimos.estados(notificacao, paciente=None)["plantao"] == dados_minimos.NAO_INFORMADO
+
+
+class TestOKitDeConhecimento:
+    def test_o_kit_da_ouvidoria_diz_que_a_data_de_abertura_nao_entra_e_que_a_madrugada_chega(self):
+        trecho = _paragrafo("ouvidoria.md", "COMPLETAR PARA ENCAMINHAR")
+        for termo in (
+            "a data de abertura nunca entra no lugar da data do ocorrido",
+            "o plantão, inclusive o da madrugada",
+            "a data do ocorrido e o plantão que o caso não trouxer chegam marcados como não informados",
+        ):
+            assert termo in trecho, termo

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
-import { CHEGOU_AO_PACIENTE, TURNOS } from "@/lib/seguranca-do-paciente/notificacao";
+import { CHEGOU_AO_PACIENTE, rotuloDoTurno } from "@/lib/seguranca-do-paciente/notificacao";
 import type { NotificacaoExterna, PrazoDoCaso } from "@/lib/seguranca-do-paciente/prazos";
 import { ESTADOS, formatarData, ORIGENS, QuemNotificou, type Caso } from "./NotificacoesDoNucleo";
 import { PrazosDoCaso } from "./PrazosDoCaso";
@@ -181,7 +181,7 @@ export function CasoDoNucleo({ id }: { id: string }) {
   }
 
   const chegou = CHEGOU_AO_PACIENTE.find((c) => c.valor === caso.chegou_ao_paciente)?.rotulo;
-  const turno = TURNOS.find((t) => t.valor === caso.turno)?.rotulo;
+  const turno = rotuloDoTurno(caso.turno);
   return (
     <article className={`${CARTAO} px-4 py-4 md:px-6 md:py-5 space-y-4`}>
       <header className="space-y-2">

@@ -7,7 +7,7 @@ import { AlertCircle, AlertTriangle, CheckCircle2, Loader2, Sparkles } from "luc
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { Select } from "@/components/ui/Select";
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
-import { CHEGOU_AO_PACIENTE, PERCEBIDO, TURNOS } from "@/lib/seguranca-do-paciente/notificacao";
+import { CHEGOU_AO_PACIENTE, PERCEBIDO, rotuloDoTurno } from "@/lib/seguranca-do-paciente/notificacao";
 import { formatarDataHora } from "@/lib/seguranca-do-paciente/prazos";
 import {
   CAMPOS,
@@ -154,7 +154,7 @@ function valorDoCampo(campo: string, s: LinhaDeTriagem, categorias: Tela["opcoes
 /** O relato, as respostas de quem notificou e os anexos. */
 function LadoDoRelato({ caso }: { caso: Caso & { percebido_ou_reclamacao?: string | null } }) {
   const chegou = CHEGOU_AO_PACIENTE.find((c) => c.valor === caso.chegou_ao_paciente)?.rotulo;
-  const turno = TURNOS.find((t) => t.valor === caso.turno)?.rotulo;
+  const turno = rotuloDoTurno(caso.turno);
   const percebido = PERCEBIDO.find((p) => p.valor === caso.percebido_ou_reclamacao)?.rotulo;
   return (
     <div className="space-y-4">

@@ -16,6 +16,13 @@ export const TURNOS: { valor: Turno; rotulo: string }[] = [
   { valor: "noite", rotulo: "Noite" },
 ];
 
+/** O plantão do caso: os do formulário e a madrugada, que só a Ouvidoria
+ * traz (issue #2531). */
+export function rotuloDoTurno(turno: string | null | undefined): string | undefined {
+  if (turno === "madrugada") return "Madrugada";
+  return TURNOS.find((t) => t.valor === turno)?.rotulo;
+}
+
 export const CHEGOU_AO_PACIENTE: { valor: ChegouAoPaciente; rotulo: string }[] = [
   { valor: "nao", rotulo: "Não chegou" },
   { valor: "sem_dano", rotulo: "Chegou, sem dano" },
