@@ -186,6 +186,27 @@ def test_o_leito_do_formulario_do_qr_e_o_paciente_do_caso():
     assert resposta.json()["dados_minimos"]["faltam"] == []
 
 
+@pytest.mark.parametrize("pessoa", [MEMBRO, DIRETOR], ids=["membro comum", "Diretoria"])
+def test_a_lista_de_casos_nao_traz_o_leito_a_quem_nao_ve_o_paciente(pessoa):
+    """A lista segue a regra do caso aberto (issue #2560): o leito ou o
+    atendimento do formulário do QR é o paciente."""
+    resposta = _cliente(_banco_com_o_paciente(), pessoa).get("/api/nsp/notificacoes")
+
+    assert resposta.status_code == 200, resposta.text
+    casos = resposta.json()["notificacoes"]
+    assert CASO_A["id"] in [caso["id"] for caso in casos]
+    assert LEITO_DO_FORMULARIO not in resposta.text
+    assert all("leito_ou_atendimento" not in caso for caso in casos)
+
+
+def test_a_presidencia_ve_o_leito_na_lista_de_casos():
+    resposta = _cliente(_banco_com_o_paciente(), PRESIDENTE).get("/api/nsp/notificacoes")
+
+    assert resposta.status_code == 200, resposta.text
+    caso = next(c for c in resposta.json()["notificacoes"] if c["id"] == CASO_A["id"])
+    assert caso["leito_ou_atendimento"] == LEITO_DO_FORMULARIO
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 # O paciente nunca vai ao agente (o montador do pedido)
 # ═══════════════════════════════════════════════════════════════════════════
