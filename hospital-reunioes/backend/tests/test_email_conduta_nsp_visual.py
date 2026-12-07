@@ -38,8 +38,8 @@ CHEIO = {
     "quando": "10/12/2026 às 14:00",
 }
 
-VAZIO = {**CHEIO, "paragrafos": [], "botao": None}
-del VAZIO["botao"]
+# Sem parágrafos e sem `botao`: o aviso do NSP cai no texto padrão do botão.
+VAZIO = {k: v for k, v in CHEIO.items() if k != "botao"} | {"paragrafos": []}
 
 CONTEXTOS = {"cheio": CHEIO, "vazio": VAZIO}
 
