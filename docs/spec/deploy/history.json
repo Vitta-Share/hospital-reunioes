@@ -2,6 +2,56 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-07T15:19:01-03:00",
+      "sha": "f51253e29f5c1160b5a0726337b2d7705b528431",
+      "app_version": "0.414.0",
+      "subject": "PR #2577, issue #2369: Encaminhar ao Núcleo com Dados mínimos",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2577)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2367
+      ],
+      "result": "healthy",
+      "duration_seconds": 39638,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "247_nsp_dados_minimos_da_ouvidoria.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2577, issue #2369. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 45,
+          "frontend": 422
+        },
+        "health_s": 1
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-06T22:29:36-03:00",
       "sha": "c7af363e4df1af4e70ba8c7daf871a1942045238",
       "app_version": "0.413.0",
