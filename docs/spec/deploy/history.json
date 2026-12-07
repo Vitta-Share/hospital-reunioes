@@ -2,6 +2,51 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-06T22:11:46-03:00",
+      "sha": "bd1e9336874a97011aeb8e5b34c9ca027f92a8cb",
+      "app_version": "0.412.0",
+      "subject": "Onda onda-documentos-onda3: E-mails da Ouvidoria no design system, atrás da chave VISUAL_NOVO_DOCUMENTOS; E-mails do Canal de Conduta e do NSP no design system, atrás da chave VISUAL_NOVO_DOCUMENTOS; ",
+      "raw_subject": "chore(deploy): registro da onda onda-documentos-onda3 (#2567 #2565 #2566)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2526
+      ],
+      "result": "healthy",
+      "duration_seconds": 265,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-documentos-onda3: PR #2567 (issue #2548), PR #2565 (issue #2549), PR #2566 (issue #2550), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 10,
+        "build_s": {
+          "backend": 24
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-06T21:42:02-03:00",
       "sha": "4e47fca41b3c9989024db94c325321241ddfa85f",
       "app_version": "0.411.0",
