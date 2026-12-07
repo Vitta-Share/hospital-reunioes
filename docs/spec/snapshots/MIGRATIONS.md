@@ -1,6 +1,6 @@
 # MIGRATIONS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-07T00:06+0000 -->
+<!-- last_update: 2026-12-07T18:12+0000 -->
 
 Ordem cronológica das migrations do Postgres do Hospital Reuniões.
 
@@ -234,6 +234,7 @@ Ordem cronológica das migrations do Postgres do Hospital Reuniões.
 | 244 | `244_conduta_diretoria_nomeia_o_comite.sql` | Canal de Conduta, a diretoria executiva nomeia os membros do | 0 | 0 | 0 | 0 |
 | 245 | `245_nsp_paciente_e_dados_minimos.sql` | o Paciente da notificação, as marcas de "não informado" e | 1 | 4 | 0 | 0 |
 | 246 | `246_nsp_diretora_medica.sql` | a marca de diretora médica no cadastro | 0 | 1 | 1 | 0 |
+| 247 | `247_nsp_dados_minimos_da_ouvidoria.sql` | os Dados mínimos do caso que a Ouvidoria encaminha ao | 0 | 2 | 0 | 0 |
 
 **Legenda:** C = CREATE TABLE · A = ALTER TABLE · I = CREATE INDEX · D = DROP.
-**Total:** 228 migrations.
+**Total:** 229 migrations.

@@ -1,6 +1,6 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-07T00:06+0000 -->
+<!-- last_update: 2026-12-07T18:12+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
@@ -2326,7 +2326,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## nsp_notificacoes
 
-> Origem: `174_nsp_notificacao_de_incidente.sql` (alterada em: 183_nsp_caso_vindo_da_ouvidoria.sql, 188_nsp_agente_de_triagem.sql, 245_nsp_paciente_e_dados_minimos.sql)
+> Origem: `174_nsp_notificacao_de_incidente.sql` (alterada em: 183_nsp_caso_vindo_da_ouvidoria.sql, 188_nsp_agente_de_triagem.sql, 245_nsp_paciente_e_dados_minimos.sql, 247_nsp_dados_minimos_da_ouvidoria.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -2360,6 +2360,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `nao_informados` | `TEXT[]` | NOT NULL | `'{}'` | — |
 | `notivisa_tipo` | `TEXT` | — | — | — |
 | `notivisa_sublista` | `JSONB` | — | — | — |
+| `dados_da_ouvidoria` | `JSONB` | NOT NULL | `'{}'::jsonb` | — |
 
 **Indexes:**
 - `idx_nsp_notificacoes_criado_em` em `(criado_em DESC)` (de `174_nsp_notificacao_de_incidente.sql`)
@@ -3575,7 +3576,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## nsp_pacientes_da_notificacao
 
-> Origem: `245_nsp_paciente_e_dados_minimos.sql`
+> Origem: `245_nsp_paciente_e_dados_minimos.sql` (alterada em: 247_nsp_dados_minimos_da_ouvidoria.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -3585,6 +3586,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `atendimento` | `TEXT` | — | — | — |
 | `criado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
 | `atualizado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `nascimento` | `DATE` | — | — | — |
 
 ---
 
