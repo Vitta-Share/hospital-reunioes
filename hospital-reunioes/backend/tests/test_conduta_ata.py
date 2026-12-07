@@ -51,6 +51,7 @@ TRANSCRICAO = (
 @pytest.fixture(autouse=True)
 def _chave(monkeypatch):
     monkeypatch.setattr(settings, "conduta_chave_cifra", base64.b64encode(secrets.token_bytes(32)).decode())
+    monkeypatch.setattr(settings, "clicksign_pasta_conduta", "pasta-do-comite")
     monkeypatch.setattr(settings, "anthropic_api_key", "chave-de-teste")
 
 
@@ -143,7 +144,7 @@ class _ClickSign:
     def __init__(self, monkeypatch):
         self.signatarios: list[str] = []
         self.dados: list[dict] = []
-        monkeypatch.setattr(clicksign_service, "create_envelope", lambda nome: "env-ata")
+        monkeypatch.setattr(clicksign_service, "create_envelope", lambda nome, pasta=None: "env-ata")
         monkeypatch.setattr(clicksign_service, "add_document", lambda env, pdf, nome: "doc-ata")
         monkeypatch.setattr(
             clicksign_service, "add_signer", lambda env, nome, email: self.signatarios.append(email) or f"sig-{email}"

@@ -92,6 +92,10 @@ class Settings(BaseSettings):
     clicksign_api_key: str = ""
     clicksign_base_url: str = "https://sandbox.clicksign.com"
     clicksign_webhook_secret: str = ""
+    # A pasta da ClickSign onde nasce todo envelope do Canal de Conduta (issue
+    # #2319): restrita, só a administradora da conta abre. Vazia, o Canal não
+    # envia nada, para o PDF em claro não cair na conta aberta.
+    clicksign_pasta_conduta: str = ""
 
     # API da Ana (ADR 0031): API key de serviço, única porta máquina-a-máquina.
     # Vazia = API da Ana desabilitada (toda requisição é recusada).

@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-07T17:21:58-03:00",
+  "updated_at": "2026-12-07T19:49:43-03:00",
   "updated_by": "pr-avulso@fechar_onda",
-  "last_app_version": "0.414.1",
+  "last_app_version": "0.415.0",
   "production": {
     "domain_root": "hospitalsaomatheus.cloud",
     "vps_ip": "31.97.29.32",
@@ -21,15 +21,15 @@
       "port": 8000,
       "health_path": "/api/health",
       "status": "healthy",
-      "last_deploy_sha": "d796c75b29433150fadd3a18b1d4765dbddebd70",
-      "last_deploy_at": "2026-12-07T17:21:58-03:00",
+      "last_deploy_sha": "83175f80429bd168221a464aa77c8468724e0486",
+      "last_deploy_at": "2026-12-07T19:49:43-03:00",
       "last_health_check": {
-        "at": "2026-12-07T17:21:58-03:00",
-        "latency_ms": 123,
+        "at": "2026-12-07T19:49:43-03:00",
+        "latency_ms": 105,
         "http_status": 200,
         "body_ok": true
       },
-      "build_duration_seconds": 59,
+      "build_duration_seconds": 25,
       "env_count": 24
     },
     {
@@ -60,7 +60,7 @@
       "last_deploy_sha": "93870744",
       "last_deploy_at": "2026-09-23T13:21:42-03:00",
       "last_health_check": {
-        "at": "2026-12-07T17:21:58-03:00",
+        "at": "2026-12-07T19:49:43-03:00",
         "latency_ms": null,
         "http_status": null,
         "body_ok": true
@@ -208,8 +208,8 @@
   ],
   "last_run": {
     "mode": "pr-avulso",
-    "sha": "d796c75b29433150fadd3a18b1d4765dbddebd70",
+    "sha": "83175f80429bd168221a464aa77c8468724e0486",
     "result": "healthy",
-    "duration_seconds": 103
+    "duration_seconds": 305
   }
 }

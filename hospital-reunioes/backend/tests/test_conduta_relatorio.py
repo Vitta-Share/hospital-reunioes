@@ -73,6 +73,7 @@ UMA_PAGINA = relatorio.TAMANHO_DA_PAGINA
 @pytest.fixture(autouse=True)
 def _chave(monkeypatch):
     monkeypatch.setattr(settings, "conduta_chave_cifra", base64.b64encode(secrets.token_bytes(32)).decode())
+    monkeypatch.setattr(settings, "clicksign_pasta_conduta", "pasta-do-comite")
     monkeypatch.setattr(settings, "anthropic_api_key", "chave-de-teste")
 
 
@@ -353,7 +354,7 @@ class _ClickSign:
         self.signatarios: list[dict] = []
         self.pdfs: list[bytes] = []
         self.cancelados: list[str] = []
-        monkeypatch.setattr(clicksign_service, "create_envelope", lambda nome: "env-1")
+        monkeypatch.setattr(clicksign_service, "create_envelope", lambda nome, pasta=None: "env-1")
         monkeypatch.setattr(clicksign_service, "add_document", lambda env, pdf, nome: self.pdfs.append(pdf) or "doc-1")
         monkeypatch.setattr(
             clicksign_service, "add_signer", lambda env, nome, email: self.signatarios.append(email) or f"sig-{email}"
