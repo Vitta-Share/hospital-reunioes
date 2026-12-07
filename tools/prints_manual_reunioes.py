@@ -8,7 +8,8 @@ Quando a tela muda, este roteiro roda de novo e refaz todas as imagens.
 
 Receita:
 
-1. Supabase local e a stack do app no ar (`/atualizar-app`).
+1. Supabase local e a stack do app no ar (`docker compose up -d --build` em
+   `hospital-reunioes/`).
 2. `python3 tools/prints_manual_reunioes.py --semear`: as pessoas, a reunião e
    as Pendências de exemplo. É idempotente e recusa qualquer banco que não seja
    o local.

@@ -35,7 +35,7 @@ Instale antes de tudo:
 | **Python 3.9+** | já vem no macOS recente, ou `brew install python@3.12` | Scripts do `/snapshot`, a subida (`fechar_onda.py`) e o `/deploy`. O 3.12 do backend quem provê é o `uv sync` |
 | **`uv`** | `curl -LsSf https://astral.sh/uv/install.sh \| sh` e depois `cd hospital-reunioes/backend && uv sync` | Cria o `.venv` do backend. A subida (`fechar_onda.py`) importa o app para gerar o snapshot |
 | **Pango** (WeasyPrint) | `brew install pango cairo gdk-pixbuf libffi` | O app importa o WeasyPrint no boot; sem Pango o snapshot da subida cai em modo parcial (o snapshot já aponta o Pango do Homebrew sozinho) |
-| **Docker Desktop** (opcional) | [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/) | Só para rodar o app local com `/atualizar-app`. Hoje ninguém usa: o app sobe para produção e se testa lá |
+| **Docker Desktop** (opcional) | [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/) | Só para rodar o app local (`docker compose up -d --build` em `hospital-reunioes/`). Hoje ninguém usa: o app sobe para produção e se testa lá |
 | **Node 20+** (opcional) | `brew install node@22` | Só para rodar o frontend local ou `/divulgar` |
 
 **Validar:**
@@ -336,10 +336,10 @@ Esperado: tabela com as issues `ready-for-agent` sem dono (pode estar vazia se n
 ```
 Esperado: tabela com nome dos containers + status + última implantação. Se falhar com erro de autenticação do Coolify → revisar passo 4.1.
 
-### 6.3 (opcional) `/atualizar-app` sobe stack local
+### 6.3 (opcional) Stack local
 Só se você instalou Docker e Supabase CLI e quer o app na sua máquina. O fluxo normal do time não passa por aqui.
 ```
-/atualizar-app
+cd hospital-reunioes && docker compose up -d --build
 ```
 Esperado: docker-compose rebuilds + sobe backend (`:8000`) e frontend (`:3000`).
 
@@ -364,12 +364,10 @@ open http://localhost:3000                  # esperado: tela de login do app
 | `/subir` | Commit → PR → gates da ADR 0068 e, com o PR verde, roda a subida sozinho. |
 | `fechar_onda.py --prs <N>` | A subida única (ADR 0068): versão sem commit, `APP_VERSION` no backend e no frontend, merge pela API, tag `vX.Y.Z`, um build, health e registro gravado pela Action pós-merge, sem PR. |
 | `/deploy` | Opera a produção no Coolify: `status`, `rollback`, `setup`. `/deploy ship` aponta para a subida e sai. |
-| `/diagnose` | Investigação raiz de bug (reproduz → minimiza → corrige → regressão). |
 | `/snapshot` | Regenera `docs/spec/snapshots/` + `ARQUITETURA.md`. Roda numa Action no push da `main`, depois do registro da subida (ADR 0068). |
-| `/atualizar-app` | Rebuild docker-compose local (opcional). **Não toca produção.** |
 | `/ask-pedro` | Router: responde "qual skill eu uso agora?". |
 | `/setup-maquina` | Confere a máquina (binários, acessos, chaves) e diz o que falta e onde pegar. |
-| as demais | `/ask-pedro` lista e roteia todas (triage, research, resolver-conflitos, montar-ondas-enxutas, onda-enxuta, divulgar). |
+| as demais | `/ask-pedro` lista e roteia todas (triage, resolver-conflitos, montar-ondas-enxutas, onda-enxuta, divulgar). |
 
 ---
 

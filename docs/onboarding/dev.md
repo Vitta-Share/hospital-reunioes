@@ -15,7 +15,7 @@ O resto do caminho, `/tdd` → `/subir` → subida (`fechar_onda.py`), as skills
 
 **Faça o setup completo do Claude Code seguindo [`claude-setup.md`](./claude-setup.md)** — cobre tudo (CLI, plugins, CLI do Coolify, permissions). Tempo: 15–30min.
 
-Depois disso, rode `/setup-maquina` numa sessão Claude Code dentro do repo: ele confere o que falta. O app não precisa rodar na sua máquina: sobe para produção e se testa lá. Subir local (`/atualizar-app`) é opcional e exige Docker e Supabase CLI.
+Depois disso, rode `/setup-maquina` numa sessão Claude Code dentro do repo: ele confere o que falta. O app não precisa rodar na sua máquina: sobe para produção e se testa lá. Subir local (`docker compose up -d --build` em `hospital-reunioes/`) é opcional e exige Docker e Supabase CLI.
 
 Pré-requisitos básicos antes do `claude-setup.md`:
 - `gh auth login` feito
@@ -64,11 +64,7 @@ Sem perda de contexto: a Issue é a fonte da verdade.
 
 ### Cenário D — Tem um bug feio que não sei resolver
 
-```
-/diagnose
-```
-
-Loop disciplinado: reproduz → minimiza → hipótese → instrumenta → corrige → teste de regressão.
+Conte o bug na sessão e peça para reproduzir com um teste antes de corrigir (`/tdd`): o teste que falha prova o bug e fica como teste de regressão.
 
 ## O que acontece debaixo dos panos
 
@@ -179,9 +175,7 @@ Sem Discord, sem Slack.
 | `fechar_onda.py --prs <N>` | A subida única: versão sem commit, APP_VERSION nos dois apps, merge pela API, tag, um build, health, registro gravado pela Action pós-merge, sem PR (ADR 0068) |
 | `/deploy status` | Ver estado de produção (sem alterar) |
 | `/deploy rollback` | Reverte produção pro deploy anterior |
-| `/diagnose` | Investigação raiz de bug |
 | `/snapshot --check` | Dry-run do mapa da app |
-| `/atualizar-app` | Rebuild docker-compose local (não toca produção) |
 | `/passagem` | Passa o contexto desta sessão pra outra (quando a janela enche) |
 
 ## Quando algo dá errado
