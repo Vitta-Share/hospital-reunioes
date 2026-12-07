@@ -7,7 +7,7 @@ description: "Tela de início das tarefas (issues) abertas do repositório atual
 
 Chamar `/tarefas` responde "o que eu faço agora?" e leva até o fim do passo escolhido. Duas fases:
 
-1. **A tela** (só leitura): o que já está em sessão ou Onda, o que está pronto para fazer (de quem for), o que só o diretor resolve, quem segura o quê e, no fim, o balanço por PRD.
+1. **A tela** (só leitura): o que já está em sessão ou Onda, o que está pronto para fazer (de quem for), o que só o diretor resolve, quem segura o quê, o balanço por PRD e, no fim, o plano: as Ondas do que o agente pode fazer e uma sessão guiada para cada card humano.
 2. **O guia**: a pessoa diz um número e a sessão conduz aquele item, um passo por vez.
 
 Na tela, "tarefa" é o nome de toda issue (card). O PRD continua PRD.
@@ -84,6 +84,10 @@ Sem argumento, "Suas tarefas" é a fila do login do `gh api user`. Com `@login`,
    Fecha com uma frase de balanço: "Você não deve nada ao diretor" quando nenhuma tarefa do diretor espera por quem pediu, ou a lista curta do que você deve a ele.
 
    **👥 O time.** Depois do balanço, o mesmo para cada outra pessoa da lista `pessoas` do `fluxo.json`, menos o diretor: uma linha por pessoa dizendo o que ela já consegue tocar (os números do Pronto para fazer no nome dela, fora o que está em sessão) e se deve algo ao diretor ou se está tudo com ele. Pessoa sem nada aberto: "nada aberto".
+
+   **🚀 O plano.** A tela termina com o melhor plano para andar com tudo o que está Pronto para fazer, em duas partes:
+   - *Ondas:* rode `/montar-ondas-enxutas` só até o "Posso lançar?", com `--exceto #PRD` para cada PRD que já tem Onda ou sessão viva. Mostre as filas e as Ondas que ele propõe (quais tarefas, em que ordem, o que roda em paralelo sem pisar no mesmo arquivo) e o que fica de fora e por quê. Tarefa que ainda está em triagem ou com passo humano antes do código não entra: ela vai para a parte de baixo. Lançar só com o "pode" de quem pediu.
+   - *Sessões guiadas:* uma por tarefa humana ou de entendimento (a que precisa de uma ação, de uma confirmação externa ou de uma conversa com o diretor antes do código). Ofereça cada uma como sessão própria (`start_session`, `initiation` "own_initiative", contexto "fresh", onde houver) e, sem essa ferramenta, como o comando para abrir. O brief de cada uma pede que a sessão conduza a pessoa como leiga, um passo por vez, esperando o "feito" em cada um, e cubra: o que é o card em palavras simples e por que ele existe; o que o diretor já decidiu e o que ainda falta perguntar ou mostrar a ele (com o card no nome dele pela passagem, quando for o caso); o que a pessoa faz com as próprias mãos (onde clicar, o que digitar, o que aparece); e, no fim, o que esse card solta e como o desenvolvimento segue (a Onda que passa a poder rodar, o `/pegar-issue` seguinte). Para o card que tem guia publicado (marcador `<!-- guia: ... -->`), a sessão abre por ele; sem guia, `/guia-humano <N>` quando a pessoa quiser a página.
 
    Feche com: "Diga o número (ou "faz o 🎯") e eu te guio." Não mostre painel de PRDs, quadro por pessoa nem a tabela da fila: só se a pessoa pedir ("mostra os PRDs", "mostra o quadro", "mostra a fila").
 
