@@ -2,6 +2,49 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-07T19:45:40-03:00",
+      "sha": "44ece145e270a78092c7cb62ff4d56b12e583341",
+      "app_version": "0.414.2",
+      "subject": "PR #2584, issue #2560: Lista de casos sem o leito para quem não vê o paciente",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2584)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 88,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2584, issue #2560. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 44
+        },
+        "health_s": 20
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-07T17:21:58-03:00",
       "sha": "d796c75b29433150fadd3a18b1d4765dbddebd70",
       "app_version": "0.414.1",
