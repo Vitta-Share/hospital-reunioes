@@ -1,6 +1,6 @@
 # Notas do fluxo: Hospital
 
-O que só o Hospital tem, por cima do pacote do fluxo. Cada seção `## <skill>` é lida por `python3 .claude/skills/onda-enxuta/scripts/fluxo.py notas <skill>`. Fonte: PedroOS, `projetos/hospital/fluxo-notas.md`; o instalador copia para `.claude/fluxo-notas.md`. Edite lá, não aqui.
+O que só o Hospital tem, por cima do pacote do fluxo. Cada seção `## <skill>` é lida por `python3 .claude/skills/onda-enxuta/scripts/fluxo.py notas <skill>`. Este arquivo é a fonte: edite aqui mesmo.
 
 Vocabulário do domínio: Reunião, Ata, Pendência, Facilitador, Colaborador, Envelope (o `CONTEXT.md` é a referência de tom).
 

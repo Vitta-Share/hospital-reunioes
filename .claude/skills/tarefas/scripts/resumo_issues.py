@@ -30,7 +30,7 @@ def limpo(t: str) -> str:
 
 
 def ler_fluxo(raiz) -> dict:
-    """O `.claude/fluxo.json` que o instalador gera na raiz do Projeto; sem ele, vazio."""
+    """O `.claude/fluxo.json` na raiz do Projeto; sem ele, vazio."""
     try:
         with open(f"{raiz}/.claude/fluxo.json", encoding="utf-8") as f:
             dado = json.load(f)

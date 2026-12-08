@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """fluxo.py: a configuração do fluxo neste Projeto (`.claude/fluxo.json`).
 
-O pacote do fluxo é o mesmo em todo Projeto (fonte única no PedroOS, `skills/fluxo/`).
-O que muda de um Projeto para outro mora num arquivo só, `.claude/fluxo.json`, que o
-instalador do PedroOS grava a partir de `projetos/<nome>.json`. As regras que só um
-Projeto tem ficam em
+Cada repositório é dono das próprias skills (sem instalador desde 07/12/2026).
+O que muda de um Projeto para outro mora num arquivo só, `.claude/fluxo.json`, editado
+no próprio repositório. As regras que só um Projeto tem ficam em
 `.claude/fluxo-notas.md`, uma seção `## <skill>` por skill, e a lista de arquivos
-sensíveis em `.claude/skills/onda-enxuta/revisao-sensivel.txt`: os dois vêm da
-pasta `projetos/<nome>/` do PedroOS.
+sensíveis em `.claude/skills/onda-enxuta/revisao-sensivel.txt`.
 
 Uso:
     python3 fluxo.py                  # a configuração inteira, em JSON
@@ -71,7 +69,7 @@ def carregar(base: Path | None = None) -> dict:
     """A configuração do Projeto com os padrões preenchidos."""
     arq = (base or raiz()) / ARQUIVO
     if not arq.exists():
-        raise Erro(f"{ARQUIVO} não existe: rode o instalador do PedroOS (scripts/instalar-skills.sh)")
+        raise Erro(f"{ARQUIVO} não existe: crie o arquivo neste repositório")
     try:
         dado = json.loads(arq.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
