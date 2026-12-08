@@ -106,6 +106,10 @@ Jobs:
      registra a eliminação na trilha e avisa a coordenação do vencimento da guarda
      do papel, sem nada do caso no e-mail (issue #1838). Caso congelado fica de
      fora. Idempotente: o eliminado não volta à fila e o aviso sai uma vez. Sem IA.
+ 26. destravar_atas_presas: a cada 5 minutos, passa para ERRO a Reunião em
+     PROCESSANDO sem mudança há mais de 60 minutos (o app reiniciou no meio da
+     geração da Ata). No ERRO a tela tem "Gerar a ata de novo". A Ata que já
+     existia fica como estava. Sem IA: o job não gera a Ata de novo sozinho.
 
 Nenhum job dispara IA por conta própria (ADR 0082): a recomendação da Validação
 e o segundo agente de Contas médicas rodam só pelo botão da tela. A fila de
@@ -479,6 +483,17 @@ def expurgar_arquivos_contas_medicas() -> None:
             f"[Cron] Retenção de Contas médicas: {rodada.apagados} apagado(s), "
             f"{rodada.ausentes} já ausente(s), {rodada.falhas} falha(s)."
         )
+
+
+def destravar_atas_presas() -> None:
+    """A Reunião presa em PROCESSANDO vira ERRO, onde a tela tem "Gerar a ata
+    de novo". O prazo e o motivo vivem no serviço; aqui, só o relógio e o log."""
+    from app.services import ata_presa
+
+    try:
+        ata_presa.destravar_presas(_supabase(), relogio.agora())
+    except Exception as e:
+        logger.error(f"[Cron] Erro em destravar_atas_presas: {type(e).__name__}")
 
 
 def processar_fila_contas_medicas() -> None:
@@ -898,6 +913,17 @@ def start_scheduler() -> None:
         hour=4,
         minute=30,
         id="retencao_contas_medicas",
+        replace_existing=True,
+    )
+    # A cada 5 minutos: a Reunião que o reinício do app deixou em PROCESSANDO
+    # vira ERRO, com o botão de gerar de novo. O prazo (60 min) está no serviço.
+    scheduler.add_job(
+        destravar_atas_presas,
+        "interval",
+        minutes=5,
+        id="atas_presas",
+        max_instances=1,
+        coalesce=True,
         replace_existing=True,
     )
     # A cada 10 segundos: a conta pronta chega ao sino logo depois do envio. Uma
