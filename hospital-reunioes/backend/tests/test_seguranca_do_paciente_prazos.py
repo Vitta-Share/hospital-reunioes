@@ -598,3 +598,14 @@ def test_o_kit_diz_os_prazos_do_caso_e_a_tabela_de_prazos():
     ):
         assert termo in no_ar, termo
     assert "os prazos," not in _secao_do_kit("O que ele ainda não faz")
+
+
+def test_o_caso_sem_data_do_ocorrido_conta_o_prazo_legal_de_quando_o_hospital_soube():
+    """A Ouvidoria pode mandar o caso sem a data do ocorrido (issue #2531):
+    o prazo legal conta da chegada ao Núcleo, e a confirmação não quebra."""
+    banco, caso = _caso_confirmado(OBITO, data_ocorrencia=None, hora_aproximada=None)
+
+    externa = _notificacao_externa(banco, caso)
+
+    assert externa is not None
+    assert _em_sao_paulo(externa["prazo_legal"]) == "13/11/2026 10:00"

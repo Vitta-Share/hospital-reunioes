@@ -205,3 +205,46 @@ describe("o caso que a Ouvidoria encaminhou com Dados mínimos (issue #2369)", (
     expect(screen.queryByTestId("dados-da-ouvidoria")).toBeNull();
   });
 });
+
+/** A linha do setor, da data e do plantão, que a tela monta em pedaços. */
+const linhaDoQuando = (texto: string) => (_: string, el: Element | null) =>
+  el?.tagName === "P" && el.textContent === texto;
+
+describe("o caso que a Ouvidoria envia sem data e de madrugada (issue #2531)", () => {
+  it("mostra o plantão da madrugada", async () => {
+    resposta = { ok: true, status: 200, corpo: { ...DA_OUVIDORIA, turno: "madrugada" } };
+    render(<CasoDoNucleo id="n7" />);
+
+    expect(await screen.findByText(linhaDoQuando("Clínica Médica, 18/11/2026, madrugada."))).toBeTruthy();
+  });
+
+  it("sem o dia, mostra a data que o ouvidor escreveu na janela", async () => {
+    resposta = {
+      ok: true,
+      status: 200,
+      corpo: {
+        ...DA_OUVIDORIA,
+        data_ocorrencia: null,
+        dados_da_ouvidoria: { completados: { data: "noite de 12/11" }, nao_informados: [] },
+      },
+    };
+    render(<CasoDoNucleo id="n7" />);
+
+    expect(await screen.findByText(linhaDoQuando("Clínica Médica, noite de 12/11, noite."))).toBeTruthy();
+  });
+
+  it("sem a data do ocorrido, diz que a data não foi informada", async () => {
+    resposta = {
+      ok: true,
+      status: 200,
+      corpo: {
+        ...DA_OUVIDORIA,
+        data_ocorrencia: null,
+        dados_minimos: { faltam: [{ campo: "data", rotulo: "Data", estado: "nao_informado" }] },
+      },
+    };
+    render(<CasoDoNucleo id="n7" />);
+
+    expect(await screen.findByText(linhaDoQuando("Clínica Médica, data não informada, noite."))).toBeTruthy();
+  });
+});

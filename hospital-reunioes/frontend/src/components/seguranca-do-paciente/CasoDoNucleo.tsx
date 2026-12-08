@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
-import { CHEGOU_AO_PACIENTE, TURNOS } from "@/lib/seguranca-do-paciente/notificacao";
+import { CHEGOU_AO_PACIENTE, rotuloDoTurno } from "@/lib/seguranca-do-paciente/notificacao";
 import type { NotificacaoExterna, PrazoDoCaso } from "@/lib/seguranca-do-paciente/prazos";
 import { ESTADOS, formatarData, ORIGENS, QuemNotificou, type Caso } from "./NotificacoesDoNucleo";
 import { PrazosDoCaso } from "./PrazosDoCaso";
@@ -28,6 +28,16 @@ interface CasoAberto extends Caso {
 interface DadosDaOuvidoria {
   completados: Partial<Record<"data" | "setor" | "fato", string>>;
   nao_informados: { campo: string; rotulo: string; motivo: string }[];
+}
+
+/** A data do caso. Sem o dia (issue #2531): a data que o ouvidor escreveu na janela, "data no relato" quando o
+ * relato traz e ninguém marcou, ou "data não informada" quando o manifestante não informou. */
+function quandoDoCaso(caso: CasoAberto): string {
+  if (caso.data_ocorrencia) return formatarData(caso.data_ocorrencia);
+  const escrita = caso.dados_da_ouvidoria?.completados.data;
+  if (escrita) return escrita;
+  const estado = caso.dados_minimos?.faltam.find((f) => f.campo === "data")?.estado;
+  return estado === "ausente" ? "data no relato" : formatarData(null);
 }
 
 const ROTULO_DO_COMPLETADO: Record<string, string> = {
@@ -181,7 +191,7 @@ export function CasoDoNucleo({ id }: { id: string }) {
   }
 
   const chegou = CHEGOU_AO_PACIENTE.find((c) => c.valor === caso.chegou_ao_paciente)?.rotulo;
-  const turno = TURNOS.find((t) => t.valor === caso.turno)?.rotulo;
+  const turno = rotuloDoTurno(caso.turno);
   return (
     <article className={`${CARTAO} px-4 py-4 md:px-6 md:py-5 space-y-4`}>
       <header className="space-y-2">
@@ -203,7 +213,7 @@ export function CasoDoNucleo({ id }: { id: string }) {
         </div>
         <p className="text-sm text-slate-600">
           <span>{caso.setor ?? "Setor não informado"}</span>
-          {`, ${formatarData(caso.data_ocorrencia)}`}
+          {`, ${quandoDoCaso(caso)}`}
           {turno ? `, ${turno.toLowerCase()}` : ""}
           {chegou ? `. ${chegou}.` : "."}
         </p>

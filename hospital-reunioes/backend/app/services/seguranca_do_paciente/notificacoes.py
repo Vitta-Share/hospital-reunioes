@@ -17,6 +17,7 @@ from typing import Any
 
 from app.services import ouvidoria_acompanhamento
 from app.services.seguranca_do_paciente import dados_minimos
+from app.services.seguranca_do_paciente import dados_minimos as dados_minimos_da_notificacao
 
 ORIGEM_QR = "qr"
 ORIGEM_ENDERECO = "endereco"
@@ -112,7 +113,7 @@ def criar_caso_da_ouvidoria(
     relato: str | None,
     justificativa_tecnica: str | None,
     setor_id: str | None,
-    data_ocorrencia: str,
+    data_ocorrencia: str | None,
     turno: str | None,
     hora_aproximada: str | None,
     dados_minimos=None,
@@ -156,6 +157,7 @@ def criar_caso_da_ouvidoria(
         ]
         if paciente or "paciente" in dados_minimos.nao_informados:
             linha["envolveu_paciente"] = True
+    _marcar_o_que_a_ouvidoria_nao_trouxe(linha, dados_minimos)
     nasceu = True
     try:
         gravada = supabase.table("nsp_notificacoes").insert(linha).execute().data[0]
@@ -176,6 +178,28 @@ def criar_caso_da_ouvidoria(
             }
         ).execute()
     return {"id": gravada["id"], "protocolo": gravada.get("protocolo"), "nasceu": nasceu}
+
+
+# Os campos que a Ouvidoria pode não trazer e que, sem nada, ficam "não
+# informado": nada é preenchido em silêncio (issue #2531).
+_SEM_PREENCHER_EM_SILENCIO = ("data", "plantao")
+
+
+def _marcar_o_que_a_ouvidoria_nao_trouxe(linha: dict[str, Any], conferencia=None) -> None:
+    """A regra única dos Dados mínimos (issue #2527) na origem Ouvidoria, que
+    aceita "não informado" e nunca trava: a data do ocorrido e o plantão que o
+    caso não trouxe entram como não informados. A data que o ouvidor escreveu
+    na janela ou que consta no relato veio, só não como dia: não é marcada."""
+    estados = dados_minimos_da_notificacao.estados(linha, paciente=None)
+    veio_na_ouvidoria = set(conferencia.preenchidos) if conferencia is not None else set()
+    marcas = list(linha.get("nao_informados") or [])
+    for campo in _SEM_PREENCHER_EM_SILENCIO:
+        if campo in veio_na_ouvidoria:
+            continue
+        if estados[campo] == dados_minimos_da_notificacao.AUSENTE:
+            marcas.append(campo)
+    if marcas:
+        linha["nao_informados"] = marcas
 
 
 def caso_da_manifestacao(supabase, manifestacao_id: str) -> dict[str, Any] | None:
