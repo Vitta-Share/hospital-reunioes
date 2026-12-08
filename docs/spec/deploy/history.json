@@ -2,6 +2,56 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-07T21:48:48-03:00",
+      "sha": "0107fa684f7967785d358c4c957a9b6be6b7f48e",
+      "app_version": "0.416.0",
+      "subject": "PR #2586, issue #2531: Envio ao Núcleo leva a data do ocorrido e o plantão da madrugada",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2586)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 5851,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "248_nsp_data_e_plantao_da_ouvidoria.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2586, issue #2531. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 162,
+          "frontend": 438
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-07T19:49:43-03:00",
       "sha": "83175f80429bd168221a464aa77c8468724e0486",
       "app_version": "0.415.0",
