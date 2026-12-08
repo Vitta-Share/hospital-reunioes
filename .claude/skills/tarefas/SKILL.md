@@ -164,4 +164,4 @@ Ação que muda algo fora da máquina (merge, subida, comentário, fechar tarefa
 - Worktree e commit sem push só aparecem para a máquina onde roda; claim sem PR nem worktree aqui sai como "claim sem PR nem worktree nesta máquina".
 - O cabeçalho usa o `nome` do `.claude/fluxo.json`; sem ele, o nome do repositório. O nome de cada pessoa vem da lista `pessoas` do mesmo arquivo; sem ela, aparece o login.
 - Até 100 tarefas abertas (o script avisa se passar).
-- Fonte no PedroOS (`skills/fluxo/skills/tarefas`), testes em `tests/test_resumo_issues.py` e `tests/test_minhas_issues.py` de lá. O Hospital tem o próprio `minhas_issues.py` em `projetos/hospital/skills/tarefas/`. Não edite a cópia do Projeto: o instalador sobrescreve.
+- Esta pasta é a fonte da skill neste repositório: edite aqui mesmo (sem instalador desde 07/12/2026).
