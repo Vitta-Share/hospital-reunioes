@@ -81,6 +81,7 @@ from app.routers import (
     seguranca_do_paciente_triagem,
     tecnologia_automacao,
     transcricao,
+    transcricoes_sem_destino,
     webhooks,
 )
 from app.routers.admin import acertos_de_setor as admin_acertos_de_setor
@@ -163,6 +164,7 @@ app.include_router(acesso.router, prefix=settings.api_prefix)
 app.include_router(participantes.router, prefix=settings.api_prefix)
 app.include_router(reunioes.router, prefix=settings.api_prefix)
 app.include_router(transcricao.router, prefix=settings.api_prefix)
+app.include_router(transcricoes_sem_destino.router, prefix=settings.api_prefix)
 # As Definições de processo do setor (ADR 0098, decisão 9).
 app.include_router(definicoes_processo.router, prefix=settings.api_prefix)
 app.include_router(pendencias.router, prefix=settings.api_prefix)
