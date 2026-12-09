@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T22:50+0000 -->
+<!-- last_update: 2026-12-09T22:58+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -977,6 +977,16 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 |--------|------|-----------|------|
 | POST | `/transcricao/voz` | Comando por voz (issue #35): recebe o áudio ditado e devolve o texto | ✅ |
 
+## reunioes (`app/routers/transcricoes_sem_destino.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/transcricoes-sem-destino` | A fila, sem o texto, com a sugestão de quem olha. | ✅ |
+| POST | `/transcricoes-sem-destino/{id_recibo}/criar-reuniao` | Cria a Reunião com esta Transcrição, como o `upload-transcricao`, com a | ✅ |
+| POST | `/transcricoes-sem-destino/{id_recibo}/descartar` | Descartar apaga o texto e marca o recibo como apagado. | ✅ |
+| POST | `/transcricoes-sem-destino/{id_recibo}/juntar` | Juntar e refazer a Ata: a segunda gravação entra depois da primeira e a | ✅ |
+| POST | `/transcricoes-sem-destino/{id_recibo}/puxar` | Puxar para a sugerida ou Escolher outra: a Reunião agendada dele, sem | ✅ |
+
 ## admin (`app/routers/admin/usuarios.py`)
 
 | Método | Rota | O que faz | Auth |
@@ -1009,4 +1019,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 558 endpoints em 89 routers · 92% exigem auth.
+**Totais:** 563 endpoints em 90 routers · 92% exigem auth.
