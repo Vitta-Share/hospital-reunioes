@@ -1,6 +1,6 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T20:39+0000 -->
+<!-- last_update: 2026-12-09T20:40+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
@@ -2659,7 +2659,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## nsp_triagens
 
-> Origem: `188_nsp_agente_de_triagem.sql` (alterada em: 197_nsp_tela_de_triagem.sql)
+> Origem: `188_nsp_agente_de_triagem.sql` (alterada em: 197_nsp_tela_de_triagem.sql, 253_nsp_triagem_no_tipo_do_notivisa.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -2696,6 +2696,10 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `divergencias` | `TEXT[]` | — | — | — |
 | `frequencia` | `TEXT` | — | — | — |
 | `prioridade` | `TEXT` | — | — | — |
+| `notivisa_tipo` | `TEXT` | — | — | — |
+| `notivisa_sublista` | `JSONB` | NOT NULL | `'{}'::jsonb` | — |
+| `destino` | `TEXT` | — | — | — |
+| `perguntas_de_esclarecimento` | `TEXT[]` | NOT NULL | `'{}'` | — |
 
 **Indexes:**
 - `idx_nsp_triagens_notificacao` em `(notificacao_id, versao DESC)` (de `188_nsp_agente_de_triagem.sql`)

@@ -1,6 +1,6 @@
 # SCHEMA.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T20:39+0000 -->
+<!-- last_update: 2026-12-09T20:40+0000 -->
 
 Diagrama relacional do Hospital Reuniões. Renderiza nativo no GitHub.
 
@@ -1529,7 +1529,7 @@ erDiagram
         TEXT natureza
         TEXT grau_de_dano
         TEXT categoria FK
-        _ mais_colunas "+25"
+        _ mais_colunas "+29"
     }
     nsp_agente_cota {
         DATE dia PK
