@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T20:40+0000 -->
+<!-- last_update: 2026-12-09T20:49+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -493,6 +493,12 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 |--------|------|-----------|------|
 | GET | `/admin/manual/ana/retrato/{caminho}` | Arquivo do retrato | ✅ |
 
+## organograma (`app/routers/minha_equipe.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/minha-equipe` | Minha equipe | ✅ |
+
 ## notificacoes (`app/routers/notificacoes.py`)
 
 | Método | Rota | O que faz | Auth |
@@ -501,6 +507,22 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | GET | `/notificacoes/count` | Retorna a contagem de notificações não lidas. | ✅ |
 | PATCH | `/notificacoes/ler-todas` | Marca todas as notificações do usuário como lidas. | ✅ |
 | PATCH | `/notificacoes/{notificacao_id}/lida` | Marca uma notificação como lida. | ✅ |
+
+## admin (`app/routers/admin/organograma.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/admin/organograma` | Os Setores com os Líderes, quantas pessoas cada um tem e se está na | ✅ |
+| GET | `/admin/organograma/pessoas` | Os participantes internos ativos, para escolher Líder e marcar. | ✅ |
+| PUT | `/admin/organograma/pessoas/{participante_id}/marca` | Marcar hospital inteiro | ✅ |
+| GET | `/admin/organograma/registro` | O registro de mudanças, do mais novo para o mais antigo, com o nome de | ✅ |
+| POST | `/admin/organograma/setores` | Criar setor | ✅ |
+| PATCH | `/admin/organograma/setores/{setor_id}` | Renomear setor | ✅ |
+| POST | `/admin/organograma/setores/{setor_id}/desativar` | Desativar setor | ✅ |
+| POST | `/admin/organograma/setores/{setor_id}/lideres` | Incluir lider | ✅ |
+| DELETE | `/admin/organograma/setores/{setor_id}/lideres/{participante_id}` | Tirar lider | ✅ |
+| PUT | `/admin/organograma/setores/{setor_id}/responde-a` | Mover setor | ✅ |
+| PUT | `/admin/organograma/setores/{setor_id}/visao` | Liga ou desliga a visão liberada do Setor; com `com_os_de_baixo`, de | ✅ |
 
 ## ouvidoria (`app/routers/ouvidoria.py`)
 
@@ -952,4 +974,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 531 endpoints em 83 routers · 91% exigem auth.
+**Totais:** 543 endpoints em 85 routers · 92% exigem auth.
