@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Lock, Minus } from "lucide-react";
 
+import { BuscarNaFila } from "@/components/conduta/BuscarNaFila";
 import { CodigoDaGravacao } from "@/components/conduta/CodigoDaGravacao";
 import { TermoDeDeclaracao } from "@/components/conduta/TermoDeDeclaracao";
 import { chamarComite, type MembroDoCaso } from "@/lib/conduta/comite";
@@ -447,6 +448,10 @@ function Cartao({
 
       {podeAgir && !depoimento.sem_gravacao && !temGravacao && (
         <SemGravacao casoId={casoId} depoimentoId={depoimento.id} aoMudar={aoMudar} />
+      )}
+
+      {podeAgir && !depoimento.sem_gravacao && (
+        <BuscarNaFila casoId={casoId} depoimentoId={depoimento.id} aoMudar={aoMudar} />
       )}
 
       <TermoDeDeclaracao casoId={casoId} depoimento={depoimento} podeAgir={podeAgir} membros={membros} aoMudar={aoMudar} />
