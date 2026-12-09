@@ -1,7 +1,7 @@
 ---
 status: accepted
 amends: 0030, 0011
-amended_by: 0104, 0117
+amended_by: 0104, 0117, 0126
 ---
 
 # Pendência nasce no envio para assinatura, toda mudança pede anotação e o histórico não se apaga
@@ -25,6 +25,8 @@ Decisão do diretor na Demanda #1757 (91 decisões de negócio, planejadas na ab
 7. **Quem vê e quem age sai do vínculo, sem perfil novo.** Responsável e co-responsável veem e atualizam as Pendências deles. O Facilitador é quem consta como facilitador da Reunião: vê as Pendências dela, cancela, reabre e repactua. O Super admin vê e faz tudo, com a exceção das Reuniões do Núcleo (ADR 0095). Quem só participou da Reunião deixa de ver as Pendências dos outros. O Conector (ADR 0085) herda o recorte. A ADR 0007 segue valendo: `access_profile` não ganha valor novo.
 
    **Emenda de 29/11/2026 (issue #2296, decisão do diretor), sob a decisão 7:** quem é marcado com @ num comentário passa a ver aquela Pendência: o detalhe, o chat e o histórico, que é aonde o aviso da menção leva. Só olha: a menção não dá papel, e as ações continuam com o vínculo. Não passa a ver as outras Pendências da Reunião nem a Reunião, e as listas e o painel não mudam. A lista do @ deixa de ser só quem já vê a Pendência e passa a ter todo usuário ativo com papel nas Reuniões, fora a Secretária. O sigilo do Núcleo vem antes da menção (ADR 0095): na Pendência de Reunião do Núcleo a lista do @ segue quem já a vê pelo vínculo. A menção é lida de `comentarios_pendencias.mencoes`, sem migration. Rejeitado: liberar a lista inteira sem mexer no recorte, porque a pessoa marcada abriria o aviso e cairia em "Pendência não encontrada".
+
+   **Emenda de 09/12/2026 (ADR 0126, PRD #1910), sob a decisão 7:** quem lidera um Setor com visão liberada no Organograma também vê, para ler e comentar, as Pendências em que o responsável ou o co-responsável é da Equipe dele. As ações continuam com o vínculo.
 
 8. **Link pessoal só para quem nunca entrou.** Toda pessoa cadastrada com e-mail já tem conta. Quem nunca entrou recebe, no e-mail, um link com token para atualizar as próprias Pendências, com validade e revogação, no padrão do portal do setor da Ouvidoria. Os outros recebem link comum para o app.
 
