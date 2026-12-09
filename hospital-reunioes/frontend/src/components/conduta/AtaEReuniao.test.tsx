@@ -178,3 +178,24 @@ describe("CONCLUIR REUNIÃO", () => {
     expect(chamadas[0].url).toBe("/api/comite-de-conduta/casos/caso-1/reuniao/conclusao");
   });
 });
+
+describe("o Código da gravação da reunião do Comitê (issue #2602)", () => {
+  it("a reunião em aberto mostra o código e copia", async () => {
+    const escrever = vi.fn(async () => {});
+    vi.stubGlobal("navigator", { clipboard: { writeText: escrever } });
+    montar(ATA, { ...REUNIAO, codigo_gravacao: "C-12344" });
+    const reuniao = screen.getByRole("region", { name: "Reunião do Comitê" });
+
+    expect(within(reuniao).getByTestId("codigo-da-gravacao").textContent).toBe("C-12344");
+    fireEvent.click(within(reuniao).getByRole("button", { name: "Copiar código" }));
+
+    await waitFor(() => expect(escrever).toHaveBeenCalledWith("C-12344"));
+  });
+
+  it("sem código (a concluída chega sem ele) a reunião não mostra o código", () => {
+    montar(ATA, { ...REUNIAO, codigo_gravacao: null });
+    const reuniao = screen.getByRole("region", { name: "Reunião do Comitê" });
+
+    expect(within(reuniao).queryByTestId("codigo-da-gravacao")).toBeNull();
+  });
+});

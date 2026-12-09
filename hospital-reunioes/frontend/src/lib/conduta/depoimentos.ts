@@ -86,6 +86,8 @@ export interface Depoimento {
   bloqueio_da_conclusao: string | null;
   concluido_em: string | null;
   concluido_por: string | null;
+  /** Código da gravação (issue #2602): só chega com o depoimento em aberto. */
+  codigo_gravacao?: string | null;
   termo?: TermoDeDeclaracao | null;
   roteiro?: { rotulo: string; perguntas: string[] } | null;
   recusa?: RecusaDeAssinatura | null;
