@@ -3,8 +3,8 @@
 - `GET /nsp/triagem`: a fila, da mais antiga para a mais nova;
 - `GET /nsp/triagem/{id}`: a tela de um caso, com a sugestão e o que o
   sistema calcula;
-- `GET /nsp/triagem/{id}/contexto`: o cálculo de novo, para a categoria e a
-  faixa que a pessoa escolheu ao ajustar;
+- `GET /nsp/triagem/{id}/contexto`: o cálculo de novo, para o tipo do
+  Notivisa e a faixa que a pessoa escolheu ao ajustar;
 - `POST /nsp/triagem/lote`: confirmar de uma vez vários casos das faixas D e
   E, quando a aprovação em lote está ligada (issue #2002);
 - `POST /nsp/triagem/{id}`: confirmar (sem classificação, vale a sugestão) ou
@@ -26,7 +26,7 @@ import logging
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from postgrest.exceptions import APIError
 from pydantic import BaseModel, Field
 from supabase import Client
@@ -132,20 +132,29 @@ async def tela_de_triagem(
 async def contexto_da_triagem(
     request: Request,
     notificacao_id: UUID,
-    categoria: str | None = None,
+    tipo: str | None = Query(default=None, max_length=300),
     faixa: str | None = None,
     _: dict = Depends(require_recurso_nsp("triagem")),
     supabase: Client = Depends(get_supabase_client),
 ) -> dict:
-    """A recorrência, os casos parecidos, a frequência e a prioridade para a
-    categoria e a faixa que a pessoa escolheu ao ajustar."""
+    """A recorrência, os casos parecidos, a frequência e a prioridade para o
+    tipo do Notivisa e a faixa que a pessoa escolheu ao ajustar."""
     try:
-        calculo = triagem.contexto_do_caso(supabase, str(notificacao_id), categoria, faixa)
+        calculo = triagem.contexto_do_caso(supabase, str(notificacao_id), tipo, faixa)
     except (APIError, httpx.HTTPError) as erro:
         raise _indisponivel(erro, FALHA_DE_LEITURA) from erro
     if calculo is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Caso não encontrado.")
     return calculo
+
+
+class NoNotivisa(BaseModel):
+    """O tipo, a sublista (pergunta e opção, com o texto exato da tela) e o
+    sistema de destino. Quem confere contra a tabela do Notivisa é o serviço."""
+
+    tipo: str = Field(default="", max_length=300)
+    sublista: dict[str, str | list[str]] = Field(default_factory=dict, max_length=20)
+    destino: str = Field(default="", max_length=40)
 
 
 class Classificacao(BaseModel):
@@ -155,7 +164,7 @@ class Classificacao(BaseModel):
     assunto: str | None = Field(default=None, max_length=1000)
     natureza: str | None = None
     grau_de_dano: str | None = None
-    categoria: str | None = None
+    notivisa: NoNotivisa | None = None
     incidente: str | None = Field(default=None, max_length=1000)
     evento_situacao: str | None = None
     evento_item: int | None = None
@@ -253,7 +262,7 @@ async def encaminhar_o_caso_da_triagem(
 
 
 class CortesDeFrequencia(BaseModel):
-    """Quantas ocorrências anteriores da mesma categoria no mesmo setor, na
+    """Quantas ocorrências anteriores do mesmo tipo no mesmo setor, na
     janela, fazem cada frequência da matriz de prioridade."""
 
     janela_meses: int = Field(..., ge=0, le=600)

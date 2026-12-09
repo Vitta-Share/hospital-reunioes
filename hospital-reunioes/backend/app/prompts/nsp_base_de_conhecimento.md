@@ -1,7 +1,7 @@
 # Base de conhecimento do agente do Núcleo de Segurança do Paciente (Anexo A)
 
 **Hospital São Matheus · Plataforma de Gestão · Módulo Núcleo de Segurança do Paciente**
-Versão 1.1 · 12/11/2026 · revisada contra o caderno ANVISA "Implantação do Núcleo de Segurança do Paciente em Serviços de Saúde" (Série nº 6, 3ª ed., 2025)
+Versão 1.2 · 09/12/2026 · o tipo do Notivisa no lugar das 19 categorias (seção 4) e a investigação por uma pessoa só (seção 13) · revisada contra o caderno ANVISA "Implantação do Núcleo de Segurança do Paciente em Serviços de Saúde" (Série nº 6, 3ª ed., 2025)
 
 Este documento é o conhecimento de referência dos agentes de IA do módulo NSP. Ele é carregado junto com o prompt de cada agente. O que está aqui prevalece sobre o conhecimento geral do modelo.
 
@@ -65,33 +65,29 @@ Escala da OMS, usada pelo NOTIVISA. Os critérios abaixo seguem a redação do c
 
 ---
 
-### 4. TIPO DE INCIDENTE: CATEGORIA E INCIDENTE
+### 4. TIPO DE INCIDENTE: O TIPO DO NOTIVISA
 
-Dois níveis. O detalhe fino permanece no relato.
+O tipo é o do formulário do Núcleo no Notivisa 2.21.6, com o nome exato da tela, e a sublista leva as opções exatas de cada pergunta. A tabela inteira vem depois desta base. A Presidência digita no Notivisa o que o agente sugere, sem traduzir: resposta com outras palavras é recusada.
 
-| Código | Categoria | Incidentes |
+Três assuntos não têm tipo no Notivisa 2.21.6 e vão a outro sistema, pelo setor que responde por eles, com tipo e sublista vazios:
+
+| Assunto | Destino | Setor |
 |---|---|---|
-| **IDP** | Identificação do paciente | Sem pulseira ou pulseira errada · homônimos sem alerta · procedimento, exame ou documento no paciente errado · amostra mal identificada |
-| **MED** | Medicamentos e soluções | Prescrição · dispensação · preparo · administração (paciente, medicamento, dose, via, horário ou velocidade errados) · omissão ou atraso · alergia conhecida ignorada · extravasamento · armazenamento e medicamentos de alta vigilância |
-| **SAN** | Sangue e hemocomponentes | Transfusão no paciente errado ou incompatível · falha de checagem · tempo ou conservação inadequados · reação transfusional |
-| **CIR** | Cirurgia e anestesia | Local, lado, paciente ou procedimento errado · retenção de corpo estranho · falha na lista de verificação · intercorrência anestésica · queimadura por bisturi elétrico |
-| **PRO** | Processo clínico e cuidado | Atraso ou falha de diagnóstico ou tratamento · deterioração clínica não reconhecida · falha de monitoramento · cuidado omitido · contenção inadequada · falha na classificação de risco |
-| **QUE** | Quedas | Do leito · da maca ou cadeira · no banheiro · ao deambular · durante transporte |
-| **LPP** | Lesão por pressão e pele | Lesão por pressão (com estágio) · falha de prevenção · lesão por adesivo ou dispositivo |
-| **DIS** | Dispositivos invasivos | Perda acidental de cateter, sonda, dreno ou tubo · extubação não planejada · flebite · obstrução · conexão errada |
-| **INF** | Infecção | IRAS (corrente sanguínea, sítio cirúrgico, pneumonia, urinária) · falha de higiene das mãos · falha de precaução ou isolamento · surto |
-| **EXA** | Exames e diagnóstico | Resultado crítico não comunicado · amostra perdida, trocada ou sem identificação · exame errado ou no lado errado · laudo atrasado |
-| **EQP** | Equipamentos e materiais | Falha ou indisponibilidade de equipamento · alarme inoperante · defeito de material |
-| **GAS** | Oxigênio e gases medicinais | Gás errado · contaminação · falta ou interrupção · falha de rede |
-| **NUT** | Dieta e nutrição | Dieta errada ou alergia alimentar · quebra de jejum · tempo de infusão · broncoaspiração |
-| **COM** | Comunicação e documentação | Passagem de plantão · registro em prontuário errado · consentimento ausente · ordem verbal mal entendida |
-| **ACE** | Acesso, transferência e alta | Evasão ou fuga · alta a pessoa não autorizada · atraso de transferência · transporte inseguro · documento de alta errado |
-| **CMP** | Comportamento | Autolesão ou tentativa de suicídio · agressão por paciente · conduta de profissional (ver roteamento) |
-| **EST** | Estrutura e ambiente | Energia elétrica · incêndio · piso, mobiliário e instalações · choque elétrico |
-| **MAT** | Materno-infantil | Intercorrência de parto · queda de recém-nascido · troca de bebês · identificação do binômio |
-| **OUT** | Outros | Usar só quando nenhuma categoria servir, com justificativa |
+| Medicamentos e soluções (prescrição, dispensação, preparo, administração, alergia conhecida ignorada, extravasamento) | `medicamento` | Farmácia, no VigiMed |
+| Infecção relacionada à assistência, falha de higiene das mãos ou de precaução, surto | `infeccao` | CCIH, no Notivisa 1.0 |
+| Sangue e hemocomponentes, reação transfusional | `transfusao` | Agência Transfusional, no Notivisa 1.0 |
 
-Quando o caso tocar duas categorias, escolher a da **falha de origem** e citar a outra na justificativa.
+Orientação para os casos que costumam confundir:
+
+- Extubação não planejada: "Incidentes envolvendo intubação traqueal". Perda de cateter, sonda, dreno, flebite, conexão errada: "Incidentes relacionados à assistência à saúde envolvendo cateter / sonda / outros dispositivos".
+- Contenção física: "Incidentes relacionados a falhas em processo ou procedimento clínico".
+- Evasão, fuga, alta a pessoa não autorizada, tentativa de suicídio, agressão ao paciente: "Incidentes relacionados a falhas no cuidado / proteção do paciente".
+- Amostra, resultado de laboratório ou peça de patologia: "Incidentes relacionados a falhas ocorridas em laboratórios clínicos ou de patologia". Exame de imagem e seu laudo: "Incidentes relacionados a falhas na assistência radiológica / radioterápica / medicina nuclear".
+- Lesão de pele por adesivo, choque elétrico, queimadura, incêndio: "Acidentes do paciente".
+- Parto, recém-nascido, troca de bebês: "Incidentes relacionados a falhas na assistência ao parto e nascimento".
+- Consentimento ausente, registro no prontuário errado: "Incidentes relacionados a falhas na documentação". Vaga, transferência e agendamento: "Incidentes relacionados a falhas nas atividades administrativas".
+
+Quando o caso tocar dois tipos, escolher o da **falha de origem** e citar o outro na justificativa.
 
 ---
 
@@ -193,7 +189,7 @@ A frequência é calculada pelo sistema, pela contagem de ocorrências do mesmo 
 
 **Envio.** Cada notificação é enviada individualmente no portal. A alteração em lote descrita na NT 09/2025 é função da vigilância sanitária, não do serviço de saúde.
 
-**Sistema de destino.** Categoria MED: VigiMed. Demais categorias: NOTIVISA, módulo Assistência à Saúde. IRAS e resistência microbiana: formulários próprios, pela CCIH. Sangue, produtos e equipamentos têm também fluxos próprios de hemovigilância e tecnovigilância, a confirmar com a Farmácia e a Agência Transfusional.
+**Sistema de destino.** Medicamento: VigiMed, pela Farmácia. Infecção (IRAS e resistência microbiana): formulários próprios, pela CCIH. Transfusão: hemovigilância, pela Agência Transfusional. Os demais vão ao formulário do Núcleo no NOTIVISA 2.21.6, módulo Assistência à Saúde, no tipo da seção 4.
 
 #### 7.4 As 10 etapas do NOTIVISA
 
@@ -236,7 +232,7 @@ Regras: a partir de dano moderado, pelo menos uma ação proposta deve ser forte
 
 ### 10. CLASSIFICAÇÃO DE CONDUTA (CULTURA JUSTA)
 
-Aplicada pelo trio investigador ao fim da investigação. O agente apenas pré-preenche e nunca recomenda sanção.
+Aplicada por quem investiga, ao fim da investigação. O agente apenas pré-preenche e nunca recomenda sanção.
 
 | Categoria | Sinal | Resposta |
 |---|---|---|
@@ -283,7 +279,7 @@ Método do caderno da ANVISA, adaptado do Protocolo de Londres. O objetivo é mo
 | Etapa | O que é | Apoio do agente |
 |---|---|---|
 | A. Decisão de investigar | Definida pela gravidade e pela escala das consequências | Faixa de tratamento sugerida na triagem |
-| B. Time de investigação | Três a quatro pessoas além do coordenador do time. Quem é do setor não pode ser o envolvido no incidente | Sistema propõe o time e checa impedimento |
+| B. Quem investiga | Uma pessoa só. Faixas A e B: a Presidência, a diretora médica ou o diretor técnico. Faixas C, D e E: o titular do setor da ocorrência, ou o substituto quando o titular foi citado. Quem foi citado, ou é chefia direta de quem foi, não investiga | A Presidência designa; o agente entrega as perguntas de esclarecimento a quem investiga |
 | C. Coleta de dados | Registros da assistência, protocolos, declarações, equipamentos, evidências físicas | Lista do que pedir, com controle de solicitado e recebido |
 | D. Ordem cronológica | Narrativa com data e hora, linha do tempo | Monta a primeira versão a partir do relato e das declarações |
 | E. Características do incidente | Ações ou omissões específicas, e não observações gerais sobre o cuidado | Sugere, com o trecho de apoio |

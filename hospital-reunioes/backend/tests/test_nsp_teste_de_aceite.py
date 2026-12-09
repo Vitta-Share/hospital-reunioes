@@ -44,7 +44,11 @@ def _gabarito_como_saida(caso: dict) -> dict:
         "assunto": f"Caso {caso['id']}",
         "natureza": gabarito["natureza"],
         "grau_de_dano": gabarito["grau_de_dano"],
-        "categoria": gabarito["categoria"],
+        "notivisa": {
+            "tipo": gabarito["notivisa"]["tipo"] or "",
+            "sublista": {},
+            "destino": gabarito["notivisa"]["destino"],
+        },
         "incidente": caso["tema"],
         "evento_que_nunca_deveria_ocorrer": evento,
         "iras": gabarito["iras"],
@@ -58,7 +62,7 @@ def _gabarito_como_saida(caso: dict) -> dict:
         "confianca": "alta",
         "motivo_da_confianca": "Relato claro.",
         "alertas": [],
-        "perguntas_ao_notificante": [],
+        "perguntas_de_esclarecimento": [],
     }
 
 
@@ -101,6 +105,40 @@ def test_os_144_casos_estao_no_repositorio():
     casos = comando.carregar_casos()
     assert len(casos) == 144
     assert len({caso["id"] for caso in casos}) == 144
+
+
+def test_o_gabarito_dos_144_casos_tem_o_tipo_do_notivisa():
+    """Issue #2532: o gabarito é o tipo do Notivisa, e a categoria antiga saiu.
+    Medicamento, infecção e transfusão vão ao destino externo, sem tipo."""
+    from app.services.seguranca_do_paciente import formulario_do_notivisa
+
+    tipos = {t.nome for t in formulario_do_notivisa.TIPOS}
+    por_id = {caso["id"]: caso for caso in comando.carregar_casos()}
+    for caso in por_id.values():
+        gabarito = caso["gabarito"]
+        assert "categoria" not in gabarito, caso["id"]
+        assert gabarito["notivisa"]["destino"] in triagem_do_agente.DESTINOS, caso["id"]
+        if gabarito["notivisa"]["destino"] == "notivisa":
+            assert gabarito["notivisa"]["tipo"] in tipos, caso["id"]
+        else:
+            assert gabarito["notivisa"]["tipo"] is None, caso["id"]
+        assert set(caso["aceitavel"]["notivisa_tipo"]) <= tipos, caso["id"]
+    # Exemplos lidos à mão: queda, extubação, troca de bebês, medicamento, fora do Núcleo.
+    assert por_id["N035"]["gabarito"]["notivisa"]["tipo"] == "Queda do paciente"
+    assert por_id["N046"]["gabarito"]["notivisa"]["tipo"] == "Incidentes envolvendo intubação traqueal"
+    assert (
+        por_id["N090"]["gabarito"]["notivisa"]["tipo"]
+        == "Incidentes relacionados a falhas na assistência ao parto e nascimento"
+    )
+    assert por_id["N010"]["gabarito"]["notivisa"] == {"tipo": None, "destino": "medicamento"}
+    assert por_id["N094"]["gabarito"]["notivisa"] == {"tipo": None, "destino": "nenhum"}
+
+
+def test_tipo_do_notivisa_errado_derruba_o_acerto_do_tipo():
+    errado = {"tipo": "Queda do paciente", "sublista": {}, "destino": "notivisa"}
+    trocas = {caso["id"]: {"notivisa": errado} for caso in comando.carregar_casos()[:30]}
+    metas = _metas(trocas)
+    assert metas["Acerto do tipo do Notivisa"]["bateu"] is False
 
 
 def test_o_comando_nao_entra_no_ci():
@@ -189,7 +227,7 @@ def test_o_tambem_aceito_conta_como_acerto(caso):
                 "grau_de_dano": "leve",
                 "faixa": "D",
                 "revisao": "campo_a_campo",
-                "evento_que_nunca_deveria_ocorrer": {"situacao": "possivel", "item": 8, "motivo": "Fronteira."},
+                "evento_que_nunca_deveria_ocorrer": {"situacao": "nao", "item": 0, "motivo": "Fora da lista."},
             },
         ),
         # N020: lado errado, item 24, faixa A pela lista; aceita dano leve.
