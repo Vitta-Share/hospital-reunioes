@@ -1,6 +1,6 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T21:49+0000 -->
+<!-- last_update: 2026-12-09T21:50+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
@@ -2396,7 +2396,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## conduta_casos
 
-> Origem: `175_conduta_fundacao.sql` (alterada em: 185_conduta_triagem_e_ritos.sql, 202_conduta_sinalizacao_da_ouvidoria.sql, 214_conduta_rota_especial.sql, 216_conduta_voto_e_trava_de_robustez.sql, 221_conduta_ata_de_deliberacao.sql, 223_conduta_recomendacao_medida_e_retorno.sql, 229_conduta_verificacao_de_retaliacao.sql, 230_conduta_relato_em_passos.sql, 234_conduta_acompanhamento_e_mensagens.sql, 242_conduta_papel_guarda_e_eliminacao.sql)
+> Origem: `175_conduta_fundacao.sql` (alterada em: 185_conduta_triagem_e_ritos.sql, 202_conduta_sinalizacao_da_ouvidoria.sql, 214_conduta_rota_especial.sql, 216_conduta_voto_e_trava_de_robustez.sql, 221_conduta_ata_de_deliberacao.sql, 223_conduta_recomendacao_medida_e_retorno.sql, 229_conduta_verificacao_de_retaliacao.sql, 230_conduta_relato_em_passos.sql, 234_conduta_acompanhamento_e_mensagens.sql, 242_conduta_papel_guarda_e_eliminacao.sql, 255_conduta_codigo_da_gravacao.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -2421,6 +2421,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `relator_nome_cifrado` | `TEXT` | — | — | — |
 | `etapa_ao_arquivar` | `TEXT` | — | — | — |
 | `papel_lacrado_por` | `VARCHAR(10)` | — | — | `participantes.id` |
+| `reuniao_codigo_gravacao` | `TEXT` | — | — | — |
 
 **Indexes:**
 - `idx_conduta_casos_rota_etapa` em `(rota, etapa, recebido_em DESC)` (de `175_conduta_fundacao.sql`)
@@ -2438,6 +2439,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 - `idx_conduta_casos_papel_lacrado_por` em `(papel_lacrado_por)` (de `242_conduta_papel_guarda_e_eliminacao.sql`)
 - `idx_conduta_casos_congelado_por` em `(congelado_por)` (de `242_conduta_papel_guarda_e_eliminacao.sql`)
 - `idx_conduta_casos_em_guarda` em `(encerrado_em)` (de `242_conduta_papel_guarda_e_eliminacao.sql`)
+- `uq_conduta_casos_reuniao_codigo_gravacao` em `(reuniao_codigo_gravacao)` (de `255_conduta_codigo_da_gravacao.sql`)
 
 ## conduta_atribuicoes
 
@@ -2806,7 +2808,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## conduta_depoimentos
 
-> Origem: `193_conduta_depoimentos.sql` (alterada em: 215_conduta_termo_de_declaracao.sql)
+> Origem: `193_conduta_depoimentos.sql` (alterada em: 215_conduta_termo_de_declaracao.sql, 255_conduta_codigo_da_gravacao.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -2824,12 +2826,14 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `concluido_em` | `TIMESTAMPTZ` | — | — | — |
 | `concluido_por` | `VARCHAR(10)` | — | — | `participantes.id` |
 | `roteiro_cifrado` | `TEXT` | — | — | — |
+| `codigo_gravacao` | `TEXT` | — | — | — |
 
 **Indexes:**
 - `idx_conduta_depoimentos_caso` em `(caso_id)` (de `193_conduta_depoimentos.sql`)
 - `idx_conduta_depoimentos_criado_por` em `(criado_por)` (de `193_conduta_depoimentos.sql`)
 - `idx_conduta_depoimentos_sem_gravacao_por` em `(sem_gravacao_por)` (de `193_conduta_depoimentos.sql`)
 - `idx_conduta_depoimentos_concluido_por` em `(concluido_por)` (de `193_conduta_depoimentos.sql`)
+- `uq_conduta_depoimentos_codigo_gravacao` em `(codigo_gravacao)` (de `255_conduta_codigo_da_gravacao.sql`)
 
 ## conduta_depoimento_arquivos
 

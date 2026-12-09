@@ -1,6 +1,6 @@
 # MIGRATIONS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T21:49+0000 -->
+<!-- last_update: 2026-12-09T21:50+0000 -->
 
 Ordem cronológica das migrations do Postgres do Hospital Reuniões.
 
@@ -242,6 +242,7 @@ Ordem cronológica das migrations do Postgres do Hospital Reuniões.
 | 252 | `252_nsp_feito_na_hora.sql` | o que foi feito na hora, na notificação da trilha do QR | 0 | 1 | 0 | 0 |
 | 253 | `253_nsp_triagem_no_tipo_do_notivisa.sql` | a triagem do Núcleo no tipo do Notivisa (issue #2532, | 0 | 4 | 0 | 0 |
 | 254 | `254_gravacoes_do_fireflies.sql` | o recibo de cada gravação do Fireflies | 1 | 0 | 3 | 0 |
+| 255 | `255_conduta_codigo_da_gravacao.sql` | o Código da gravação no Comitê de Conduta | 0 | 2 | 2 | 0 |
 
 **Legenda:** C = CREATE TABLE · A = ALTER TABLE · I = CREATE INDEX · D = DROP.
-**Total:** 236 migrations.
+**Total:** 237 migrations.

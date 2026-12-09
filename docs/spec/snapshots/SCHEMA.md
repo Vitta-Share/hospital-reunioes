@@ -1,6 +1,6 @@
 # SCHEMA.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T21:49+0000 -->
+<!-- last_update: 2026-12-09T21:50+0000 -->
 
 Diagrama relacional do Hospital Reuniões. Renderiza nativo no GitHub.
 
@@ -1408,7 +1408,7 @@ erDiagram
         TEXT categoria
         TIMESTAMPTZ recebido_em
         DATE prazo_em
-        _ mais_colunas "+12"
+        _ mais_colunas "+13"
     }
     conduta_atribuicoes {
         UUID id PK
@@ -1584,7 +1584,7 @@ erDiagram
         VARCHAR criado_por FK
         TIMESTAMPTZ criado_em
         TIMESTAMPTZ sem_gravacao_em
-        _ mais_colunas "+6"
+        _ mais_colunas "+7"
     }
     conduta_depoimento_arquivos {
         UUID id PK
@@ -2225,6 +2225,7 @@ erDiagram
 | `conduta_casos` | `idx_conduta_casos_papel_lacrado_por` | `papel_lacrado_por` | `242_conduta_papel_guarda_e_eliminacao.sql` |
 | `conduta_casos` | `idx_conduta_casos_congelado_por` | `congelado_por` | `242_conduta_papel_guarda_e_eliminacao.sql` |
 | `conduta_casos` | `idx_conduta_casos_em_guarda` | `encerrado_em` | `242_conduta_papel_guarda_e_eliminacao.sql` |
+| `conduta_casos` | `uq_conduta_casos_reuniao_codigo_gravacao` | `reuniao_codigo_gravacao` | `255_conduta_codigo_da_gravacao.sql` |
 | `conduta_atribuicoes` | `idx_conduta_atribuicoes_pessoa` | `participante_id, caso_id` | `175_conduta_fundacao.sql` |
 | `conduta_atribuicoes` | `idx_conduta_atribuicoes_caso` | `caso_id` | `175_conduta_fundacao.sql` |
 | `conduta_atribuicoes` | `idx_conduta_atribuicoes_substitui` | `substitui_id` | `191_conduta_impedimento_e_citado.sql` |
@@ -2261,6 +2262,7 @@ erDiagram
 | `conduta_depoimentos` | `idx_conduta_depoimentos_criado_por` | `criado_por` | `193_conduta_depoimentos.sql` |
 | `conduta_depoimentos` | `idx_conduta_depoimentos_sem_gravacao_por` | `sem_gravacao_por` | `193_conduta_depoimentos.sql` |
 | `conduta_depoimentos` | `idx_conduta_depoimentos_concluido_por` | `concluido_por` | `193_conduta_depoimentos.sql` |
+| `conduta_depoimentos` | `uq_conduta_depoimentos_codigo_gravacao` | `codigo_gravacao` | `255_conduta_codigo_da_gravacao.sql` |
 | `conduta_depoimento_arquivos` | `idx_conduta_depoimento_arquivos_enviado_por` | `enviado_por` | `193_conduta_depoimentos.sql` |
 | `conduta_depoimento_conferencia` | `idx_conduta_depoimento_conferencia_marcado_por` | `marcado_por` | `193_conduta_depoimentos.sql` |
 | `email_de_segunda` | `idx_email_de_segunda_semana` | `semana` | `196_email_de_segunda.sql` |
