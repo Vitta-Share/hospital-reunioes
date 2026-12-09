@@ -2,6 +2,51 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-09T18:39:07-03:00",
+      "sha": "2feaadb10abe82715af5c44ada90753111627f30",
+      "app_version": "0.423.0",
+      "subject": "Onda onda-visao-onda2: Quem responde a você pela Equipe; O Líder vê as Rotinas da Equipe; O Líder vê as Pendências da Equipe",
+      "raw_subject": "chore(deploy): registro da onda onda-visao-onda2 (#2619 #2618 #2622)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        1910
+      ],
+      "result": "healthy",
+      "duration_seconds": 285,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-visao-onda2: PR #2619 (issue #2234), PR #2618 (issue #2605), PR #2622 (issue #2233), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 11,
+        "build_s": {
+          "backend": 23
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-09T18:31:59-03:00",
       "sha": "dae72644059949db4f8e7415b47b10f18e909ae8",
       "app_version": "0.422.1",
