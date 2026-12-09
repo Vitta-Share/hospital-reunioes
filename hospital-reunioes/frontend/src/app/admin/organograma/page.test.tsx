@@ -14,7 +14,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ToastProvider } from "@/components/ui/Toast";
@@ -25,7 +32,11 @@ vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({ token: "token-de-teste", loading: false }),
 }));
 
-type Chamada = { endereco: string; metodo: string; corpo: Record<string, unknown> | null };
+type Chamada = {
+  endereco: string;
+  metodo: string;
+  corpo: Record<string, unknown> | null;
+};
 
 const ARVORE = {
   setores: [
@@ -47,7 +58,9 @@ const ARVORE = {
       visao_liberada: true,
       no_organograma: true,
       pessoas_lotadas: 1,
-      lideres: [{ id: "P1", nome_completo: "Bruno Reis", cargo: "Enfermeiro chefe" }],
+      lideres: [
+        { id: "P1", nome_completo: "Bruno Reis", cargo: "Enfermeiro chefe" },
+      ],
     },
     {
       id: "farm",
@@ -77,23 +90,85 @@ const REGISTRO = [
   },
 ];
 
+const PREVIA = {
+  unidades: [
+    {
+      chave: "RAIZ",
+      nome: "DIRETORIA",
+      responde_a: null,
+      setor_id: "dir",
+      setor_nome: "Diretoria",
+      sugestoes: [],
+      visao_liberada: true,
+      lideres: [{ id: "P1", nome_completo: "Bruno Reis" }],
+      lideres_sem_cadastro: ["Pessoa Fantasma"],
+    },
+    {
+      chave: "POSTO",
+      nome: "Posto de Enfermagem 1",
+      responde_a: "RAIZ",
+      setor_id: null,
+      setor_nome: null,
+      sugestoes: [{ id: "enf", nome: "Enfermagem" }],
+      visao_liberada: false,
+      lideres: [],
+      lideres_sem_cadastro: [],
+    },
+  ],
+  trocas: [
+    {
+      participante_id: "P2",
+      nome_completo: "Caio Melo",
+      de: "Enfermagem",
+      para: "Diretoria",
+    },
+  ],
+  pessoas_sem_casamento: ["Zé Ninguém"],
+  setores_fora: [{ id: "farm", nome: "Farmácia" }],
+};
+
+function corpoDaChamada(
+  body: BodyInit | null | undefined,
+): Record<string, unknown> | null {
+  if (!body) return null;
+  if (body instanceof FormData) {
+    const campos: Record<string, unknown> = {};
+    body.forEach((valor, chave) => {
+      campos[chave] =
+        typeof valor === "string" ? JSON.parse(valor) : (valor as File).name;
+    });
+    return campos;
+  }
+  return JSON.parse(String(body));
+}
+
 function montar(recusa?: { endereco: string; detail: string }) {
   const chamadas: Chamada[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (endereco: string, init?: RequestInit) => {
       const metodo = init?.method ?? "GET";
-      chamadas.push({ endereco, metodo, corpo: init?.body ? JSON.parse(String(init.body)) : null });
+      chamadas.push({ endereco, metodo, corpo: corpoDaChamada(init?.body) });
       if (recusa && endereco === recusa.endereco && metodo !== "GET") {
-        return { ok: false, status: 422, json: async () => ({ detail: recusa.detail }) } as unknown as Response;
+        return {
+          ok: false,
+          status: 422,
+          json: async () => ({ detail: recusa.detail }),
+        } as unknown as Response;
       }
       const corpo =
         endereco === "/api/admin/organograma"
           ? ARVORE
           : endereco === "/api/admin/organograma/registro"
             ? REGISTRO
-            : { ok: true };
-      return { ok: true, status: 200, json: async () => corpo } as unknown as Response;
+            : endereco === "/api/admin/organograma/importacao/previa"
+              ? PREVIA
+              : { ok: true };
+      return {
+        ok: true,
+        status: 200,
+        json: async () => corpo,
+      } as unknown as Response;
     }),
   );
   render(
@@ -117,26 +192,46 @@ describe("aba Organograma", () => {
   it("mostra a árvore com o Líder e o cargo, e a Farmácia fora do organograma", async () => {
     montar();
 
-    const enfermagem = await screen.findByRole("article", { name: "Enfermagem" });
-    expect(within(enfermagem).getByText("Bruno Reis, Enfermeiro chefe")).toBeTruthy();
+    const enfermagem = await screen.findByRole("article", {
+      name: "Enfermagem",
+    });
+    expect(
+      within(enfermagem).getByText("Bruno Reis, Enfermeiro chefe"),
+    ).toBeTruthy();
     expect(within(enfermagem).getByText("Visão liberada")).toBeTruthy();
-    const fora = screen.getByRole("heading", { name: "Fora do organograma" }).closest("section") as HTMLElement;
-    expect(within(fora).getByRole("article", { name: "Farmácia" })).toBeTruthy();
-    expect(within(fora).queryByRole("article", { name: "Enfermagem" })).toBeNull();
+    const fora = screen
+      .getByRole("heading", { name: "Fora do organograma" })
+      .closest("section") as HTMLElement;
+    expect(
+      within(fora).getByRole("article", { name: "Farmácia" }),
+    ).toBeTruthy();
+    expect(
+      within(fora).queryByRole("article", { name: "Enfermagem" }),
+    ).toBeNull();
   });
 
   it("o registro diz quem, o que e o antes e o depois em palavras", async () => {
     montar();
 
-    expect(await screen.findByText("Mudou o Setor de cima: Enfermagem")).toBeTruthy();
-    expect(screen.getByText(/Ana Admin em .*Antes: nenhum \(topo\)\.\s*Depois: Diretoria\./)).toBeTruthy();
+    expect(
+      await screen.findByText("Mudou o Setor de cima: Enfermagem"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Ana Admin em .*Antes: nenhum \(topo\)\.\s*Depois: Diretoria\./,
+      ),
+    ).toBeTruthy();
   });
 
   it("liberar esta e as de baixo manda a subárvore", async () => {
     const chamadas = montar();
 
     const diretoria = await screen.findByRole("article", { name: "Diretoria" });
-    fireEvent.click(within(diretoria).getByRole("button", { name: "Liberar esta e as de baixo" }));
+    fireEvent.click(
+      within(diretoria).getByRole("button", {
+        name: "Liberar esta e as de baixo",
+      }),
+    );
 
     await waitFor(() =>
       expect(chamadas).toContainEqual({
@@ -150,7 +245,9 @@ describe("aba Organograma", () => {
   it("tirar Líder chama a rota do Líder no Setor", async () => {
     const chamadas = montar();
 
-    const enfermagem = await screen.findByRole("article", { name: "Enfermagem" });
+    const enfermagem = await screen.findByRole("article", {
+      name: "Enfermagem",
+    });
     fireEvent.click(within(enfermagem).getByRole("button", { name: "Tirar" }));
 
     await waitFor(() =>
@@ -165,15 +262,71 @@ describe("aba Organograma", () => {
   it("mostra o motivo da recusa do backend", async () => {
     montar({
       endereco: "/api/admin/organograma/setores/dir/desativar",
-      detail: "Este Setor tem Setor ativo abaixo dele. Mova ou desative os de baixo antes.",
+      detail:
+        "Este Setor tem Setor ativo abaixo dele. Mova ou desative os de baixo antes.",
     });
 
     const diretoria = await screen.findByRole("article", { name: "Diretoria" });
-    fireEvent.click(within(diretoria).getByRole("button", { name: "Desativar" }));
+    fireEvent.click(
+      within(diretoria).getByRole("button", { name: "Desativar" }),
+    );
 
     expect(
-      await screen.findByText("Este Setor tem Setor ativo abaixo dele. Mova ou desative os de baixo antes."),
+      await screen.findByText(
+        "Este Setor tem Setor ativo abaixo dele. Mova ou desative os de baixo antes.",
+      ),
     ).toBeTruthy();
+  });
+
+  it("importar mostra a prévia sem gravar e o Gravar manda as escolhas", async () => {
+    const chamadas = montar();
+
+    const arquivo = new File(["xlsx"], "organograma.xlsx");
+    fireEvent.change(await screen.findByLabelText("Planilha do organograma"), {
+      target: { files: [arquivo] },
+    });
+
+    const previa = (
+      await screen.findByRole("heading", { name: "Prévia da importação" })
+    ).closest("section") as HTMLElement;
+    expect(
+      chamadas.filter((c) => c.endereco.includes("/importacao/gravar")),
+    ).toEqual([]);
+    expect(within(previa).getByText("Casa com Diretoria")).toBeTruthy();
+    expect(
+      within(previa).getByText(
+        "Líder sem cadastro, fica de fora: Pessoa Fantasma",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(previa).getByText("Caio Melo, de Enfermagem para Diretoria"),
+    ).toBeTruthy();
+    expect(within(previa).getByText("Zé Ninguém")).toBeTruthy();
+    expect(within(previa).getByText("Farmácia")).toBeTruthy();
+
+    const gravar = within(previa).getByRole("button", {
+      name: "Gravar",
+    }) as HTMLButtonElement;
+    expect(gravar.disabled).toBe(true);
+    fireEvent.click(within(previa).getByLabelText("Casar com Enfermagem"));
+    fireEvent.click(
+      within(previa).getByLabelText("Visão liberada em DIRETORIA"),
+    );
+    fireEvent.click(gravar);
+
+    await waitFor(() =>
+      expect(chamadas).toContainEqual({
+        endereco: "/api/admin/organograma/importacao/gravar",
+        metodo: "POST",
+        corpo: {
+          arquivo: "organograma.xlsx",
+          escolhas: {
+            casar: { POSTO: "enf" },
+            visao: { RAIZ: false, POSTO: false },
+          },
+        },
+      }),
+    );
   });
 
   it("os textos da tela não têm travessão nem meia-risca", () => {
