@@ -2,7 +2,8 @@
 
 No envio da Ata, a linha do tipo Processo entra na lista do setor da Reunião,
 com o trecho da Ata copiado. Cuidam da lista os Facilitadores das Reuniões do
-setor, até o organograma; o Super admin vê todas e a Secretária não vê. Tiram
+setor; o Líder vê os Setores sob ele (issue #2606, ADR 0126); quem tem a marca
+e o Super admin veem todas e a Secretária não vê. Tiram
 um item o Facilitador da Reunião de onde ele saiu e o Super admin, sempre com
 anotação: o item sai da lista e fica registrado.
 """
@@ -371,10 +372,13 @@ def test_o_texto_de_reunioes_no_kit_diz_a_lista_de_definicoes_de_processo():
     texto = (CONHECIMENTO_DIR / "reunioes.md").read_text(encoding="utf-8")
     secao = texto.split("## As definições de processo do setor", 1)[1].split("\n## ", 1)[0]
     assert "entra na lista de definições de processo do setor da reunião, com o trecho da ata copiado" in secao
-    assert "cuidam da lista os facilitadores das reuniões do setor" in secao
+    assert "Cuidam da lista os facilitadores das reuniões do setor" in secao
     assert "os outros setores não aparecem para ele" in secao
-    assert "Quem administra o aplicativo vê as listas de todos os setores" in secao
+    assert "O líder vê também as listas do próprio setor e dos setores abaixo dele no organograma" in secao
+    assert "A reunião antiga, ainda sem setor, fica fora do organograma" in secao
+    assert "Quem tem a marca de ver o hospital inteiro e quem administra o aplicativo veem as listas" in secao
+    assert "o líder que só vê pelo organograma não tira" in secao
     assert "A Secretária não vê a lista." in secao
     assert "pede uma anotação" in secao
-    assert "Só tiram o facilitador da reunião de onde o item saiu e quem administra o aplicativo." in secao
+    assert "Só tiram o facilitador da reunião de onde o item saiu e quem administra o aplicativo;" in secao
     assert "nem lembrete" in secao
