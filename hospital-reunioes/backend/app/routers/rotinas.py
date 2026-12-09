@@ -232,6 +232,13 @@ def _visiveis(supabase, me: dict | None) -> list[dict]:
     return list(linhas.values())
 
 
+def rotinas_visiveis(supabase, me: dict | None) -> list[dict]:
+    """As Rotinas que a lista mostra a `me`, sem as das Reuniões ocultas do
+    Núcleo. O "Ver como" da aba Organograma conta por aqui (issue #2609)."""
+    ocultas = set(reunioes_ocultas(supabase, me))
+    return [r for r in _visiveis(supabase, me) if r["id_reuniao"] not in ocultas]
+
+
 # Os últimos ciclos da linha (issue #2406): seis traços, como no site do diretor.
 ULTIMOS_CICLOS = 6
 # A janela da porcentagem de realizadas, a mesma das entregas no prazo do Início.
@@ -291,8 +298,7 @@ def _montar(supabase, me: dict | None, so_onde_age: bool = False) -> tuple[list[
     conduz e, nos ciclos de 90 dias, quantos foram realizados e quantos contam.
     Com `so_onde_age`, ficam de fora as que ele só vê, como Líder ou pela marca
     (os números da issue #2605)."""
-    ocultas = set(reunioes_ocultas(supabase, me))
-    rotinas = [r for r in _visiveis(supabase, me) if r["id_reuniao"] not in ocultas]
+    rotinas = rotinas_visiveis(supabase, me)
     reunioes = _reunioes(supabase, sorted({r["id_reuniao"] for r in rotinas}))
     if so_onde_age:
         rotinas = [r for r in rotinas if _papeis(r, reunioes.get(r["id_reuniao"]), me) & AGEM]
