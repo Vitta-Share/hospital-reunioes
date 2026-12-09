@@ -93,3 +93,83 @@ class TestChegadaAFila:
         assert item.get("audio_path") is None
         assert mundo.fireflies.baixados == []
         assert mundo.fireflies.apagadas == []
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# A fila sem título, só para quem tem depoimento ou reunião em aberto
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+def _cliente(mundo, pid: str):
+    """O cliente do Comitê com a rota da fila."""
+    from app.routers import conduta_fila_do_comite
+
+    cliente = mundo.comite.cliente(pid)
+    cliente.app.include_router(conduta_fila_do_comite.router, prefix="/api")
+    return cliente
+
+
+def _na_fila(mundo, meeting_id: str = "01KSEM") -> str:
+    mundo.gravar(meeting_id, titulo=f"{SEM_DONO} depoimento")
+    gravacoes_do_fireflies.receber(mundo.banco, meeting_id)
+    return next(i["id"] for i in _fila(mundo) if i["meeting_id"] == meeting_id)
+
+
+def _reuniao_em_aberto(mundo) -> str:
+    caso = mundo.comite.caso()
+    next(c for c in mundo.banco.tabelas["conduta_casos"] if c["id"] == caso).update(
+        {"etapa": "voto", "rito": "completo"}
+    )
+    return caso
+
+
+class TestQuemVeAFila:
+    def test_a_fila_mostra_data_hora_e_duracao_sem_o_titulo(self, mundo):
+        caso, dep = _depoimento_com_codigo(mundo)
+        item_id = _na_fila(mundo)
+
+        resposta = _cliente(mundo, MEMBRO).get(f"{BASE}/fila-do-comite")
+
+        assert resposta.status_code == 200, resposta.text
+        (item,) = resposta.json()["itens"]
+        assert item == {
+            "id": item_id,
+            "data": "2026-12-09",
+            "hora": "14:00:00",
+            "duracao_minutos": 38.0,
+            "expira_em": (AGORA + dt.timedelta(days=15)).isoformat(),
+        }
+        assert SEM_DONO not in resposta.text
+        assert "Fulano" not in resposta.text
+        (destino,) = resposta.json()["destinos"]
+        assert destino["tipo"] == "depoimento"
+        assert destino["caso_id"] == caso
+        assert destino["depoimento_id"] == dep
+
+    def test_sem_depoimento_nem_reuniao_em_aberto_o_portao_nega(self, mundo):
+        mundo.comite.caso()
+        _na_fila(mundo)
+
+        for pid in (MEMBRO, DE_FORA):
+            resposta = _cliente(mundo, pid).get(f"{BASE}/fila-do-comite")
+            assert resposta.status_code == 403, (pid, resposta.text)
+            assert "itens" not in resposta.text
+
+    def test_depoimento_concluido_nao_abre_a_fila(self, mundo):
+        _caso, dep = _depoimento_com_codigo(mundo)
+        next(d for d in mundo.banco.tabelas["conduta_depoimentos"] if d["id"] == dep)["concluido_em"] = "2026-12-01"
+        _na_fila(mundo)
+
+        assert _cliente(mundo, MEMBRO).get(f"{BASE}/fila-do-comite").status_code == 403
+
+    def test_a_reuniao_do_comite_em_aberto_abre_a_fila(self, mundo):
+        caso = _reuniao_em_aberto(mundo)
+        _na_fila(mundo)
+
+        resposta = _cliente(mundo, COORDENACAO).get(f"{BASE}/fila-do-comite")
+
+        assert resposta.status_code == 200, resposta.text
+        (destino,) = resposta.json()["destinos"]
+        assert destino["tipo"] == "reuniao"
+        assert destino["caso_id"] == caso
+        assert destino["rotulo"] == "Reunião do Comitê"

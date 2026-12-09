@@ -30,6 +30,7 @@ from app.routers import (
     conduta_convites,
     conduta_depoimentos,
     conduta_direcao,
+    conduta_fila_do_comite,
     conduta_membros,
     conduta_mensagens,
     conduta_publico,
@@ -242,6 +243,7 @@ app.include_router(conduta_codigo.router, prefix=settings.api_prefix)
 app.include_router(conduta_convites.router, prefix=settings.api_prefix)
 app.include_router(conduta_depoimentos.router, prefix=settings.api_prefix)
 app.include_router(conduta_direcao.router, prefix=settings.api_prefix)
+app.include_router(conduta_fila_do_comite.router, prefix=settings.api_prefix)
 app.include_router(conduta_membros.router, prefix=settings.api_prefix)
 app.include_router(conduta_mensagens.router, prefix=settings.api_prefix)
 app.include_router(conduta_publico.router, prefix=settings.api_prefix)
