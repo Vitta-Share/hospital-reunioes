@@ -286,12 +286,16 @@ def _por_ciclo(rotina: dict, feitas: list[dict], hoje: date) -> list[tuple[date,
     return saida
 
 
-def _montar(supabase, me: dict | None) -> tuple[list[dict], set[str], tuple[int, int]]:
+def _montar(supabase, me: dict | None, so_onde_age: bool = False) -> tuple[list[dict], set[str], tuple[int, int]]:
     """As Rotinas de quem pede, montadas para a lista, as Reuniões que ele
-    conduz e, nos ciclos de 90 dias, quantos foram realizados e quantos contam."""
+    conduz e, nos ciclos de 90 dias, quantos foram realizados e quantos contam.
+    Com `so_onde_age`, ficam de fora as que ele só vê, como Líder ou pela marca
+    (os números da issue #2605)."""
     ocultas = set(reunioes_ocultas(supabase, me))
     rotinas = [r for r in _visiveis(supabase, me) if r["id_reuniao"] not in ocultas]
     reunioes = _reunioes(supabase, sorted({r["id_reuniao"] for r in rotinas}))
+    if so_onde_age:
+        rotinas = [r for r in rotinas if _papeis(r, reunioes.get(r["id_reuniao"]), me) & AGEM]
     marcadas = rotina_service.verificacoes_de(supabase, [r["id"] for r in rotinas])
     hoje = rotina_service.hoje_em_brasilia()
     desde = hoje - timedelta(days=DIAS_DOS_NUMEROS - 1)
@@ -349,9 +353,10 @@ async def numeros_das_rotinas(
 ):
     """A faixa e os cartões de Rotinas (issue #2406): as ativas no nome de
     quem pede e as das Reuniões que ele conduz, os ciclos vencidos, os que
-    vencem hoje e a porcentagem de realizadas em 90 dias."""
+    vencem hoje e a porcentagem de realizadas em 90 dias. As da Equipe que o
+    Líder só acompanha não contam (issue #2605)."""
     me = await _quem_pede(current_user, supabase)
-    rotinas, conduz, (realizadas, contam) = _montar(supabase, me)
+    rotinas, conduz, (realizadas, contam) = _montar(supabase, me, so_onde_age=True)
     ativas = [r for r in rotinas if r["status"] == rotina_service.ATIVA]
     return NumerosDasRotinas(
         no_meu_nome=sum(1 for r in ativas if r["e_minha"]),

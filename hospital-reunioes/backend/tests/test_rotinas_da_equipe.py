@@ -248,3 +248,22 @@ def test_o_kit_de_conhecimento_diz_que_o_lider_ve_as_rotinas_da_equipe():
     assert "vê também as rotinas da equipe dele" in secao
     assert "Quem tem a visão do hospital inteiro vê todas as rotinas" in secao
     assert "Os dois só veem: marcar, revisar, encerrar e escolher a frequência continuam" in secao
+
+
+# ─── 7. Os números contam só onde a pessoa age ───────────────────────────────
+
+
+NADA = {"no_meu_nome": 0, "das_minhas_reunioes": 0, "ciclos_vencidos": 0, "vencem_hoje": 0, "realizadas_90_dias": None}
+
+
+@pytest.mark.parametrize("quem", [LIDER, COM_A_MARCA], ids=["lider", "marca"])
+def test_os_numeros_nao_contam_a_rotina_que_a_pessoa_so_ve(cliente, quem):
+    sb = _sb_da_equipe()
+    # As mesmas Rotinas contam para o Facilitador (a da UTI realizada, a da
+    # Farmácia não): o zero de quem só vê vem do filtro.
+    assert cliente(sb, PEDRO).get("/api/rotinas/numeros").json()["realizadas_90_dias"] == 50
+
+    r = cliente(sb, quem).get("/api/rotinas/numeros")
+
+    assert r.status_code == 200, r.text
+    assert r.json() == NADA
