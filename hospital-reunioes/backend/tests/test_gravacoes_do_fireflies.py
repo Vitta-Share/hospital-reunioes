@@ -335,3 +335,22 @@ def test_leitura_que_falha_marca_o_recibo_como_falhou(mundo, monkeypatch):
 
     assert _recibo(mundo.banco, "01KCAIU")["estado"] == "falhou"
     assert mundo.atas == []
+
+
+# ─── Kit de conhecimento ─────────────────────────────────────────────────────
+
+
+def test_o_kit_de_conhecimento_de_reunioes_diz_a_chegada_sozinha():
+    from pathlib import Path
+
+    caminho = Path(__file__).resolve().parents[1] / "app" / "conhecimento" / "reunioes.md"
+    texto = " ".join(caminho.read_text(encoding="utf-8").split())
+
+    assert "## A transcrição que chega sozinha do Fireflies" in texto
+    assert "a Ata nasce na chegada" in texto
+    assert "a gravação é apagada do Fireflies" in texto
+    assert "A Ata da reunião X está pronta para revisão" in texto
+    assert "Cada gravação gera uma Ata só" in texto
+    assert "fica guardada por 15 dias" in texto
+    assert "O aplicativo nunca pede o áudio da reunião" in texto
+    assert "vem nas próximas etapas; enquanto isso" not in texto
