@@ -1,6 +1,6 @@
 # SCHEMA.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T22:44+0000 -->
+<!-- last_update: 2026-12-09T23:10+0000 -->
 
 Diagrama relacional do Hospital Reuniões. Renderiza nativo no GitHub.
 
@@ -111,6 +111,7 @@ erDiagram
     nsp_documentos_envios ||--o{ nsp_documentos_signatarios : "envio_id"
     nsp_encaminhamentos ||--o{ nsp_recebimentos : "encaminhamento_id"
     nsp_eventos_que_nunca_deveriam_ocorrer ||--o{ nsp_triagens : "evento_item"
+    nsp_notificacoes ||--o{ nsp_designacoes : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_encaminhamentos : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_esclarecimentos : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_notificacao_anexos : "notificacao_id"
@@ -212,6 +213,9 @@ erDiagram
     participantes ||--o{ nsp_convocados : "convocado_por"
     participantes ||--o{ nsp_convocados : "participante_id"
     participantes ||--o{ nsp_cortes_de_frequencia : "atualizado_por"
+    participantes ||--o{ nsp_designacoes : "autor_id"
+    participantes ||--o{ nsp_designacoes : "colaborador_id"
+    participantes ||--o{ nsp_designacoes : "investigador_id"
     participantes ||--o{ nsp_documentos : "publicado_por"
     participantes ||--o{ nsp_documentos_envios : "autor_id"
     participantes ||--o{ nsp_documentos_signatarios : "participante_id"
@@ -1997,6 +2001,17 @@ erDiagram
         TEXT texto
         _ mais_colunas "+6"
     }
+    nsp_designacoes {
+        UUID id PK
+        UUID notificacao_id FK
+        VARCHAR investigador_id FK
+        VARCHAR colaborador_id FK
+        TEXT faixa
+        VARCHAR citados
+        VARCHAR autor_id FK
+        SMALLINT degrau_cobrado
+        _ mais_colunas "+3"
+    }
 ```
 
 ## Indexes principais
@@ -2339,6 +2354,12 @@ erDiagram
 | `gravacoes_do_fireflies` | `idx_gravacoes_do_fireflies_id_reuniao` | `id_reuniao` | `254_gravacoes_do_fireflies.sql` |
 | `gravacoes_do_fireflies` | `idx_gravacoes_do_fireflies_na_fila` | `expira_em` | `254_gravacoes_do_fireflies.sql` |
 | `gravacoes_do_fireflies` | `idx_gravacoes_do_fireflies_apagar_pendente` | `meeting_id` | `254_gravacoes_do_fireflies.sql` |
+| `nsp_designacoes` | `uq_nsp_designacoes_vigente` | `notificacao_id` | `259_nsp_designacao_da_investigacao.sql` |
+| `nsp_designacoes` | `idx_nsp_designacoes_notificacao` | `notificacao_id` | `259_nsp_designacao_da_investigacao.sql` |
+| `nsp_designacoes` | `idx_nsp_designacoes_abertas` | `notificacao_id` | `259_nsp_designacao_da_investigacao.sql` |
+| `nsp_designacoes` | `idx_nsp_designacoes_investigador` | `investigador_id` | `259_nsp_designacao_da_investigacao.sql` |
+| `nsp_designacoes` | `idx_nsp_designacoes_colaborador` | `colaborador_id` | `259_nsp_designacao_da_investigacao.sql` |
+| `nsp_designacoes` | `idx_nsp_designacoes_autor` | `autor_id` | `259_nsp_designacao_da_investigacao.sql` |
 
 ---
-**Resumo:** 182 tabelas · 314 relacionamentos FK detectados.
+**Resumo:** 183 tabelas · 318 relacionamentos FK detectados.

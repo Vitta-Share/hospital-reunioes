@@ -1,6 +1,6 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T22:44+0000 -->
+<!-- last_update: 2026-12-09T23:10+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
@@ -3671,6 +3671,32 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 - `idx_gravacoes_do_fireflies_na_fila` em `(expira_em)` (de `254_gravacoes_do_fireflies.sql`)
 - `idx_gravacoes_do_fireflies_apagar_pendente` em `(meeting_id)` (de `254_gravacoes_do_fireflies.sql`)
 
+## nsp_designacoes
+
+> Origem: `259_nsp_designacao_da_investigacao.sql`
+
+| Campo | Tipo | Constraints | Default | FK |
+|-------|------|-------------|---------|-----|
+| `id` | `UUID` | PK | `gen_random_uuid()` | — |
+| `notificacao_id` | `UUID` | NOT NULL | — | `nsp_notificacoes.id` |
+| `investigador_id` | `VARCHAR(10)` | NOT NULL | — | `participantes.id` |
+| `colaborador_id` | `VARCHAR(10)` | — | — | `participantes.id` |
+| `faixa` | `TEXT` | NOT NULL | — | — |
+| `citados` | `VARCHAR(10)[]` | NOT NULL | `'{}'` | — |
+| `autor_id` | `VARCHAR(10)` | NOT NULL | — | `participantes.id` |
+| `degrau_cobrado` | `SMALLINT` | NOT NULL | `0` | — |
+| `concluida_em` | `TIMESTAMPTZ` | — | — | — |
+| `substituida_em` | `TIMESTAMPTZ` | — | — | — |
+| `criado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+
+**Indexes:**
+- `uq_nsp_designacoes_vigente` em `(notificacao_id)` (de `259_nsp_designacao_da_investigacao.sql`)
+- `idx_nsp_designacoes_notificacao` em `(notificacao_id)` (de `259_nsp_designacao_da_investigacao.sql`)
+- `idx_nsp_designacoes_abertas` em `(notificacao_id)` (de `259_nsp_designacao_da_investigacao.sql`)
+- `idx_nsp_designacoes_investigador` em `(investigador_id)` (de `259_nsp_designacao_da_investigacao.sql`)
+- `idx_nsp_designacoes_colaborador` em `(colaborador_id)` (de `259_nsp_designacao_da_investigacao.sql`)
+- `idx_nsp_designacoes_autor` em `(autor_id)` (de `259_nsp_designacao_da_investigacao.sql`)
+
 ---
 
-**Resumo:** 182 tabelas vivas.
+**Resumo:** 183 tabelas vivas.

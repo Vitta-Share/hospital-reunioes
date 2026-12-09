@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T22:58+0000 -->
+<!-- last_update: 2026-12-09T23:10+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -786,6 +786,14 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | PATCH | `/nsp/capacitacoes/temas/{tema_id}` | Editar tema | ✅ |
 | POST | `/nsp/capacitacoes/{capacitacao_id}/presenca` | Confirmar minha presenca | ✅ |
 
+## seguranca-do-paciente (`app/routers/seguranca_do_paciente_designacao.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/nsp/designacao/{caso_id}` | Opcoes da designacao | ✅ |
+| POST | `/nsp/designacao/{caso_id}` | Designar quem investiga | ✅ |
+| GET | `/nsp/investigacoes/{caso_id}` | A investigação abre só com login, para quem a designação aponta. O | ✅ |
+
 ## seguranca-do-paciente (`app/routers/seguranca_do_paciente_documentos.py`)
 
 | Método | Rota | O que faz | Auth |
@@ -1019,4 +1027,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 563 endpoints em 90 routers · 92% exigem auth.
+**Totais:** 566 endpoints em 91 routers · 92% exigem auth.
