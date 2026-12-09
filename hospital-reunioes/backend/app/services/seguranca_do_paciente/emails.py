@@ -48,6 +48,10 @@ JA_RECEBIDO = "O setor já confirmou o recebimento; e-mail não enviado."
 # O marco do e-mail com Recebido ao setor (issue #1996), lido aqui sem
 # importar `recebimento`, que importa este módulo.
 MARCO_DO_SETOR = "encaminhamento_setor"
+# Os marcos da notificação externa (issue #2533), pelo mesmo motivo.
+MARCO_EXTERNO_DO_SETOR = "notificacao_externa_setor"
+MARCO_EXTERNO_DO_NUCLEO = "notificacao_externa_nucleo"
+JA_TEM_OK = "O setor já deu o ok da notificação externa; e-mail não enviado."
 
 # Só os modelos do Núcleo: o nome vem do banco e vira um template carregado.
 _MODELO = re.compile(r"^email_nsp_[a-z_]+\.html$")
@@ -186,6 +190,17 @@ def _montar(supabase, registro: dict, agora: datetime) -> fila_de_avisos.Email:
             def depois_de_aceito() -> None:
                 recebimento.gravar_o_link(supabase, pronto, token, agora)
 
+    elif registro.get("marco") in (MARCO_EXTERNO_DO_SETOR, MARCO_EXTERNO_DO_NUCLEO):
+        # A notificação externa (issue #2533): depois do ok, a cobrança que
+        # esperou na fila não sai. O setor recebe no endereço do cadastro.
+        from app.services.seguranca_do_paciente import encaminhamento_externo
+
+        if encaminhamento_externo.ja_tem_ok(supabase, registro):
+            raise fila_de_avisos.NaoSaiError(JA_TEM_OK)
+        if registro.get("destinatario_id"):
+            email = _email_de(supabase, registro["destinatario_id"])
+        else:
+            email = encaminhamento_externo.email_do_setor(registro)
     elif registro.get("destinatario_id"):
         email = _email_de(supabase, registro["destinatario_id"])
     else:

@@ -12,7 +12,9 @@ Na mesma operação que congela os prazos do caso:
   Diretoria e à Diretoria Executiva, com o protocolo e o link, sem o relato;
 - **o aviso a quem notificou**: quem se identificou com e-mail fica sabendo
   que o caso está em análise. O anônimo vê o estado novo na página de
-  acompanhamento.
+  acompanhamento;
+- **a notificação externa** (issue #2533): medicamento, infecção e transfusão
+  saem por e-mail, na hora, ao setor que notifica (`encaminhamento_externo`).
 
 Tudo aqui é repetível: a confirmação que caiu no meio conclui na nova
 tentativa sem segunda reunião nem segundo aviso. A reunião é uma por caso
@@ -34,7 +36,7 @@ from app.dependencies import selecionar_participantes
 from app.services import relogio
 from app.services.ouvidoria_contato import email_utilizavel
 from app.services.ouvidoria_notificacoes import avisar_admins_tecnicos, ler_diretoria_executiva
-from app.services.seguranca_do_paciente import emails, pauta, prazos
+from app.services.seguranca_do_paciente import emails, encaminhamento_externo, pauta, prazos
 from app.services.seguranca_do_paciente.permissao import FAIXAS_DA_DIRETORIA, ROLES_DA_DIRETORIA, id_do_nucleo
 from app.services.seguranca_do_paciente.reunioes import TipoReuniaoNsp
 from app.utils.text_sanitizer import sanitizar_estrutura
@@ -45,7 +47,8 @@ _FUSO = ZoneInfo("America/Sao_Paulo")
 MODELO = "email_nsp_aviso.html"
 MARCO_DA_DIRECAO = "comunicacao_a_direcao"
 MARCO_DO_EM_ANALISE = "caso_em_analise"
-MARCOS = (MARCO_DA_DIRECAO, MARCO_DO_EM_ANALISE)
+# O e-mail da notificação externa (issue #2533) também sai na hora.
+MARCOS = (MARCO_DA_DIRECAO, MARCO_DO_EM_ANALISE, *encaminhamento_externo.MARCOS)
 
 ANALISE_DE_EVENTO = TipoReuniaoNsp.ANALISE_DE_EVENTO.value
 
@@ -331,3 +334,4 @@ def ao_confirmar(supabase, notificacao: dict[str, Any], decisao: dict[str, Any],
     if decisao.get("faixa") in FAIXAS_DA_DIRETORIA:
         _comunicar_a_direcao(supabase, caso, decisao["faixa"], agora)
     _avisar_quem_notificou(supabase, caso, agora)
+    encaminhamento_externo.criar(supabase, caso, decisao, agora)

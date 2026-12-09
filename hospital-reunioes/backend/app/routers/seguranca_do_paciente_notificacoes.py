@@ -50,6 +50,7 @@ from app.services.seguranca_do_paciente import (
     anexos,
     caso_grave,
     dados_minimos,
+    encaminhamento_externo,
     esclarecimentos,
     formulario_do_notivisa,
     mesmo_incidente,
@@ -602,9 +603,13 @@ async def lista_de_casos(
     com_paciente = ve_o_paciente(me["recursos_nsp"], investiga_o_caso=False)
     casos = notificacoes.listar(supabase, com_identidade=com_identidade, com_paciente=com_paciente)
     por_caso = anexos.anexos_dos_casos(supabase, [caso["id"] for caso in casos])
+    agora = relogio.agora()
+    # O status do encaminhamento da notificação externa (issue #2533).
+    externos = encaminhamento_externo.dos_casos(supabase, [caso["id"] for caso in casos], agora)
     for caso in casos:
         caso["anexos"] = por_caso.get(caso["id"], [])
-    prazos.com_o_nivel_do_prazo(supabase, casos, relogio.agora())
+        caso["encaminhamento_externo"] = externos.get(caso["id"])
+    prazos.com_o_nivel_do_prazo(supabase, casos, agora)
     return {"notificacoes": casos}
 
 

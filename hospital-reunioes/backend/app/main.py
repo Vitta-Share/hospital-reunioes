@@ -74,6 +74,7 @@ from app.routers import (
     seguranca_do_paciente_documentos_assinatura,
     seguranca_do_paciente_membros,
     seguranca_do_paciente_mesmo_incidente,
+    seguranca_do_paciente_notificacao_externa,
     seguranca_do_paciente_notificacoes,
     seguranca_do_paciente_notivisa,
     seguranca_do_paciente_prazos,
@@ -226,6 +227,7 @@ app.include_router(seguranca_do_paciente_termo.router, prefix=settings.api_prefi
 app.include_router(seguranca_do_paciente_triagem.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_recalibracao.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_recebimento.router, prefix=settings.api_prefix)
+app.include_router(seguranca_do_paciente_notificacao_externa.router, prefix=settings.api_prefix)
 # Canal de Conduta (PRD #1786, ADR 0097): o Comitê em /comite-de-conduta,
 # atrás do portão; o lado público em /conduta, em 404 até a chave de abertura.
 app.include_router(conduta_acompanhamento.router, prefix=settings.api_prefix)
