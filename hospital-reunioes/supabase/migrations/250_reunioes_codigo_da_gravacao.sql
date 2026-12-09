@@ -89,6 +89,25 @@ BEGIN
 END;
 $$;
 
+-- Só o backend (service_role) cria Reunião; o sorteio não abre para o
+-- navegador pela API do Supabase.
+REVOKE EXECUTE ON FUNCTION codigo_da_gravacao_novo(TEXT) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION reunioes_sorteia_codigo_da_gravacao() FROM PUBLIC;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    REVOKE EXECUTE ON FUNCTION codigo_da_gravacao_novo(TEXT) FROM anon;
+    REVOKE EXECUTE ON FUNCTION reunioes_sorteia_codigo_da_gravacao() FROM anon;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    REVOKE EXECUTE ON FUNCTION codigo_da_gravacao_novo(TEXT) FROM authenticated;
+    REVOKE EXECUTE ON FUNCTION reunioes_sorteia_codigo_da_gravacao() FROM authenticated;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    GRANT EXECUTE ON FUNCTION codigo_da_gravacao_novo(TEXT) TO service_role;
+  END IF;
+END $$;
+
 DROP TRIGGER IF EXISTS trg_reunioes_codigo_da_gravacao ON reunioes;
 CREATE TRIGGER trg_reunioes_codigo_da_gravacao
   BEFORE INSERT ON reunioes

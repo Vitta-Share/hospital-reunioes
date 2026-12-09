@@ -31,6 +31,9 @@ MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "2
 # O mínimo de antes: a Reunião com o que a migration lê, e quatro Reuniões
 # que existiam antes dela.
 ESQUEMA_ANTERIOR = """
+DO $$ BEGIN
+  CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 CREATE TABLE migracoes_aplicadas (numero INT PRIMARY KEY);
 CREATE TABLE reunioes (
   id_reuniao VARCHAR(20) PRIMARY KEY,
@@ -47,6 +50,7 @@ INSERT INTO reunioes (id_reuniao, data, status_ata, colegiado_id, deleted_at) VA
   ('PASSADA', (now() AT TIME ZONE 'America/Sao_Paulo')::date - 1, 'PROGRAMADA', NULL, NULL),
   ('APAGADA', (now() AT TIME ZONE 'America/Sao_Paulo')::date + 3, 'PROGRAMADA', NULL, now()),
   ('ASSINADA', (now() AT TIME ZONE 'America/Sao_Paulo')::date + 3, 'ASSINADA', NULL, NULL);
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role, anon, authenticated;
 """
 
 FORMA = re.compile(r"^[RN]-\d{5}$")
@@ -148,3 +152,18 @@ def test_o_banco_recusa_dois_codigos_iguais(banco):
 def test_o_banco_recusa_codigo_fora_da_forma(banco):
     r = banco.sql("UPDATE reunioes SET codigo_gravacao = 'R48272' WHERE id_reuniao = 'PASSADA'")
     assert r.returncode != 0
+
+
+def test_o_backend_cria_reuniao_agendada_com_codigo(banco):
+    banco.ok(
+        "INSERT INTO reunioes (id_reuniao, data, status_ata) VALUES ('PELO_BACKEND', '2027-03-01', 'PROGRAMADA')",
+        papel="service_role",
+    )
+    assert confere(_codigo(banco, "PELO_BACKEND"))
+
+
+@pytest.mark.parametrize("papel", ["anon", "authenticated"])
+def test_o_sorteio_nao_abre_para_o_navegador(banco, papel):
+    r = banco.sql("SELECT codigo_da_gravacao_novo('R')", papel=papel)
+    assert r.returncode != 0
+    assert "permission denied" in r.stderr
