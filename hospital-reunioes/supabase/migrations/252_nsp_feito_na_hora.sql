@@ -1,5 +1,5 @@
 -- =====================================================
--- Migration 251: o que foi feito na hora, na notificação da trilha do QR
+-- Migration 252: o que foi feito na hora, na notificação da trilha do QR
 -- (issue #2530, PRD #2475)
 -- =====================================================
 -- O que muda em nsp_notificacoes:
@@ -28,4 +28,4 @@ COMMIT;
 
 
 -- recibo: a subida espera este número no /api/health (issue #969)
-INSERT INTO migracoes_aplicadas (numero) VALUES (251) ON CONFLICT (numero) DO NOTHING;
+INSERT INTO migracoes_aplicadas (numero) VALUES (252) ON CONFLICT (numero) DO NOTHING;
