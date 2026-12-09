@@ -1,6 +1,6 @@
 # SCHEMA.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T20:14+0000 -->
+<!-- last_update: 2026-12-09T20:24+0000 -->
 
 Diagrama relacional do Hospital Reuniões. Renderiza nativo no GitHub.
 
@@ -339,7 +339,7 @@ erDiagram
         TEXT tipo
         VARCHAR facilitador_id FK
         TEXT setor
-        _ mais_colunas "+34"
+        _ mais_colunas "+35"
     }
     reuniao_participantes {
         UUID id PK
@@ -2016,6 +2016,7 @@ erDiagram
 | `reunioes` | `idx_reunioes_reagendada_de` | `reagendada_de` | `153_nsp_presenca_e_quorum.sql` |
 | `reunioes` | `idx_reunioes_setor_id` | `setor_id` | `168_reunioes_setor_obrigatorio.sql` |
 | `reunioes` | `uq_reunioes_nsp_caso` | `nsp_caso_id` | `218_nsp_reuniao_de_analise_e_avisos_da_confirmacao.sql` |
+| `reunioes` | `uq_reunioes_codigo_gravacao` | `codigo_gravacao` | `251_reunioes_codigo_da_gravacao.sql` |
 | `reuniao_participantes` | `idx_reuniao_part_reuniao` | `id_reuniao` | `002_create_reunioes.sql` |
 | `reuniao_participantes` | `idx_reuniao_part_participante` | `participante_id` | `002_create_reunioes.sql` |
 | `pendencias` | `idx_pendencias_reuniao` | `id_reuniao` | `003_create_pendencias.sql` |
