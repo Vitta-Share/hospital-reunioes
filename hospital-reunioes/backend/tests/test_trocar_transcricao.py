@@ -359,3 +359,29 @@ class TestQuemAssinaDepoisDaTroca:
         # SA1 é o facilitador (estava na transcrição errada); DIR1 e REG1 foram
         # convidados no agendamento e não apareceram nela.
         assert _roster(banco) == {"SA1", "DIR1", "REG1"}
+
+    def test_quem_o_facilitador_vinculou_na_mao_tambem_sai_na_troca(self, monkeypatch):
+        """A IA escreveu um apelido que o matcher não reconhece e o facilitador
+        resolveu com `vincular`. O nome na Ata segue o da IA, então só o
+        vínculo guardado na resolução diz quem é (revisão do PR #2594)."""
+        from app.pipeline import orchestrator
+
+        monkeypatch.setattr(orchestrator, "resume_pipeline_after_resolution", lambda *_a, **_kw: None)
+        banco = _banco_com_transcricao_errada()
+        reuniao = _reuniao_no_banco(banco)
+        reuniao["status_ata"] = "AGUARDANDO_RESOLUCAO"
+        reuniao["json_ata"]["participantes"][0]["nome"] = "Dra. Jô"
+        banco.tabelas["reuniao_participantes"] = [
+            v for v in banco.tabelas["reuniao_participantes"] if v["participante_id"] != "ERR1"
+        ]
+
+        resposta = _cliente(SUPER_ADMIN, banco).post(
+            f"/api/reunioes/{REUNIAO}/resolver-participantes",
+            json={"resolucoes": [{"nome_identificado": "Dra. Jô", "acao": "vincular", "participante_id": "ERR1"}]},
+        )
+        assert resposta.status_code == 200, resposta.text
+        assert "ERR1" in _roster(banco)
+
+        assert _trocar(SUPER_ADMIN, banco).status_code == 200
+
+        assert _roster(banco) == {"SA1", "DIR1", "REG1"}

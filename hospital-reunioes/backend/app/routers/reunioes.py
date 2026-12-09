@@ -156,12 +156,28 @@ def _desvincular_quem_veio_da_transcricao(supabase, id_reuniao: str, reuniao: di
     da_transcricao, _ = match_participants(
         supabase, id_reuniao, nomes, link_on_match=False, ativos_rows=roster.data or []
     )
-    sair = sorted({pid for pid in da_transcricao if pid != reuniao.get("facilitador_id")})
+    # Quem o facilitador resolveu na mão: o nome da IA não casa, o id guardado
+    # na resolução diz quem é.
+    resolvidos = {p.get("participante_id") for p in nomes if p.get("participante_id") in ids_no_roster}
+    sair = sorted({pid for pid in [*da_transcricao, *resolvidos] if pid != reuniao.get("facilitador_id")})
     if sair:
         supabase.table("reuniao_participantes").delete().eq("id_reuniao", id_reuniao).in_(
             "participante_id", sair
         ).execute()
     return sair
+
+
+def _registrar_vinculos(participantes: list[dict] | None, id_por_nome: dict[str, str]) -> list[dict]:
+    """Grava `participante_id` na entrada da Ata cujo nome (normalizado) foi
+    resolvido na mão. Não muta a entrada."""
+    from app.services.participant_matcher import _normalize
+
+    ids = {_normalize(nome): pid for nome, pid in id_por_nome.items()}
+    nova = []
+    for p in participantes or []:
+        pid = ids.get(_normalize(p.get("nome") or ""))
+        nova.append({**p, "participante_id": pid} if pid else p)
+    return nova
 
 
 @router.post("/{id_reuniao}/trocar-transcricao")
@@ -1668,6 +1684,10 @@ async def resolver_participantes(
     itens_ignorar = [r for r in body.resolucoes if r.acao == "ignorar"]
 
     participante_ids_final: list[str] = []
+    # Nome da IA -> id escolhido na resolução. O nome fica na Ata como a IA
+    # escreveu; o id vai junto para a troca de transcrição saber quem tirar
+    # do roster (PR #2594), já que o matcher não reconhece esse nome.
+    id_por_nome: dict[str, str] = {}
 
     # 2. vincular — valida existência + ativo
     if itens_vincular:
@@ -1687,6 +1707,7 @@ async def resolver_participantes(
                     detail=f"Participante {item.participante_id} está inativo e não pode ser vinculado",
                 )
             participante_ids_final.append(item.participante_id)  # type: ignore[arg-type]
+            id_por_nome[item.nome_identificado] = item.participante_id  # type: ignore[assignment]
 
     # 3. cadastrar_externo — dedup por email (quando há), depois provisiona o restante
     if itens_cadastrar:
@@ -1730,6 +1751,7 @@ async def resolver_participantes(
             key = (dados.email or "").lower()
             if key and key in by_email:
                 participante_ids_final.append(by_email[key]["id"])
+                id_por_nome[item.nome_identificado] = by_email[key]["id"]
             else:
                 novos_to_create.append(item)
 
@@ -1750,6 +1772,7 @@ async def resolver_participantes(
                     )
                 new_participant, _auth_uid = res
                 participante_ids_final.append(new_participant["id"])
+                id_por_nome[item.nome_identificado] = new_participant["id"]
 
     # 4. UPSERT em reuniao_participantes (dedup defensivo caso dois itens apontem pro mesmo id)
     if participante_ids_final:
@@ -1761,6 +1784,10 @@ async def resolver_participantes(
     # do ADR 0023 (fatia #203), pra sumir da tela e do PDF, casando pelo nome
     # canônico que a IA registrou (não cria vínculo no roster).
     update_reuniao: dict = {"participantes_nao_reconhecidos": []}
+    if id_por_nome:
+        json_ata = reuniao.data[0].get("json_ata") or {}
+        json_ata["participantes"] = _registrar_vinculos(json_ata.get("participantes"), id_por_nome)
+        update_reuniao["json_ata"] = json_ata
     if itens_ignorar:
         json_ata = reuniao.data[0].get("json_ata") or {}
         participantes = json_ata.get("participantes")
