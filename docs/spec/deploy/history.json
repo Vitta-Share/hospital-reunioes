@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-09T16:56:10-03:00",
+      "sha": "c9919afe3e4bc38f96cf5de087eb1b8e6f45203c",
+      "app_version": "0.418.0",
+      "subject": "Onda onda-reun-onda1: Local da reunião no agendamento, na página, no calendário e nos e-mails; Troca de transcrição tira do roster quem veio da transcrição errada",
+      "raw_subject": "chore(deploy): registro da onda onda-reun-onda1 (#2592 #2594)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 1174,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "249_local_da_reuniao.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-reun-onda1: PR #2592 (issue #2458), PR #2594 (issue #2590), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 8,
+        "build_s": {
+          "backend": 22,
+          "frontend": 301
+        },
+        "health_s": 1
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-09T16:44:36-03:00",
       "sha": "f622066f71247ea4892a79e8b8775bf616b8958b",
       "app_version": "0.417.0",
