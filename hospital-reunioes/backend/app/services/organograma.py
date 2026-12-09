@@ -13,8 +13,19 @@ banco é pequena: `carregar_arvore` lê as duas tabelas numa consulta cada e
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from typing import Any
+
+from postgrest.exceptions import APIError
+
+logger = logging.getLogger(__name__)
+
+# Coluna (42703) ou tabela (42P01, PGRST205) que o banco ainda não tem: entre o
+# deploy e a migration 250 colada no Studio, o organograma fica vazio e o resto
+# do app segue igual. Qualquer outra falha sobe.
+_AINDA_SEM_MIGRATION = ("42703", "42P01", "PGRST205")
 
 
 @dataclass(frozen=True)
@@ -64,6 +75,49 @@ class Arvore:
         return setor is not None and (setor.responde_a_id is not None or bool(self.filhos.get(setor_id)))
 
 
+def _ler(consulta, o_que: str) -> list[dict]:
+    try:
+        return consulta.execute().data or []
+    except APIError as erro:
+        if getattr(erro, "code", None) not in _AINDA_SEM_MIGRATION:
+            raise
+        logger.warning("Organograma ilegível (%s): a migration 250 ainda não rodou (%s).", o_que, erro)
+        return []
+
+
+def carregar_arvore(supabase) -> Arvore:
+    """A árvore inteira, numa consulta por tabela (ADR 0126, decisão 7)."""
+    setores = _ler(supabase.table("setores").select("id, responde_a_id, visao_liberada, ativo"), "setores")
+    lideres = _ler(supabase.table("setor_lideres").select("setor_id, participante_id"), "setor_lideres")
+    return Arvore.montar(setores, lideres)
+
+
+def carregar_marca(supabase, participante_id: str) -> bool:
+    """Se a pessoa tem a marca do hospital inteiro. A coluna não entra no
+    participante carregado em toda rota, para nenhuma resposta de API a levar."""
+    linhas = _ler(
+        supabase.table("participantes").select("ve_hospital_inteiro").eq("id", participante_id),
+        "ve_hospital_inteiro",
+    )
+    return bool(linhas and linhas[0].get("ve_hospital_inteiro"))
+
+
+def registrar(
+    supabase,
+    *,
+    autor_id: str | None,
+    tipo: str,
+    alvo: str,
+    antes: dict[str, Any] | None,
+    depois: dict[str, Any] | None,
+) -> None:
+    """Grava a mudança no `organograma_registro`, só de inclusão (ADR 0126,
+    decisão 10)."""
+    supabase.table("organograma_registro").insert(
+        {"autor_id": autor_id, "tipo": tipo, "alvo": alvo, "antes": antes, "depois": depois}
+    ).execute()
+
+
 def setores_sob(arvore: Arvore, participante_id: str) -> frozenset[str]:
     """Os Setores da Equipe de quem pede: a soma das subárvores dos Setores
     que a pessoa lidera com a visão liberada. Setor solto não conta. A guarda
@@ -86,3 +140,70 @@ def setores_sob(arvore: Arvore, participante_id: str) -> frozenset[str]:
         vistos.add(setor_id)
         pilha.extend(arvore.filhos.get(setor_id, ()))
     return frozenset(vistos)
+
+
+def equipe(arvore: Arvore, participante_id: str, lotacao: dict[str, str | None]) -> frozenset[str]:
+    """As pessoas da Equipe: as lotadas nos Setores sob quem pede (`lotacao`
+    é participante -> `setor_id`), nunca a própria pessoa (ADR 0126,
+    decisão 2). O outro Líder do mesmo Setor entra se estiver lotado ali."""
+    setores = setores_sob(arvore, participante_id)
+    return frozenset(
+        pessoa for pessoa, setor_id in lotacao.items() if setor_id in setores and pessoa != participante_id
+    )
+
+
+@dataclass(frozen=True)
+class Mover:
+    """Pôr o Setor sob outro (`responde_a_id` None tira o Setor de cima)."""
+
+    setor_id: str
+    responde_a_id: str | None
+
+
+@dataclass(frozen=True)
+class Desativar:
+    """Desativar o Setor. Quem chama conta as pessoas lotadas nele."""
+
+    setor_id: str
+    pessoas_lotadas: int
+
+
+def validar_mudanca(arvore: Arvore, mudanca: Mover | Desativar) -> str | None:
+    """None quando a mudança pode ser gravada; senão, o motivo da recusa em
+    palavras simples, para a aba mostrar (ADR 0126, decisão 8)."""
+    if isinstance(mudanca, Mover):
+        return _recusa_do_mover(arvore, mudanca)
+    return _recusa_do_desativar(arvore, mudanca)
+
+
+def _recusa_do_mover(arvore: Arvore, mudanca: Mover) -> str | None:
+    novo_pai = mudanca.responde_a_id
+    if novo_pai is None:
+        return None
+    if novo_pai == mudanca.setor_id:
+        return "Um Setor não pode responder a ele mesmo."
+    # Subir a partir do novo pai: se o caminho passa pelo Setor movido, o novo
+    # pai está abaixo dele e a mudança fecharia um círculo.
+    vistos: set[str] = set()
+    atual: str | None = novo_pai
+    while atual is not None and atual not in vistos:
+        if atual == mudanca.setor_id:
+            return "Este Setor não pode responder a um Setor que está abaixo dele."
+        vistos.add(atual)
+        setor = arvore.setores.get(atual)
+        atual = setor.responde_a_id if setor else None
+    return None
+
+
+def _recusa_do_desativar(arvore: Arvore, mudanca: Desativar) -> str | None:
+    filhos_ativos = [
+        filho
+        for filho in arvore.filhos.get(mudanca.setor_id, ())
+        if filho in arvore.setores and arvore.setores[filho].ativo
+    ]
+    if filhos_ativos:
+        return "Este Setor tem Setor ativo abaixo dele. Mova ou desative os de baixo antes."
+    if mudanca.pessoas_lotadas > 0:
+        pessoas = "1 pessoa lotada" if mudanca.pessoas_lotadas == 1 else f"{mudanca.pessoas_lotadas} pessoas lotadas"
+        return f"Este Setor tem {pessoas}. Troque o Setor delas antes de desativar."
+    return None
