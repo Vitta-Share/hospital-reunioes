@@ -26,9 +26,7 @@ from test_pendencia_historico_banco import _bin_do_postgres, _Postgres
 
 from app.services.codigo_da_gravacao import confere
 
-MIGRATION = (
-    Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "250_reunioes_codigo_da_gravacao.sql"
-)
+MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "250_reunioes_codigo_da_gravacao.sql"
 
 # O mínimo de antes: a Reunião com o que a migration lê, e quatro Reuniões
 # que existiam antes dela.
@@ -108,7 +106,9 @@ def test_muitas_reunioes_agendadas_novas_nascem_com_codigos_diferentes_e_validos
 
 
 def test_reuniao_que_nasce_em_outra_situacao_fica_sem_codigo(banco):
-    banco.ok("INSERT INTO reunioes (id_reuniao, data, status_ata) VALUES ('PROCESSANDO_NOVA', '2027-03-01', 'PROCESSANDO')")
+    banco.ok(
+        "INSERT INTO reunioes (id_reuniao, data, status_ata) VALUES ('PROCESSANDO_NOVA', '2027-03-01', 'PROCESSANDO')"
+    )
     assert _codigo(banco, "PROCESSANDO_NOVA") == ""
 
 
