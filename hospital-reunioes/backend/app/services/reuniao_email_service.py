@@ -63,10 +63,10 @@ def _parse_date(value: Any) -> date | None:
 
 
 def _buscar_dados_reuniao(supabase, id_reuniao: str) -> dict | None:
-    """Carrega titulo, data, hora, tipo, objetivo, local e id do facilitador."""
+    """Carrega titulo, data, hora, tipo, objetivo, local, Código da gravação e id do facilitador."""
     res = (
         supabase.table("reunioes")
-        .select("id_reuniao, titulo, data, hora_inicio, tipo, objetivo, facilitador_id, local")
+        .select("id_reuniao, titulo, data, hora_inicio, tipo, objetivo, facilitador_id, local, codigo_gravacao")
         .eq("id_reuniao", id_reuniao)
         .limit(1)
         .execute()
@@ -117,6 +117,8 @@ def _montar_contexto(reuniao: dict, destinatario_nome: str, facilitador_nome: st
         "facilitador_nome": facilitador_nome,
         "objetivo": reuniao.get("objetivo"),
         "local": reuniao.get("local"),
+        # Só o lembrete mostra o código (issue #2597): quem grava copia do e-mail.
+        "codigo_gravacao": reuniao.get("codigo_gravacao"),
         "destinatario_nome": destinatario_nome,
         "frontend_url": settings.frontend_url,
         # URL absoluta servida pelo frontend (Next.js public/). Em prod o Gmail consegue
@@ -285,6 +287,11 @@ def enviar_lembrete_24h(supabase, id_reuniao: str) -> bool:
                 facilitador_nome,
                 "Sua reunião acontece em aproximadamente 24 horas. Detalhes abaixo.",
             )
+            if reuniao.get("codigo_gravacao"):
+                texto += (
+                    f"\n\nCódigo da gravação: {reuniao['codigo_gravacao']}\n"
+                    "Quem gravar no Fireflies digita este código no título da gravação."
+                )
             ok = enviar_email(dest["email"], assunto, html, texto)
             if ok:
                 enviados += 1

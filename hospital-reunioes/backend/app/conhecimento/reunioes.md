@@ -107,6 +107,12 @@ Toda reunião marcada diz onde acontece. Quem agenda escolhe o local numa lista 
 
 O local aparece na página da reunião, no calendário e nos e-mails de convite, de reunião agendada e de lembrete. As reuniões antigas, marcadas antes dessa regra, ficam sem local; ao editar uma delas, a pessoa escolhe o local.
 
+## O Código da gravação
+
+Toda reunião agendada ganha um Código da gravação: a letra do módulo, um hífen e cinco números, como R-48272 nas Reuniões e N-30510 nas reuniões do Núcleo de Segurança do Paciente. O aplicativo sorteia o código quando a reunião é marcada, nenhuma outra reunião tem o mesmo, e o último número confere os outros, então um número trocado na digitação não forma um código válido. As reuniões que já estavam agendadas para hoje ou depois também ganharam o código; as que já passaram ficam sem ele.
+
+A página da reunião agendada mostra o cartão Gravar no Fireflies, com o código grande, o botão Copiar código e os três passos de quem grava: abrir o Fireflies no celular ou no computador e gravar, digitar o código no título da gravação (pode ir mais coisa junto) e encerrar a gravação. O lembrete de 24 horas também traz o código, para quem grava ter o código no e-mail do celular. A leitura do título aceita o código em minúscula, com espaço no lugar do hífen ou sem hífen (R-48272, r 48272 ou R48272) e recusa o código cujo último número não confere. A chegada da transcrição do Fireflies sozinha pela reunião do código vem nas próximas etapas; enquanto isso, a transcrição continua sendo anexada na página da reunião.
+
 ## As definições de processo do setor
 
 No envio da ata, cada linha do tipo Processo entra na lista de definições de processo do setor da reunião, com o trecho da ata copiado: quem consulta lê a regra combinada sem abrir a ata, e a lista não muda se a ata for corrigida depois. A lista fica nas Reuniões, e não nos POPs, até o rascunho de POP chegar. Ela não tem responsável, prazo nem lembrete: o processo não vira tarefa cobrada, e o facilitador consulta a lista quando quiser, na tela Definições de processo, no menu de Reuniões.
@@ -189,6 +195,7 @@ Quem anexou a transcrição errada usa o Trocar transcrição, que aparece até 
 - Cada pessoa vê as pendências dela e as das reuniões que facilita, quem só participou da reunião não vê as dos outros, e quem administra o aplicativo vê todas, fora as do Núcleo.
 - No calendário, as reuniões de cada dia seguem a hora de início, da mais cedo para a mais tarde.
 - Nada apaga pendência: reunião que já teve pendência, mesmo toda cancelada, não se exclui.
+- Toda reunião agendada tem um Código da gravação único, com a letra do módulo (R nas Reuniões, N no Núcleo) e o último número conferindo os outros; ele aparece no cartão Gravar no Fireflies da página da reunião e no lembrete de 24 horas.
 - Toda reunião nova tem setor, e quem administra o aplicativo preenche o setor que falta nas reuniões antigas e nos responsáveis.
 - A linha de Processo entra, no envio, na lista de definições de processo do setor da reunião, com o trecho da ata copiado; cuidam dela os facilitadores das reuniões do setor, quem administra o aplicativo vê todas, a Secretária não vê, e tirar um item pede anotação e cabe ao facilitador da reunião de origem e a quem administra o aplicativo.
 - Cada linha da ata é Ação, Rotina ou Processo, e só a Ação vira pendência; a linha sem tipo vale como Ação, e toda Rotina precisa de responsável e frequência antes do envio.

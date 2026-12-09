@@ -38,7 +38,22 @@
     </tr>
   </table>
 
-  <!-- Meta: data + horário -->
+  {% if codigo_gravacao %}<!-- Código da gravação (issue #2597) -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
+    <tr>
+      <td align="center" style="background:{{ e.cor('#f8fafc', 'cor_superficie_rebaixada') }};border:1px solid {{ e.cor('#e2e8f0', 'cor_borda_sutil') }};border-radius:{{ e.raio('10px') }};padding:18px 24px;">
+        <p style="font-size:10px;font-weight:{{ e.peso(700) }};text-transform:uppercase;letter-spacing:.8px;color:{{ e.cor('#94a3b8', 'cor_texto_secundario') }};margin:0 0 6px;">
+          Código da gravação
+        </p>
+        <p style="font-family:'Courier New',monospace;font-size:28px;font-weight:{{ e.peso(700) }};letter-spacing:2px;color:{{ e.cor('#1e293b', 'cor_texto') }};margin:0 0 8px;">{{ codigo_gravacao }}</p>
+        <p style="font-size:13px;color:{{ e.cor('#475569', 'cor_texto_secundario') }};line-height:1.5;margin:0;">
+          Quem gravar no Fireflies digita este código no título da gravação.
+        </p>
+      </td>
+    </tr>
+  </table>
+
+  {% endif %}<!-- Meta: data + horário -->
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:12px;">
     <tr>
       <td width="50%" style="padding-right:8px;">
