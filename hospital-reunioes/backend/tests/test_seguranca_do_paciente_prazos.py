@@ -41,6 +41,7 @@ from test_seguranca_do_paciente_triagem import (  # noqa: E402
     GRAVE,
     MEMBRO,
     MODERADO,
+    NA_FARMACIA_NA_LINHA,
     OBITO,
     PRESIDENTE,
     QUASE_ERRO,
@@ -73,6 +74,8 @@ SUPLENTE = _pessoa("P7")
 
 LEVE = {"natureza": "evento_adverso", "grau_de_dano": "leve", "faixa": "D"}
 CIRCUNSTANCIA = {"natureza": "circunstancia_de_risco", "grau_de_dano": "nenhum", "faixa": "E"}
+# A sugestão gravada antes do tipo do Notivisa (issue #2532): só a categoria antiga.
+DE_ANTES_DO_NOTIVISA = {"categoria": "MED", "notivisa_tipo": None, "notivisa_sublista": None, "destino": None}
 
 
 @pytest.fixture(autouse=True)
@@ -297,12 +300,19 @@ def _em_sao_paulo(instante: str) -> str:
 @pytest.mark.parametrize(
     ("sugestao", "sistema", "prazo"),
     [
-        ({**OBITO, "categoria": "MED"}, "vigimed", "12/11/2026 22:00"),
-        ({**MODERADO, "categoria": "MED"}, "vigimed", "21/12/2026 17:00"),
+        ({**OBITO, **NA_FARMACIA_NA_LINHA}, "vigimed", "12/11/2026 22:00"),
+        ({**MODERADO, **NA_FARMACIA_NA_LINHA}, "vigimed", "21/12/2026 17:00"),
         (OBITO, "notivisa", "12/11/2026 22:00"),
         (QUASE_ERRO, "notivisa", "21/12/2026 17:00"),
+        ({**MODERADO, **DE_ANTES_DO_NOTIVISA}, "vigimed", "21/12/2026 17:00"),
     ],
-    ids=["óbito por medicação", "medicação, dano moderado", "óbito por equipamento", "quase erro"],
+    ids=[
+        "óbito por medicação",
+        "medicação, dano moderado",
+        "óbito no processo clínico",
+        "quase erro",
+        "sugestão de antes do tipo do Notivisa, medicação",
+    ],
 )
 def test_confirmar_cria_a_linha_de_notificacao_externa_com_o_sistema_e_o_prazo_legal(sugestao, sistema, prazo):
     banco, caso = _caso_confirmado(sugestao)
@@ -313,6 +323,115 @@ def test_confirmar_cria_a_linha_de_notificacao_externa_com_o_sistema_e_o_prazo_l
     assert externa["sistema"] == sistema
     assert _em_sao_paulo(externa["prazo_legal"]) == prazo
     assert externa["estado"] == "pendente"
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Never event possível (issue #2532): conta as 72 horas até a Presidência
+# confirmar ou descartar, sempre com o motivo
+# ═══════════════════════════════════════════════════════════════════════════
+
+POSSIVEL = {
+    "natureza": "evento_adverso",
+    "grau_de_dano": "moderado",
+    "evento_situacao": "possivel",
+    "evento_item": 11,
+    "evento_motivo": "Fratura sem cirurgia pode não ser lesão grave.",
+    "faixa": "A",
+    "revisao": "campo_a_campo",
+}
+
+
+def _caso_possivel() -> tuple[Any, dict]:
+    caso = _notificacao(1, **DO_CASO)
+    return _banco([caso], [_sugestao(caso, **POSSIVEL)]), caso
+
+
+def _decidir_o_possivel(banco, caso, situacao: str, motivo: str | None, item: int | None = 11):
+    classificacao = {
+        "assunto": "Queda com fratura de punho",
+        "natureza": "evento_adverso",
+        "grau_de_dano": "moderado",
+        "notivisa": {"tipo": "Queda do paciente", "sublista": {"Tipo de queda": "Escorregar"}, "destino": "notivisa"},
+        "incidente": "queda no quarto",
+        "evento_situacao": situacao,
+        "evento_item": item,
+        "evento_motivo": motivo,
+        "iras": False,
+        "risco_de_imagem": False,
+        "protocolo_basico": "quedas",
+        "canais": ["NSP"],
+    }
+    return _cliente(banco).post(
+        f"/api/nsp/triagem/{caso['id']}", json={"classificacao": classificacao, "conferidos": TODOS_OS_CAMPOS}
+    )
+
+
+def test_never_event_possivel_ja_conta_as_72_horas_na_fila_e_na_tela():
+    banco, caso = _caso_possivel()
+
+    [item] = _cliente(banco).get("/api/nsp/triagem").json()["fila"]
+    tela = _cliente(banco).get(f"/api/nsp/triagem/{caso['id']}").json()
+
+    assert item["faixa"] == "A"
+    # Incidente na segunda 09/11 às 22h: 72 horas corridas.
+    assert _em_sao_paulo(item["prazo_provisorio"]) == "12/11/2026 22:00"
+    assert _em_sao_paulo(tela["prazo_provisorio"]) == "12/11/2026 22:00"
+
+
+def test_sem_evento_possivel_nao_ha_prazo_provisorio():
+    caso = _notificacao(1, **DO_CASO)
+    banco = _banco([caso], [_sugestao(caso, **MODERADO)])
+
+    [item] = _cliente(banco).get("/api/nsp/triagem").json()["fila"]
+
+    assert item["prazo_provisorio"] is None
+
+
+def test_o_possivel_nao_se_confirma_como_veio():
+    banco, caso = _caso_possivel()
+
+    resposta = _cliente(banco).post(f"/api/nsp/triagem/{caso['id']}", json={"conferidos": TODOS_OS_CAMPOS})
+
+    assert resposta.status_code == 422
+    assert "possível" in resposta.json()["detail"]
+    assert banco.tabelas.get("nsp_prazos_do_caso", []) == []
+
+
+@pytest.mark.parametrize(
+    ("situacao", "motivo", "item"),
+    [("sim", None, 11), ("nao", "   ", None), ("possivel", "Ainda em dúvida.", 11)],
+    ids=["confirmar sem motivo", "descartar sem motivo", "deixar possível"],
+)
+def test_confirmar_ou_descartar_o_possivel_exige_o_motivo(situacao, motivo, item):
+    banco, caso = _caso_possivel()
+
+    resposta = _decidir_o_possivel(banco, caso, situacao, motivo, item)
+
+    assert resposta.status_code == 422, resposta.text
+    assert "motivo" in resposta.json()["detail"]
+    assert banco.notificacoes[0]["estado"] == "recebida"
+
+
+def test_descartar_o_possivel_volta_o_prazo_ao_da_faixa_real():
+    banco, caso = _caso_possivel()
+
+    resposta = _decidir_o_possivel(banco, caso, "nao", "A fratura de punho não é lesão grave.", None)
+
+    assert resposta.status_code == 201, resposta.text
+    assert resposta.json()["triagem"]["faixa"] == "C"
+    assert _prazos_na_tela(banco, caso)["notificacao_externa"] == ("legal", "21/12/2026 17:00")
+    [decisao] = [t for t in banco.triagens if t["autor_tipo"] == "pessoa"]
+    assert decisao["evento_motivo"] == "A fratura de punho não é lesão grave."
+
+
+def test_confirmar_o_possivel_mantem_as_72_horas():
+    banco, caso = _caso_possivel()
+
+    resposta = _decidir_o_possivel(banco, caso, "sim", "Houve lesão grave: precisou de cirurgia.")
+
+    assert resposta.status_code == 201, resposta.text
+    assert resposta.json()["triagem"]["faixa"] == "A"
+    assert _prazos_na_tela(banco, caso)["notificacao_externa"] == ("legal", "12/11/2026 22:00")
 
 
 def test_circunstancia_de_risco_nao_cria_linha_de_notificacao_externa():

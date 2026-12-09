@@ -121,6 +121,13 @@ def _notificacao(numero: int, **campos) -> dict[str, Any]:
     return {**base, **campos}
 
 
+CLINICO = "Incidentes relacionados a falhas em processo ou procedimento clínico"
+QUEDA = "Queda do paciente"
+NO_NOTIVISA = {"tipo": CLINICO, "sublista": {}, "destino": "notivisa"}
+NA_FARMACIA = {"tipo": "", "sublista": {}, "destino": "medicamento"}
+NA_FARMACIA_NA_LINHA = {"notivisa_tipo": None, "notivisa_sublista": {}, "destino": "medicamento"}
+
+
 def _sugestao(notificacao: dict, versao: int = 1, **campos) -> dict[str, Any]:
     base = {
         "id": f"tri-{notificacao['numero']}-{versao}",
@@ -131,7 +138,10 @@ def _sugestao(notificacao: dict, versao: int = 1, **campos) -> dict[str, Any]:
         "assunto": "Alarme de bomba de infusão sem resposta",
         "natureza": "incidente_sem_dano",
         "grau_de_dano": "nenhum",
-        "categoria": "EQP",
+        "categoria": None,
+        "notivisa_tipo": CLINICO,
+        "notivisa_sublista": {},
+        "destino": "notivisa",
         "incidente": "Alarme inoperante",
         "evento_situacao": "nao",
         "evento_item": None,
@@ -148,6 +158,7 @@ def _sugestao(notificacao: dict, versao: int = 1, **campos) -> dict[str, Any]:
         "motivo_da_confianca": "O relato é claro.",
         "alertas": [],
         "perguntas_ao_notificante": [],
+        "perguntas_de_esclarecimento": [],
         "prompt_versao": "1.1",
         "base_versao": "1.1",
         "modelo": "modelo-de-teste",
@@ -184,10 +195,6 @@ def _banco(notificacoes: list[dict] | None = None, triagens: list[dict] | None =
             "setores": [dict(SETOR), dict(OUTRO_SETOR)],
             "nsp_notificacoes": [dict(n) for n in (notificacoes or [])],
             "nsp_triagens": [dict(t) for t in (triagens or [])],
-            "nsp_categorias": [
-                {"codigo": "EQP", "nome": "Equipamentos e materiais", "ordem": 11},
-                {"codigo": "MED", "nome": "Medicamentos e soluções", "ordem": 2},
-            ],
             "nsp_eventos_que_nunca_deveriam_ocorrer": [
                 {"item": 11, "evento": "Óbito associado a queda do paciente durante o atendimento"},
             ],
@@ -302,14 +309,9 @@ def _decisoes(banco) -> list[dict]:
         (_notificacao(1), OBITO, "faixa"),
         (_notificacao(1), GRAVE, "faixa"),
         (_notificacao(1, relato="O paciente foi a óbito depois da troca do soro."), MODERADO, "morte"),
-        (
-            _notificacao(1),
-            {**MODERADO, "evento_situacao": "possivel", "evento_item": 11, "revisao": "campo_a_campo"},
-            "evento_possivel",
-        ),
         (_notificacao(1, chegou_ao_paciente="com_dano", grave_ou_morte=True), MODERADO, "grave_marcado"),
     ],
-    ids=["faixa A", "faixa B", "menção a morte", "evento possível", "quem notificou marcou grave"],
+    ids=["faixa A", "faixa B", "menção a morte", "quem notificou marcou grave"],
 )
 def test_confirmar_o_caso_grave_exige_cada_campo_conferido(caso, sugestao, motivo):
     banco = _banco([caso], [_sugestao(caso, **sugestao)])
@@ -448,7 +450,7 @@ def _classificacao(sugestao: dict | None = None, **campos) -> dict[str, Any]:
         "assunto": "Alarme de bomba de infusão sem resposta",
         "natureza": "incidente_sem_dano",
         "grau_de_dano": "nenhum",
-        "categoria": "EQP",
+        "notivisa": NO_NOTIVISA,
         "incidente": "Alarme inoperante",
         "evento_situacao": "nao",
         "evento_item": None,
@@ -471,7 +473,7 @@ def test_ajustar_grava_as_divergencias_e_a_sugestao_continua_gravada():
         _caso(caso["id"]),
         json={
             "classificacao": _classificacao(
-                natureza="evento_adverso", grau_de_dano="moderado", categoria="MED", risco_de_imagem=True
+                natureza="evento_adverso", grau_de_dano="moderado", notivisa=NA_FARMACIA, risco_de_imagem=True
             ),
             "conferidos": [],
         },
@@ -482,10 +484,10 @@ def test_ajustar_grava_as_divergencias_e_a_sugestao_continua_gravada():
     assert agente == [sugestao]
     [decisao] = _decisoes(banco)
     assert sorted(decisao["divergencias"]) == sorted(
-        ["natureza", "grau_de_dano", "categoria", "risco_de_imagem", "faixa"]
+        ["natureza", "grau_de_dano", "notivisa", "risco_de_imagem", "faixa"]
     )
     assert decisao["faixa"] == "C"
-    assert decisao["categoria"] == "MED"
+    assert (decisao["notivisa_tipo"], decisao["destino"]) == (None, "medicamento")
     assert decisao["versao"] == 2
     assert resposta.json()["estado"] == "classificada"
 
@@ -505,7 +507,9 @@ def test_ajustar_igual_a_sugestao_nao_tem_divergencia():
     [
         {"natureza": "quase_erro", "grau_de_dano": "leve"},
         {"natureza": "evento_adverso", "grau_de_dano": "nenhum"},
-        {"categoria": "XYZ"},
+        {"notivisa": {"tipo": "EQP", "sublista": {}, "destino": "notivisa"}},
+        {"notivisa": {"tipo": QUEDA, "sublista": {"Tipo de queda": "Caiu"}, "destino": "notivisa"}},
+        {"notivisa": None},
         {"canais": []},
         {"canais": ["OUV"]},
         {"evento_situacao": "sim", "evento_item": None},
@@ -515,7 +519,9 @@ def test_ajustar_igual_a_sugestao_nao_tem_divergencia():
     ids=[
         "quase erro com dano",
         "evento adverso sem dano",
-        "categoria fora da lista",
+        "categoria antiga no lugar do tipo",
+        "opção fora da sublista do Notivisa",
+        "sem o tipo do Notivisa",
         "sem canal",
         "do Núcleo sem o canal NSP",
         "evento da lista sem item",
@@ -549,17 +555,17 @@ def test_a_tela_mostra_a_recorrencia_e_os_casos_parecidos_de_60_dias():
     caso = _notificacao(50)
     ha_10_dias, ha_59_dias = _anterior(1, 10), _anterior(2, 59)
     fora_da_janela = _anterior(3, 61)
-    outra_categoria = _anterior(4, 5)
+    outro_tipo = _anterior(4, 5)
     outro_setor = _anterior(5, 5, setor_id=OUTRO_SETOR["id"])
     depois = _notificacao(6, data_ocorrencia=(DIA + timedelta(days=1)).isoformat())
     banco = _banco(
-        [caso, ha_10_dias, ha_59_dias, fora_da_janela, outra_categoria, outro_setor, depois],
+        [caso, ha_10_dias, ha_59_dias, fora_da_janela, outro_tipo, outro_setor, depois],
         [
             _sugestao(caso),
             _sugestao(ha_10_dias),
             _sugestao(ha_59_dias, assunto="Monitor sem alarme sonoro"),
             _sugestao(fora_da_janela),
-            _sugestao(outra_categoria, categoria="MED"),
+            _sugestao(outro_tipo, notivisa_tipo=QUEDA),
             _sugestao(outro_setor),
             _sugestao(depois),
         ],
@@ -572,9 +578,9 @@ def test_a_tela_mostra_a_recorrencia_e_os_casos_parecidos_de_60_dias():
     assert contexto["parecidos"][1]["assunto"] == "Monitor sem alarme sonoro"
 
 
-def test_a_categoria_confirmada_vale_mais_que_a_sugerida_na_contagem():
+def test_o_tipo_confirmado_vale_mais_que_o_sugerido_na_contagem():
     caso, anterior = _notificacao(50), _anterior(1, 10)
-    decisao = {**_sugestao(anterior, versao=2, categoria="MED"), "autor_tipo": "pessoa", "autor_id": "P1"}
+    decisao = {**_sugestao(anterior, versao=2, notivisa_tipo=QUEDA), "autor_tipo": "pessoa", "autor_id": "P1"}
     banco = _banco([caso, anterior], [_sugestao(caso), _sugestao(anterior), decisao])
 
     contexto = _cliente(banco).get(_caso(caso["id"])).json()["contexto"]
@@ -605,7 +611,7 @@ def test_a_frequencia_conta_12_meses_e_a_prioridade_sai_da_matriz(anteriores, fr
     assert tela["contexto"]["frequencia"] == frequencia
     assert tela["contexto"]["prioridade"] == prioridade_b
 
-    moderado = _cliente(banco).get(f"{_caso(caso['id'])}/contexto", params={"categoria": "EQP", "faixa": "C"})
+    moderado = _cliente(banco).get(f"{_caso(caso['id'])}/contexto", params={"tipo": CLINICO, "faixa": "C"})
     assert moderado.json()["prioridade"] == prioridade_c
 
 
@@ -717,7 +723,14 @@ def test_a_notificacao_para_classificar_manualmente_abre_sem_sugestao():
     assert tela["classificar_manualmente"] is True
     assert tela["caso"]["protocolo"] == "NSP-2026-0001"
     assert tela["caso"]["relato"] == caso["relato"]
-    assert [c["codigo"] for c in tela["opcoes"]["categorias"]] == ["MED", "EQP"]
+    tipos = tela["opcoes"]["tipos"]
+    assert len(tipos) == 22
+    assert tipos[0]["nome"] == "Acidentes do paciente"
+    queda = next(t for t in tipos if t["nome"] == QUEDA)
+    assert queda["sublista"][1]["multipla"] is True
+    assert "Escadas / degraus" in queda["sublista"][1]["opcoes"]
+    assert "categorias" not in tela["opcoes"]
+    assert tela["opcoes"]["destinos"] == ["notivisa", "medicamento", "infeccao", "transfusao", "nenhum"]
 
 
 def test_sem_sugestao_nao_ha_o_que_confirmar_e_a_pessoa_classifica():
@@ -767,7 +780,7 @@ def test_o_kit_diz_como_a_presidencia_confirma_a_triagem():
         'Não existe "aceitar tudo"',
         "Confirmar é um clique",
         "a sugestão do agente continua guardada",
-        "3ª ocorrência desta categoria neste setor em 60 dias",
+        "3ª ocorrência deste tipo neste setor em 60 dias",
         "Configuração do módulo",
         "sem sugestão e com os campos em branco",
     ):
