@@ -2,6 +2,56 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-09T17:29:13-03:00",
+      "sha": "0f74312074da6d40bcec6a0608fbca44ff58611e",
+      "app_version": "0.420.0",
+      "subject": "Onda fireflies-onda1: Código da gravação na Reunião, cartão para copiar e lembrete de 24 horas",
+      "raw_subject": "chore(deploy): registro da onda fireflies-onda1 (#2615)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2260
+      ],
+      "result": "healthy",
+      "duration_seconds": 419,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "251_reunioes_codigo_da_gravacao.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta fireflies-onda1: PR #2615 (issue #2597), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 25,
+          "frontend": 318
+        },
+        "health_s": 2
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-09T17:15:40-03:00",
       "sha": "bba4e335c74f2c967be17941f077a68a9ad0282b",
       "app_version": "0.419.0",
