@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-07T18:12+0000 -->
+<!-- last_update: 2026-12-09T20:39+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -798,6 +798,7 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | POST | `/nsp/publico/perguntas` | As perguntas do agente que ainda esperam resposta (issue #1991), com a | ❌ |
 | POST | `/nsp/publico/respostas` | Quem notificou responde as perguntas, na confirmação ou no | ❌ |
 | GET | `/nsp/publico/setores` | A lista de "Onde" do formulário: os setores ativos, pelo id. | ❌ |
+| GET | `/nsp/publico/trilha` | Os botões da trilha do QR e as perguntas de cada um, com o texto do | ❌ |
 
 ## seguranca-do-paciente (`app/routers/seguranca_do_paciente_prazos.py`)
 
@@ -951,4 +952,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 530 endpoints em 83 routers · 92% exigem auth.
+**Totais:** 531 endpoints em 83 routers · 91% exigem auth.

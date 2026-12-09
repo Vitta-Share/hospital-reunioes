@@ -68,7 +68,7 @@ sequenceDiagram
 ## 3. Rotas (API) (auto)
 
 <!-- AUTO:rotas:start -->
-**530 endpoints** em 32 áreas:
+**531 endpoints** em 32 áreas:
 
 | Área | Endpoints |
 |---|---|
@@ -101,7 +101,7 @@ sequenceDiagram
 | `pops` | 24 |
 | `reunioes` | 33 |
 | `rotinas` | 7 |
-| `seguranca-do-paciente` | 75 |
+| `seguranca-do-paciente` | 76 |
 | `transcricao` | 1 |
 | `webhooks` | 4 |
 

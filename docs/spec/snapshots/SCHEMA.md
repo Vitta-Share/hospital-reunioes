@@ -1,6 +1,6 @@
 # SCHEMA.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T20:24+0000 -->
+<!-- last_update: 2026-12-09T20:39+0000 -->
 
 Diagrama relacional do Hospital Reuniões. Renderiza nativo no GitHub.
 
@@ -1386,7 +1386,7 @@ erDiagram
         TEXT estado
         TEXT relato
         TEXT leito_ou_atendimento
-        _ mais_colunas "+23"
+        _ mais_colunas "+24"
     }
     nsp_notificacoes_trilha {
         UUID id PK
