@@ -99,6 +99,8 @@ export function UsuarioFormModal({
   const [diretoraMedica, setDiretoraMedica] = useState(initialDiretoraMedica);
   const initialPerfilConduta: PerfilConduta | "" = initial?.perfil_conduta ?? "";
   const [perfilConduta, setPerfilConduta] = useState<PerfilConduta | "">(initialPerfilConduta);
+  const initialDpRh = initial?.perfil_cadastro === "dp_rh";
+  const [dpRh, setDpRh] = useState(initialDpRh);
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const formId = useId();
@@ -160,6 +162,7 @@ export function UsuarioFormModal({
         if (responsavelTecnico !== initialResponsavelTecnico) payload.responsavel_tecnico = responsavelTecnico;
         if (diretoraMedica !== initialDiretoraMedica) payload.diretora_medica = diretoraMedica;
         if (perfilConduta !== initialPerfilConduta) payload.perfil_conduta = perfilConduta || null;
+        if (dpRh !== initialDpRh) payload.perfil_cadastro = dpRh ? "dp_rh" : null;
         if (reason.trim()) payload.reason = reason.trim();
       }
       const perfilPopChange: PerfilPopChange | undefined =
@@ -367,6 +370,25 @@ export function UsuarioFormModal({
               diretoria executiva registra a decisão. Nenhum perfil abre caso, e
               nem o Super Admin cadastra membros sem a diretoria executiva. Dar ou
               tirar um perfil avisa os membros do Comitê.
+            </p>
+          </fieldset>
+        )}
+
+        {mode === "edit" && (
+          <fieldset className="space-y-2">
+            <legend className="text-xs font-medium text-slate-500 uppercase">DP/RH</legend>
+            <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={dpRh}
+                onChange={(e) => setDpRh(e.target.checked)}
+                className="accent-primary"
+              />
+              Preenche o Setor das pessoas
+            </label>
+            <p className="text-xs text-slate-500 leading-snug">
+              Vê o nome, o cargo e o Setor de cada pessoa e troca só o Setor.
+              Não vê o Organograma. Cada troca fica no registro do Organograma.
             </p>
           </fieldset>
         )}

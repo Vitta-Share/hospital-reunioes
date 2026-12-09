@@ -236,6 +236,12 @@ export function itensDoMenu(participante: CurrentParticipante | null): NavItem[]
     ? [{ href: HREF_DA_MINHA_EQUIPE, label: "Minha equipe", icon: Network }]
     : [];
 
+  // O DP/RH preenche o Setor das pessoas (issue #2612, ADR 0126, decisão 9).
+  // Quem decide é o servidor.
+  const cadastroItens: NavItem[] = participante?.preenche_setores
+    ? [{ href: "/cadastro/setores", label: "Setor das pessoas", icon: Users }]
+    : [];
+
   // Grupo colapsável que reúne todo o tema Reuniões (Dashboard, Calendário,
   // Pendências). "Metas" é só o rótulo, não há feature nova.
   const reunioesMetasGroup: NavItem = {
@@ -274,6 +280,7 @@ export function itensDoMenu(participante: CurrentParticipante | null): NavItem[]
         ...segurancaDoPacienteItens,
         ...comiteDeCondutaItens,
         ...minhaEquipeItens,
+        ...cadastroItens,
       ]
     : isSec
     ? [
@@ -286,6 +293,7 @@ export function itensDoMenu(participante: CurrentParticipante | null): NavItem[]
         ...segurancaDoPacienteItens,
         ...comiteDeCondutaItens,
         ...minhaEquipeItens,
+        ...cadastroItens,
         ...(showAdmin
           ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
           : []),
@@ -299,6 +307,7 @@ export function itensDoMenu(participante: CurrentParticipante | null): NavItem[]
         ...segurancaDoPacienteItens,
         ...comiteDeCondutaItens,
         ...minhaEquipeItens,
+        ...cadastroItens,
         ...(showAdmin
           ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
           : []),
