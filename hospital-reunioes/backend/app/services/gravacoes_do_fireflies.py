@@ -6,8 +6,11 @@ ADR 0114, decisões 2, 3 e 5 a 11).
 1. grava o recibo do `meeting_id` (um só: o aviso repetido e o
    `reprocessed_at` param aqui, e a Ata não sai duas vezes);
 2. lê título, data, duração e frases na API do Fireflies;
-3. código C no título: a gravação é do Comitê de Conduta e fica só com o
-   estado, sem título nem texto, até o Comitê ligar (decisão 4);
+3. código C no título: a gravação é do Comitê de Conduta e nunca passa pelo
+   Pipeline das Reuniões; o recibo fica sem título nem texto. Com a chave
+   `FIREFLIES_COMITE_LIGADO` e o código de um depoimento em aberto, o áudio e
+   a transcrição vão cifrados ao cartão (issue #2603, ADR 0115); senão, o
+   recibo fica "do Comitê, sem destino";
 4. casa com a Reunião quando o código existe, a letra é a do módulo (R nas
    Reuniões, N no Núcleo), a Reunião está agendada, a data é a mesma no fuso
    de São Paulo e a Reunião ainda não tem Transcrição;
@@ -103,16 +106,59 @@ def _reuniao_que_casa(supabase, codigo: str | None, inicio: dt.datetime | None) 
     return reuniao
 
 
-def _apagar_no_fireflies(supabase, meeting_id: str) -> None:
+def _apagar_no_fireflies(supabase, meeting_id: str) -> str | None:
+    """Apaga no Fireflies e devolve a hora do recibo, ou None se falhou."""
     try:
         fireflies_client.apagar(meeting_id)
     except fireflies_client.FirefliesIndisponivel:
         _atualizar_recibo(supabase, meeting_id, {"apagar_pendente": True})
         _registrar(meeting_id, "apagar_pendente")
-        return
-    _atualizar_recibo(
-        supabase, meeting_id, {"apagar_pendente": False, "apagada_no_fireflies_em": relogio.agora().isoformat()}
-    )
+        return None
+    apagada_em = relogio.agora().isoformat()
+    _atualizar_recibo(supabase, meeting_id, {"apagar_pendente": False, "apagada_no_fireflies_em": apagada_em})
+    return apagada_em
+
+
+def _sem_destino_no_comite(supabase, meeting_id: str) -> str:
+    _atualizar_recibo(supabase, meeting_id, {"estado": DO_COMITE})
+    _registrar(meeting_id, DO_COMITE)
+    return DO_COMITE
+
+
+def _do_comite(supabase, meeting_id: str, gravacao: dict) -> str:
+    """A gravação com código C (ADR 0115, decisões 11 a 15). Nunca passa pelo
+    Pipeline das Reuniões e o recibo nunca guarda título nem texto. Com a
+    chave ligada e o código de um depoimento em aberto, o áudio e a
+    transcrição vão cifrados ao cartão; senão, o recibo fica "do Comitê, sem
+    destino", sem baixar nada."""
+    if not settings.fireflies_comite_ligado:
+        return _sem_destino_no_comite(supabase, meeting_id)
+    from app.services.conduta import avisos, depoimentos, gravacao_do_fireflies
+
+    codigo = codigo_da_gravacao.ler_do_titulo(gravacao.get("title"))
+    destino = depoimentos.destino_do_codigo(supabase, codigo) if codigo else None
+    if not destino or destino["tipo"] != "depoimento":
+        return _sem_destino_no_comite(supabase, meeting_id)
+
+    antes = avisos.tarefas_antes(supabase, destino["caso_id"])
+    try:
+        _caso_id, com_audio = gravacao_do_fireflies.guardar(
+            supabase, meeting_id, destino["depoimento_id"], montar_transcricao(gravacao.get("sentences"))
+        )
+    except Exception:
+        _atualizar_recibo(supabase, meeting_id, {"estado": FALHOU})
+        _registrar(meeting_id, FALHOU)
+        return FALHOU
+    _atualizar_recibo(supabase, meeting_id, {"estado": ENTREGUE})
+    _registrar(meeting_id, ENTREGUE)
+    # Sem o áudio (acima de 300 MB), a gravação fica no Fireflies até quem
+    # conduz anexar à mão (decisão 12).
+    if com_audio:
+        apagada_em = _apagar_no_fireflies(supabase, meeting_id)
+        if apagada_em:
+            depoimentos.marcar_gravacao_apagada(supabase, destino["depoimento_id"], apagada_em)
+    avisos.avisar_tarefas_novas(supabase, destino["caso_id"], antes)
+    return ENTREGUE
 
 
 def _gravar_na_reuniao(supabase, reuniao: dict, texto: str) -> bool:
@@ -195,9 +241,7 @@ def receber(supabase, meeting_id: str) -> str | None:
 
     titulo = gravacao.get("title") or ""
     if _PARECE_DO_COMITE.search(titulo):
-        _atualizar_recibo(supabase, meeting_id, {"estado": DO_COMITE})
-        _registrar(meeting_id, DO_COMITE)
-        return DO_COMITE
+        return _do_comite(supabase, meeting_id, gravacao)
 
     texto = montar_transcricao(gravacao.get("sentences"))
     inicio = _inicio(gravacao.get("date"))

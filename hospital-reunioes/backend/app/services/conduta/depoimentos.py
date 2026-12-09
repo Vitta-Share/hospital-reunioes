@@ -22,7 +22,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from postgrest.exceptions import APIError
@@ -30,6 +30,7 @@ from postgrest.exceptions import APIError
 from app.services import codigo_da_gravacao, relogio, storage
 from app.services.conduta import cifra, trilha
 from app.services.conduta.portao import CasoAberto
+from app.services.conduta.ritos import Olhar
 
 logger = logging.getLogger(__name__)
 
@@ -419,6 +420,11 @@ def destino_do_codigo(supabase, codigo: str) -> dict[str, str] | None:
         .data
     )
     if depoimento:
+        # Só o depoimento em aberto recebe a gravação: o caso encerrado (a Rota
+        # Especial encerra sem exigir depoimento concluído) ou fora da Apuração
+        # fica "do Comitê, sem destino", sem baixar nada.
+        if not _caso_na_apuracao(supabase, depoimento[0]["caso_id"]):
+            return None
         return {"tipo": "depoimento", "caso_id": depoimento[0]["caso_id"], "depoimento_id": depoimento[0]["id"]}
     caso = (
         supabase.table("conduta_casos")
@@ -713,3 +719,128 @@ def concluir(supabase, aberto: CasoAberto, depoimento_id: str) -> dict:
         raise DepoimentoRecusadoError(409, bloqueio)
     trilha.registrar(supabase, caso["id"], aberto.autor_id, "concluiu_depoimento", "concluiu o depoimento")
     return _mudar(supabase, depoimento, {"concluido_em": relogio.agora().isoformat(), "concluido_por": aberto.autor_id})
+
+
+# ── A gravação que chega do Fireflies (issue #2603, ADR 0115) ───────────────
+
+# O aviso do Fireflies não tem usuário: a trilha registra a escrita sem autor
+# e a tela mostra "Fireflies (sistema)" (ADR 0115, decisão 13).
+FIREFLIES_ANEXOU = "fireflies_anexou"
+FIREFLIES_APAGOU = "fireflies_apagou"
+ACOES_DO_FIREFLIES = (FIREFLIES_ANEXOU, FIREFLIES_APAGOU)
+AUTOR_DO_FIREFLIES = "Fireflies (sistema)"
+# O arquivo que veio do Fireflies mora nesta pasta do bucket: é por ela que a
+# tarefa de quem conduz e a trilha sabem de onde ele veio.
+PASTA_DO_FIREFLIES = "depoimentos/fireflies/"
+_CONTENT_TYPE_DO_FIREFLIES = {"transcricao": "text/plain; charset=utf-8", "audio": "audio/mpeg"}
+
+# As tarefas da gravação que chegou, em MINHA VEZ (ADR 0115, decisões 10 e 12).
+CONFERIR_GRAVACAO = "conferir_gravacao"
+ANEXAR_AUDIO_DA_GRAVACAO = "anexar_audio_da_gravacao"
+
+
+def _caso_na_apuracao(supabase, caso_id: str) -> bool:
+    linhas = supabase.table("conduta_casos").select("*").eq("id", caso_id).limit(1).execute().data or []
+    return bool(linhas) and linhas[0].get("etapa") == "apuracao" and not linhas[0].get("encerrado_em")
+
+
+def _em_aberto(supabase, depoimento_id: str) -> dict:
+    linhas = supabase.table(TABELA).select("*").eq("id", depoimento_id).limit(1).execute().data or []
+    if (
+        not linhas
+        or linhas[0].get("concluido_em")
+        or linhas[0].get("sem_gravacao_em")
+        or not _caso_na_apuracao(supabase, linhas[0]["caso_id"])
+    ):
+        raise DepoimentoRecusadoError(409, "O depoimento não recebe mais gravação.")
+    return linhas[0]
+
+
+def anexar_do_fireflies(supabase, depoimento_id: str, *, transcricao: bytes | None, audio: bytes | None) -> str:
+    """A transcrição e o áudio que chegaram do Fireflies, cifrados, como mais
+    uma versão de cada botão. Quem conduz (quem pôs a pessoa a ouvir) fica como
+    quem enviou; a trilha registra o Fireflies. Devolve o id do caso."""
+    depoimento = _em_aberto(supabase, depoimento_id)
+    caso_id, conduz = depoimento["caso_id"], depoimento["criado_por"]
+    anteriores = _arquivos(supabase, [depoimento_id])
+    for tipo, conteudo in (("transcricao", transcricao), ("audio", audio)):
+        if not conteudo:
+            continue
+        versao = max((a["versao"] for a in anteriores if a["tipo"] == tipo), default=0) + 1
+        trilha.registrar(supabase, caso_id, None, FIREFLIES_ANEXOU, f"anexou {TIPOS[tipo].rotulo}, versão {versao}")
+        caminho = f"{PASTA_DO_FIREFLIES}{uuid.uuid4().hex}"
+        if not storage.upload_private(supabase, BUCKET, caminho, cifra.cifrar_arquivo(conteudo)):
+            raise RuntimeError("o arquivo do Fireflies não foi guardado")
+        try:
+            supabase.table(ARQUIVOS).insert(
+                {
+                    "depoimento_id": depoimento_id,
+                    "tipo": tipo,
+                    "versao": versao,
+                    "pagina": 1,
+                    "storage_path": caminho,
+                    "content_type": _CONTENT_TYPE_DO_FIREFLIES[tipo],
+                    "tamanho_bytes": len(conteudo),
+                    "codigo_integridade": trilha.codigo_de_integridade(conteudo),
+                    "enviado_por": conduz,
+                    "enviado_em": relogio.agora().isoformat(),
+                }
+            ).execute()
+        except APIError:
+            _tirar_do_bucket(supabase, [caminho])
+            raise
+    return caso_id
+
+
+def marcar_gravacao_apagada(supabase, depoimento_id: str, quando: str) -> None:
+    """O app marca "Apaguei a gravação de áudio da plataforma de gravação" com
+    a hora em que apagou no Fireflies (ADR 0115, decisões 6 e 14). Já marcado
+    (a segunda gravação do mesmo código), fica como está."""
+    depoimento = _em_aberto(supabase, depoimento_id)
+    if any(m["item"] == "gravacao_apagada" for m in _marcas(supabase, [depoimento_id])):
+        return
+    trilha.registrar(
+        supabase, depoimento["caso_id"], None, FIREFLIES_APAGOU, f"declarou: {DECLARACOES['gravacao_apagada']}"
+    )
+    try:
+        supabase.table(CONFERENCIA).insert(
+            {
+                "depoimento_id": depoimento_id,
+                "item": "gravacao_apagada",
+                "marcado_por": depoimento["criado_por"],
+                "marcado_em": quando,
+            }
+        ).execute()
+    except APIError as erro:
+        if getattr(erro, "code", None) != "23505":
+            raise
+
+
+def tarefa_da_gravacao(supabase, caso_id: str, pessoa_id: str) -> str | None:
+    """A tarefa de quem conduz um depoimento que recebeu gravação do Fireflies:
+    anexar o áudio à mão quando ele não veio (passou de 300 MB), ou abrir os
+    arquivos e marcar "Abri os arquivos na aplicação e estão corretos"."""
+    ids = [
+        d["id"]
+        for d in _do_caso(supabase, caso_id)
+        if d.get("criado_por") == pessoa_id and not d.get("concluido_em") and not d.get("sem_gravacao_em")
+    ]
+    arquivos, marcas = _arquivos(supabase, ids), _marcas(supabase, ids)
+    tarefa = None
+    for dep in ids:
+        do_dep = [a for a in arquivos if a["depoimento_id"] == dep]
+        if not any(a["storage_path"].startswith(PASTA_DO_FIREFLIES) for a in do_dep):
+            continue
+        if not any(a["tipo"] == "audio" for a in do_dep):
+            return ANEXAR_AUDIO_DA_GRAVACAO
+        if not any(m["depoimento_id"] == dep and m["item"] == "arquivos_corretos" for m in marcas):
+            tarefa = CONFERIR_GRAVACAO
+    return tarefa
+
+
+def com_a_gravacao(supabase, olhar: Olhar, caso: dict, pessoa_id: str) -> Olhar:
+    """O olhar da MINHA VEZ e do aviso ganha, na Apuração, a tarefa da gravação
+    que chegou ao depoimento que a pessoa conduz."""
+    if caso.get("etapa") != "apuracao" or caso.get("encerrado_em"):
+        return olhar
+    return replace(olhar, gravacao_chegou=tarefa_da_gravacao(supabase, caso["id"], pessoa_id))

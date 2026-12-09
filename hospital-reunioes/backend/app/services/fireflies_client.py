@@ -1,9 +1,11 @@
 """O cliente da API do Fireflies, num módulo só (issue #2598, ADR 0114 e 0120).
 
-Três chamadas do GraphQL: `transcript` (uma gravação, com título, data,
+Chamadas do GraphQL: `transcript` (uma gravação, com título, data,
 duração e frases), `transcripts` (as gravações desde um instante, para a
 conferência periódica) e `deleteTranscript` (apagar a gravação, porque o
-Fireflies é só passagem, ADR 0114, decisão 3). O app nunca pede o áudio.
+Fireflies é só passagem, ADR 0114, decisão 3). O áudio só é pedido para o
+depoimento do Comitê de Conduta (`audio_url` e `baixar_audio`, issue #2603,
+ADR 0115, decisão 12); a gravação das Reuniões nunca traz o áudio.
 
 Toda falha (sem chave, rede, HTTP, erro do GraphQL) vira
 `FirefliesIndisponivel`. A mensagem do erro não leva título nem texto.
@@ -45,8 +47,22 @@ mutation Apagar($id: String!) {
 """
 
 
+_AUDIO = """
+query Audio($id: String!) {
+  transcript(id: $id) { audio_url }
+}
+"""
+
+# O áudio chega em pedaços de 1 MB.
+_PEDACO = 1024 * 1024
+
+
 class FirefliesIndisponivel(Exception):  # noqa: N818, o nome do domínio
     """A API do Fireflies não respondeu o que se pediu."""
+
+
+class AudioGrandeDemais(Exception):  # noqa: N818, o nome do domínio
+    """O áudio passa do teto do anexo do depoimento."""
 
 
 def configurado() -> bool:
@@ -91,3 +107,41 @@ def transcricoes(desde: dt.datetime, *, cliente: httpx.Client | None = None) -> 
 def apagar(meeting_id: str, *, cliente: httpx.Client | None = None) -> None:
     """Apaga a gravação e a transcrição no Fireflies."""
     _pedir(_APAGAR, {"id": meeting_id}, cliente=cliente)
+
+
+def audio_url(meeting_id: str, *, cliente: httpx.Client | None = None) -> str:
+    """A URL temporária do áudio da gravação. Só o depoimento do Comitê pede
+    (ADR 0115, decisão 12)."""
+    dados = _pedir(_AUDIO, {"id": meeting_id}, cliente=cliente).get("transcript")
+    url = dados.get("audio_url") if isinstance(dados, dict) else None
+    if not isinstance(url, str) or not url.startswith("https://"):
+        raise FirefliesIndisponivel("gravação sem áudio")
+    return url
+
+
+def baixar_audio(url: str, limite: int, *, cliente: httpx.Client | None = None) -> bytes:
+    """O áudio, baixado em pedaços. Passou de `limite` bytes, desiste com
+    `AudioGrandeDemais` sem guardar o resto."""
+    try:
+        if cliente is None:
+            with httpx.Client(timeout=TEMPO_LIMITE_SEGUNDOS, follow_redirects=True) as proprio:
+                return _baixar(proprio, url, limite)
+        return _baixar(cliente, url, limite)
+    except httpx.HTTPError as e:
+        raise FirefliesIndisponivel(type(e).__name__) from e
+
+
+def _baixar(cliente: httpx.Client, url: str, limite: int) -> bytes:
+    with cliente.stream("GET", url) as resposta:
+        resposta.raise_for_status()
+        declarado = resposta.headers.get("content-length")
+        if declarado and declarado.isdigit() and int(declarado) > limite:
+            raise AudioGrandeDemais(f"passa de {limite} bytes")
+        conteudo = bytearray()
+        for pedaco in resposta.iter_bytes(_PEDACO):
+            conteudo += pedaco
+            if len(conteudo) > limite:
+                raise AudioGrandeDemais(f"passa de {limite} bytes")
+    if not conteudo:
+        raise FirefliesIndisponivel("áudio vazio")
+    return bytes(conteudo)

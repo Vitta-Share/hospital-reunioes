@@ -131,7 +131,20 @@ Cada depoimento e cada reunião do Comitê (rito Completo) têm o próprio Códi
 - O depoimento ganha o código quando nasce, e a reunião do Comitê quando o caso fica no rito Completo. Os depoimentos e as reuniões que estavam em aberto ganharam o código na mudança.
 - O código aparece só no cartão do depoimento e na tela da reunião do Comitê, com o botão "Copiar código", para quem abre o caso. Ele nunca vai por e-mail.
 - O código do depoimento vale até "CONCLUIR DEPOIMENTO", e o da reunião até "CONCLUIR REUNIÃO". Depois disso ele some da tela e não leva mais nenhuma gravação ao caso.
-- Quem grava no Fireflies digita o código no título da gravação. A chegada sozinha da gravação ao depoimento ou à reunião ainda não está ligada: por enquanto o arquivo continua sendo anexado à mão.
+- Quem grava no Fireflies digita o código no título da gravação. O título leva só o código.
+
+### O depoimento gravado no Fireflies
+
+O áudio e a transcrição do depoimento gravado no Fireflies entram sozinhos no cartão, cifrados, minutos depois de a gravação terminar, quando o título traz o código de um depoimento em aberto. Ninguém baixa o áudio no computador nem no celular.
+
+- O aplicativo apaga a gravação no Fireflies depois de guardar os dois arquivos e marca sozinho o item "Apaguei a gravação de áudio da plataforma de gravação", com a hora em que apagou. "Apaguei os arquivos do computador e do celular" continua sendo declaração de quem conduziu, porque o aplicativo do Fireflies no celular pode guardar uma cópia.
+- A trilha do caso registra a chegada e o apagar com o autor "Fireflies (sistema)". Os arquivos que chegaram só abrem para quem abre o caso, como os anexados à mão.
+- Quem pôs a pessoa a ouvir recebe uma linha em MINHA VEZ, "Abrir os arquivos do depoimento que chegou", e o e-mail de sempre ("Há uma tarefa no Canal de Conduta."), que não diz o que chegou. A linha sai quando a pessoa marca "Abri os arquivos na aplicação e estão corretos".
+- Uma segunda gravação com o mesmo código entra como mais uma versão da transcrição e do áudio. A anterior fica.
+- Com o áudio acima de 300 MB, entra só a transcrição, a gravação continua no Fireflies e a linha em MINHA VEZ pede "Anexar o áudio do depoimento" à mão.
+- Os downloads do Comitê passam um de cada vez.
+- A gravação com código C nunca vira Ata das Reuniões. Quando o código não é de nenhum depoimento em aberto, ou de uma reunião do Comitê, a gravação fica "do Comitê, sem destino": nada é baixado nem apagado, e o título não fica guardado.
+- Tudo isso só vale com a chave do Comitê no Fireflies ligada. Desligada, toda gravação com código C fica "do Comitê, sem destino", e o arquivo continua sendo anexado à mão.
 
 ## A trilha do caso e o Dossiê
 

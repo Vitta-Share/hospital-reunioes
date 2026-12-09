@@ -20,7 +20,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from app.services import relogio
-from app.services.conduta import cifra, trilha
+from app.services.conduta import cifra, depoimentos, trilha
 from app.services.conduta.acesso import _atribuicoes_e_citacoes, papel_no_caso
 from app.services.conduta.portao import CasoAberto, NoComite
 from app.services.conduta.ritos import (
@@ -213,6 +213,7 @@ def minha_vez(supabase, comite: NoComite, hoje: date) -> list[dict]:
         )
         if olhar.papel == "coordenacao":
             olhar = _com_a_verificacao(supabase, olhar, caso, hoje)
+        olhar = depoimentos.com_a_gravacao(supabase, olhar, caso, comite.autor_id)
         acao = acao_pendente(caso, olhar)
         if acao is None:
             continue

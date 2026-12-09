@@ -150,6 +150,10 @@ class Olhar:
     # 180 dias) da verificação que chegou e não foi registrada
     # (`retaliacao.pendente`).
     verificacao_pendente: int | None = None
+    # A gravação do Fireflies que chegou ao depoimento que a pessoa conduz
+    # (issue #2603): a tarefa de conferir os arquivos ou de anexar o áudio
+    # (`depoimentos.tarefa_da_gravacao`).
+    gravacao_chegou: str | None = None
 
 
 def trilho(caso: dict[str, Any]) -> list[dict[str, str]]:
@@ -187,6 +191,16 @@ _COMO_APURACAO = (
     "Use o roteiro sugerido",
     "Grave e diga o consentimento no início",
     "Siga os passos do cartão até concluir o depoimento",
+)
+_COMO_GRAVACAO = (
+    "Abra a transcrição e o áudio no cartão do depoimento",
+    'Marque "Abri os arquivos na aplicação e estão corretos"',
+    "Apague os arquivos do computador e do celular",
+)
+_COMO_GRAVACAO_SEM_AUDIO = (
+    "Baixe o áudio da gravação na plataforma de gravação",
+    "Anexe o áudio no botão do cartão do depoimento",
+    "Depois, apague a gravação da plataforma",
 )
 _COMO_RELATORIO = (
     "Confira fatos e datas",
@@ -389,6 +403,20 @@ def o_que_fazer_agora(caso: dict[str, Any], olhar: Olhar) -> dict[str, Any]:
             "enviar_para_voto",
             olhar.bloqueio_do_voto if olhar.envia_para_voto else "Só quem apurou ou a coordenação envia para voto.",
         )
+    if olhar.gravacao_chegou == "anexar_audio_da_gravacao":
+        return _caixa(
+            "A gravação do depoimento chegou sem o áudio, que passa de 300 MB. Anexe o áudio no cartão.",
+            None,
+            _COMO_GRAVACAO_SEM_AUDIO,
+            "anexar_audio_da_gravacao",
+        )
+    if olhar.gravacao_chegou == "conferir_gravacao":
+        return _caixa(
+            "A gravação do depoimento chegou. Abra os arquivos no cartão e confira.",
+            None,
+            _COMO_GRAVACAO,
+            "conferir_gravacao",
+        )
     return _caixa(
         "Ouça o acusado e até duas pessoas. Sempre em dupla.",
         "ADICIONAR PESSOA A OUVIR",
@@ -406,6 +434,8 @@ ACOES_DA_MINHA_VEZ = {
     "enviar_a_direcao": "Enviar à Direção",
     "preparar_retorno": "Preparar o retorno",
     "registrar_verificacao": "Verificar se houve retaliação",
+    "conferir_gravacao": "Abrir os arquivos do depoimento que chegou",
+    "anexar_audio_da_gravacao": "Anexar o áudio do depoimento",
 }
 
 
