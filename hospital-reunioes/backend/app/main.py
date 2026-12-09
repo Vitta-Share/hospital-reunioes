@@ -53,6 +53,7 @@ from app.routers import (
     definicoes_processo,
     health,
     inicio,
+    minha_equipe,
     notificacoes,
     ouvidoria,
     ouvidoria_publica,
@@ -189,6 +190,7 @@ app.include_router(ouvidoria_responder.router, prefix=settings.api_prefix)
 # Perfil da Ouvidoria. O webhook que o recebe mora no router de webhooks.
 app.include_router(ouvidoria_triagem_email.router, prefix=settings.api_prefix)
 app.include_router(perfil.router, prefix=settings.api_prefix)
+app.include_router(minha_equipe.router, prefix=settings.api_prefix)
 app.include_router(configuracoes.router, prefix=settings.api_prefix)
 # Contas médicas (PRD #1113, ADR 0070): router próprio, eixo próprio.
 app.include_router(contas_medicas.router, prefix=settings.api_prefix)
