@@ -27,11 +27,18 @@ class RecorteDasPendencias:
     do Super admin). `participante_id`: para casar com o responsável e o
     co-responsável. `ocultas`: as Reuniões do Núcleo fora do alcance dela, que
     toda leitura tira.
+
+    `setores_da_equipe` e `ve_hospital_inteiro` vêm do organograma (issue
+    #2232, ADR 0126): os Setores sob a pessoa e a marca do hospital inteiro.
+    São carregados num ponto só para as fatias de visão lerem; `ve` e
+    `filtro` ainda não os usam.
     """
 
     reunioes: tuple[str, ...] | None
     participante_id: str | None
     ocultas: tuple[str, ...]
+    setores_da_equipe: frozenset[str] = frozenset()
+    ve_hospital_inteiro: bool = False
 
     def ve(self, pendencia: dict) -> bool:
         """Se a Pendência está no recorte."""
