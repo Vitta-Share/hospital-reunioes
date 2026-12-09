@@ -12,6 +12,7 @@ import hashlib
 import json
 import re
 import sys
+import urllib.parse
 from pathlib import Path
 
 import pytest
@@ -285,3 +286,110 @@ def test_a_contestacao_respondida_no_banco_local_e_aberta_de_novo(monkeypatch):
     roteiro.semear_contestacao()
 
     assert [g["comando"] for g in gravados] == ["contestar"]
+
+
+# --------------------------------------------------------------------------
+# Acompanhar a Equipe (issue #2236, ADR 0126)
+# --------------------------------------------------------------------------
+
+
+class BancoDoOrganograma:
+    """`setores`, `setor_lideres` e o `setor_id` de `participantes`, com o nome único do Setor."""
+
+    def __init__(self, setores=None):
+        self.setores: dict[str, dict] = {s["id"]: dict(s) for s in setores or []}
+        self.lideres: set[tuple[str, str]] = set()
+        self.lotacao: dict[str, str] = {}
+
+    def rest(self, caminho, metodo="GET", corpo=None, prefer=None):
+        tabela, _, filtro = caminho.partition("?")
+        if tabela == "setores" and metodo == "GET":
+            nome = urllib.parse.unquote(filtro.split("nome=eq.", 1)[1].split("&", 1)[0])
+            return [{"id": s["id"]} for s in self.setores.values() if s["nome"] == nome]
+        if tabela == "setores" and metodo == "POST":
+            for linha in corpo:
+                if any(s["nome"] == linha["nome"] and k != linha["id"] for k, s in self.setores.items()):
+                    raise SystemExit("POST setores: 409 setores_nome_key")
+                self.setores[linha["id"]] = {**self.setores.get(linha["id"], {}), **linha}
+            return []
+        if tabela == "setores" and metodo == "PATCH":
+            self.setores[filtro.split("id=eq.", 1)[1]].update(corpo)
+            return None
+        if tabela == "setor_lideres" and metodo == "POST":
+            self.lideres |= {(linha["setor_id"], linha["participante_id"]) for linha in corpo}
+            return []
+        if tabela == "participantes" and metodo == "PATCH":
+            self.lotacao[filtro.split("id=eq.", 1)[1]] = corpo["setor_id"]
+            return None
+        return []
+
+    def equipe_de(self, lider: str) -> set[str]:
+        """As pessoas que o Líder vê, pela regra da ADR 0126 (decisão 2)."""
+        liberados = {s for s, p in self.lideres if p == lider and self.setores[s].get("visao_liberada")}
+        sob = set(liberados)
+        while True:
+            mais = {k for k, s in self.setores.items() if s.get("responde_a_id") in sob} - sob
+            if not mais:
+                break
+            sob |= mais
+        return {p for p, s in self.lotacao.items() if s in sob and p != lider}
+
+
+def test_o_lider_de_exemplo_ve_a_responsavel_da_pendencia_e_da_rotina(monkeypatch):
+    banco = BancoDoOrganograma()
+    monkeypatch.setattr(roteiro, "_rest", banco.rest)
+
+    roteiro.semear_organograma()
+
+    lider = roteiro.LIDER[0]
+    assert lider in {p[0] for p in roteiro.PESSOAS}
+    assert roteiro.RESPONSAVEL_DA_ROTINA in banco.equipe_de(lider)
+    assert roteiro.PENDENCIAS[0][2] in banco.equipe_de(lider)
+    # O Líder acompanha sem vínculo: não conduz reunião nem responde por nada.
+    assert lider not in (roteiro.FACILITADORA[0], roteiro.FACILITADORA_DA_FARMACIA)
+    assert lider not in {p[2] for p in roteiro.PENDENCIAS}
+
+
+def test_o_organograma_reaproveita_o_setor_que_ja_existe_pelo_nome(monkeypatch):
+    # O banco local pode ter a UTI Adulto com outro id (o nome é único): o
+    # roteiro pendura a de lá, sem criar outra.
+    banco = BancoDoOrganograma([{"id": "uti-de-antes", "nome": "UTI Adulto", "visao_liberada": False}])
+    monkeypatch.setattr(roteiro, "_rest", banco.rest)
+
+    roteiro.semear_organograma()
+
+    assert [k for k, s in banco.setores.items() if s["nome"] == "UTI Adulto"] == ["uti-de-antes"]
+    assert banco.lotacao[roteiro.RESPONSAVEL_DA_ROTINA] == "uti-de-antes"
+    assert roteiro.RESPONSAVEL_DA_ROTINA in banco.equipe_de(roteiro.LIDER[0])
+
+
+def test_os_prints_da_equipe_saem_pelo_lider():
+    assert roteiro.QUEM_TIRA["minha-equipe"] == roteiro.LIDER[0]
+    assert roteiro.QUEM_TIRA["pendencia-da-equipe"] == roteiro.LIDER[0]
+
+
+def test_o_lider_nao_entra_como_participante_das_reunioes(monkeypatch):
+    gravados = []
+
+    def rest(caminho, metodo="GET", corpo=None, prefer=None):
+        if metodo == "POST" and caminho == "reuniao_participantes":
+            gravados.extend(corpo)
+        return []
+
+    monkeypatch.setattr(roteiro, "_rest", rest)
+    monkeypatch.setattr(roteiro, "_login_de_exemplo", lambda *a: "auth")
+    monkeypatch.setattr(roteiro, "credenciais_locais", lambda *a: ("http://127.0.0.1", "k"))
+    for f in (
+        "semear_organograma",
+        "semear_contestacao",
+        "semear_rotina",
+        "semear_definicao_de_processo",
+        "semear_link_pessoal",
+        "semear_fotografias",
+    ):
+        monkeypatch.setattr(roteiro, f, lambda: None)
+
+    roteiro.semear()
+
+    assert gravados
+    assert roteiro.LIDER[0] not in {g["participante_id"] for g in gravados}
