@@ -96,6 +96,8 @@ class _Banco:
     participantes: list = field(default_factory=list)
     registro_de_acesso: list = field(default_factory=list)
     pendencia_historico: list = field(default_factory=list)
+    setores: list = field(default_factory=list)
+    setor_lideres: list = field(default_factory=list)
     teto: int | None = None
 
     def table(self, nome):
@@ -407,6 +409,164 @@ class TestSigilo:
         assert "P_BRUNO" not in corpo
         assert "P_CAIO" not in corpo
         assert corpo.count("hoje") == 1
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 4. A Equipe do organograma (issue #2234, ADR 0126)
+# ═══════════════════════════════════════════════════════════════════════════
+
+# A Diretoria (liberada, liderada por Lia) tem a Gerência abaixo, e a
+# Gerência tem a Coordenação. A Hotelaria, liderada por Hugo e sem visão
+# liberada, responde à Administração. O Setor de Caio fica solto, fora do
+# organograma, e Hugo também o lidera.
+LIDER = {"id": "P_LID", "nome_completo": "Lia Prado", "access_profile": "regular"}
+HUGO = {"id": "P_HUGO", "nome_completo": "Hugo Neves", "access_profile": "regular"}
+MARCADA = {"id": "P_MARCA", "nome_completo": "Marta Dias", "access_profile": "regular"}
+
+SETORES = [
+    {"id": "S_DIR", "responde_a_id": None, "visao_liberada": True, "ativo": True},
+    {"id": "S_GER", "responde_a_id": "S_DIR", "visao_liberada": False, "ativo": True},
+    {"id": "S_COORD", "responde_a_id": "S_GER", "visao_liberada": False, "ativo": True},
+    {"id": "S_ADM", "responde_a_id": None, "visao_liberada": False, "ativo": True},
+    {"id": "S_HOT", "responde_a_id": "S_ADM", "visao_liberada": False, "ativo": True},
+    {"id": "S_FORA", "responde_a_id": None, "visao_liberada": True, "ativo": True},
+]
+
+
+def _lotada(pessoa: dict, setor_id: str, **campos) -> dict:
+    return {**pessoa, "setor_id": setor_id, "ativo": True, "ve_hospital_inteiro": False, **campos}
+
+
+def _banco_da_equipe(*pendencias, acessos=(), historico=(), marcada=False) -> _Banco:
+    banco = _banco(*pendencias, acessos=acessos, historico=historico)
+    banco.setores = [dict(s) for s in SETORES]
+    banco.setor_lideres = [
+        {"setor_id": "S_DIR", "participante_id": "P_LID"},
+        {"setor_id": "S_HOT", "participante_id": "P_HUGO"},
+        {"setor_id": "S_FORA", "participante_id": "P_HUGO"},
+    ]
+    banco.participantes = [
+        _lotada(ANA, "S_GER"),
+        _lotada(BRUNO, "S_HOT"),
+        _lotada(CAIO, "S_FORA"),
+        _lotada(DORA, "S_COORD"),
+        _lotada(ELIS, "S_COORD", ativo=False),
+        _lotada({**LIDER, "cargo": "Diretora"}, "S_DIR"),
+        _lotada({**HUGO, "cargo": "Gerente de Hotelaria"}, "S_HOT"),
+        _lotada({**MARCADA, "cargo": "Auditora"}, "S_FORA", ve_hospital_inteiro=marcada),
+    ]
+    return banco
+
+
+DORA = _pessoa("P_DORA", "Dora Lins", "Técnica de Enfermagem")
+ELIS = _pessoa("P_ELIS", "Elis Rocha", "Técnica de Enfermagem")
+
+
+class TestEquipe:
+    def test_o_lider_ve_a_uniao_da_equipe_com_os_responsaveis_das_reunioes_que_conduziu(self, monkeypatch, nucleo):
+        reunioes_da_lider = [{**r, "facilitador_id": "P_LID"} if r["id_reuniao"] == "R2" else r for r in REUNIOES]
+        banco = _banco_da_equipe(
+            # Ana é da Equipe e responde na Reunião que a Lia conduziu: aparece uma vez.
+            _pendencia("A1", "P_ANA", id_reuniao="R2"),
+            # Bruno não é da Equipe, mas responde na Reunião que a Lia conduziu.
+            _pendencia("B1", "P_BRUNO", id_reuniao="R2", co_responsavel_id="P_LID"),
+            # Caio não é da Equipe nem responde em Reunião da Lia.
+            _pendencia("C1", "P_CAIO", id_reuniao="R1"),
+            # A própria Lia não aparece, nem como co-responsável de quem é da Equipe.
+            _pendencia("L1", "P_LID", id_reuniao="R1", co_responsavel_id="P_DORA"),
+        )
+        banco.reunioes = [dict(r, deleted_at=None) for r in reunioes_da_lider]
+
+        resposta = _rota(monkeypatch, LIDER, banco)
+
+        assert sorted(p.id for p in resposta.pessoas) == ["P_ANA", "P_BRUNO", "P_DORA"]
+
+    def test_a_pessoa_lotada_dois_niveis_abaixo_aparece_mesmo_sem_item(self, monkeypatch, nucleo):
+        banco = _banco_da_equipe(acessos=[("P_DORA", "2026-11-16")])
+
+        resposta = _rota(monkeypatch, LIDER, banco)
+
+        # Dora está na Coordenação, abaixo da Gerência, abaixo da Diretoria.
+        # Elis também está lá, mas foi desligada.
+        dora = next(p for p in resposta.pessoas if p.id == "P_DORA")
+        assert sorted(p.id for p in resposta.pessoas) == ["P_ANA", "P_DORA"]
+        assert (dora.nome, dora.em_aberto, dora.vencidos) == ("Dora Lins", 0, 0)
+
+    def test_o_lider_ve_o_ultimo_acesso_de_cada_pessoa_da_equipe(self, monkeypatch, nucleo):
+        banco = _banco_da_equipe(
+            _pendencia("A1", "P_ANA", id_reuniao="R2"),
+            acessos=[("P_ANA", "2026-11-18"), ("P_DORA", "2026-11-16"), ("P_CAIO", "2026-11-18")],
+        )
+
+        resposta = _rota(monkeypatch, LIDER, banco)
+
+        assert {p.id: p.ultimo_acesso for p in resposta.pessoas} == {"P_ANA": "hoje", "P_DORA": "há 2 dias"}
+        assert "P_CAIO" not in json.dumps(resposta.model_dump(mode="json"))
+
+    def test_quem_tem_a_marca_ve_todas_as_pessoas_com_item(self, monkeypatch, nucleo):
+        banco = _banco_da_equipe(
+            _pendencia("A1", "P_ANA", id_reuniao="R1"),
+            _pendencia("B1", "P_BRUNO", id_reuniao="R2"),
+            _pendencia("C1", "P_CAIO", id_reuniao="R2", status="CONCLUIDO"),
+            marcada=True,
+        )
+
+        resposta = _rota(monkeypatch, MARCADA, banco)
+
+        assert sorted(_nomes(resposta)) == ["Ana Souza", "Bruno Reis"]
+
+    def test_o_sigilo_do_nucleo_vale_para_quem_tem_a_marca_e_para_o_lider(self, monkeypatch, nucleo):
+        pendencias = (
+            _pendencia("A1", "P_ANA", id_reuniao="R1"),
+            _pendencia("A2", "P_ANA", id_reuniao="RN"),
+            _pendencia("D1", "P_DORA", id_reuniao=None),
+            _pendencia("B1", "P_BRUNO", id_reuniao="RN"),
+        )
+
+        marcada = _rota(monkeypatch, MARCADA, _banco_da_equipe(*pendencias, marcada=True))
+        lider = _rota(monkeypatch, LIDER, _banco_da_equipe(*pendencias))
+
+        assert {p.id: p.em_aberto for p in marcada.pessoas} == {"P_ANA": 1}
+        assert {p.id: p.em_aberto for p in lider.pessoas} == {"P_ANA": 1, "P_DORA": 0}
+
+    def test_quem_nao_lidera_setor_liberado_nao_conduziu_reuniao_nem_tem_a_marca_nao_recebe_o_bloco(
+        self, monkeypatch, nucleo
+    ):
+        # Hugo lidera a Hotelaria, sem visão liberada, e o Setor liberado
+        # solto, fora do organograma.
+        banco = _banco_da_equipe(_pendencia("B1", "P_BRUNO", id_reuniao="R2"))
+
+        assert _rota(monkeypatch, HUGO, banco) is None
+        assert _rota(monkeypatch, MARCADA, banco) is None
+
+    def test_os_numeros_da_pessoa_da_equipe_sao_os_que_ela_ve_no_inicio(self, monkeypatch, nucleo):
+        # Ana responde em Reuniões que a Lia não conduziu: a Lia vê todas.
+        banco = _banco_da_equipe(
+            _vencida("A1", "P_ANA", 3, id_reuniao="R1"),
+            _pendencia("A2", "P_ANA", id_reuniao="R2"),
+            _pendencia("A3", "P_BRUNO", id_reuniao="R2", co_responsavel_id="P_ANA"),
+            _pendencia("A4", "P_ANA", id_reuniao="R2", status="CONCLUIDO"),
+            historico=[
+                {
+                    "id": 1,
+                    "id_acao": "A4",
+                    "comando": "concluir",
+                    "criado_em": "2026-11-12T13:00:00+00:00",
+                    "prazo_antes": "2026-11-10",
+                    "conta_atraso": False,
+                }
+            ],
+        )
+
+        ana = next(p for p in _rota(monkeypatch, LIDER, banco).pessoas if p.id == "P_ANA")
+
+        assert (ana.vencidos, ana.em_aberto) == (1, 3)
+        monkeypatch.setattr(entregas, "reunioes_ocultas", lambda _sb, _me: ["RN"])
+        propria_ana = {"id": "P_ANA", "nome_completo": "Ana Souza", "access_profile": "regular"}
+        monkeypatch.setattr(inicio_router, "get_participante_for_user", lambda *_a, **_kw: _async(propria_ana))
+        propria = asyncio.run(inicio_router.get_meus_numeros(current_user={"id": "u1"}, supabase=banco))
+        assert (ana.entregas_90_dias.no_prazo, ana.entregas_90_dias.fora_do_prazo) == (0, 1)
+        assert (propria.numeros_90_dias.no_prazo, propria.numeros_90_dias.fora_do_prazo) == (0, 1)
 
 
 class TestKitDeConhecimento:
