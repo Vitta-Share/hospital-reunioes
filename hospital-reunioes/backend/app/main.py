@@ -87,6 +87,7 @@ from app.routers.admin import central_de_comando as admin_central_de_comando
 from app.routers.admin import dados_atendimento as admin_dados_atendimento
 from app.routers.admin import espelho_global_health as admin_espelho_global_health
 from app.routers.admin import manual as admin_manual
+from app.routers.admin import organograma as admin_organograma
 from app.routers.admin import super_admins as admin_super_admins
 from app.routers.admin import taxonomia as admin_taxonomia
 from app.routers.admin import tecnologia as admin_tecnologia
@@ -241,6 +242,8 @@ app.include_router(admin_usuarios.router, prefix=settings.api_prefix)
 app.include_router(admin_taxonomia.router, prefix=settings.api_prefix)
 # Acertos de setor (issue #1861): só Super admin, gate no próprio router.
 app.include_router(admin_acertos_de_setor.router, prefix=settings.api_prefix)
+# A aba Organograma (issue #2607, ADR 0126): só Super admin, gate no próprio router.
+app.include_router(admin_organograma.router, prefix=settings.api_prefix)
 app.include_router(admin_tecnologia.router, prefix=settings.api_prefix)
 app.include_router(admin_dados_atendimento.router, prefix=settings.api_prefix)
 app.include_router(admin_espelho_global_health.router, prefix=settings.api_prefix)

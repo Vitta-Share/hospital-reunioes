@@ -142,6 +142,20 @@ def setores_sob(arvore: Arvore, participante_id: str) -> frozenset[str]:
     return frozenset(vistos)
 
 
+def subarvore(arvore: Arvore, setor_id: str) -> frozenset[str]:
+    """O Setor e todos os de baixo dele, para o atalho "liberar esta e as de
+    baixo" da aba. A guarda de visitados faz o círculo terminar."""
+    vistos: set[str] = set()
+    pilha = [setor_id] if setor_id in arvore.setores else []
+    while pilha:
+        atual = pilha.pop()
+        if atual in vistos:
+            continue
+        vistos.add(atual)
+        pilha.extend(arvore.filhos.get(atual, ()))
+    return frozenset(vistos)
+
+
 def equipe(arvore: Arvore, participante_id: str, lotacao: dict[str, str | None]) -> frozenset[str]:
     """As pessoas da Equipe: as lotadas nos Setores sob quem pede (`lotacao`
     é participante -> `setor_id`), nunca a própria pessoa (ADR 0126,
