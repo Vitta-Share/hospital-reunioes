@@ -61,6 +61,8 @@ SUBLISTA_DA_LESAO = {
 }
 CATETER = "Incidentes relacionados à assistência à saúde envolvendo cateter / sonda / outros dispositivos"
 PERGUNTA_DE_ESCLARECIMENTO = "A grade do leito estava levantada?"
+# O leito que o dublê da designação grava no Paciente da notificação.
+LEITO_DO_PACIENTE = "Leito 99"
 
 ROTEIRO = {
     "o_que_apurar": ["Se a grade do leito estava levantada."],
@@ -187,6 +189,10 @@ def agente(monkeypatch):
 def test_a_designacao_dispara_o_roteiro_e_a_tela_o_mostra(agente):
     modelo = agente(ROTEIRO)
     banco = _banco("C")
+    # O relato cita o Paciente da notificação pelo nome e pelo leito, para
+    # provar que o roteiro raspa os dois antes de ir ao modelo externo.
+    [caso] = banco.tabelas["nsp_notificacoes"]
+    caso["relato"] = f"{PACIENTE_FICTICIO}, do {LEITO_DO_PACIENTE}, caiu ao ir ao banheiro."
 
     _designar(banco, TITULAR)
     resposta = _cliente(banco, TITULAR).get(INVESTIGACAO)
@@ -197,7 +203,9 @@ def test_a_designacao_dispara_o_roteiro_e_a_tela_o_mostra(agente):
     assert corpo["perguntas_de_esclarecimento"] == [PERGUNTA_DE_ESCLARECIMENTO]
     [mensagem] = modelo.mensagens
     assert PERGUNTA_DE_ESCLARECIMENTO in mensagem
+    assert "caiu ao ir ao banheiro" in mensagem
     assert PACIENTE_FICTICIO not in mensagem
+    assert LEITO_DO_PACIENTE not in mensagem
 
 
 @pytest.mark.parametrize("falha", ["fora_do_ar", "fora_do_formato"])
