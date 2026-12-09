@@ -68,6 +68,7 @@ interface Previa {
     para: string;
   }[];
   pessoas_sem_casamento: string[];
+  pessoas_repetidas: string[];
   setores_fora: { id: string; nome: string }[];
 }
 
@@ -599,6 +600,11 @@ function ImportarPlanilha({
             titulo="Pessoas sem cadastro no app (ignoradas)"
             vazio="Todas as pessoas casaram com o cadastro."
             itens={previa.pessoas_sem_casamento}
+          />
+          <ListaDaPrevia
+            titulo="Pessoas em mais de uma unidade (não trocam de Setor)"
+            vazio="Ninguém aparece em mais de uma unidade."
+            itens={previa.pessoas_repetidas}
           />
           <ListaDaPrevia
             titulo="Setores do app fora da planilha (continuam ativos)"

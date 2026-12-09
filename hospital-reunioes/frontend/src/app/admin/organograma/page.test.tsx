@@ -124,6 +124,7 @@ const PREVIA = {
     },
   ],
   pessoas_sem_casamento: ["Zé Ninguém"],
+  pessoas_repetidas: ["Dora Lima"],
   setores_fora: [{ id: "farm", nome: "Farmácia" }],
 };
 
@@ -276,6 +277,29 @@ describe("aba Organograma", () => {
         "Este Setor tem Setor ativo abaixo dele. Mova ou desative os de baixo antes.",
       ),
     ).toBeTruthy();
+  });
+
+  it("a prévia lista quem aparece em mais de uma unidade e não troca de Setor", async () => {
+    montar();
+
+    const arquivo = new File(["xlsx"], "organograma.xlsx");
+    fireEvent.change(await screen.findByLabelText("Planilha do organograma"), {
+      target: { files: [arquivo] },
+    });
+
+    const previa = (
+      await screen.findByRole("heading", { name: "Prévia da importação" })
+    ).closest("section") as HTMLElement;
+    const bloco = within(previa)
+      .getByRole("heading", {
+        name: "Pessoas em mais de uma unidade (não trocam de Setor)",
+      })
+      .closest("div") as HTMLElement;
+    expect(
+      within(bloco)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Dora Lima"]);
   });
 
   it("importar mostra a prévia sem gravar e o Gravar manda as escolhas", async () => {
