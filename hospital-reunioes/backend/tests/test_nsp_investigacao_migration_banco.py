@@ -86,11 +86,15 @@ def test_a_conclusao_leva_quem_concluiu(banco):
     resultado = banco.sql(f"UPDATE nsp_investigacoes SET concluida_em = now() WHERE notificacao_id = '{CASO}';")
     assert resultado.returncode != 0
     assert "check" in resultado.stderr
-    banco.ok(f"UPDATE nsp_investigacoes SET concluida_em = now(), concluida_por = 'D1' WHERE notificacao_id = '{CASO}';")
+    banco.ok(
+        f"UPDATE nsp_investigacoes SET concluida_em = now(), concluida_por = 'D1' WHERE notificacao_id = '{CASO}';"
+    )
 
 
 def test_o_complemento_do_notivisa_nasce_desligado(banco):
-    assert banco.ok(f"SELECT complemento_pendente FROM nsp_notificacoes_externas WHERE notificacao_id = '{CASO}';") == "f"
+    assert (
+        banco.ok(f"SELECT complemento_pendente FROM nsp_notificacoes_externas WHERE notificacao_id = '{CASO}';") == "f"
+    )
     banco.ok(f"UPDATE nsp_notificacoes_externas SET complemento_pendente = true WHERE notificacao_id = '{CASO}';")
 
 

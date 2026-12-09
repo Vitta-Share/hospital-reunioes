@@ -3,7 +3,9 @@
 - `GET /nsp/notivisa`: a fila, pelo prazo legal;
 - `GET /nsp/notivisa/{id}`: a ficha do caso, na ordem do formulário do Núcleo;
 - `POST /nsp/notivisa/{id}/numero`: o número do Notivisa, que tira o caso da
-  fila.
+  fila;
+- `POST /nsp/notivisa/{id}/complemento`: as seções 5 a 10 do caso da faixa A
+  já completadas no Notivisa, que o tiram da fila de novo (issue #2537).
 
 Como a triagem, é da Presidência e do Acesso pleno (o recurso `triagem`).
 """
@@ -90,5 +92,22 @@ async def gravar_o_numero_do_notivisa(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(erro)) from erro
     except ficha_do_notivisa.JaNotificadoError as erro:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(erro)) from erro
+    except (APIError, httpx.HTTPError) as erro:
+        raise _indisponivel(erro, FALHA_DE_GRAVACAO) from erro
+
+
+@router.post("/notivisa/{notificacao_id}/complemento")
+@limite_sem_ip.limitar("30/minute")
+async def gravar_o_complemento_do_notivisa(
+    request: Request,
+    notificacao_id: UUID,
+    me: dict = Depends(require_recurso_nsp("triagem")),
+    supabase: Client = Depends(get_supabase_client),
+) -> dict:
+    """As seções 5 a 10 foram completadas no Notivisa; o caso sai da fila."""
+    try:
+        return ficha_do_notivisa.registrar_complemento(supabase, str(notificacao_id), autor_id=str(me["id"]))
+    except ficha_do_notivisa.CasoForaDaFilaError as erro:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(erro)) from erro
     except (APIError, httpx.HTTPError) as erro:
         raise _indisponivel(erro, FALHA_DE_GRAVACAO) from erro

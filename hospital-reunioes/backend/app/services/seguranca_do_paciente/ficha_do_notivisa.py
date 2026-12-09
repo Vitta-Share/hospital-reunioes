@@ -13,6 +13,10 @@ que o manifestante não informou) e a quem investiga nos outros casos; o resto
 do formulário, a quem investiga.
 
 Colar o número do Notivisa passa a linha a `enviada`, e o caso sai da fila.
+
+O caso da faixa A volta à fila quando a investigação termina (issue #2537),
+com as seções 5 a 10 do retorno de quem investiga. Marcar o complemento como
+enviado o tira de novo.
 """
 
 from __future__ import annotations
@@ -22,7 +26,7 @@ from typing import Any
 
 from app.services import relogio
 from app.services.seguranca_do_paciente import formulario_do_notivisa as notivisa
-from app.services.seguranca_do_paciente import notificacoes, triagem
+from app.services.seguranca_do_paciente import investigacao, notificacoes, triagem
 from app.services.seguranca_do_paciente.prazos import NOTIFICACOES_EXTERNAS
 
 SISTEMA = "notivisa"
@@ -75,15 +79,20 @@ class JaNotificadoError(FichaRecusadaError):
 
 
 def _externas_pendentes(supabase) -> list[dict[str, Any]]:
-    return (
-        supabase.table(NOTIFICACOES_EXTERNAS)
-        .select("notificacao_id, prazo_legal, estado")
-        .eq("sistema", SISTEMA)
-        .eq("estado", PENDENTE)
-        .order("prazo_legal")
-        .execute()
-        .data
-    ) or []
+    """As que esperam o número e as que esperam o complemento das seções 5 a 10."""
+    por_caso: dict[str, dict[str, Any]] = {}
+    for coluna, valor in (("estado", PENDENTE), ("complemento_pendente", True)):
+        for linha in (
+            supabase.table(NOTIFICACOES_EXTERNAS)
+            .select("notificacao_id, prazo_legal, estado, complemento_pendente")
+            .eq("sistema", SISTEMA)
+            .eq(coluna, valor)
+            .order("prazo_legal")
+            .execute()
+            .data
+        ) or []:
+            por_caso.setdefault(str(linha["notificacao_id"]), linha)
+    return list(por_caso.values())
 
 
 def _vigentes(supabase, ids: list[str]) -> dict[str, dict[str, Any]]:
@@ -115,6 +124,7 @@ def fila(supabase) -> list[dict[str, Any]]:
                 "prazo_legal": linha["prazo_legal"],
                 "faixa": vigente.get("faixa"),
                 "tipo": vigente.get("notivisa_tipo"),
+                "complemento": bool(linha.get("complemento_pendente")),
             }
         )
     return itens
@@ -196,8 +206,10 @@ def _quem_traz_da_notificacao(caso: dict[str, Any]) -> str:
 
 
 def _resposta_da_secao(
-    campo: notivisa.CampoDaSecao, caso: dict[str, Any], vigente: dict[str, Any]
+    campo: notivisa.CampoDaSecao, caso: dict[str, Any], vigente: dict[str, Any], marcadas: dict[str, list[str]]
 ) -> tuple[str | None, str]:
+    if marcadas.get(campo.rotulo):
+        return "; ".join(marcadas[campo.rotulo]), QUEM_INVESTIGA
     if campo.rotulo == _GRAU:
         return _GRAU_DO_NOTIVISA.get(vigente.get("grau_de_dano") or ""), TRIAGEM
     if campo.rotulo == _ORIGEM:
@@ -209,14 +221,15 @@ def _resposta_da_secao(
     return None, QUEM_INVESTIGA
 
 
-def _secoes(caso: dict[str, Any], vigente: dict[str, Any]) -> list[dict[str, Any]]:
+def _secoes(caso: dict[str, Any], vigente: dict[str, Any], retorno: dict[str, Any]) -> list[dict[str, Any]]:
     # Óbito e never event (faixa A) exigem as seções 5 a 10 (NT 09/2025).
     exigidas = notivisa.SECOES_EXIGIDAS_EM_OBITO_E_NEVER_EVENT if vigente.get("faixa") == "A" else ()
     secoes = [{"numero": 1, "titulo": notivisa.CLASSIFICACAO_DO_TIPO, "campos": _secao_1(caso, vigente)}]
     for secao in notivisa.SECOES:
         campos = []
         for campo in secao.campos:
-            resposta, quem = _resposta_da_secao(campo, caso, vigente)
+            marcadas = (retorno.get("secoes") or {}).get(str(secao.numero)) or {}
+            resposta, quem = _resposta_da_secao(campo, caso, vigente, marcadas)
             item = _campo(
                 campo.pergunta or campo.rotulo,
                 resposta,
@@ -241,7 +254,7 @@ def abrir(supabase, caso_id: str) -> dict[str, Any] | None:
     """A ficha do caso, ou None quando o caso não vai ao Notivisa."""
     externas = (
         supabase.table(NOTIFICACOES_EXTERNAS)
-        .select("prazo_legal, estado, numero_notivisa")
+        .select("prazo_legal, estado, numero_notivisa, complemento_pendente")
         .eq("notificacao_id", caso_id)
         .eq("sistema", SISTEMA)
         .limit(1)
@@ -264,8 +277,9 @@ def abrir(supabase, caso_id: str) -> dict[str, Any] | None:
             "estado": externa.get("estado") or PENDENTE,
             "numero_notivisa": externa.get("numero_notivisa"),
             "faixa": vigente.get("faixa"),
+            "complemento_pendente": bool(externa.get("complemento_pendente")),
         },
-        "secoes": _secoes(caso, vigente),
+        "secoes": _secoes(caso, vigente, investigacao.retorno_concluido(supabase, caso_id)),
     }
 
 
@@ -313,3 +327,25 @@ def registrar_numero(supabase, caso_id: str, numero: str, *, autor_id: str) -> d
     if not gravadas:
         raise JaNotificadoError("Este caso já tem o número do Notivisa.")
     return {"id": caso_id, "numero_notivisa": numero, "estado": ENVIADA}
+
+
+def registrar_complemento(supabase, caso_id: str, *, autor_id: str) -> dict[str, Any]:
+    """As seções 5 a 10 foram completadas no Notivisa: o caso sai da fila."""
+    gravadas = (
+        supabase.table(NOTIFICACOES_EXTERNAS)
+        .update(
+            {
+                "complemento_pendente": False,
+                "complemento_enviado_em": relogio.agora().isoformat(),
+                "complemento_enviado_por": autor_id,
+            }
+        )
+        .eq("notificacao_id", caso_id)
+        .eq("sistema", SISTEMA)
+        .eq("complemento_pendente", True)
+        .execute()
+        .data
+    )
+    if not gravadas:
+        raise CasoForaDaFilaError("Este caso não espera o complemento do Notivisa.")
+    return {"id": caso_id, "complemento_pendente": False}

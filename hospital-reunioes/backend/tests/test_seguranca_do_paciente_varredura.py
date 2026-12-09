@@ -52,6 +52,10 @@ EXCECOES = {
     # A investigação (issue #2536): abre com login, para quem a designação
     # aponta (investigador ou colaborador), mesmo de fora do Núcleo.
     "GET /nsp/investigacoes/{caso_id}",
+    # O retorno e a conclusão (issue #2537): a mesma regra da designação, e
+    # só quem investiga conclui.
+    "PUT /nsp/investigacoes/{caso_id}/retorno",
+    "POST /nsp/investigacoes/{caso_id}/conclusao",
 }
 
 # As rotas com "nsp" no caminho que moram noutro módulo, com o gate dele: a
