@@ -2,6 +2,59 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-09T19:54:09-03:00",
+      "sha": "f7b8a03d0ea640635925f8aad966e794ea80fe54",
+      "app_version": "0.426.0",
+      "subject": "Onda onda-notivisa-onda3: Fila A notificar na Anvisa com a Ficha do Notivisa; Mesmo incidente, sugestão de parecidas e caso principal; Encaminhamento da notificação externa à Farmácia, CCIH e Agência ",
+      "raw_subject": "chore(deploy): registro da onda onda-notivisa-onda3 (#2627 #2628 #2629)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 2459,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "256_nsp_numero_do_notivisa.sql",
+        "257_nsp_mesmo_incidente.sql",
+        "257_nsp_mesmo_incidente.sql",
+        "258_nsp_encaminhamento_externo.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-notivisa-onda3: PR #2627 (issue #2535), PR #2628 (issue #2534), PR #2629 (issue #2533), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 11,
+        "build_s": {
+          "backend": 38,
+          "frontend": 258
+        },
+        "health_s": 6
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-09T19:39:54-03:00",
       "sha": "90b536b304605af3e53751d26c69c81e9eaa3859",
       "app_version": "0.425.0",
