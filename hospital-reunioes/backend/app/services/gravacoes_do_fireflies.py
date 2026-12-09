@@ -6,8 +6,11 @@ ADR 0114, decisões 2, 3 e 5 a 11).
 1. grava o recibo do `meeting_id` (um só: o aviso repetido e o
    `reprocessed_at` param aqui, e a Ata não sai duas vezes);
 2. lê título, data, duração e frases na API do Fireflies;
-3. código C no título: a gravação é do Comitê de Conduta e fica só com o
-   estado, sem título nem texto, até o Comitê ligar (decisão 4);
+3. código C no título: a gravação é do Comitê de Conduta e nunca passa pelo
+   Pipeline das Reuniões; o recibo fica sem título nem texto. Com a chave
+   `FIREFLIES_COMITE_LIGADO` e o código de um depoimento em aberto, o áudio e
+   a transcrição vão cifrados ao cartão (issue #2603, ADR 0115); senão, o
+   recibo fica "do Comitê, sem destino";
 4. casa com a Reunião quando o código existe, a letra é a do módulo (R nas
    Reuniões, N no Núcleo), a Reunião está agendada, a data é a mesma no fuso
    de São Paulo e a Reunião ainda não tem Transcrição;
