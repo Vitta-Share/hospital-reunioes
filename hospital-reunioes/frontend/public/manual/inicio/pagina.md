@@ -61,7 +61,13 @@ Alguns itens se resolvem sem sair do Início, como a presença numa capacitaçã
 
 ## Acompanhar quem responde a você
 
-Este bloco aparece embaixo da Minha Fila para quem acompanha outras pessoas. O Facilitador vê os responsáveis das Pendências das Reuniões que ele conduziu. O Super admin vê todas as pessoas com Pendência aberta.
+Este bloco aparece embaixo da Minha Fila para quem acompanha outras pessoas. Quem aparece depende do que você faz no hospital:
+
+- O Facilitador vê os responsáveis das Pendências das Reuniões que ele conduziu.
+- O Líder do Setor vê a sua Equipe: as pessoas lotadas no Setor que ele lidera e nos Setores abaixo dele, mesmo quem não tem Pendência aberta. Se ele também conduz Reuniões, a lista junta a Equipe com os responsáveis das Reuniões que ele conduziu, e cada pessoa aparece uma vez só.
+- O Super admin vê todas as pessoas com Pendência aberta.
+
+Cada pessoa aparece pelo nome e pelo cargo dela no cadastro.
 
 1. No Início, desça até **Quem responde a você**. Cada linha é uma pessoa, pelo nome e pelo cargo.
 2. Leia as colunas. **Vencidos agora** fica em vermelho quando a pessoa tem prazo vencido. **Em aberto** conta tudo o que ela ainda não entregou. **Último acesso** é o dia em que ela abriu o Início pela última vez: "hoje", "há 3 dias" ou "nunca entrou".
@@ -71,6 +77,19 @@ Este bloco aparece embaixo da Minha Fila para quem acompanha outras pessoas. O F
 ![Quem responde a você, com a lista de uma pessoa aberta](quem-responde.png)
 
 O dia em que você abre o Início fica registrado, uma marca por dia, guardada por 90 dias. Só vê esse dia quem já acompanha os seus itens.
+
+## Ver a sua Equipe
+
+Quem é Líder do Setor tem o item **Minha equipe** no menu da esquerda. A tela mostra os Setores abaixo de você e quem está em cada um. É só de leitura: nada se muda por ela. Quem mantém o Organograma é o Super admin.
+
+1. No menu da esquerda, clique em **Minha equipe**.
+2. Cada cartão é um Setor (1). O Setor que você lidera vem primeiro, e os de baixo aparecem um pouco mais para dentro, na ordem em que respondem um ao outro.
+3. Em **Quem lidera** (2) ficam os Líderes de cada Setor, com nome e cargo.
+4. Em **Pessoas** (3) ficam as pessoas lotadas no Setor, também com nome e cargo.
+
+![A tela Minha equipe, com o Setor do Líder e os Setores abaixo dele](minha-equipe.png)
+
+As pessoas desta tela são as mesmas que aparecem em **Quem responde a você**, no Início. A tela não mostra o que fica acima de você nem os Setores ao lado. Se alguém está no Setor errado, avise o Super admin.
 
 ## Tirar uma dúvida ou relatar um bug no Assistente
 
