@@ -272,6 +272,22 @@ Cada linha do tipo Processo de uma Ata enviada entra nesta lista, no setor da re
 
 ![A lista de Definições de processo do setor](definicoes-de-processo.png)
 
+## Acompanhar a sua Equipe
+
+Se você é Líder do Setor e o seu Setor tem a visão liberada no Organograma, o app mostra a sua Equipe: as pessoas lotadas nos Setores que você lidera e em todos os Setores abaixo deles. Quem diz quem lidera cada Setor e libera a visão é o Super admin, na aba Organograma.
+
+1. No menu da esquerda, clique em **Minha equipe** (1). A tela mostra cada Setor da sua Equipe (2), quem lidera cada um e as pessoas lotadas nele, com nome e cargo.
+
+![A Minha equipe, com os Setores abaixo do Líder](minha-equipe.png)
+
+2. Em **Pendências**, a **Lista** traz também as Pendências em que alguém da Equipe é responsável ou co-responsável. Abra a Pendência pela lupa para ler o Histórico e comentar (1).
+3. Em **Rotinas**, aparecem também as Rotinas da Equipe, com as Verificações de cada ciclo.
+4. Em **Definições de processo**, aparecem também as listas dos Setores que você lidera e dos Setores abaixo deles.
+
+![A Pendência de alguém da Equipe, aberta pelo Líder](pendencia-da-equipe.png)
+
+> O status continua com o responsável e o Facilitador: o Líder lê e comenta, sem os botões **Concluir**, **Repactuar**, **Cancelar pendência**, **Reabrir**, **Realizada**, **Não realizada** e **Tirar da lista**. Quando alguém troca de Setor, as Pendências e as Rotinas dessa pessoa vão junto na hora.
+
 ## Atualizar as Pendências pelo link do e-mail
 
 Toda segunda, a partir das 8h, cada pessoa recebe um e-mail com o resumo da semana: o Facilitador, o que aconteceu nas reuniões dele e as Rotinas verificadas; o responsável, as Pendências e as Rotinas dele em aberto. Quem nunca entrou no app recebe nesse e-mail um link pessoal, que abre as próprias Pendências sem senha.

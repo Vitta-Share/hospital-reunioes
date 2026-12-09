@@ -278,3 +278,50 @@ describe("o fluxograma do ciclo de vida da Pendência (issue #1880)", () => {
     expect(alcancaveis(fluxo, repactuacao)).toContain(pendente);
   });
 });
+
+describe("acompanhar a Equipe (issue #2236, ADR 0126)", () => {
+  const acompanhar = secoes(PAGINA.corpo).find((s) => s.titulo === "Acompanhar a sua Equipe");
+  const texto = acompanhar?.texto ?? "";
+  const passos = texto.split("\n").filter((l) => /^\d+\. /.test(l));
+  const passoCom = (tela: RegExp) => passos.find((l) => tela.test(l)) ?? "";
+  // O menu de verdade de quem lidera Setor com a visão liberada.
+  const menuDoLider = itensDoMenu(pessoa({ access_profile: "regular", ve_minha_equipe: true }));
+  const minhaEquipe = menuDoLider.find((i) => i.href === "/minha-equipe");
+
+  it("a tarefa existe, no vocabulário do glossário", () => {
+    expect(acompanhar).toBeDefined();
+    expect(texto).toMatch(/Líder do Setor/);
+    expect(texto).toMatch(/visão liberada/);
+    expect(texto).not.toMatch(/\b(liderados|subordinados|chefe)\b/i);
+  });
+
+  it("leva à tela da Equipe pelo item do menu que o Líder vê", () => {
+    expect(minhaEquipe).toBeDefined();
+    expect(passoCom(/Minha equipe/)).toMatch(new RegExp(`\\*\\*${minhaEquipe!.label}\\*\\* \\(1\\)`));
+  });
+
+  it("diz o que o Líder vê nas Pendências, nas Rotinas e nas Definições de processo", () => {
+    expect(passoCom(/\*\*Pendências\*\*/)).toMatch(/Equipe/);
+    expect(passoCom(/\*\*Pendências\*\*/)).toMatch(/comenta/);
+    expect(passoCom(/\*\*Rotinas\*\*/)).toMatch(/Verificações/);
+    expect(passoCom(/\*\*Definições de processo\*\*/)).toMatch(/Setores/);
+  });
+
+  it("diz o que continua com o responsável e o Facilitador", () => {
+    const continua = texto.split("\n").find((l) => /continua/.test(l) && /responsável/.test(l)) ?? "";
+
+    expect(continua).toMatch(/Facilitador/);
+    for (const acao of ["Concluir", "Repactuar", "Cancelar", "Reabrir", "Realizada", "Tirar da lista"]) {
+      expect(continua, acao).toMatch(new RegExp(`\\*\\*${acao}`));
+    }
+  });
+
+  it("os prints da tarefa são os da Equipe, e eles existem", () => {
+    const prints = imagensCitadas(texto);
+
+    expect(prints).toEqual(["minha-equipe.png", "pendencia-da-equipe.png"]);
+    for (const src of prints) {
+      expect(existsSync(join(process.cwd(), "public", enderecoDaImagem(PAGINA.pasta, src))), src).toBe(true);
+    }
+  });
+});
