@@ -141,9 +141,17 @@ def test_cada_lista_de_opcoes_das_secoes_esta_inteira_e_na_ordem_da_tela():
     linhas_com_opcoes = [linha for linha in SECOES_DO_MAPA.splitlines() if " · " in linha]
     unidades = " · ".join(formulario.UNIDADES)
 
-    fora_do_mapa = [lista for lista in listas if lista not in SECOES_DO_MAPA]
+    def casa_inteira(linha: str, lista: str) -> bool:
+        # A lista ocupa a linha toda depois do rótulo: o que vem antes dela é
+        # nada (linha só de opções) ou um rótulo que fecha em ":", com ou sem
+        # o fecho de negrito ou itálico (":** ", ":* "). Assim uma lista sem a
+        # primeira opção não casa (o resto acabaria em " · ").
+        rotulo = linha.removesuffix(lista)
+        return rotulo != linha and (rotulo == "" or re.search(r":\**\s$", rotulo) is not None)
+
+    fora_do_mapa = [lista for lista in listas if not any(casa_inteira(linha, lista) for linha in linhas_com_opcoes)]
     linhas_sem_campo = [
-        linha for linha in linhas_com_opcoes if not any(linha.endswith(lista) for lista in [*listas, unidades])
+        linha for linha in linhas_com_opcoes if not any(casa_inteira(linha, lista) for lista in [*listas, unidades])
     ]
 
     assert fora_do_mapa == []
