@@ -27,7 +27,7 @@ from typing import Any
 
 from postgrest.exceptions import APIError
 
-from app.services import relogio, storage
+from app.services import codigo_da_gravacao, relogio, storage
 from app.services.conduta import cifra, trilha
 from app.services.conduta.portao import CasoAberto
 
@@ -359,6 +359,8 @@ def _cartao(
         "lista": lista,
         "bloqueio_da_conclusao": None if depoimento.get("concluido_em") else bloqueio_da_conclusao(lista),
         "concluido_em": depoimento.get("concluido_em"),
+        # O Código da gravação vale até "CONCLUIR DEPOIMENTO" (ADR 0115, decisão 2).
+        "codigo_gravacao": None if depoimento.get("concluido_em") else depoimento.get("codigo_gravacao"),
         "concluido_por": nomes.get(depoimento.get("concluido_por") or "", "") or None,
         "termo": _termo(termos, nomes),
         "recusa": recusa,
@@ -398,6 +400,39 @@ def para_a_tela(supabase, caso: dict) -> dict[str, Any]:
         for d in lista
     ]
     return {"depoimentos": cartoes, "avanco_da_apuracao": bloqueio_do_avanco(lista)}
+
+
+def destino_do_codigo(supabase, codigo: str) -> dict[str, str] | None:
+    """O depoimento ou a reunião do Comitê em aberto que tem este Código da
+    gravação (ADR 0115, decisão 2). O código só vale com a letra C e o último
+    número conferindo os outros, e deixa de valer em "CONCLUIR DEPOIMENTO" ou
+    "CONCLUIR REUNIÃO"."""
+    if not codigo.startswith("C-") or not codigo_da_gravacao.confere(codigo):
+        return None
+    depoimento = (
+        supabase.table(TABELA)
+        .select("*")
+        .eq("codigo_gravacao", codigo)
+        .is_("concluido_em", "null")
+        .limit(1)
+        .execute()
+        .data
+    )
+    if depoimento:
+        return {"tipo": "depoimento", "caso_id": depoimento[0]["caso_id"], "depoimento_id": depoimento[0]["id"]}
+    caso = (
+        supabase.table("conduta_casos")
+        .select("*")
+        .eq("reuniao_codigo_gravacao", codigo)
+        .is_("reuniao_concluida_em", "null")
+        .is_("encerrado_em", "null")
+        .limit(1)
+        .execute()
+        .data
+    )
+    if caso:
+        return {"tipo": "reuniao", "caso_id": caso[0]["id"]}
+    return None
 
 
 def do_caso(supabase, caso_id: str) -> list[dict]:

@@ -190,6 +190,24 @@ class TestSemConteudo:
             for proibido in (protocolo, caso_id, "Pessoa", "Fulano", "almoxarifado", "Completo", "completo"):
                 assert proibido not in tudo, proibido
 
+    def test_o_codigo_da_gravacao_nunca_vai_por_email(self, comite, emails):
+        """Issue #2602 (ADR 0115, decisão 2): o código da reunião do Comitê
+        fica só na tela de quem abre o caso."""
+        caso_id = comite.caso()
+        comite.ok(COORDENACAO, caso_id, "triagem", DENTRO_COMPLETO)
+        # O que o trigger da migration 255 grava quando o caso fica no rito Completo.
+        next(c for c in comite.banco.tabelas["conduta_casos"] if c["id"] == caso_id)["reuniao_codigo_gravacao"] = (
+            "C-48272"
+        )
+
+        avisos.rodada_do_dia(comite.banco, HOJE)
+        avisos.despachar(comite.banco, HOJE, so_na_hora=True)
+
+        assert emails, "o aviso tinha de sair"
+        for email in emails:
+            tudo = f"{email['assunto']}\n{email['texto']}\n{email['html']}"
+            assert "48272" not in tudo
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # 3. Caso do rito Completo ou da Rota Especial avisa na hora
