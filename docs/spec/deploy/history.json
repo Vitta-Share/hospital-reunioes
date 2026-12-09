@@ -2,6 +2,51 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-09T16:44:36-03:00",
+      "sha": "f622066f71247ea4892a79e8b8775bf616b8958b",
+      "app_version": "0.417.0",
+      "subject": "Onda onda-notivisa-onda1: Tabela do formulário do Núcleo no Notivisa 2.21.6",
+      "raw_subject": "chore(deploy): registro da onda onda-notivisa-onda1 (#2595)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 223,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-notivisa-onda1: PR #2595 (issue #2558), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 179
+        },
+        "health_s": 20
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-07T21:48:48-03:00",
       "sha": "0107fa684f7967785d358c4c957a9b6be6b7f48e",
       "app_version": "0.416.0",
