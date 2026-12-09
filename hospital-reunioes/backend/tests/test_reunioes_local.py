@@ -28,7 +28,7 @@ from test_reunioes_setor import (  # noqa: F401  (a fixture autouse vem junto)
 from app.services import reuniao_email_service
 from app.services.email_service import send_meeting_scheduled_notification as _agendada  # antes da fixture trocar
 
-MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "247_local_da_reuniao.sql"
+MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "249_local_da_reuniao.sql"
 TEMPLATES = Path(__file__).resolve().parents[1] / "app" / "templates"
 
 

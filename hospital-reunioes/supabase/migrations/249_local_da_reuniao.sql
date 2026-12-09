@@ -8,4 +8,4 @@ ALTER TABLE reunioes ADD COLUMN IF NOT EXISTS local TEXT;
 
 
 -- recibo: a subida espera este número no /api/health (issue #969)
-INSERT INTO migracoes_aplicadas (numero) VALUES (247) ON CONFLICT (numero) DO NOTHING;
+INSERT INTO migracoes_aplicadas (numero) VALUES (249) ON CONFLICT (numero) DO NOTHING;
