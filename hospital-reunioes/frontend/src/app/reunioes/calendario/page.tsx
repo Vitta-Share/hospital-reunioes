@@ -33,6 +33,7 @@ import {
   Repeat2,
   Filter,
   MapPin,
+  Inbox,
 } from "lucide-react";
 
 // ──────────────────────────────────────────
@@ -1376,6 +1377,16 @@ export default function CalendarioPage() {
           <p className="text-slate-500 text-sm mt-0.5">Agende e visualize reuniões presenciais</p>
         </div>
         <div className="flex items-center gap-2">
+          {perfilPronto && !isSecretaria(currentUser) && (
+            <button
+              id="btn-transcricoes-sem-destino"
+              onClick={() => router.push("/reunioes/transcricoes-sem-destino")}
+              className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-medium hover:bg-slate-50 hover:border-slate-300 transition-all cursor-pointer"
+            >
+              <Inbox className="w-4 h-4" />
+              Transcrições sem destino
+            </button>
+          )}
           <button
             id="btn-importar-transcricao"
             onClick={() => setShowUploadModal(true)}

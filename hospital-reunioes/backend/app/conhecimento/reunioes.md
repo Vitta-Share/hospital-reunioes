@@ -119,7 +119,15 @@ Quando a gravação do Fireflies termina com o código no título, a transcriç�
 
 A transcrição entra quando o código existe, a letra é a do módulo da reunião, a reunião ainda está agendada, a gravação é do mesmo dia da reunião e a reunião ainda não tem transcrição. Quem conduz recebe o e-mail "A Ata da reunião X está pronta para revisão" e vê a Ata em validação no Início, e revisa a Ata antes de ela ir para assinatura, como no anexo manual. Cada gravação gera uma Ata só, mesmo que o Fireflies avise duas vezes.
 
-O que não casa (código errado, letra de outro módulo, data diferente, reunião que não está agendada ou que já tem transcrição) não gera Ata: a transcrição fica guardada por 15 dias, à espera da fila de transcrições sem destino, e também sai do Fireflies. A gravação com um código C no título é do Comitê de Conduta: ela não entra nas Reuniões e o aplicativo não guarda o título nem o texto dela. O aplicativo nunca pede o áudio da reunião ao Fireflies, só o texto. O anexo manual da transcrição continua valendo, como rede de segurança.
+O que não casa (código errado, letra de outro módulo, data diferente, reunião que não está agendada ou que já tem transcrição) não gera Ata sozinho: a transcrição fica guardada por 15 dias na fila Transcrições sem destino e também sai do Fireflies. A gravação com um código C no título é do Comitê de Conduta: ela não entra nas Reuniões e o aplicativo não guarda o título nem o texto dela. O aplicativo nunca pede o áudio da reunião ao Fireflies, só o texto. O anexo manual da transcrição continua valendo, como rede de segurança.
+
+## A fila Transcrições sem destino
+
+O botão Transcrições sem destino, no topo do Calendário, abre a fila das gravações que chegaram do Fireflies sem um código válido. A fila mostra só a data, a hora, a duração e o título de cada gravação; o texto não aparece na lista e só abre na reunião depois de puxado. Quem conduz reuniões vê a fila; a Secretária não vê.
+
+Para cada gravação, o aplicativo sugere a reunião agendada de quem está olhando que fica mais perto do horário da gravação, no mesmo dia, e a pessoa confirma: o aplicativo nunca escolhe sozinho. As ações são Puxar, que leva a transcrição para a reunião sugerida; Escolher outra Reunião, que lista só as reuniões agendadas da pessoa que ainda não têm transcrição; Criar Reunião com esta Transcrição, que cria a reunião com a data e a hora da gravação e a pessoa como facilitador; e Descartar, que apaga o texto de vez. Puxar e criar gravam a transcrição, geram a Ata uma vez só e tiram a gravação da fila. A reunião do Núcleo só recebe a transcrição de quem conduz a Ata do Núcleo.
+
+Quando a gravação traz o código de uma reunião que já tem transcrição, ela é a segunda gravação daquela reunião, e a fila mostra Juntar e refazer a Ata: a segunda transcrição entra depois da primeira e a Ata é gerada de novo com as duas. Isso só vale enquanto a Ata não foi validada; depois da validação, o botão não aparece e o aplicativo recusa.
 
 ## As definições de processo do setor
 
@@ -205,6 +213,7 @@ Quem anexou a transcrição errada usa o Trocar transcrição, que aparece até 
 - Nada apaga pendência: reunião que já teve pendência, mesmo toda cancelada, não se exclui.
 - Toda reunião agendada tem um Código da gravação único, com a letra do módulo (R nas Reuniões, N no Núcleo) e o último número conferindo os outros; ele aparece no cartão Gravar no Fireflies da página da reunião e no lembrete de 24 horas.
 - A gravação do Fireflies com o código válido da reunião agendada do mesmo dia entra sozinha, gera a Ata uma vez só e sai do Fireflies; a que não casa fica guardada por 15 dias, sem Ata.
+- A gravação que não casa espera na fila Transcrições sem destino, aberta pelo botão do Calendário, com só data, hora, duração e título; quem conduz puxa para uma reunião agendada sua, com a sugestão pelo horário, cria uma reunião com ela, junta a segunda gravação antes de validar a Ata ou descarta.
 - Toda reunião nova tem setor, e quem administra o aplicativo preenche o setor que falta nas reuniões antigas e nos responsáveis.
 - A linha de Processo entra, no envio, na lista de definições de processo do setor da reunião, com o trecho da ata copiado; cuidam dela os facilitadores das reuniões do setor, quem administra o aplicativo vê todas, a Secretária não vê, e tirar um item pede anotação e cabe ao facilitador da reunião de origem e a quem administra o aplicativo.
 - Cada linha da ata é Ação, Rotina ou Processo, e só a Ação vira pendência; a linha sem tipo vale como Ação, e toda Rotina precisa de responsável e frequência antes do envio.
