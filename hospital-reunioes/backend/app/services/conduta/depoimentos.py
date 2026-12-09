@@ -22,7 +22,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from postgrest.exceptions import APIError
@@ -30,6 +30,7 @@ from postgrest.exceptions import APIError
 from app.services import codigo_da_gravacao, relogio, storage
 from app.services.conduta import cifra, trilha
 from app.services.conduta.portao import CasoAberto
+from app.services.conduta.ritos import Olhar
 
 logger = logging.getLogger(__name__)
 
@@ -820,3 +821,11 @@ def tarefa_da_gravacao(supabase, caso_id: str, pessoa_id: str) -> str | None:
         if not any(m["depoimento_id"] == dep and m["item"] == "arquivos_corretos" for m in marcas):
             tarefa = CONFERIR_GRAVACAO
     return tarefa
+
+
+def com_a_gravacao(supabase, olhar: Olhar, caso: dict, pessoa_id: str) -> Olhar:
+    """O olhar da MINHA VEZ e do aviso ganha, na Apuração, a tarefa da gravação
+    que chegou ao depoimento que a pessoa conduz."""
+    if caso.get("etapa") != "apuracao" or caso.get("encerrado_em"):
+        return olhar
+    return replace(olhar, gravacao_chegou=tarefa_da_gravacao(supabase, caso["id"], pessoa_id))

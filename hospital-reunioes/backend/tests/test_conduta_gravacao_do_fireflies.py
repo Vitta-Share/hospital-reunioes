@@ -181,3 +181,178 @@ class TestChegadaAoDepoimento:
         recibo = _recibo(mundo, "01KDEP")
         assert recibo.get("titulo") is None
         assert recibo.get("texto") is None
+
+
+class TestGravacaoApagada:
+    def test_a_gravacao_sai_do_fireflies_e_o_item_fica_marcado_com_a_hora(self, mundo):
+        caso, dep = _depoimento_com_codigo(mundo)
+        mundo.gravar("01KDEP")
+
+        gravacoes_do_fireflies.receber(mundo.banco, "01KDEP")
+
+        assert mundo.fireflies.apagadas == ["01KDEP"]
+        assert _recibo(mundo, "01KDEP")["apagada_no_fireflies_em"] == AGORA.isoformat()
+        item = _item(mundo.comite.cartao(MEMBRO, caso, dep), "gravacao_apagada")
+        assert item["estado"] == "feito"
+        assert item["marcado_em"] == AGORA.isoformat()
+        # A outra declaração continua de quem conduziu (decisão 6).
+        assert _item(mundo.comite.cartao(MEMBRO, caso, dep), "arquivos_apagados")["estado"] == "pendente"
+
+
+class TestTrilhaEPortao:
+    def test_a_trilha_registra_o_fireflies_como_autor(self, mundo):
+        caso, _dep = _depoimento_com_codigo(mundo)
+        mundo.gravar("01KDEP")
+
+        gravacoes_do_fireflies.receber(mundo.banco, "01KDEP")
+
+        linha_do_tempo = mundo.comite.abrir(MEMBRO, caso)["trilha"]["linha_do_tempo"]
+        documentos = [i for i in linha_do_tempo if i["tipo"] == "documento"]
+        assert {d["origem"] for d in documentos} == {"Fireflies (sistema)"}
+        atos = [i for i in linha_do_tempo if i["tipo"] == "ato"]
+        do_fireflies = [a for a in atos if a["autor"] == "Fireflies (sistema)"]
+        assert [a["titulo"] for a in do_fireflies] == [
+            "anexou a transcrição do depoimento, versão 1",
+            "anexou o áudio do depoimento, versão 1",
+            "declarou: Apaguei a gravação de áudio da plataforma de gravação",
+        ]
+
+    def test_o_audio_que_chegou_so_sai_pelo_portao(self, mundo):
+        caso, dep = _depoimento_com_codigo(mundo)
+        mundo.gravar("01KDEP")
+        gravacoes_do_fireflies.receber(mundo.banco, "01KDEP")
+        (versao,) = mundo.comite.cartao(MEMBRO, caso, dep)["arquivos"]["audio"]
+        arquivo_id = versao["paginas"][0]["id"]
+
+        de_fora = mundo.comite.baixar(DE_FORA, caso, dep, arquivo_id)
+        do_caso = mundo.comite.baixar(COORDENACAO, caso, dep, arquivo_id)
+
+        assert de_fora.status_code == 403
+        assert AUDIO not in de_fora.content
+        assert do_caso.status_code == 200
+        assert do_caso.content == AUDIO
+        assert do_caso.headers["content-type"] == "audio/mpeg"
+
+
+def _itens_da_minha_vez(mundo, pid: str) -> list[dict]:
+    resposta = mundo.comite.cliente(pid).get(f"{BASE}/minha-vez")
+    assert resposta.status_code == 200, resposta.text
+    return resposta.json()["itens"]
+
+
+class TestTarefaDeQuemConduz:
+    def test_quem_conduz_ganha_a_linha_em_minha_vez_e_o_email_de_sempre(self, mundo):
+        caso, _dep = _depoimento_com_codigo(mundo)
+        mundo.gravar("01KDEP")
+        assert [i for i in _itens_da_minha_vez(mundo, MEMBRO) if i["id"] == caso] == []
+
+        gravacoes_do_fireflies.receber(mundo.banco, "01KDEP")
+
+        (item,) = [i for i in _itens_da_minha_vez(mundo, MEMBRO) if i["id"] == caso]
+        assert item["acao"] == "Abrir os arquivos do depoimento que chegou"
+        enviados: list[dict] = []
+        mundo.emails.responde(lambda para, assunto, html, texto, **_kw: enviados.append(locals()) or True)
+        avisos.despachar(mundo.banco, relogio.hoje())
+        (email,) = enviados
+        assert email["para"] == "memb@hsm.test"
+        assert email["assunto"] == "Há uma tarefa no Canal de Conduta."
+        for segredo in (DO_DEPOIMENTO, "Fulano", FALA, "depoimento", "Fireflies"):
+            assert segredo not in email["html"] and segredo not in email["texto"]
+
+    def test_marcar_os_arquivos_corretos_tira_a_linha(self, mundo):
+        caso, dep = _depoimento_com_codigo(mundo)
+        mundo.gravar("01KDEP")
+        gravacoes_do_fireflies.receber(mundo.banco, "01KDEP")
+
+        resposta = mundo.comite.cliente(MEMBRO).post(
+            f"{BASE}/casos/{caso}/depoimentos/{dep}/conferencia", json={"item": "arquivos_corretos"}
+        )
+
+        assert resposta.status_code == 200, resposta.text
+        assert [i for i in _itens_da_minha_vez(mundo, MEMBRO) if i["id"] == caso] == []
+
+
+class TestSegundaGravacao:
+    def test_segunda_gravacao_com_o_mesmo_codigo_entra_como_mais_um_arquivo(self, mundo):
+        caso, dep = _depoimento_com_codigo(mundo)
+        mundo.gravar("01KPRIMEIRA")
+        mundo.gravar("01KSEGUNDA", audio=AUDIO + b"segunda parte")
+
+        gravacoes_do_fireflies.receber(mundo.banco, "01KPRIMEIRA")
+        assert gravacoes_do_fireflies.receber(mundo.banco, "01KSEGUNDA") == "entregue"
+
+        arquivos = mundo.comite.cartao(MEMBRO, caso, dep)["arquivos"]
+        assert [v["versao"] for v in arquivos["audio"]] == [2, 1]
+        assert [v["versao"] for v in arquivos["transcricao"]] == [2, 1]
+        assert mundo.fireflies.apagadas == ["01KPRIMEIRA", "01KSEGUNDA"]
+
+
+class TestAudioGrande:
+    def test_acima_de_300_mb_guarda_o_texto_mantem_a_gravacao_e_pede_o_anexo(self, mundo):
+        caso, dep = _depoimento_com_codigo(mundo)
+        mundo.gravar("01KGRANDE")
+        mundo.fireflies.grandes.add("01KGRANDE")
+
+        assert gravacoes_do_fireflies.receber(mundo.banco, "01KGRANDE") == "entregue"
+
+        cartao = mundo.comite.cartao(MEMBRO, caso, dep)
+        assert [v["versao"] for v in cartao["arquivos"]["transcricao"]] == [1]
+        assert cartao["arquivos"]["audio"] == []
+        assert mundo.fireflies.apagadas == []
+        assert _item(cartao, "gravacao_apagada")["estado"] == "pendente"
+        (item,) = [i for i in _itens_da_minha_vez(mundo, MEMBRO) if i["id"] == caso]
+        assert item["acao"] == "Anexar o áudio do depoimento"
+
+
+class TestUmDeCadaVez:
+    def test_dois_downloads_ao_mesmo_tempo_passam_um_depois_do_outro(self, mundo):
+        _depoimento_com_codigo(mundo)
+        mundo.gravar("01KUM")
+        mundo.gravar("01KDOIS")
+        mundo.fireflies.espera = 0.2
+
+        linhas = [
+            threading.Thread(target=gravacoes_do_fireflies.receber, args=(mundo.banco, mid))
+            for mid in ("01KUM", "01KDOIS")
+        ]
+        for linha in linhas:
+            linha.start()
+        for linha in linhas:
+            linha.join()
+
+        assert sorted(mundo.fireflies.baixados) == ["01KDOIS", "01KUM"]
+        assert mundo.fireflies.pico == 1
+
+
+class TestSemDestino:
+    @pytest.mark.parametrize(
+        ("ligada", "titulo"),
+        [
+            (False, f"{DO_DEPOIMENTO} depoimento"),
+            (True, f"{SEM_DONO} depoimento"),
+            (True, "C-48273 depoimento"),
+        ],
+    )
+    def test_chave_desligada_ou_codigo_que_nao_casa_nao_baixa_nem_apaga(self, mundo, monkeypatch, ligada, titulo):
+        monkeypatch.setattr(settings, "fireflies_comite_ligado", ligada)
+        caso, dep = _depoimento_com_codigo(mundo)
+        mundo.gravar("01KSEM", titulo=titulo)
+
+        assert gravacoes_do_fireflies.receber(mundo.banco, "01KSEM") == "do_comite"
+
+        assert mundo.fireflies.baixados == []
+        assert mundo.fireflies.apagadas == []
+        assert mundo.atas == []
+        recibo = _recibo(mundo, "01KSEM")
+        assert recibo.get("titulo") is None
+        assert recibo.get("texto") is None
+        assert mundo.comite.cartao(MEMBRO, caso, dep)["arquivos"]["audio"] == []
+
+
+class TestKitDeConhecimento:
+    def test_o_kit_diz_que_o_depoimento_gravado_no_fireflies_entra_sozinho(self):
+        texto = (CONHECIMENTO_DIR / "canal-de-conduta.md").read_text(encoding="utf-8")
+
+        assert "O áudio e a transcrição do depoimento gravado no Fireflies entram sozinhos no cartão" in texto
+        assert "acima de 300 MB" in texto
+        assert "ainda não está ligada" not in texto
