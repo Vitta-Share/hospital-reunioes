@@ -52,6 +52,7 @@ from app.services.seguranca_do_paciente import (
     dados_minimos,
     esclarecimentos,
     formulario_do_notivisa,
+    mesmo_incidente,
     notificacoes,
     prazos,
     triagem,
@@ -667,6 +668,10 @@ async def caso_do_nucleo(
             # Os vencimentos congelados na confirmação da triagem (issue #1993).
             caso["prazos"] = prazos.do_caso(supabase, str(caso_id))
             caso["notificacao_externa"] = prazos.notificacao_externa_do_caso(supabase, str(caso_id))
+            # O mesmo incidente (issue #2534): o principal do vinculado e os
+            # relatos dos vinculados no principal. Só a Presidência vincula.
+            caso.update(mesmo_incidente.do_caso(supabase, str(caso_id)))
+            caso["pode_vincular"] = "triagem" in me["recursos_nsp"]
     except (APIError, httpx.HTTPError) as erro:
         logger.error("Falha ao abrir o caso do Núcleo: %s", type(erro).__name__)
         raise HTTPException(
