@@ -493,6 +493,12 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 |--------|------|-----------|------|
 | GET | `/admin/manual/ana/retrato/{caminho}` | Arquivo do retrato | ✅ |
 
+## organograma (`app/routers/minha_equipe.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/minha-equipe` | Minha equipe | ✅ |
+
 ## notificacoes (`app/routers/notificacoes.py`)
 
 | Método | Rota | O que faz | Auth |
@@ -968,4 +974,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 542 endpoints em 84 routers · 92% exigem auth.
+**Totais:** 543 endpoints em 85 routers · 92% exigem auth.
