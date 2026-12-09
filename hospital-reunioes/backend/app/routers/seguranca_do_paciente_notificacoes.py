@@ -49,10 +49,13 @@ from app.services.seguranca_do_paciente import (
     agente_de_triagem,
     anexos,
     caso_grave,
+    dados_minimos,
     esclarecimentos,
+    formulario_do_notivisa,
     notificacoes,
     prazos,
     triagem,
+    trilha_do_qr,
 )
 from app.services.seguranca_do_paciente.permissao import FAIXAS_DA_DIRETORIA, ve_o_paciente
 
@@ -114,10 +117,48 @@ class RelatoDoIncidente(BaseModel):
         return self
 
 
+class PacienteDoEnvio(BaseModel):
+    """Quem é o paciente, no campo próprio: pelo menos um entre nome, leito e
+    atendimento (ADR 0119, decisão 2)."""
+
+    nome: str | None = Field(default=None, max_length=200)
+    leito: str | None = Field(default=None, max_length=60)
+    atendimento: str | None = Field(default=None, max_length=60)
+
+    @field_validator("nome", "leito", "atendimento")
+    @classmethod
+    def _sem_espaco_sobrando(cls, valor: str | None) -> str | None:
+        return (valor or "").strip() or None
+
+
 class EnvioPublico(RelatoDoIncidente):
+    """A trilha do QR (issue #2530): o botão e as respostas dão o tipo e a
+    sublista do Notivisa, o paciente vai ao campo próprio, e o envio passa
+    pela regra dos Dados mínimos na origem QR."""
+
     origem: Literal["qr", "endereco"]
     nome: str | None = Field(default=None, max_length=200)
     contato: str | None = Field(default=None, max_length=200)
+    botao: str = Field(..., max_length=40)
+    respostas: dict[str, list[str]] = Field(default_factory=dict)
+    envolveu_paciente: bool | None = None
+    paciente: PacienteDoEnvio | None = None
+    feito_na_hora: str | None = Field(default=None, max_length=formulario_do_notivisa.LIMITE_DO_RELATO)
+    # Saem do botão e das respostas, nunca do que a tela mandar.
+    notivisa_tipo: str | None = None
+    notivisa_sublista: dict | None = None
+
+    @field_validator("relato")
+    @classmethod
+    def _relato_no_limite_do_notivisa(cls, valor: str | None) -> str | None:
+        if valor and len(valor) > formulario_do_notivisa.LIMITE_DO_RELATO:
+            raise ValueError(f"O relato vai até {formulario_do_notivisa.LIMITE_DO_RELATO} caracteres.")
+        return valor
+
+    @field_validator("feito_na_hora")
+    @classmethod
+    def _feito_na_hora_sem_espaco(cls, valor: str | None) -> str | None:
+        return (valor or "").strip() or None
 
     @model_validator(mode="after")
     def _identificado_deixa_nome_e_contato(self):
@@ -127,6 +168,30 @@ class EnvioPublico(RelatoDoIncidente):
             self.nome = self.contato = None
         elif not self.nome or not self.contato:
             raise ValueError("Para notificar com o seu nome, deixe o nome e um e-mail ou telefone.")
+        return self
+
+    @model_validator(mode="after")
+    def _classificar_pela_trilha(self):
+        self.notivisa_tipo, self.notivisa_sublista = trilha_do_qr.classificar(self.botao, self.respostas)
+        return self
+
+    @model_validator(mode="after")
+    def _dados_minimos_da_origem_qr(self):
+        # Na trilha o paciente só vai ao campo próprio: o leito solto na linha
+        # da notificação não responde "O incidente envolveu um paciente?".
+        if self.leito_ou_atendimento:
+            raise ValueError("Na trilha, o leito ou o atendimento vão nos dados do paciente.")
+        if self.envolveu_paciente is None:
+            raise ValueError("Diga se o incidente envolveu um paciente.")
+        if self.envolveu_paciente is False:
+            self.paciente = None
+        paciente = self.paciente.model_dump() if self.paciente else None
+        avaliacao = dados_minimos.avaliar(
+            self.model_dump(mode="json", exclude={"paciente"}), dados_minimos.ORIGEM_QR, paciente=paciente
+        )
+        if not avaliacao.aceita:
+            faltam = ", ".join(dados_minimos.ROTULOS[campo] for campo in avaliacao.faltam)
+            raise ValueError(f"Faltam os dados mínimos: {faltam}.")
         return self
 
 
@@ -226,6 +291,14 @@ def _gravar_notificacao(
         logger.error("Falha ao registrar a notificação de incidente: %s", type(erro).__name__)
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=FALHA_AO_REGISTRAR) from erro
     notificacao_id = recibo.pop("id")
+    paciente = getattr(envio, "paciente", None)
+    if paciente is not None:
+        try:
+            notificacoes.gravar_paciente(supabase, notificacao_id, paciente.model_dump())
+        except (APIError, httpx.HTTPError) as erro:
+            # O protocolo já existe: o envio segue, e o caso fica com
+            # "envolveu paciente" e sem o paciente, à vista da Presidência.
+            logger.error("Falha ao gravar o paciente da notificação %s: %s", recibo["protocolo"], type(erro).__name__)
     _avisar_a_chegada(supabase, tarefas, notificacao_id)
     agente_de_triagem.agendar_triagem_do_nucleo(tarefas, supabase, notificacao_id)
     if caminhos:
@@ -361,6 +434,14 @@ async def registro_rapido_do_nucleo(
         contato=me.get("email"),
         notificante_id=me["id"],
     )
+
+
+@router.get("/publico/trilha")
+@limite_sem_ip.limitar("60/minute")
+async def trilha_do_formulario(request: Request) -> dict:
+    """Os botões da trilha do QR e as perguntas de cada um, com o texto do
+    Notivisa (issue #2530)."""
+    return trilha_do_qr.como_json()
 
 
 @router.get("/publico/setores")

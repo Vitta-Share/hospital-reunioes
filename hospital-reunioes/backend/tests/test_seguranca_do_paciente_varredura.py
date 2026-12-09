@@ -29,6 +29,8 @@ EXCECOES = {
     # O formulário público: o QR e o endereço, sem login.
     "POST /nsp/publico/notificacoes",
     "GET /nsp/publico/setores",
+    # Os botões e as perguntas da trilha do QR (issue #2530).
+    "GET /nsp/publico/trilha",
     # O botão "Notificar incidente", que todo usuário logado vê.
     "POST /nsp/notificacoes",
     # O acompanhamento público, pelo protocolo e pelo código ou contato.

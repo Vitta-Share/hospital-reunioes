@@ -275,7 +275,7 @@ def test_o_alerta_leva_protocolo_setor_e_link_e_nunca_o_relato(enviados):
         for parte in ("assunto", "texto", "html"):
             assert RELATO_GRAVE not in envio[parte]
             assert "bomba de infusão" not in envio[parte]
-            assert GRAVE["leito_ou_atendimento"] not in envio[parte]
+            assert GRAVE["paciente"]["leito"] not in envio[parte]
 
 
 def test_o_alerta_sai_sem_travessao_mesmo_com_setor_e_nome_que_tem(enviados):
