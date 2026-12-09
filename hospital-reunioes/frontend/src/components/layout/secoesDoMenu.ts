@@ -18,6 +18,7 @@ import {
   Inbox,
   LayoutDashboard,
   MapPinned,
+  Network,
   MessageSquare,
   MessageSquareText,
   RefreshCw,
@@ -194,6 +195,7 @@ export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoM
               subItems: [
                 { href: "/admin/setores", label: "Setores", icon: Building2 },
                 { href: "/admin/acertos-de-setor", label: "Acertos de setor", icon: MapPinned },
+                { href: "/admin/organograma", label: "Organograma", icon: Network },
                 { href: "/admin/cargos", label: "Cargos", icon: BadgeCheck },
                 { href: "/admin/tipos-reuniao", label: "Tipos de reunião", icon: CalendarRange },
               ],

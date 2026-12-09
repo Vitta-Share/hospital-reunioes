@@ -227,7 +227,7 @@ describe("Os itens nas seções da referência, na ordem da referência", () => 
         "Administração",
         [
           "Usuários e acessos",
-          "Cadastros [Setores, Acertos de setor, Cargos, Tipos de reunião]",
+          "Cadastros [Setores, Acertos de setor, Organograma, Cargos, Tipos de reunião]",
           "Dados do atendimento",
           "Central de Comando [Visão geral, Objetivos, Dados do Google, Instagram]",
           "Tecnologia",

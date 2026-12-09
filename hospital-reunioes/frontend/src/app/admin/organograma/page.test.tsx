@@ -1,0 +1,184 @@
+/**
+ * @vitest-environment jsdom
+ */
+
+/**
+ * A aba Organograma do Super admin (issue #2607, ADR 0126).
+ *
+ * A tela mostra a árvore com os Líderes (com cargo, nunca o papel de acesso),
+ * os Setores fora do organograma, a marca e o registro; manda cada mudança à
+ * rota certa e mostra o motivo da recusa do backend. O gate (403) mora no
+ * backend e no layout do Admin.
+ */
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ToastProvider } from "@/components/ui/Toast";
+
+import OrganogramaPage from "./page";
+
+vi.mock("@/hooks/useAuth", () => ({
+  useAuth: () => ({ token: "token-de-teste", loading: false }),
+}));
+
+type Chamada = { endereco: string; metodo: string; corpo: Record<string, unknown> | null };
+
+const ARVORE = {
+  setores: [
+    {
+      id: "dir",
+      nome: "Diretoria",
+      ativo: true,
+      responde_a_id: null,
+      visao_liberada: false,
+      no_organograma: true,
+      pessoas_lotadas: 0,
+      lideres: [],
+    },
+    {
+      id: "enf",
+      nome: "Enfermagem",
+      ativo: true,
+      responde_a_id: "dir",
+      visao_liberada: true,
+      no_organograma: true,
+      pessoas_lotadas: 1,
+      lideres: [{ id: "P1", nome_completo: "Bruno Reis", cargo: "Enfermeiro chefe" }],
+    },
+    {
+      id: "farm",
+      nome: "Farmácia",
+      ativo: true,
+      responde_a_id: null,
+      visao_liberada: false,
+      no_organograma: false,
+      pessoas_lotadas: 0,
+      lideres: [],
+    },
+  ],
+  marcados: [],
+};
+
+const REGISTRO = [
+  {
+    id: 2,
+    created_at: "2026-12-02T10:00:00Z",
+    tipo: "setor_movido",
+    alvo: "enf",
+    antes: { responde_a_id: null },
+    depois: { responde_a_id: "dir" },
+    autor_nome: "Ana Admin",
+    alvo_nome: "Enfermagem",
+    nomes: { dir: "Diretoria" },
+  },
+];
+
+function montar(recusa?: { endereco: string; detail: string }) {
+  const chamadas: Chamada[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (endereco: string, init?: RequestInit) => {
+      const metodo = init?.method ?? "GET";
+      chamadas.push({ endereco, metodo, corpo: init?.body ? JSON.parse(String(init.body)) : null });
+      if (recusa && endereco === recusa.endereco && metodo !== "GET") {
+        return { ok: false, status: 422, json: async () => ({ detail: recusa.detail }) } as unknown as Response;
+      }
+      const corpo =
+        endereco === "/api/admin/organograma"
+          ? ARVORE
+          : endereco === "/api/admin/organograma/registro"
+            ? REGISTRO
+            : { ok: true };
+      return { ok: true, status: 200, json: async () => corpo } as unknown as Response;
+    }),
+  );
+  render(
+    <ToastProvider>
+      <OrganogramaPage />
+    </ToastProvider>,
+  );
+  return chamadas;
+}
+
+beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("aba Organograma", () => {
+  it("mostra a árvore com o Líder e o cargo, e a Farmácia fora do organograma", async () => {
+    montar();
+
+    const enfermagem = await screen.findByRole("article", { name: "Enfermagem" });
+    expect(within(enfermagem).getByText("Bruno Reis, Enfermeiro chefe")).toBeTruthy();
+    expect(within(enfermagem).getByText("Visão liberada")).toBeTruthy();
+    const fora = screen.getByRole("heading", { name: "Fora do organograma" }).closest("section") as HTMLElement;
+    expect(within(fora).getByRole("article", { name: "Farmácia" })).toBeTruthy();
+    expect(within(fora).queryByRole("article", { name: "Enfermagem" })).toBeNull();
+  });
+
+  it("o registro diz quem, o que e o antes e o depois em palavras", async () => {
+    montar();
+
+    expect(await screen.findByText("Mudou o Setor de cima: Enfermagem")).toBeTruthy();
+    expect(screen.getByText(/Ana Admin em .*Antes: nenhum \(topo\)\.\s*Depois: Diretoria\./)).toBeTruthy();
+  });
+
+  it("liberar esta e as de baixo manda a subárvore", async () => {
+    const chamadas = montar();
+
+    const diretoria = await screen.findByRole("article", { name: "Diretoria" });
+    fireEvent.click(within(diretoria).getByRole("button", { name: "Liberar esta e as de baixo" }));
+
+    await waitFor(() =>
+      expect(chamadas).toContainEqual({
+        endereco: "/api/admin/organograma/setores/dir/visao",
+        metodo: "PUT",
+        corpo: { liberada: true, com_os_de_baixo: true },
+      }),
+    );
+  });
+
+  it("tirar Líder chama a rota do Líder no Setor", async () => {
+    const chamadas = montar();
+
+    const enfermagem = await screen.findByRole("article", { name: "Enfermagem" });
+    fireEvent.click(within(enfermagem).getByRole("button", { name: "Tirar" }));
+
+    await waitFor(() =>
+      expect(chamadas).toContainEqual({
+        endereco: "/api/admin/organograma/setores/enf/lideres/P1",
+        metodo: "DELETE",
+        corpo: null,
+      }),
+    );
+  });
+
+  it("mostra o motivo da recusa do backend", async () => {
+    montar({
+      endereco: "/api/admin/organograma/setores/dir/desativar",
+      detail: "Este Setor tem Setor ativo abaixo dele. Mova ou desative os de baixo antes.",
+    });
+
+    const diretoria = await screen.findByRole("article", { name: "Diretoria" });
+    fireEvent.click(within(diretoria).getByRole("button", { name: "Desativar" }));
+
+    expect(
+      await screen.findByText("Este Setor tem Setor ativo abaixo dele. Mova ou desative os de baixo antes."),
+    ).toBeTruthy();
+  });
+
+  it("os textos da tela não têm travessão nem meia-risca", () => {
+    const fonte = readFileSync(join(__dirname, "page.tsx"), "utf-8");
+
+    expect(fonte).not.toMatch(/[–—]/);
+  });
+});
