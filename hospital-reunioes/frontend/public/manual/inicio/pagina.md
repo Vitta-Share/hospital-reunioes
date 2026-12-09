@@ -83,7 +83,7 @@ O dia em que você abre o Início fica registrado, uma marca por dia, guardada p
 Quem é Líder do Setor tem o item **Minha equipe** no menu da esquerda. A tela mostra os Setores abaixo de você e quem está em cada um. É só de leitura: nada se muda por ela. Quem mantém o Organograma é o Super admin.
 
 1. No menu da esquerda, clique em **Minha equipe**.
-2. Cada cartão é um Setor (1). O Setor que você lidera vem primeiro, e os de baixo aparecem um pouco mais para dentro, na ordem em que respondem um ao outro.
+2. Cada cartão é um Setor (1). O Setor que você lidera vem primeiro, e os Setores abaixo dele aparecem um pouco mais para dentro.
 3. Em **Quem lidera** (2) ficam os Líderes de cada Setor, com nome e cargo.
 4. Em **Pessoas** (3) ficam as pessoas lotadas no Setor, também com nome e cargo.
 

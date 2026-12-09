@@ -5,7 +5,8 @@ manual (issue #1947, ADR 0094, decisão 5) e guarda os prints do dado real.
 Tudo vem do `seed.json` ao lado: a Facilitadora de exemplo e as três pessoas
 que respondem a ela, na faixa P19470 a P19479, longe das pessoas dos outros
 roteiros (o `merge-duplicates` reescreve a linha inteira de quem tem o mesmo
-id). A Reunião passada, conduzida por ela, solta as Pendências: as dela fazem
+id). O Organograma do seed põe a Facilitadora como Líder do Setor dela, com os
+Setores das outras pessoas abaixo, para a Minha equipe (issue #2237). A Reunião passada, conduzida por ela, solta as Pendências: as dela fazem
 a Minha Fila, as das outras fazem o Quem responde a você. A Reunião futura vai
 para as Próximas Reuniões. O prazo de cada Pendência e o último acesso de cada
 pessoa são dias contados a partir de hoje, para o print sair igual em qualquer
@@ -134,10 +135,55 @@ def dia(delta: int) -> str:
     return (dt.date.today() + dt.timedelta(days=delta)).isoformat()
 
 
+def semear_setores(url: str, chave: str) -> dict[str, str]:
+    """O Organograma de exemplo (ADR 0126): os Setores do seed, cada um com o
+    Setor de cima, a visão liberada e os Líderes. O Setor que já existe com o
+    mesmo nome é reaproveitado, porque o nome é único sem diferença de
+    maiúscula. Devolve o id de cada Setor pelo nome."""
+    existentes = {s["nome"].casefold(): s["id"] for s in rest_tudo(url, chave, "setores?select=id,nome&order=id")}
+    ids: dict[str, str] = {}
+    for unidade in SEED["organograma"]:
+        nome = unidade["setor"]
+        if nome.casefold() in existentes:
+            ids[nome] = existentes[nome.casefold()]
+        else:
+            ids[nome] = rest(url, chave, "setores", "POST", [{"nome": nome}], prefer="return=representation")[0]["id"]
+    for unidade in SEED["organograma"]:
+        setor_id = ids[unidade["setor"]]
+        rest(
+            url,
+            chave,
+            f"setores?id=eq.{setor_id}",
+            "PATCH",
+            {
+                "ativo": True,
+                "responde_a_id": ids[unidade["responde_a"]] if unidade["responde_a"] else None,
+                "visao_liberada": unidade["visao_liberada"],
+            },
+        )
+    return ids
+
+
+def semear_lideres(url: str, chave: str, ids: dict[str, str]) -> None:
+    """Os Líderes de cada Setor do seed, depois que as pessoas existem."""
+    for unidade in SEED["organograma"]:
+        setor_id = ids[unidade["setor"]]
+        rest(url, chave, f"setor_lideres?setor_id=eq.{setor_id}", "DELETE")
+        if unidade["lideres"]:
+            rest(
+                url,
+                chave,
+                "setor_lideres",
+                "POST",
+                [{"setor_id": setor_id, "participante_id": lider} for lider in unidade["lideres"]],
+            )
+
+
 def semear() -> None:
     url, chave = credenciais_locais()
     facilitadora = SEED["facilitadora"]
     todas = [facilitadora, *SEED["pessoas"]]
+    setores = semear_setores(url, chave)
 
     # Só a Facilitadora entra no app: as outras pessoas não precisam de login.
     rest(
@@ -152,6 +198,7 @@ def semear() -> None:
                 "email": p["email"],
                 "cargo": p["cargo"],
                 "setor": p["setor"],
+                "setor_id": setores[p["setor"]],
                 "ativo": True,
                 "access_profile": "regular",
                 "is_super_admin": False,
@@ -162,6 +209,7 @@ def semear() -> None:
         ],
         prefer="resolution=merge-duplicates",
     )
+    semear_lideres(url, chave, setores)
 
     reunioes = SEED["reunioes"].values()
     rest(
