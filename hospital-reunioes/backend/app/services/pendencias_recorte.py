@@ -95,9 +95,7 @@ class RecorteDasPendencias:
         quando o recorte passa pela Equipe (o `filtro` precisa dele)."""
         if not self._pela_equipe():
             return colunas
-        return ",".join(
-            [colunas, *(f"{apelido}:participantes!{coluna}(setor_id)" for apelido, coluna in _EMBUTIDOS)]
-        )
+        return ",".join([colunas, *(f"{apelido}:participantes!{coluna}(setor_id)" for apelido, coluna in _EMBUTIDOS)])
 
     def filtros_da_equipe(self) -> list[tuple[str, list[str]]]:
         """Os `in` dos Setores da Equipe nos embutidos: o embutido fica nulo
