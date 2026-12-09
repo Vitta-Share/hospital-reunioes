@@ -95,7 +95,7 @@ def _aviso(banco, marco: str, destinatario: str | None = "'P1'", caso: str = CAS
 
 
 # Só os marcos que a 218 soma. `ao_confirmar.MARCOS` cresce com as migrations
-# seguintes (a notificação externa vem da 256, com teste próprio no banco).
+# seguintes (a notificação externa vem da 258, com teste próprio no banco).
 MARCOS_DA_218 = (ao_confirmar.MARCO_DA_DIRECAO, ao_confirmar.MARCO_DO_EM_ANALISE)
 
 

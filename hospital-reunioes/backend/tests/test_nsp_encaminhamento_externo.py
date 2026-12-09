@@ -489,10 +489,10 @@ def test_o_kit_diz_como_a_notificacao_externa_e_encaminhada():
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# A migration 256, lida como texto
+# A migration 258, lida como texto
 # ═══════════════════════════════════════════════════════════════════════════
 
-MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "256_nsp_encaminhamento_externo.sql"
+MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "258_nsp_encaminhamento_externo.sql"
 
 
 def test_a_migration_cria_a_tabela_com_rls_os_marcos_e_o_recibo():
@@ -503,4 +503,4 @@ def test_a_migration_cria_a_tabela_com_rls_os_marcos_e_o_recibo():
     assert "CREATE POLICY" not in sql
     for marco in externo.MARCOS:
         assert f"'{marco}'" in sql
-    assert "VALUES (256)" in sql
+    assert "VALUES (258)" in sql
