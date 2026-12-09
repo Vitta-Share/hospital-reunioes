@@ -175,6 +175,10 @@ PARAMS_SEM_SEGREDO = {
     # a rota exige login e o vinculo com a Reuniao de origem.
     "id_definicao",
     "id_grupo_recorrencia",
+    # Id inteiro do recibo gravacoes_do_fireflies na fila Transcrições sem
+    # destino (issue #2599). Nao e credencial: a rota exige login de quem
+    # conduz Reunioes, e o id sozinho nao abre porta nenhuma.
+    "id_recibo",
     "id_reuniao",
     # UUID da Rotina e o primeiro dia do ciclo (issue #1874). Nao sao
     # credencial: a rota exige login e o vinculo com a Rotina.
