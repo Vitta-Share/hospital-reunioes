@@ -2,6 +2,57 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-09T17:44:53-03:00",
+      "sha": "66b7a963f0cb4519b3c9727017db5b6e92b8a510",
+      "app_version": "0.421.0",
+      "subject": "Onda onda-notivisa-onda2: Trilha de notificação do QR com dados mínimos obrigatórios; Agente do Núcleo classifica no tipo do Notivisa e never event possível conta as 72 horas",
+      "raw_subject": "chore(deploy): registro da onda onda-notivisa-onda2 (#2613 #2616)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 424,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "252_nsp_feito_na_hora.sql",
+        "253_nsp_triagem_no_tipo_do_notivisa.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-notivisa-onda2: PR #2613 (issue #2530), PR #2616 (issue #2532), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 7,
+        "build_s": {
+          "backend": 43,
+          "frontend": 290
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-09T17:29:13-03:00",
       "sha": "0f74312074da6d40bcec6a0608fbca44ff58611e",
       "app_version": "0.420.0",
