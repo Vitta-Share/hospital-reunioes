@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Amostra dos documentos (issue #2545, PRD #2526, ADR 0124).
 
-Renderiza os 50 modelos de Documento da plataforma (15 PDFs e 35 e-mails,
+Renderiza os 51 modelos de Documento da plataforma (15 PDFs e 36 e-mails,
 inclusive os 4 de acesso de `supabase/templates/`) com dados fictícios fixos,
 grava os PDFs e o HTML dos e-mails e monta uma página estática com todos, pronta
 para publicar na Vercel. Não abre o banco: todo dado sai das constantes deste
@@ -9,7 +9,7 @@ arquivo, e o repositório é público, então nenhum dado real entra aqui.
 
 A chave `VISUAL_NOVO_DOCUMENTOS` escolhe o visual (`--chave ligada`, o padrão,
 ou `--chave desligada`). Com `--enviar-para <endereço>`, manda também um e-mail
-de cada um dos 35 modelos para esse endereço pela Resend (35 da cota diária de
+de cada um dos 36 modelos para esse endereço pela Resend (36 da cota diária de
 100, ADR 0117). Sem a opção, nada é enviado.
 
 Uso, da pasta do backend (o WeasyPrint no macOS pede o Homebrew no caminho):
@@ -454,6 +454,10 @@ EMAILS: dict[str, tuple[str, object]] = {
         "Reunião: aceite interno",
         lambda: {**_REUNIAO, "aceite_link": f"{LINK}/aceite/exemplo"},
     ),
+    "email_ata_pronta_para_revisao": (
+        "Reunião: Ata pronta para revisão",
+        lambda: {**_REUNIAO, "link_da_reuniao": f"{LINK}/reunioes/exemplo"},
+    ),
     "email_convite_reuniao": ("Reunião: convite", lambda: dict(_REUNIAO)),
     "email_lembrete_reuniao": ("Reunião: lembrete", lambda: dict(_REUNIAO)),
     "email_reuniao_agendada": (
@@ -710,7 +714,7 @@ Visual novo: {chave}.</p>
 
 
 def gerar(saida: Path, chave_ligada: bool) -> list[tuple[str, str, str]]:
-    """Grava os 50 arquivos e a página. Devolve (nome, caminho relativo, HTML)
+    """Grava os 51 arquivos e a página. Devolve (nome, caminho relativo, HTML)
     de cada e-mail, na ordem da página, para o envio."""
     from app.config import settings
 
@@ -763,7 +767,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--enviar-para",
         metavar="ENDERECO",
-        help="envia um e-mail de cada um dos 35 modelos para este endereço (gasta 35 da cota da Resend)",
+        help="envia um e-mail de cada um dos 36 modelos para este endereço (gasta 36 da cota da Resend)",
     )
     args = parser.parse_args(argv)
 

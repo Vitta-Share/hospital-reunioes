@@ -149,6 +149,9 @@ class _SupabaseMock:
     # A Rotina nasce no mesmo envio (issue #1874).
     rotinas: list = field(default_factory=list)
     rotina_verificacoes: list = field(default_factory=list)
+    # O organograma (#2232) que a visão do Líder lê (issue #2605).
+    setor_lideres: list = field(default_factory=list)
+    rotinas_setor_atual: list = field(default_factory=list)
 
     def table(self, name: str):
         rows = getattr(self, name, None)

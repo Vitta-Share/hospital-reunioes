@@ -21,7 +21,11 @@ from zoneinfo import ZoneInfo
 
 from app.services import relogio
 from app.services.paginacao import ler_tudo
-from app.services.pendencias_recorte import RecorteDasPendencias
+from app.services.pendencias_recorte import (
+    EQUIPE_DO_CO_RESPONSAVEL,
+    EQUIPE_DO_RESPONSAVEL,
+    RecorteDasPendencias,
+)
 
 FUSO = ZoneInfo("America/Sao_Paulo")
 ABERTOS = ["PENDENTE", "EM_PROGRESSO"]
@@ -142,14 +146,25 @@ def sem_reunioes_ocultas(query, ocultas: list[str]):
 def no_recorte(query, recorte: RecorteDasPendencias):
     """Deixa na consulta só as pendências do recorte da pessoa (issue #1863).
     None quer dizer que nada aparece, e quem chama devolve vazio sem ir ao
-    banco."""
+    banco. A consulta pede as colunas por `recorte.colunas(...)`: a Equipe do
+    Líder (issue #2233) filtra pelo Setor atual embutido de quem responde."""
     query = sem_reunioes_ocultas(query, list(recorte.ocultas))
     filtro = recorte.filtro()
     if filtro is None:
         return query
     if not filtro:
         return None
+    for coluna, setores in recorte.filtros_da_equipe():
+        query = query.in_(coluna, setores)
     return query.or_(filtro)
+
+
+def sem_a_equipe_embutida(linhas: list[dict]) -> list[dict]:
+    """Tira das linhas o Setor embutido que só serviu ao filtro da Equipe."""
+    for linha in linhas:
+        linha.pop(EQUIPE_DO_RESPONSAVEL, None)
+        linha.pop(EQUIPE_DO_CO_RESPONSAVEL, None)
+    return linhas
 
 
 def consultar_pendencias(
@@ -173,7 +188,7 @@ def consultar_pendencias(
     # nenhuma lista de Pendências o mostra (`e_lembrete_do_nucleo`).
     query = no_recorte(
         supabase.table("pendencias")
-        .select("*", count="exact")
+        .select(recorte.colunas("*"), count="exact")
         .is_("deleted_at", "null")
         .not_.is_("id_reuniao", "null"),
         recorte,
@@ -238,4 +253,4 @@ def consultar_pendencias(
         query = query.lte("prazo", str(prazo_ate))
 
     result = query.order("prazo", desc=False, nullsfirst=False).range(offset, offset + limit - 1).execute()
-    return result.data or [], result.count or 0
+    return sem_a_equipe_embutida(result.data or []), result.count or 0

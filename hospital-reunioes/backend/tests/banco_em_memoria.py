@@ -10,6 +10,10 @@ sendo uma especialização dele.
 - `imutaveis`: as tabelas em que o banco recusa UPDATE e DELETE.
 - `funcoes`: as RPCs, `nome -> f(banco, parametros)`; a recusa da RPC é um
   `APIError` levantado pela função, como o `raise exception` do Postgres.
+- `vistas`: as views, `nome -> f(banco)` que devolve as linhas na hora.
+- O embutido muitos-para-um `apelido:tabela!coluna(campos)` no `select`: o
+  `in_("apelido.campo", ...)` deixa o embutido nulo quando não casa, e o
+  `or_` aceita `apelido.not.is.null`, como o PostgREST.
 
 Operador que o banco não conhece falha alto (AssertionError): o teste não passa
 em cima de um filtro ignorado.
@@ -68,9 +72,29 @@ def _numero_ou_texto(texto: str):
             return texto
 
 
+def _partes_do_or(filtros: str) -> list[str]:
+    """Os trechos do `or_`, separados pela vírgula de fora dos parênteses."""
+    partes, atual, fundo = [], "", 0
+    for letra in filtros:
+        if letra == "," and fundo == 0:
+            partes.append(atual)
+            atual = ""
+            continue
+        fundo += {"(": 1, ")": -1}.get(letra, 0)
+        atual += letra
+    return [*partes, atual]
+
+
 def _filtro_em_texto(trecho: str):
     """Um filtro do `or_` (`coluna.operador.valor`) como função da linha."""
     coluna, operador, valor = trecho.strip().split(".", 2)
+    if operador == "not":
+        # Como o SQL: a linha nula fica de fora do `not` (salvo o `not.is.null`).
+        dentro = _filtro_em_texto(f"{coluna}.{valor}")
+        return lambda linha: linha.get(coluna) is not None and not dentro(linha)
+    if operador == "in":
+        valores = set(valor.strip("()").split(","))
+        return lambda linha: linha.get(coluna) is not None and _como_texto(linha.get(coluna)) in valores
     if operador == "eq":
         return lambda linha: linha.get(coluna) is not None and _como_texto(linha.get(coluna)) == valor
     if operador == "neq":
@@ -98,9 +122,23 @@ class _Consulta:
         self._upsert: tuple[list[dict], tuple[str, ...] | None] | None = None
         self._atualizar: dict | None = None
         self._apagar = False
+        self._embutidos: dict[str, tuple[str, str, list[str]]] = {}
+        self._filtros_embutidos: dict[str, list] = {}
 
-    def select(self, *_a, **_kw):
+    def select(self, colunas: str = "*", **_kw):
+        for parte in _partes_do_or(colunas):
+            parte = parte.strip()
+            if ":" not in parte or "!" not in parte:
+                continue
+            apelido, resto = parte.split(":", 1)
+            tabela, resto = resto.split("!", 1)
+            coluna, campos = resto.rstrip(")").split("(", 1)
+            self._embutidos[apelido] = (tabela, coluna, [c.strip() for c in campos.split(",")])
         return self
+
+    @property
+    def not_(self):
+        return _Negacao(self)
 
     def eq(self, coluna, valor):
         self._filtros.append(lambda linha: linha.get(coluna) == valor)
@@ -113,6 +151,10 @@ class _Consulta:
 
     def in_(self, coluna, valores):
         valores = list(valores)
+        apelido, _, campo = coluna.partition(".")
+        if campo and apelido in self._embutidos:
+            self._filtros_embutidos.setdefault(apelido, []).append(lambda embutido: embutido.get(campo) in valores)
+            return self
         self._filtros.append(lambda linha: linha.get(coluna) in valores)
         return self
 
@@ -143,11 +185,11 @@ class _Consulta:
         return self
 
     def or_(self, filtros: str):
-        alternativas = [_filtro_em_texto(trecho) for trecho in filtros.split(",")]
+        alternativas = [_filtro_em_texto(trecho) for trecho in _partes_do_or(filtros)]
         self._filtros.append(lambda linha: any(f(linha) for f in alternativas))
         return self
 
-    def order(self, coluna, desc=False):
+    def order(self, coluna, desc=False, **_kw):
         self._ordem = (coluna, desc)
         return self
 
@@ -181,7 +223,18 @@ class _Consulta:
         self._apagar = True
         return self
 
+    def _com_embutidos(self, linha: dict) -> dict:
+        for apelido, (tabela, coluna, campos) in self._embutidos.items():
+            alvo = next((r for r in self._banco.tabelas.get(tabela, []) if r.get("id") == linha.get(coluna)), None)
+            embutido = {c: alvo.get(c) for c in campos} if alvo is not None else None
+            if embutido is not None and not all(f(embutido) for f in self._filtros_embutidos.get(apelido, [])):
+                embutido = None
+            linha[apelido] = embutido
+        return linha
+
     def execute(self):
+        if self._nome in self._banco.vistas:
+            self._banco.tabelas[self._nome] = self._banco.vistas[self._nome](self._banco)
         tabela = self._banco.tabelas.setdefault(self._nome, [])
         if self._apagar:
             alvos = [linha for linha in tabela if all(f(linha) for f in self._filtros)]
@@ -197,14 +250,40 @@ class _Consulta:
             for linha in alvos:
                 linha.update(self._atualizar)
             return SimpleNamespace(data=[dict(linha) for linha in alvos])
-        linhas = [dict(linha) for linha in tabela if all(f(linha) for f in self._filtros)]
+        linhas = [self._com_embutidos(dict(linha)) for linha in tabela]
+        linhas = [linha for linha in linhas if all(f(linha) for f in self._filtros)]
+        total = len(linhas)
         if self._ordem:
             coluna, desc = self._ordem
-            linhas.sort(key=lambda linha: linha.get(coluna), reverse=desc)
+            # Nulo no fim, como o `nullsfirst=False` da lista de Pendências.
+            linhas.sort(
+                key=lambda linha: (
+                    linha.get(coluna) is None,
+                    linha.get(coluna) if linha.get(coluna) is not None else 0,
+                ),
+                reverse=desc,
+            )
         if self._recorte is not None:
             inicio, fim = self._recorte
             linhas = linhas[inicio : fim + 1]
-        return SimpleNamespace(data=linhas[: self._teto] if self._teto is not None else linhas)
+        return SimpleNamespace(data=linhas[: self._teto] if self._teto is not None else linhas, count=total)
+
+
+class _Negacao:
+    """O `.not_` do PostgREST: o filtro seguinte vale ao contrário."""
+
+    def __init__(self, consulta: _Consulta):
+        self._consulta = consulta
+
+    def is_(self, coluna, valor):
+        esperado = None if valor == "null" else valor
+        self._consulta._filtros.append(lambda linha: linha.get(coluna) is not esperado)
+        return self._consulta
+
+    def in_(self, coluna, valores):
+        valores = list(valores)
+        self._consulta._filtros.append(lambda linha: linha.get(coluna) is not None and linha.get(coluna) not in valores)
+        return self._consulta
 
 
 class _Chamada:
@@ -271,11 +350,13 @@ class Banco:
         unicas: dict[str, tuple[str, ...]] | None = None,
         imutaveis: tuple[str, ...] = (),
         funcoes: dict[str, Any] | None = None,
+        vistas: dict[str, Any] | None = None,
     ):
         self.tabelas: dict[str, list[dict]] = tabelas or {}
         self.unicas: dict[str, tuple[str, ...]] = unicas if unicas is not None else {}
         self.imutaveis = imutaveis
         self.funcoes: dict[str, Any] = dict(funcoes or {})
+        self.vistas: dict[str, Any] = dict(vistas or {})
         self._seq = itertools.count(1)
         self.storage = Armazem()
 

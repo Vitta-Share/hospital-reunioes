@@ -16,12 +16,21 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.services.pendencias_recorte import recorte_das_pendencias  # noqa: E402
 
 
-def pendencia(responsavel_id: str | None, *, co_responsavel_id: str | None = None, id_reuniao: str = "R1") -> dict:
+def pendencia(
+    responsavel_id: str | None,
+    *,
+    co_responsavel_id: str | None = None,
+    id_reuniao: str = "R1",
+    responsavel_setor_id: str | None = None,
+    co_responsavel_setor_id: str | None = None,
+) -> dict:
     return {
         "id_acao": "A1",
         "responsavel_id": responsavel_id,
         "co_responsavel_id": co_responsavel_id,
         "id_reuniao": id_reuniao,
+        "responsavel_setor_id": responsavel_setor_id,
+        "co_responsavel_setor_id": co_responsavel_setor_id,
     }
 
 
@@ -32,6 +41,8 @@ def recorte(
     facilitadas: list[str] = (),
     do_nucleo: list[str] = (),
     ocultas: list[str] = (),
+    setores_da_equipe: frozenset[str] = frozenset(),
+    ve_hospital_inteiro: bool = False,
 ):
     return recorte_das_pendencias(
         participante_id,
@@ -39,6 +50,8 @@ def recorte(
         facilitadas=list(facilitadas),
         do_nucleo=list(do_nucleo),
         ocultas=list(ocultas),
+        setores_da_equipe=setores_da_equipe,
+        ve_hospital_inteiro=ve_hospital_inteiro,
     )
 
 
@@ -96,3 +109,71 @@ class TestFiltroDaConsulta:
 
     def test_sem_participante_o_filtro_e_vazio_e_nada_aparece(self):
         assert recorte(None).filtro() == ""
+
+
+class TestLiderVeAEquipe:
+    """ADR 0126, decisões 4 a 7: a hierarquia soma ao vínculo."""
+
+    def test_lider_ve_a_pendencia_do_responsavel_lotado_num_setor_sob_ele(self):
+        lider = recorte("lara", setores_da_equipe=frozenset({"S-ENF", "S-UTI"}))
+
+        assert lider.ve(pendencia("ana", responsavel_setor_id="S-UTI")) is True
+
+    def test_lider_ve_a_pendencia_do_co_responsavel_lotado_num_setor_sob_ele(self):
+        lider = recorte("lara", setores_da_equipe=frozenset({"S-UTI"}))
+
+        assert lider.ve(pendencia("externo", co_responsavel_id="ana", co_responsavel_setor_id="S-UTI")) is True
+
+    def test_lider_nao_ve_quem_esta_lotado_fora_da_equipe_nem_quem_nao_tem_setor(self):
+        lider = recorte("lara", setores_da_equipe=frozenset({"S-UTI"}))
+
+        assert lider.ve(pendencia("bruno", responsavel_setor_id="S-FARMACIA")) is False
+        assert lider.ve(pendencia("carla")) is False
+
+    def test_lider_nao_ve_a_pendencia_da_equipe_na_reuniao_oculta_do_nucleo(self):
+        lider = recorte("lara", ocultas=["N1"], setores_da_equipe=frozenset({"S-UTI"}))
+
+        assert lider.ve(pendencia("ana", id_reuniao="N1", responsavel_setor_id="S-UTI")) is False
+
+    def test_a_marca_ve_todas_menos_as_ocultas_do_nucleo(self):
+        marcado = recorte("mario", do_nucleo=["N1"], ocultas=["N1"], ve_hospital_inteiro=True)
+
+        assert marcado.ve(pendencia("ana", id_reuniao="R9")) is True
+        assert marcado.ve(pendencia("ana", id_reuniao="N1")) is False
+        assert marcado.filtro() is None
+
+    def test_a_marca_nao_vira_super_admin(self):
+        """A marca abre a leitura; as Reuniões e as ações seguem o vínculo."""
+        assert recorte("mario", ve_hospital_inteiro=True).reunioes == ()
+
+
+class TestFiltroDaEquipe:
+    def test_o_filtro_do_lider_soma_a_equipe_ao_vinculo(self):
+        lider = recorte("lara", facilitadas=["R1"], setores_da_equipe=frozenset({"S-UTI"}))
+
+        assert lider.filtro() == (
+            "responsavel_id.eq.lara,co_responsavel_id.eq.lara,id_reuniao.in.(R1),"
+            "equipe_responsavel.not.is.null,equipe_co_responsavel.not.is.null"
+        )
+        assert lider.colunas("id_acao") == (
+            "id_acao,equipe_responsavel:participantes!responsavel_id(setor_id),"
+            "equipe_co_responsavel:participantes!co_responsavel_id(setor_id)"
+        )
+        assert lider.filtros_da_equipe() == [
+            ("equipe_responsavel.setor_id", ["S-UTI"]),
+            ("equipe_co_responsavel.setor_id", ["S-UTI"]),
+        ]
+
+    def test_sem_equipe_a_consulta_nao_muda(self):
+        assert recorte("ana").colunas("id_acao") == "id_acao"
+        assert recorte("ana").filtros_da_equipe() == []
+
+    def test_a_equipe_de_500_pessoas_vai_ao_banco_como_setores(self):
+        """ADR 0126, decisão 7: a Equipe do topo tem perto de 500 pessoas e a
+        lista delas estouraria a URL. O filtro leva só os Setores."""
+        setores = frozenset(f"S{n:03d}" for n in range(40))
+        lider = recorte("lara", setores_da_equipe=setores)
+        enviado = lider.filtro() + lider.colunas("*") + repr(lider.filtros_da_equipe())
+
+        assert "S039" in enviado
+        assert len(enviado) < 2000

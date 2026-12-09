@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T20:49+0000 -->
+<!-- last_update: 2026-12-09T21:49+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -969,9 +969,10 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 |--------|------|-----------|------|
 | POST | `/webhooks/clicksign` | Recebe notificações da ClickSign sobre assinaturas e fechamento de documentos. | ❌ |
 | POST | `/webhooks/deploy` | Uma versão subiu: Em produção nas Demandas do lote (ADR 0069, decisão 4). | ❌ |
+| POST | `/webhooks/fireflies` | A gravação do Fireflies chega à Reunião pelo Código da gravação (ADR 0114, | ❌ |
 | POST | `/webhooks/github` | A Demanda vinculada aprendendo do GitHub em segundos (ADR 0054, decisão 2). | ❌ |
 | POST | `/webhooks/resend` | O e-mail que chegou em ouvidoria@ entra na Triagem de e-mail (ADR 0051). | ❌ |
 
 ---
 
-**Totais:** 543 endpoints em 85 routers · 92% exigem auth.
+**Totais:** 544 endpoints em 85 routers · 91% exigem auth.

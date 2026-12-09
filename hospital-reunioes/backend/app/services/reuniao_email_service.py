@@ -244,6 +244,54 @@ def enviar_email_aceite_interno(
     return enviar_email(destinatario_email, assunto, html, texto)
 
 
+def enviar_ata_pronta_para_revisao(supabase, id_reuniao: str) -> bool:
+    """A Ata que nasceu sozinha da gravação do Fireflies (issue #2598, ADR 0114,
+    decisão 11): um e-mail só, para quem conduz, com o link da Reunião.
+    False quando não há a quem mandar ou o envio falhou."""
+    reuniao = _buscar_dados_reuniao(supabase, id_reuniao)
+    if not reuniao or not reuniao.get("facilitador_id"):
+        return False
+    res = (
+        supabase.table("participantes")
+        .select("nome_completo, email, ativo")
+        .eq("id", reuniao["facilitador_id"])
+        .limit(1)
+        .execute()
+    )
+    pessoa = res.data[0] if res.data else {}
+    email = (pessoa.get("email") or "").strip()
+    if not email or not pessoa.get("ativo"):
+        return False
+    nome = pessoa.get("nome_completo") or "Facilitador"
+    contexto = _montar_contexto(reuniao, nome, nome)
+    link = f"{settings.frontend_url}/reunioes/{id_reuniao}"
+    contexto["link_da_reuniao"] = link
+    html = _renderizar("email_ata_pronta_para_revisao.html", contexto)
+    titulo = reuniao.get("titulo") or "sem título"
+    texto = "\n".join(
+        [
+            f"Olá, {nome}!",
+            "",
+            "A transcrição do Fireflies chegou à reunião e a Ata já está pronta para a sua revisão.",
+            "Revise antes de mandar para assinatura:",
+            "",
+            link,
+            "",
+            f"Reunião: {titulo}",
+            f"Data: {contexto['data_formatada']}",
+            "",
+            "Hospital São Matheus",
+        ]
+    )
+    assunto = f"A Ata da reunião {titulo} está pronta para revisão"
+    try:
+        return enviar_email(email, assunto, html, texto)
+    except Exception as exc:
+        # Sem a mensagem do erro: ela pode trazer o assunto, que leva o título.
+        logger.error(f"[ata-pronta] Falha ao enviar o e-mail da reunião {id_reuniao}: {type(exc).__name__}")
+        return False
+
+
 def enviar_lembrete_24h(supabase, id_reuniao: str) -> bool:
     """Envia lembrete 24h aos participantes. Retorna True quando a flag pode ser marcada.
 

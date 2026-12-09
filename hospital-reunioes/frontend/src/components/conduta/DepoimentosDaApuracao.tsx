@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Lock, Minus } from "lucide-react";
 
+import { CodigoDaGravacao } from "@/components/conduta/CodigoDaGravacao";
 import { TermoDeDeclaracao } from "@/components/conduta/TermoDeDeclaracao";
 import { chamarComite, type MembroDoCaso } from "@/lib/conduta/comite";
 import {
@@ -430,6 +431,8 @@ function Cartao({
           <p className="text-xs text-slate-600">{`Concluído por ${depoimento.concluido_por} em ${dataEHora(depoimento.concluido_em)}`}</p>
         )}
       </header>
+
+      {depoimento.codigo_gravacao && <CodigoDaGravacao codigo={depoimento.codigo_gravacao} />}
 
       {depoimento.sem_gravacao && (
         <section aria-label="Pontos da conversa" className="space-y-1 border-t border-border pt-3">

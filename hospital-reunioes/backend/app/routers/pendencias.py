@@ -125,7 +125,9 @@ async def get_pendencias_stats(
     recorte = await get_recorte_das_pendencias(current_user, supabase)
     query = no_recorte(
         supabase.table("pendencias")
-        .select("id_acao, descricao_acao, status, responsavel_id, prazo, id_reuniao, co_responsavel_id")
+        .select(
+            recorte.colunas("id_acao, descricao_acao, status, responsavel_id, prazo, id_reuniao, co_responsavel_id")
+        )
         .is_("deleted_at", "null")
         .not_.is_("id_reuniao", "null"),
         recorte,

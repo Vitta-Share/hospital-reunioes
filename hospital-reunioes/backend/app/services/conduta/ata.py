@@ -295,6 +295,8 @@ def para_a_tela(supabase, aberto: CasoAberto, situacao_do_voto) -> dict:
             "pode_concluir": aberta and coordena and falta is None,
             "bloqueio_da_conclusao": (falta if coordena else "Só a coordenação conclui a reunião.") if aberta else None,
             "concluida_em": caso.get("reuniao_concluida_em"),
+            # O Código da gravação vale até "CONCLUIR REUNIÃO" (ADR 0115, decisão 2).
+            "codigo_gravacao": None if caso.get("reuniao_concluida_em") else caso.get("reuniao_codigo_gravacao"),
             "concluida_por": nomes.get(caso.get("reuniao_concluida_por") or "", "") or None,
             "transcricao_eliminada_em": caso.get("transcricao_eliminada_em"),
         }

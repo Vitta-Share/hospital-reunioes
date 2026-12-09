@@ -124,6 +124,15 @@ A ata de deliberação registra a decisão do Comitê e o fundamento dela. Ela n
 
 No rito Completo, a lista de conferência da reunião tem quatro itens: transcrição anexada e ata assinada pelos três, que o aplicativo marca sozinho, e as duas declarações da coordenação, "Apaguei a gravação de áudio da plataforma de gravação" e "Apaguei os arquivos do computador e do celular", com quem marcou e quando. "CONCLUIR REUNIÃO" só libera com os quatro. Ao concluir a reunião, a transcrição é eliminada do banco e do bucket, e a eliminação fica na trilha do caso. Fica a ata assinada. O áudio da reunião não é anexado em nenhum momento: o botão da transcrição recusa arquivo de áudio.
 
+## O Código da gravação
+
+Cada depoimento e cada reunião do Comitê (rito Completo) têm o próprio Código da gravação: a letra C, hífen e cinco números, como C-48272. O último número confere os outros, e o código é sorteado: ele não tem relação com o protocolo do caso e não conta casos nem depoimentos. Nenhum código C repete outro código C nem os códigos R e N das Reuniões e do Núcleo.
+
+- O depoimento ganha o código quando nasce, e a reunião do Comitê quando o caso fica no rito Completo. Os depoimentos e as reuniões que estavam em aberto ganharam o código na mudança.
+- O código aparece só no cartão do depoimento e na tela da reunião do Comitê, com o botão "Copiar código", para quem abre o caso. Ele nunca vai por e-mail.
+- O código do depoimento vale até "CONCLUIR DEPOIMENTO", e o da reunião até "CONCLUIR REUNIÃO". Depois disso ele some da tela e não leva mais nenhuma gravação ao caso.
+- Quem grava no Fireflies digita o código no título da gravação. A chegada sozinha da gravação ao depoimento ou à reunião ainda não está ligada: por enquanto o arquivo continua sendo anexado à mão.
+
 ## A trilha do caso e o Dossiê
 
 A área "Trilha do caso" da tela do caso mostra tudo o que foi feito e assinado nele, numa linha do tempo:
