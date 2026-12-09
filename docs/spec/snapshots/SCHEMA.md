@@ -1,6 +1,6 @@
 # SCHEMA.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-07T18:12+0000 -->
+<!-- last_update: 2026-12-09T20:24+0000 -->
 
 Diagrama relacional do Hospital Reuniões. Renderiza nativo no GitHub.
 
@@ -224,6 +224,7 @@ erDiagram
     participantes ||--o{ nsp_tabela_de_prazos : "atualizado_por"
     participantes ||--o{ nsp_tabela_de_prazos_historico : "alterado_por"
     participantes ||--o{ nsp_triagens : "autor_id"
+    participantes ||--o{ organograma_registro : "autor_id"
     participantes ||--o{ ouvidoria_acessos : "ator_id"
     participantes ||--o{ ouvidoria_anexos : "enviado_por"
     participantes ||--o{ ouvidoria_avaliacoes : "revisada_por"
@@ -255,6 +256,8 @@ erDiagram
     participantes ||--o{ reunioes : "facilitador_id"
     participantes ||--o{ reunioes : "nome_arquivo_original"
     participantes ||--o{ rotinas : "responsavel_id"
+    participantes ||--o{ setor_lideres : "created_by"
+    participantes ||--o{ setor_lideres : "participante_id"
     participantes ||--o{ tecnologia_anexos : "anexado_por"
     participantes ||--o{ tecnologia_checks_do_pedido : "em_nome_de"
     participantes ||--o{ tecnologia_checks_do_pedido : "por"
@@ -325,7 +328,7 @@ erDiagram
         TEXT setor
         user_role role
         BOOLEAN ativo
-        _ mais_colunas "+18"
+        _ mais_colunas "+20"
     }
     reunioes {
         VARCHAR id_reuniao PK
@@ -336,7 +339,7 @@ erDiagram
         TEXT tipo
         VARCHAR facilitador_id FK
         TEXT setor
-        _ mais_colunas "+33"
+        _ mais_colunas "+35"
     }
     reuniao_participantes {
         UUID id PK
@@ -1961,6 +1964,21 @@ erDiagram
         TIMESTAMPTZ atualizado_em
         DATE nascimento
     }
+    setor_lideres {
+        UUID setor_id FK
+        VARCHAR participante_id FK
+        TIMESTAMPTZ created_at
+        VARCHAR created_by FK
+    }
+    organograma_registro {
+        BIGINT id PK
+        VARCHAR autor_id FK
+        TIMESTAMPTZ created_at
+        TEXT tipo
+        TEXT alvo
+        JSONB antes
+        JSONB depois
+    }
 ```
 
 ## Indexes principais
@@ -1998,6 +2016,7 @@ erDiagram
 | `reunioes` | `idx_reunioes_reagendada_de` | `reagendada_de` | `153_nsp_presenca_e_quorum.sql` |
 | `reunioes` | `idx_reunioes_setor_id` | `setor_id` | `168_reunioes_setor_obrigatorio.sql` |
 | `reunioes` | `uq_reunioes_nsp_caso` | `nsp_caso_id` | `218_nsp_reuniao_de_analise_e_avisos_da_confirmacao.sql` |
+| `reunioes` | `uq_reunioes_codigo_gravacao` | `codigo_gravacao` | `251_reunioes_codigo_da_gravacao.sql` |
 | `reuniao_participantes` | `idx_reuniao_part_reuniao` | `id_reuniao` | `002_create_reunioes.sql` |
 | `reuniao_participantes` | `idx_reuniao_part_participante` | `participante_id` | `002_create_reunioes.sql` |
 | `pendencias` | `idx_pendencias_reuniao` | `id_reuniao` | `003_create_pendencias.sql` |
@@ -2289,6 +2308,10 @@ erDiagram
 | `conduta_verificacoes_de_retaliacao` | `idx_conduta_verificacoes_de_retaliacao_caso_novo` | `caso_novo_id` | `229_conduta_verificacao_de_retaliacao.sql` |
 | `tecnologia_checks_do_pedido` | `idx_tecnologia_checks_do_pedido_pedido` | `pedido_id, criado_em` | `232_pedido_da_vitta_passo_a_passo.sql` |
 | `pendencia_anexos` | `idx_pendencia_anexos_acao` | `id_acao` | `239_anexo_da_conclusao_da_pendencia.sql` |
+| `setor_lideres` | `idx_setor_lideres_participante` | `participante_id` | `250_organograma.sql` |
+| `setor_lideres` | `idx_setor_lideres_created_by` | `created_by` | `250_organograma.sql` |
+| `organograma_registro` | `idx_organograma_registro_autor` | `autor_id` | `250_organograma.sql` |
+| `organograma_registro` | `idx_organograma_registro_created_at` | `created_at DESC` | `250_organograma.sql` |
 
 ---
-**Resumo:** 179 tabelas · 307 relacionamentos FK detectados.
+**Resumo:** 181 tabelas · 310 relacionamentos FK detectados.

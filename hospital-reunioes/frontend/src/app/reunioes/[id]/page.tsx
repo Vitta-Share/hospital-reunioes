@@ -47,6 +47,7 @@ import { Section } from "@/components/ui/Section";
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import { SignatariosCard } from "@/components/reunioes/SignatariosCard";
 import TrocarFacilitadorModal from "@/components/reunioes/TrocarFacilitadorModal";
+import { GravarNoFireflies } from "@/components/reunioes/GravarNoFireflies";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { isSecretaria, isSuperAdmin } from "@/lib/auth";
 import { copiaDaRecorrencia, falhaDaRecorrencia } from "@/lib/reunioes/copiaDaRecorrencia";
@@ -143,6 +144,8 @@ interface Reuniao {
   setor?: string | null;
   // Onde a reunião acontece (issue #2458); a antiga não tem.
   local?: string | null;
+  // Código da gravação (issue #2597): sorteado quando a Reunião nasce agendada; a antiga não tem.
+  codigo_gravacao?: string | null;
   status_ata: StatusAta;
   total_acoes: number;
   acoes_concluidas: number;
@@ -1533,6 +1536,9 @@ export default function ReuniaoDetailPage() {
                 </div>
               </div>
             </div>
+
+            {/* Gravar no Fireflies: o Código da gravação para o título (issue #2597) */}
+            {reuniao.codigo_gravacao && <GravarNoFireflies codigo={reuniao.codigo_gravacao} />}
 
             {/* Anexar Transcrição — secretária não tem acesso ao pipeline de ata (backend 403) */}
             {!hideAtaSections && (

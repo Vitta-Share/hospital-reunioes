@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import secrets
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from typing import Any
 
@@ -14,6 +14,7 @@ from supabase import Client, create_client
 
 from app.config import settings
 from app.middleware.request_context import set_user_id
+from app.services.organograma import carregar_arvore, carregar_marca, setores_sob
 from app.services.pendencias_recorte import RecorteDasPendencias, recorte_das_pendencias
 from app.services.seguranca_do_paciente.permissao import RECURSOS_NSP, recursos_nsp, situacao_da_pessoa
 from app.services.seguranca_do_paciente.reunioes import reunioes_do_nucleo
@@ -384,12 +385,21 @@ def recorte_das_pendencias_de(supabase, me: dict[str, Any] | None) -> RecorteDas
     if not super_admin:
         linhas = supabase.table("reunioes").select("id_reuniao").eq("facilitador_id", me["id"]).execute().data
         facilitadas = [linha["id_reuniao"] for linha in (linhas or [])]
-    return recorte_das_pendencias(
+    recorte = recorte_das_pendencias(
         me.get("id"),
         super_admin=super_admin,
         facilitadas=facilitadas,
         do_nucleo=do_nucleo,
         ocultas=_ocultas(supabase, me, "reunioes", do_nucleo),
+    )
+    if super_admin or recorte.participante_id is None:
+        return recorte
+    # O organograma (issue #2232, ADR 0126): os Setores sob a pessoa e a marca,
+    # carregados aqui para as fatias de visão só lerem.
+    return replace(
+        recorte,
+        setores_da_equipe=setores_sob(carregar_arvore(supabase), recorte.participante_id),
+        ve_hospital_inteiro=carregar_marca(supabase, recorte.participante_id),
     )
 
 

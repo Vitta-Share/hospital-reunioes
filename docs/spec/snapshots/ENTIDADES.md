@@ -1,12 +1,12 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-07T18:12+0000 -->
+<!-- last_update: 2026-12-09T20:24+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## participantes
 
-> Origem: `001_create_participantes.sql` (alterada em: 014_add_externo_co_responsavel.sql, 017_add_super_admin.sql, 028_add_taxonomy_fks.sql, 036_add_access_profile.sql, 045_pops_fundacao_acesso.sql, 064_ouvidoria_manifestacao.sql, 103_tecnologia_vinculo.sql, 116_contas_medicas_fundacao.sql, 146_nsp_fundacao.sql, 175_conduta_fundacao.sql, 241_nsp_responsavel_tecnico.sql, 246_nsp_diretora_medica.sql)
+> Origem: `001_create_participantes.sql` (alterada em: 014_add_externo_co_responsavel.sql, 017_add_super_admin.sql, 028_add_taxonomy_fks.sql, 036_add_access_profile.sql, 045_pops_fundacao_acesso.sql, 064_ouvidoria_manifestacao.sql, 103_tecnologia_vinculo.sql, 116_contas_medicas_fundacao.sql, 146_nsp_fundacao.sql, 175_conduta_fundacao.sql, 241_nsp_responsavel_tecnico.sql, 246_nsp_diretora_medica.sql, 250_organograma.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -36,6 +36,8 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `perfil_conduta` | `TEXT` | — | — | — |
 | `responsavel_tecnico` | `BOOLEAN` | NOT NULL | `false` | — |
 | `diretora_medica` | `BOOLEAN` | NOT NULL | `false` | — |
+| `ve_hospital_inteiro` | `BOOLEAN` | NOT NULL | `FALSE` | — |
+| `perfil_cadastro` | `TEXT` | — | — | — |
 
 **Indexes:**
 - `idx_participantes_email` em `(email)` (de `001_create_participantes.sql`)
@@ -55,7 +57,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## reunioes
 
-> Origem: `002_create_reunioes.sql` (alterada em: 016_importacao_ata_legada.sql, 020_historico_importacao.sql, 028_add_taxonomy_fks.sql, 030_add_soft_delete.sql, 032_drop_local_reuniao.sql, 035_add_lembrete_24h_reunioes.sql, 036_add_access_profile.sql, 039_add_envelope_id_clicksign.sql, 044_add_metodo_geracao_reunioes.sql, 056_add_falha_envio_assinatura.sql, 058_finalizacao_envelope_contagem.sql, 059_modo_interno_reuniao.sql, 148_nsp_reunioes_do_nucleo.sql, 153_nsp_presenca_e_quorum.sql, 168_reunioes_setor_obrigatorio.sql, 218_nsp_reuniao_de_analise_e_avisos_da_confirmacao.sql)
+> Origem: `002_create_reunioes.sql` (alterada em: 016_importacao_ata_legada.sql, 020_historico_importacao.sql, 028_add_taxonomy_fks.sql, 030_add_soft_delete.sql, 032_drop_local_reuniao.sql, 035_add_lembrete_24h_reunioes.sql, 036_add_access_profile.sql, 039_add_envelope_id_clicksign.sql, 044_add_metodo_geracao_reunioes.sql, 056_add_falha_envio_assinatura.sql, 058_finalizacao_envelope_contagem.sql, 059_modo_interno_reuniao.sql, 148_nsp_reunioes_do_nucleo.sql, 153_nsp_presenca_e_quorum.sql, 168_reunioes_setor_obrigatorio.sql, 218_nsp_reuniao_de_analise_e_avisos_da_confirmacao.sql, 249_local_da_reuniao.sql, 251_reunioes_codigo_da_gravacao.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -100,6 +102,8 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `reagendada_de` | `VARCHAR(20)` | — | — | `reunioes.id_reuniao` |
 | `setor_id` | `UUID` | — | — | `setores.id` |
 | `nsp_caso_id` | `UUID` | — | — | `nsp_notificacoes.id` |
+| `local` | `TEXT` | — | — | — |
+| `codigo_gravacao` | `TEXT` | — | — | — |
 
 **Indexes:**
 - `idx_reunioes_status` em `(status_ata)` (de `002_create_reunioes.sql`)
@@ -119,6 +123,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 - `idx_reunioes_reagendada_de` em `(reagendada_de)` (de `153_nsp_presenca_e_quorum.sql`)
 - `idx_reunioes_setor_id` em `(setor_id)` (de `168_reunioes_setor_obrigatorio.sql`)
 - `uq_reunioes_nsp_caso` em `(nsp_caso_id)` (de `218_nsp_reuniao_de_analise_e_avisos_da_confirmacao.sql`)
+- `uq_reunioes_codigo_gravacao` em `(codigo_gravacao)` (de `251_reunioes_codigo_da_gravacao.sql`)
 
 ## reuniao_participantes
 
@@ -3588,6 +3593,39 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `atualizado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
 | `nascimento` | `DATE` | — | — | — |
 
+## setor_lideres
+
+> Origem: `250_organograma.sql`
+
+| Campo | Tipo | Constraints | Default | FK |
+|-------|------|-------------|---------|-----|
+| `setor_id` | `UUID` | NOT NULL | — | `setores.id` |
+| `participante_id` | `VARCHAR(10)` | NOT NULL | — | `participantes.id` |
+| `created_at` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `created_by` | `VARCHAR(10)` | — | — | `participantes.id` |
+
+**Indexes:**
+- `idx_setor_lideres_participante` em `(participante_id)` (de `250_organograma.sql`)
+- `idx_setor_lideres_created_by` em `(created_by)` (de `250_organograma.sql`)
+
+## organograma_registro
+
+> Origem: `250_organograma.sql`
+
+| Campo | Tipo | Constraints | Default | FK |
+|-------|------|-------------|---------|-----|
+| `id` | `BIGINT` | PK | — | — |
+| `autor_id` | `VARCHAR(10)` | — | — | `participantes.id` |
+| `created_at` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `tipo` | `TEXT` | NOT NULL | — | — |
+| `alvo` | `TEXT` | NOT NULL | — | — |
+| `antes` | `JSONB` | — | — | — |
+| `depois` | `JSONB` | — | — | — |
+
+**Indexes:**
+- `idx_organograma_registro_autor` em `(autor_id)` (de `250_organograma.sql`)
+- `idx_organograma_registro_created_at` em `(created_at DESC)` (de `250_organograma.sql`)
+
 ---
 
-**Resumo:** 179 tabelas vivas.
+**Resumo:** 181 tabelas vivas.
