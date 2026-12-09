@@ -44,6 +44,11 @@ EXCECOES = {
     # Recebido sem login. O token é a credencial, e o banco guarda só o hash.
     "GET /nsp/recebimento/{token}",
     "POST /nsp/recebimento/{token}/recebido",
+    # O ok da notificação externa (issue #2533): o titular da Farmácia e o da
+    # CCIH não são do Núcleo. Pede login, e o serviço confere quem responde
+    # pelo setor (ou a Presidência, na transfusão).
+    "GET /nsp/notificacao-externa/{encaminhamento_id}",
+    "POST /nsp/notificacao-externa/{encaminhamento_id}/ok",
 }
 
 # As rotas com "nsp" no caminho que moram noutro módulo, com o gate dele: a
