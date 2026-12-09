@@ -38,6 +38,10 @@ SEM_CHAMADOR_NO_APP = {
     # trilha do QR (card #2530) e a triagem (card #2532) passam a ler; o teste
     # abaixo tira daqui quando a primeira importar.
     "app.services.seguranca_do_paciente.formulario_do_notivisa": "chamador no card #2530",
+    # Leitura e conferência do Código da gravação (issue #2597), que a entrada
+    # do Fireflies (card #2598) e o Comitê (card #2602) passam a chamar; o
+    # teste abaixo tira daqui quando a primeira importar.
+    "app.services.codigo_da_gravacao": "chamador no card #2598",
 }
 
 
