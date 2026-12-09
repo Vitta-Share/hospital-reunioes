@@ -78,7 +78,9 @@ def _setor_de_cima_valido(supabase: Client, responde_a_id: str | None) -> None:
         raise _recusa("Escolha um Setor de cima que esteja ativo.")
 
 
-def _registrar(supabase: Client, ator: dict, tipo: str, alvo: str, antes: dict | None, depois: dict | None) -> None:
+def _registrar_mudanca(
+    supabase: Client, ator: dict, tipo: str, alvo: str, antes: dict | None, depois: dict | None
+) -> None:
     organograma.registrar(supabase, autor_id=ator.get("id"), tipo=tipo, alvo=alvo, antes=antes, depois=depois)
 
 
@@ -221,7 +223,7 @@ async def criar_setor(
     if not linhas:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Não foi possível criar o Setor.")
     setor = linhas[0]
-    _registrar(
+    _registrar_mudanca(
         supabase, ator, "setor_criado", str(setor["id"]), None, {"nome": nome, "responde_a_id": corpo.responde_a_id}
     )
     return setor
@@ -254,7 +256,7 @@ async def renomear_setor(
     for tabela in ("ouvidoria_setor_responsaveis", "ouvidoria_protocolos"):
         supabase.table(tabela).update({"setor": nome}).eq("setor", antigo).execute()
 
-    _registrar(supabase, ator, "setor_renomeado", setor_id, {"nome": antigo}, {"nome": nome})
+    _registrar_mudanca(supabase, ator, "setor_renomeado", setor_id, {"nome": antigo}, {"nome": nome})
     return (atualizado or [setor])[0]
 
 
@@ -276,7 +278,7 @@ async def mover_setor(
     atualizado = (
         supabase.table("setores").update({"responde_a_id": corpo.responde_a_id}).eq("id", setor_id).execute().data
     )
-    _registrar(
+    _registrar_mudanca(
         supabase, ator, "setor_movido", setor_id, {"responde_a_id": antes}, {"responde_a_id": corpo.responde_a_id}
     )
     return (atualizado or [setor])[0]
@@ -298,7 +300,7 @@ async def desativar_setor(
     if motivo:
         raise _recusa(motivo)
     atualizado = supabase.table("setores").update({"ativo": False}).eq("id", setor_id).execute().data
-    _registrar(supabase, ator, "setor_desativado", setor_id, {"ativo": True}, {"ativo": False})
+    _registrar_mudanca(supabase, ator, "setor_desativado", setor_id, {"ativo": True}, {"ativo": False})
     return (atualizado or [setor])[0]
 
 
@@ -332,7 +334,7 @@ async def incluir_lider(
     supabase.table("setor_lideres").insert(
         {"setor_id": setor_id, "participante_id": corpo.participante_id, "created_by": ator.get("id")}
     ).execute()
-    _registrar(supabase, ator, "lider_incluido", setor_id, None, {"participante_id": corpo.participante_id})
+    _registrar_mudanca(supabase, ator, "lider_incluido", setor_id, None, {"participante_id": corpo.participante_id})
     return {"setor_id": setor_id, "participante_id": corpo.participante_id}
 
 
@@ -352,7 +354,7 @@ async def tirar_lider(
         .data
     )
     if apagadas:
-        _registrar(supabase, ator, "lider_retirado", setor_id, {"participante_id": participante_id}, None)
+        _registrar_mudanca(supabase, ator, "lider_retirado", setor_id, {"participante_id": participante_id}, None)
     return {"setor_id": setor_id, "participante_id": participante_id}
 
 
@@ -377,7 +379,7 @@ async def mudar_visao(
         if atual is None or atual.visao_liberada == corpo.liberada:
             continue
         supabase.table("setores").update({"visao_liberada": corpo.liberada}).eq("id", alvo).execute()
-        _registrar(
+        _registrar_mudanca(
             supabase,
             ator,
             "visao_liberada",
@@ -406,7 +408,7 @@ async def marcar_hospital_inteiro(
         supabase.table("participantes").update({"ve_hospital_inteiro": corpo.ve_hospital_inteiro}).eq(
             "id", participante_id
         ).execute()
-        _registrar(
+        _registrar_mudanca(
             supabase,
             ator,
             "marca_hospital_inteiro",
