@@ -20,6 +20,7 @@ import {
   MapPinned,
   MessageSquare,
   MessageSquareText,
+  Network,
   RefreshCw,
   Scale,
   ScrollText,
@@ -32,6 +33,7 @@ import {
 
 import type { CurrentParticipante } from "@/hooks/useCurrentParticipante";
 import {
+  HREF_DA_MINHA_EQUIPE,
   HREF_DA_OUVIDORIA,
   HREF_DA_SEGURANCA_DO_PACIENTE,
   HREF_DE_NOTIFICAR,
@@ -176,6 +178,7 @@ export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoM
       itens: [
         ...se(tem("/contas-medicas"), { href: "/contas-medicas", label: "Contas médicas", icon: Banknote }),
         ...comiteDeConduta(tem),
+        ...se(tem(HREF_DA_MINHA_EQUIPE), { href: HREF_DA_MINHA_EQUIPE, label: "Minha equipe", icon: Network }),
       ],
     },
     {
