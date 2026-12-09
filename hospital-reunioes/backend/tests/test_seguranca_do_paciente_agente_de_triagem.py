@@ -596,6 +596,25 @@ def test_a_saida_passa_pelo_sanitizador(monkeypatch, agente_ligado):
     assert triagem["justificativa"] == "Dose dez vezes maior, houve sangramento."
 
 
+def test_as_perguntas_de_esclarecimento_ficam_para_quem_investiga_e_nao_vao_a_quem_notificou(
+    monkeypatch, agente_ligado
+):
+    from app.services.seguranca_do_paciente import esclarecimentos
+
+    perguntas = ["Qual era a dose prescrita no prontuário?", "A bomba foi conferida na troca do plantão?"]
+    _com_modelo(monkeypatch, {**SUGESTAO_DA_BOMBA, "perguntas_de_esclarecimento": perguntas})
+    banco = _banco_com(NOTIFICACAO_IDENTIFICADA)
+
+    _triar(banco)
+
+    [triagem] = banco.triagens
+    assert triagem["perguntas_de_esclarecimento"] == perguntas
+    assert triagem["perguntas_ao_notificante"] == []
+    assert esclarecimentos.para_quem_investiga(banco, NOTIFICACAO_IDENTIFICADA["id"]) == perguntas
+    abertas, _ = esclarecimentos.pendentes(banco, NOTIFICACAO_IDENTIFICADA["id"])
+    assert abertas == []
+
+
 def test_sem_o_agente_ligado_a_notificacao_fica_para_classificar_manualmente(monkeypatch):
     monkeypatch.setattr(settings, "anthropic_api_key", "chave-de-teste")
     monkeypatch.setattr(settings, "nsp_agente_ligado", False)
@@ -883,6 +902,30 @@ def test_o_kit_diz_o_que_o_agente_de_triagem_faz():
         "144 casos",
     ):
         assert termo in secao, termo
+
+
+def test_o_kit_diz_que_o_agente_classifica_no_tipo_do_notivisa():
+    secao = _secao_do_kit("O que já está no ar")
+    for termo in (
+        "o tipo do Notivisa (um dos 22 tipos do formulário do Núcleo",
+        "As 19 categorias próprias saíram",
+        "perguntas de esclarecimento para quem investiga",
+        "as perguntas não vão mais a quem notificou",
+        'marcado "possível" pelo agente já conta as 72 horas',
+        "confirma ou descarta o evento, sempre com o motivo",
+    ):
+        assert termo in secao, termo
+    assert "categoria e incidente" not in secao
+    assert "até duas perguntas curtas a quem notificou." not in secao.split("Antes disso")[0]
+
+
+def test_a_secao_13_da_base_nao_fala_mais_em_time_de_tres_a_quatro():
+    base = BASE_DE_CONHECIMENTO.read_text(encoding="utf-8")
+    secao_13 = base.split("### 13. INVESTIGAÇÃO E PLANO DE AÇÃO", 1)[1].split("\n### ", 1)[0]
+    assert "Três a quatro" not in secao_13
+    assert "Uma pessoa só" in secao_13
+    assert "trio investigador" not in base
+    assert "Time de investigação" not in secao_13
 
 
 def test_o_kit_nao_diz_mais_que_a_triagem_nao_chegou():

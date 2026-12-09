@@ -55,7 +55,8 @@ _FUSO = ZoneInfo("America/Sao_Paulo")
 EIXOS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("natureza", "Natureza", ("natureza",)),
     ("grau_de_dano", "Grau de dano", ("grau_de_dano",)),
-    ("categoria", "Categoria", ("categoria",)),
+    # A divergência "categoria" é das decisões de antes do tipo do Notivisa (issue #2532).
+    ("tipo", "Tipo do Notivisa", ("notivisa", "categoria")),
     ("faixa", "Faixa", ("faixa",)),
     ("canal", "Canal", ("canais",)),
     ("marcadores", "Marcadores", ("evento", "iras", "risco_de_imagem", "protocolo_basico")),
@@ -550,7 +551,7 @@ def _lote(pares: list[tuple[dict, dict]], hoje: date) -> tuple[list[str], bool]:
     ], percentual < CONCORDANCIA_MINIMA_DO_LOTE
 
 
-_CAMPOS_DA_MUDANCA = ("natureza", "grau_de_dano", "categoria", "faixa")
+_CAMPOS_DA_MUDANCA = ("natureza", "grau_de_dano", "categoria", "notivisa_tipo", "destino", "faixa")
 _RESPONDIDAS_NO_MINIMO = 30
 
 

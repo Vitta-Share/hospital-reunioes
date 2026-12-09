@@ -736,6 +736,11 @@ def decidir(
         if sugestao.get("evento_situacao") == POSSIVEL:
             raise ClassificacaoInvalidaError(MENSAGEM_DO_POSSIVEL)
         campos = {campo: sugestao.get(campo) for campo in _CAMPOS_DA_CLASSIFICACAO}
+        campos["notivisa_sublista"] = campos["notivisa_sublista"] or {}
+        if campos["destino"] is None:
+            # A sugestão de antes do tipo do Notivisa (issue #2532) só tem a
+            # categoria antiga, que decide o sistema de destino.
+            campos["categoria"] = sugestao.get("categoria")
         divergentes: list[str] | None = []
     else:
         campos = _validar(classificacao, sugestao)
