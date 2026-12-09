@@ -34,10 +34,6 @@ SEM_CHAMADOR_NO_APP = {
     # investigação (issue #2536) passa a chamar; o teste abaixo tira daqui
     # quando ela importar.
     "app.services.seguranca_do_paciente.diretora_medica": "chamador no card #2536",
-    # Leitura e conferência do Código da gravação (issue #2597), que a entrada
-    # do Fireflies (card #2598) e o Comitê (card #2602) passam a chamar; o
-    # teste abaixo tira daqui quando a primeira importar.
-    "app.services.codigo_da_gravacao": "chamador no card #2598",
 }
 
 

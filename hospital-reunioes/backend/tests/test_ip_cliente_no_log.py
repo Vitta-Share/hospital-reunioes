@@ -420,6 +420,11 @@ SEM_ANONIMATO_A_PROTEGER = {
     # Resend, e não a pessoa que escreveu o e-mail: o IP de origem não é o de
     # manifestante nenhum, então não há anonimato a proteger nele.
     "POST /api/webhooks/resend",
+    # Callback servidor a servidor do Fireflies (issue #2598, ADR 0114),
+    # provado pelo HMAC do `FIREFLIES_WEBHOOK_SECRET`. Quem chega aqui é a
+    # infraestrutura do Fireflies avisando que uma gravação foi transcrita, e
+    # não uma pessoa: não há anonimato a proteger no IP de origem.
+    "POST /api/webhooks/fireflies",
     # As rotas da Ana pedem `X-API-Key` (`require_ana_api_key`), que é
     # credencial de máquina; o schema não as marca porque a checagem é de header
     # e não um esquema de segurança declarado. Não há visitante anônimo aqui.
