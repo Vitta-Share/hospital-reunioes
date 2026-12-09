@@ -1,5 +1,5 @@
 -- =====================================================
--- Migration 254: o encaminhamento da notificação externa à Farmácia, à CCIH
+-- Migration 256: o encaminhamento da notificação externa à Farmácia, à CCIH
 -- e à Agência Transfusional (issue #2533, PRD #2475)
 -- =====================================================
 -- O que entra:
@@ -112,4 +112,4 @@ $$;
 COMMIT;
 
 -- recibo: a subida espera este número no /api/health (issue #969)
-INSERT INTO migracoes_aplicadas (numero) VALUES (254) ON CONFLICT (numero) DO NOTHING;
+INSERT INTO migracoes_aplicadas (numero) VALUES (256) ON CONFLICT (numero) DO NOTHING;

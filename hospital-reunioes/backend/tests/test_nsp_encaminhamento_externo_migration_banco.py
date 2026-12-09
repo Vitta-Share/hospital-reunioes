@@ -1,8 +1,8 @@
-"""A migration 254, a notificação externa do Núcleo, num Postgres de verdade
+"""A migration 256, a notificação externa do Núcleo, num Postgres de verdade
 (issue #2533).
 
 Sobe um Postgres descartável com o registro de e-mail como a 218 deixou,
-aplica a 254 duas vezes e prova no banco:
+aplica a 256 duas vezes e prova no banco:
 
 - os marcos do e-mail ao setor e ao Núcleo entram somados aos que a
   constraint já aceitava, inclusive o da 218 e o de uma migration irmã;
@@ -25,7 +25,7 @@ from test_seguranca_do_paciente_ao_confirmar_migration_banco import MIGRATION as
 
 from app.services.seguranca_do_paciente import ao_confirmar, encaminhamento_externo
 
-MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "254_nsp_encaminhamento_externo.sql"
+MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "256_nsp_encaminhamento_externo.sql"
 
 
 @pytest.fixture(scope="module")
@@ -36,7 +36,7 @@ def banco():
             pytest.fail("O CI precisa do initdb para provar a migration da notificação externa no banco.")
         pytest.skip("Sem initdb nesta máquina.")
     pg = _Postgres(bindir)
-    pg.porta = "54254"
+    pg.porta = "54256"
     pg.subir()
     try:
         pg.ok(ESQUEMA_ANTERIOR)
