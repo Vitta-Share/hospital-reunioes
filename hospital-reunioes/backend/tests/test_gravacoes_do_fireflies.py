@@ -17,7 +17,7 @@ from banco_em_memoria import Banco
 
 from app.config import settings
 from app.pipeline import orchestrator
-from app.services import fireflies_client, gravacoes_do_fireflies, relogio
+from app.services import fireflies_client, gravacoes_do_fireflies, relogio, storage
 from app.services.inicio import fonte_reunioes
 
 DIA = dt.date(2026, 12, 9)
@@ -87,6 +87,26 @@ def mundo(monkeypatch, relogio_parado, transporte_falso):
     monkeypatch.setattr(fireflies_client, "transcricao", fireflies.transcricao)
     monkeypatch.setattr(fireflies_client, "apagar", fireflies.apagar)
 
+    # "guardar" entra na ordem quando a gravação fica de fato no app: a
+    # Transcrição no storage (entregue) ou o texto no recibo (na fila).
+    upload_de_verdade = storage.upload_file
+
+    def upload_anotado(*a, **kw):
+        url = upload_de_verdade(*a, **kw)
+        if url:
+            ordem.append("guardar")
+        return url
+
+    monkeypatch.setattr(storage, "upload_file", upload_anotado)
+    atualizar_de_verdade = gravacoes_do_fireflies._atualizar_recibo
+
+    def atualizar_anotado(supabase, meeting_id, campos):
+        atualizar_de_verdade(supabase, meeting_id, campos)
+        if campos.get("texto"):
+            ordem.append("guardar")
+
+    monkeypatch.setattr(gravacoes_do_fireflies, "_atualizar_recibo", atualizar_anotado)
+
     atas: list[dict] = []
 
     def pipeline_falso(supabase, id_reuniao, file_bytes, texto_extraido, extensao, tipo_reuniao):
@@ -139,7 +159,7 @@ def test_gravacao_com_codigo_valido_da_mesma_data_chega_a_reuniao_e_gera_a_ata_u
     assert _reuniao_no_banco(mundo.banco)["url_transcricao"]
     assert mundo.atas == [{"id_reuniao": "REU-0001", "texto": texto, "extensao": ".txt", "tipo": "Gerencial"}]
     assert mundo.fireflies.apagadas == ["01KOK"]
-    assert mundo.ordem == ["apagar", "ata"]
+    assert mundo.ordem == ["guardar", "apagar", "ata"]
     recibo = _recibo(mundo.banco, "01KOK")
     assert recibo["estado"] == "entregue"
     assert recibo["id_reuniao"] == "REU-0001"
@@ -160,7 +180,7 @@ def test_o_mesmo_meeting_id_duas_vezes_gera_uma_ata_so(mundo):
     assert len(mundo.banco.tabelas["gravacoes_do_fireflies"]) == 1
     # O segundo aviso para no recibo: nem vira segunda gravação na fila.
     assert _recibo(mundo.banco, "01KDUAS")["estado"] == "entregue"
-    assert mundo.ordem == ["apagar", "ata"]
+    assert mundo.ordem == ["guardar", "apagar", "ata"]
 
 
 def test_reuniao_do_nucleo_com_codigo_n_chega_pelo_mesmo_caminho(mundo):
@@ -265,6 +285,20 @@ def test_a_gravacao_da_fila_tambem_sai_do_fireflies_depois_de_guardada(mundo):
 
     assert mundo.fireflies.apagadas == ["01KFILA2"]
     assert _recibo(mundo.banco, "01KFILA2")["apagar_pendente"] is False
+    assert mundo.ordem == ["guardar", "apagar"]
+
+
+def test_upload_da_transcricao_que_falha_nao_apaga_no_fireflies(mundo, monkeypatch):
+    monkeypatch.setattr(storage, "upload_file", lambda *_a, **_kw: None)
+    mundo.gravar("01KSEMUPLOAD", "R-48272")
+
+    gravacoes_do_fireflies.receber(mundo.banco, "01KSEMUPLOAD")
+
+    assert mundo.fireflies.apagadas == []
+    assert mundo.ordem == []
+    assert mundo.atas == []
+    assert _recibo(mundo.banco, "01KSEMUPLOAD")["estado"] == "falhou"
+    assert _reuniao_no_banco(mundo.banco)["status_ata"] == "PROGRAMADA"
 
 
 # ─── Avisos ──────────────────────────────────────────────────────────────────
