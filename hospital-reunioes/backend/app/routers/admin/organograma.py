@@ -133,6 +133,15 @@ async def ver_organograma(supabase: Client = Depends(get_supabase_client)):
     return {"setores": resposta, "marcados": [_pessoa(p) for p in marcados]}
 
 
+def _ids_da_linha(linha: dict) -> list:
+    """Autor, alvo e os ids do antes e do depois de uma linha do registro."""
+    ids = [linha.get("autor_id"), linha.get("alvo")]
+    for lado in (linha.get("antes"), linha.get("depois")):
+        if isinstance(lado, dict):
+            ids += [lado.get("responde_a_id"), lado.get("participante_id")]
+    return ids
+
+
 @router.get("/registro")
 async def ver_registro(supabase: Client = Depends(get_supabase_client)):
     """O registro de mudanças, do mais novo para o mais antigo, com o nome de
@@ -146,7 +155,7 @@ async def ver_registro(supabase: Client = Depends(get_supabase_client)):
         .data
         or []
     )
-    ids_pessoas = sorted({str(x) for linha in linhas for x in (linha.get("autor_id"), linha.get("alvo")) if x})
+    ids_pessoas = sorted({str(x) for linha in linhas for x in _ids_da_linha(linha) if x})
     nomes = (
         {
             p["id"]: p.get("nome_completo")
@@ -162,6 +171,12 @@ async def ver_registro(supabase: Client = Depends(get_supabase_client)):
             **linha,
             "autor_nome": nomes.get(linha.get("autor_id")),
             "alvo_nome": setores.get(linha.get("alvo")) or nomes.get(linha.get("alvo")),
+            # Os nomes dos ids que aparecem no antes e no depois (Setor de cima, Líder).
+            "nomes": {
+                str(x): setores.get(x) or nomes.get(x)
+                for x in _ids_da_linha(linha)[2:]
+                if x and (setores.get(x) or nomes.get(x))
+            },
         }
         for linha in linhas
     ]

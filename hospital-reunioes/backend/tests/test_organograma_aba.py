@@ -283,6 +283,7 @@ class TestMudancasGravamNoRegistro:
         assert corpo[0]["autor_nome"] == "Ana Admin"
         assert corpo[0]["alvo_nome"] == "Farmácia"
         assert corpo[0]["created_at"] == "2026-12-02T10:00:00Z"
+        assert corpo[0]["nomes"] == {"dir": "Diretoria"}
 
 
 class TestRecusas:
