@@ -78,10 +78,10 @@ class TestLerPlanilha:
         assert [(p.nome, p.unidade) for p in lida.pessoas] == [("Dora Dias", "ENF")]
 
     def test_arquivo_que_nao_e_planilha_e_recusado(self):
-        with pytest.raises(planilha.PlanilhaInvalida):
+        with pytest.raises(planilha.PlanilhaInvalidaError):
             planilha.ler_planilha(b"isto nao e um xlsx")
 
     def test_unidade_que_responde_a_unidade_inexistente_e_recusada(self):
         conteudo = montar_xlsx([("ENF", "Enfermagem", "", "NAOTEM")], [])
-        with pytest.raises(planilha.PlanilhaInvalida, match="NAOTEM"):
+        with pytest.raises(planilha.PlanilhaInvalidaError, match="NAOTEM"):
             planilha.ler_planilha(conteudo)
