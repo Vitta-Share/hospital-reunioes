@@ -78,3 +78,72 @@ def conferir(supabase) -> dict | None:
             tentados += 1
             gravacoes_do_fireflies._apagar_no_fireflies(supabase, linha["meeting_id"])
     return {"entraram": entraram, "apagar_tentado": tentados}
+
+
+def _facilitadores(supabase) -> list[str]:
+    """Quem conduz alguma Reunião viva e ainda entra no app."""
+    reunioes = acesso_a_dados.executar(
+        supabase.table("reunioes").select("facilitador_id").is_("deleted_at", "null").not_.is_("facilitador_id", "null")
+    )
+    ids = sorted({r["facilitador_id"] for r in reunioes or [] if r.get("facilitador_id")})
+    if not ids:
+        return []
+    pessoas = acesso_a_dados.executar(supabase.table("participantes").select("id").in_("id", ids).eq("ativo", True))
+    return sorted(p["id"] for p in pessoas or [])
+
+
+def _mensagem_do_aviso(quantas: int) -> str:
+    restam = gravacoes_do_fireflies.DIAS_NA_FILA - DIA_DO_AVISO
+    if quantas == 1:
+        return (
+            f"1 Transcrição chegou do Fireflies há {DIA_DO_AVISO} dias sem Reunião. "
+            f"Ligue-a a uma Reunião: em {restam} dias o texto é apagado."
+        )
+    return (
+        f"{quantas} Transcrições chegaram do Fireflies há {DIA_DO_AVISO} dias sem Reunião. "
+        f"Ligue cada uma a uma Reunião: em {restam} dias o texto é apagado."
+    )
+
+
+def expirar_fila(supabase) -> dict:
+    """Apaga o texto da fila com 15 dias e avisa no sino, no sétimo dia, os
+    Facilitadores. Roda uma vez por dia: a Transcrição que está entre 7 e 8
+    dias na fila entra no aviso de um dia só."""
+    agora = relogio.agora()
+    apagadas = acesso_a_dados.executar(
+        supabase.table(TABELA)
+        .update({"estado": APAGADA, "texto": None, "titulo": None, "updated_at": agora.isoformat()})
+        .eq("estado", gravacoes_do_fireflies.NA_FILA)
+        .lte("expira_em", agora.isoformat())
+    )
+    for linha in apagadas or []:
+        logger.info("[Fireflies] meeting_id=%s estado=%s", linha["meeting_id"], APAGADA)
+
+    faltam = dt.timedelta(days=gravacoes_do_fireflies.DIAS_NA_FILA - DIA_DO_AVISO)
+    no_setimo_dia = acesso_a_dados.executar(
+        supabase.table(TABELA)
+        .select("meeting_id")
+        .eq("estado", gravacoes_do_fireflies.NA_FILA)
+        .gt("expira_em", (agora + faltam - dt.timedelta(days=1)).isoformat())
+        .lte("expira_em", (agora + faltam).isoformat())
+    )
+    quantas = len(no_setimo_dia or [])
+    avisados: list[str] = []
+    if quantas:
+        avisados = _facilitadores(supabase)
+        if avisados:
+            mensagem = _mensagem_do_aviso(quantas)
+            acesso_a_dados.executar(
+                supabase.table("notificacoes").insert(
+                    [
+                        {
+                            "destinatario_id": pessoa,
+                            "tipo": "PRAZO_PROXIMO",
+                            "titulo": TITULO_DO_AVISO,
+                            "mensagem": mensagem,
+                        }
+                        for pessoa in avisados
+                    ]
+                )
+            )
+    return {"apagadas": len(apagadas or []), "no_setimo_dia": quantas, "avisados": len(avisados)}

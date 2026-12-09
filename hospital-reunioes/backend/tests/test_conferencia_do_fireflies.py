@@ -223,3 +223,112 @@ def test_fireflies_fora_do_ar_nao_quebra_a_conferencia(mundo):
 
     assert conferencia_do_fireflies.conferir(mundo.banco) is None
     assert mundo.banco.tabelas["gravacoes_do_fireflies"] == []
+
+
+# ─── Expiração da fila, uma vez por dia ──────────────────────────────────────
+
+
+def _na_fila(meeting_id: str, chegou_ha: dt.timedelta) -> dict:
+    """O recibo na fila que chegou há `chegou_ha` (expira 15 dias depois)."""
+    chegada = AGORA - chegou_ha
+    return _recibo(
+        meeting_id,
+        estado="na_fila",
+        titulo="Reunião de corredor",
+        texto="Ana Facilitadora: Bom dia a todos.\n",
+        expira_em=(chegada + dt.timedelta(days=15)).isoformat(),
+    )
+
+
+def test_texto_da_fila_com_15_dias_e_apagado(mundo):
+    mundo.banco.tabelas["gravacoes_do_fireflies"] += [
+        _na_fila("01KVELHA", dt.timedelta(days=15, minutes=1)),
+        _na_fila("01KNOVA", dt.timedelta(days=14, hours=23)),
+        _recibo("01KENTREGUE", expira_em=(AGORA - dt.timedelta(days=1)).isoformat()),
+    ]
+
+    conferencia_do_fireflies.expirar_fila(mundo.banco)
+
+    recibos = _recibos(mundo.banco)
+    assert recibos["01KVELHA"]["estado"] == "apagada"
+    assert recibos["01KVELHA"]["texto"] is None
+    assert recibos["01KVELHA"]["titulo"] is None
+    assert recibos["01KNOVA"]["estado"] == "na_fila"
+    assert recibos["01KNOVA"]["texto"]
+    assert recibos["01KENTREGUE"]["estado"] == "entregue"
+
+
+def test_no_setimo_dia_os_facilitadores_recebem_o_aviso_no_sino_sem_email(mundo):
+    mundo.banco.tabelas["participantes"] += [
+        _pessoa("P02", "Bia Facilitadora"),
+        _pessoa("P03", "Caio Inativo", ativo=False),
+        _pessoa("P04", "Duda Sem Reunião"),
+    ]
+    mundo.banco.tabelas["reunioes"] += [
+        _reuniao(id_reuniao="REU-0002", facilitador_id="P02", codigo_gravacao="R-10009"),
+        _reuniao(id_reuniao="REU-0003", facilitador_id="P03", codigo_gravacao="R-10017"),
+        _reuniao(id_reuniao="REU-0004", facilitador_id="P04", codigo_gravacao="R-10025", deleted_at="2026-12-01"),
+    ]
+    mundo.banco.tabelas["gravacoes_do_fireflies"] += [
+        _na_fila("01KSETE", dt.timedelta(days=7, hours=2)),
+        _na_fila("01KSETETAMBEM", dt.timedelta(days=7, hours=20)),
+        _na_fila("01KSEIS", dt.timedelta(days=6, hours=23)),
+        _na_fila("01KOITO", dt.timedelta(days=8, hours=1)),
+    ]
+
+    conferencia_do_fireflies.expirar_fila(mundo.banco)
+
+    avisos = mundo.banco.tabelas["notificacoes"]
+    assert sorted(a["destinatario_id"] for a in avisos) == ["P01", "P02"]
+    for aviso in avisos:
+        assert aviso["titulo"] == "Transcrição na fila do Fireflies"
+        assert aviso["mensagem"] == (
+            "2 Transcrições chegaram do Fireflies há 7 dias sem Reunião. "
+            "Ligue cada uma a uma Reunião: em 8 dias o texto é apagado."
+        )
+        assert "corredor" not in aviso["mensagem"]
+    assert mundo.emails.enviados == []
+
+
+def test_uma_transcricao_no_setimo_dia_tem_aviso_no_singular(mundo):
+    mundo.banco.tabelas["gravacoes_do_fireflies"].append(_na_fila("01KSETE", dt.timedelta(days=7, hours=2)))
+
+    conferencia_do_fireflies.expirar_fila(mundo.banco)
+
+    (aviso,) = mundo.banco.tabelas["notificacoes"]
+    assert aviso["mensagem"] == (
+        "1 Transcrição chegou do Fireflies há 7 dias sem Reunião. Ligue-a a uma Reunião: em 8 dias o texto é apagado."
+    )
+
+
+def test_o_agendador_roda_a_conferencia_a_cada_15_minutos_e_a_fila_uma_vez_por_dia(monkeypatch):
+    from app.cron import scheduler
+
+    class Agendador:
+        def __init__(self):
+            self.jobs: dict = {}
+
+        def add_job(self, funcao, gatilho, **kw):
+            self.jobs[funcao] = (gatilho, kw)
+
+        def start(self):
+            pass
+
+    agendador = Agendador()
+    monkeypatch.setattr(scheduler, "scheduler", agendador)
+
+    scheduler.start_scheduler()
+
+    gatilho, kw = agendador.jobs[scheduler.conferir_fireflies]
+    assert (gatilho, kw["minutes"]) == ("interval", 15)
+    gatilho, kw = agendador.jobs[scheduler.expirar_fila_do_fireflies]
+    assert gatilho == "cron"
+    assert "minutes" not in kw
+
+
+def test_sem_transcricao_no_setimo_dia_ninguem_e_avisado(mundo):
+    mundo.banco.tabelas["gravacoes_do_fireflies"].append(_na_fila("01KSEIS", dt.timedelta(days=6)))
+
+    conferencia_do_fireflies.expirar_fila(mundo.banco)
+
+    assert mundo.banco.tabelas["notificacoes"] == []

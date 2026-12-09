@@ -106,11 +106,21 @@ Jobs:
      registra a eliminação na trilha e avisa a coordenação do vencimento da guarda
      do papel, sem nada do caso no e-mail (issue #1838). Caso congelado fica de
      fora. Idempotente: o eliminado não volta à fila e o aviso sai uma vez. Sem IA.
+ 26. conferir_fireflies: a cada 15 minutos, lê as gravações das últimas 26 horas no
+     Fireflies e faz entrar pelo mesmo caminho do aviso a que não tem recibo; tenta
+     de novo o apagar pendente, até 10 apagamentos por rodada (issue #2600, ADR
+     0114, decisão 10). Idempotente: o recibo é um por `meeting_id`. Sem
+     FIREFLIES_API_KEY, não faz nada.
+ 27. expirar_fila_do_fireflies: 04:20 diário, apaga o texto dos recibos "na fila"
+     com 15 dias e avisa no sino dos Facilitadores, sem e-mail, as Transcrições no
+     sétimo dia da fila (issue #2600, ADR 0114, decisão 11). Sem IA.
 
 Nenhum job dispara IA por conta própria (ADR 0082): a recomendação da Validação
 e o segundo agente de Contas médicas rodam só pelo botão da tela. A fila de
 contas (11) só analisa a conta que alguém enviou, e as sugestões de ação do
-relatório da Ouvidoria são a exceção registrada na ADR. Job novo que chame IA
+relatório da Ouvidoria são a exceção registrada na ADR. A conferência do
+Fireflies (26) gera a Ata da gravação que casou, como o aviso faria: o gesto
+humano é encerrar a gravação (ADR 0114, decisão 10). Job novo que chame IA
 pede uma ADR que emende a 0082.
 """
 
@@ -718,6 +728,35 @@ def apagar_transcricoes_do_nucleo() -> None:
         logger.info(f"[Cron] Transcrições do Núcleo apagadas: {apagadas}")
 
 
+def conferir_fireflies() -> None:
+    """A conferência periódica do Fireflies (issue #2600, ADR 0114, decisão
+    10). A regra, a cota de apagamentos e a falta da chave vivem no serviço;
+    aqui, só o relógio."""
+    from app.services import conferencia_do_fireflies
+
+    try:
+        resultado = conferencia_do_fireflies.conferir(_supabase())
+    except Exception as e:
+        logger.error(f"[Cron] Erro em conferir_fireflies: {type(e).__name__}")
+        return
+    if resultado and (resultado["entraram"] or resultado["apagar_tentado"]):
+        logger.info(f"[Cron] Conferência do Fireflies: {resultado}")
+
+
+def expirar_fila_do_fireflies() -> None:
+    """O texto da fila do Fireflies com 15 dias e o aviso do sétimo dia no
+    sino (issue #2600, ADR 0114, decisão 11)."""
+    from app.services import conferencia_do_fireflies
+
+    try:
+        resultado = conferencia_do_fireflies.expirar_fila(_supabase())
+    except Exception as e:
+        logger.error(f"[Cron] Erro em expirar_fila_do_fireflies: {type(e).__name__}")
+        return
+    if resultado["apagadas"] or resultado["avisados"]:
+        logger.info(f"[Cron] Fila do Fireflies: {resultado}")
+
+
 def _registrar_entrega(competencia: str, entrega, rotulo: str = "Relatório quinzenal") -> None:
     """Escreve no log o que aconteceu com uma tentativa de entrega.
 
@@ -836,6 +875,24 @@ def start_scheduler() -> None:
         hour=5,
         minute=30,
         id="reconciliar_clicksign",
+        replace_existing=True,
+    )
+    # Fireflies (issue #2600): a conferência pega o aviso que se perdeu; a
+    # janela de 26 horas cobre o deploy que pula rodadas, e o recibo segura a
+    # segunda Ata. A fila expira de madrugada, como as outras retenções.
+    scheduler.add_job(
+        conferir_fireflies,
+        "interval",
+        minutes=15,
+        id="conferencia_fireflies",
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        expirar_fila_do_fireflies,
+        "cron",
+        hour=4,
+        minute=20,
+        id="fila_fireflies",
         replace_existing=True,
     )
     # De hora em hora, sem hora fixa: o que importa é a frequência, e o job é
@@ -1078,7 +1135,8 @@ def start_scheduler() -> None:
         "agenda_regulatoria_nsp (05:45), recalibracao_agente_nsp (05:55), prazos_de_72_horas_nsp (de hora em hora), "
         "avisos_termo_e_vigencia_nsp (08:00), emails_nsp (a cada 10min), "
         "encerramento_atas_nsp (05:50), transcricoes_nsp (04:15), "
-        "fotografia_painel_reunioes (segunda, 07h a 12h)"
+        "fotografia_painel_reunioes (segunda, 07h a 12h), "
+        "conferencia_fireflies (a cada 15min), fila_fireflies (04:20)"
     )
 
 
