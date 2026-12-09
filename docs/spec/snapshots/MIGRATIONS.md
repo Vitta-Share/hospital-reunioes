@@ -1,6 +1,6 @@
 # MIGRATIONS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T22:44+0000 -->
+<!-- last_update: 2026-12-09T22:50+0000 -->
 
 Ordem cronológica das migrations do Postgres do Hospital Reuniões.
 
@@ -245,6 +245,7 @@ Ordem cronológica das migrations do Postgres do Hospital Reuniões.
 | 255 | `255_conduta_codigo_da_gravacao.sql` | o Código da gravação no Comitê de Conduta | 0 | 2 | 2 | 0 |
 | 256 | `256_nsp_numero_do_notivisa.sql` | o número do Notivisa na notificação externa (issue #2535, | 0 | 3 | 1 | 0 |
 | 257 | `257_nsp_mesmo_incidente.sql` | o mesmo incidente, o vínculo ao caso principal (issue | 0 | 3 | 3 | 0 |
+| 258 | `258_nsp_encaminhamento_externo.sql` | o encaminhamento da notificação externa à Farmácia, à CCIH | 0 | 0 | 1 | 0 |
 
 **Legenda:** C = CREATE TABLE · A = ALTER TABLE · I = CREATE INDEX · D = DROP.
-**Total:** 239 migrations.
+**Total:** 240 migrations.
