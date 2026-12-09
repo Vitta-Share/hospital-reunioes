@@ -307,3 +307,74 @@ def aviso_da_minha_vez(supabase, casos: list[dict]) -> str | None:
         f"{quantas} gravações esperam na fila do Comitê há {DIA_DO_AVISO} dias ou mais. "
         f"Puxe cada uma para um depoimento ou uma reunião: com {DIAS_NA_FILA} dias elas são apagadas."
     )
+
+
+# ── BUSCAR NA FILA: a fila Transcrições sem destino, das Reuniões ───────────
+
+
+def _depoimento_que_recebe(supabase, aberto: CasoAberto, depoimento_id: str) -> dict:
+    caso = aberto.caso
+    depoimento = depoimentos_do_caso._depoimento(supabase, caso["id"], depoimento_id)
+    depoimentos_do_caso._exigir_aberto(caso, depoimento)
+    if depoimento.get("sem_gravacao_em"):
+        raise DepoimentoRecusadoError(409, "Este depoimento foi registrado sem gravação.")
+    return depoimento
+
+
+def fila_das_reunioes(supabase, aberto: CasoAberto, depoimento_id: str) -> list[dict]:
+    """A fila Transcrições sem destino para o cartão do depoimento: data, hora
+    e duração. Nunca o título nem o texto."""
+    _depoimento_que_recebe(supabase, aberto, depoimento_id)
+    linhas = (
+        supabase.table(gravacoes_do_fireflies.TABELA)
+        .select("id, data, hora, duracao_minutos")
+        .eq("estado", gravacoes_do_fireflies.NA_FILA)
+        .order("data", desc=True)
+        .execute()
+        .data
+        or []
+    )
+    return [{campo: linha.get(campo) for campo in ("id", "data", "hora", "duracao_minutos")} for linha in linhas]
+
+
+def buscar_na_fila_das_reunioes(supabase, aberto: CasoAberto, depoimento_id: str, id_recibo: int) -> None:
+    """Puxa a Transcrição da fila das Reuniões para o depoimento. Aquela fila não
+    guarda áudio: o item do áudio fica "Não se aplica", com o motivo "A gravação
+    chegou sem código." O recibo sai de "na fila" numa gravação condicional do
+    banco, e quem chega depois leva 409."""
+    caso = aberto.caso
+    depoimento = _depoimento_que_recebe(supabase, aberto, depoimento_id)
+    tabela = gravacoes_do_fireflies.TABELA
+    tomados = (
+        supabase.table(tabela)
+        .update({"estado": gravacoes_do_fireflies.RECEBIDA})
+        .eq("id", id_recibo)
+        .eq("estado", gravacoes_do_fireflies.NA_FILA)
+        .execute()
+        .data
+        or []
+    )
+    if not tomados:
+        raise DepoimentoRecusadoError(409, JA_SAIU)
+    recibo = tomados[0]
+    texto = (recibo.get("texto") or "").encode("utf-8")
+    try:
+        antes = avisos.tarefas_antes(supabase, caso["id"])
+        trilha.registrar(supabase, caso["id"], aberto.autor_id, PUXOU, "puxou uma transcrição da fila das Reuniões")
+        depoimentos_do_caso.anexar_do_fireflies(supabase, depoimento["id"], transcricao=texto or None, audio=None)
+        depoimentos_do_caso._mudar(supabase, depoimento, {"audio_sem_codigo_em": relogio.agora().isoformat()})
+    except Exception:
+        supabase.table(tabela).update({"estado": gravacoes_do_fireflies.NA_FILA}).eq("id", id_recibo).execute()
+        raise
+    supabase.table(tabela).update(
+        {
+            "estado": gravacoes_do_fireflies.ENTREGUE,
+            "texto": None,
+            "titulo": None,
+            "updated_at": relogio.agora().isoformat(),
+        }
+    ).eq("id", id_recibo).execute()
+    logger.info("[Fireflies] recibo=%s estado=entregue ao depoimento", id_recibo)
+    if recibo.get("apagada_no_fireflies_em"):
+        depoimentos_do_caso.marcar_gravacao_apagada(supabase, depoimento["id"], recibo["apagada_no_fireflies_em"])
+    avisos.avisar_tarefas_novas(supabase, caso["id"], antes)

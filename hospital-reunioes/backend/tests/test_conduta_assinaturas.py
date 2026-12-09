@@ -501,11 +501,11 @@ class TestSemTermoAssinado:
 
         assert inicial.status_code == 200, inicial.text
         assert inicial.json() == {
-        "itens": [],
-        "termo_pendente": True,
-        "ve_a_fila_do_comite": False,
-        "aviso_da_fila_do_comite": None,
-    }
+            "itens": [],
+            "termo_pendente": True,
+            "ve_a_fila_do_comite": False,
+            "aviso_da_fila_do_comite": None,
+        }
         assert aberto.status_code == 403 and aberto.json() == RECUSA
         assert [t["acao"] for t in cenario.tabela("conduta_trilha")] == ["recebimento"]
 

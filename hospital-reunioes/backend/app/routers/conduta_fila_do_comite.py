@@ -58,3 +58,25 @@ async def puxar_da_fila_do_comite_para_a_reuniao(
 ) -> dict:
     _agir(fila_do_comite.puxar_para_a_reuniao, supabase, aberto, str(item_id))
     return {"ok": True}
+
+
+@router.get("/casos/{caso_id}/depoimentos/{depoimento_id}/fila-das-reunioes")
+async def buscar_na_fila_das_reunioes(
+    depoimento_id: UUID,
+    aberto: CasoAberto = Depends(portao_da_acao),
+    supabase: Client = Depends(get_supabase_client),
+) -> dict:
+    """BUSCAR NA FILA: a fila Transcrições sem destino, com data, hora e
+    duração, sem o título nem o texto."""
+    return {"itens": _agir(fila_do_comite.fila_das_reunioes, supabase, aberto, str(depoimento_id))}
+
+
+@router.post("/casos/{caso_id}/depoimentos/{depoimento_id}/fila-das-reunioes/{id_recibo}")
+async def puxar_da_fila_das_reunioes_para_o_depoimento(
+    depoimento_id: UUID,
+    id_recibo: int,
+    aberto: CasoAberto = Depends(portao_da_acao),
+    supabase: Client = Depends(get_supabase_client),
+) -> dict:
+    _agir(fila_do_comite.buscar_na_fila_das_reunioes, supabase, aberto, str(depoimento_id), id_recibo)
+    return {"ok": True}

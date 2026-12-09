@@ -304,3 +304,64 @@ class TestExpiracao:
         _faltam(mundo, item_id, 3)
 
         assert _aviso(mundo, MEMBRO) is None
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# BUSCAR NA FILA traz da fila das Reuniões; o áudio fica "Não se aplica"
+# ═══════════════════════════════════════════════════════════════════════════
+
+SEM_CODIGO = "Conversa com o Fulano"
+
+
+def _na_fila_das_reunioes(mundo, meeting_id: str = "01KREU") -> int:
+    mundo.gravar(meeting_id, titulo=SEM_CODIGO)
+    assert gravacoes_do_fireflies.receber(mundo.banco, meeting_id) == "na_fila"
+    recibo = _recibo(mundo, meeting_id)
+    recibo["id"] = 7  # o id do recibo é BIGINT (migration 254)
+    return recibo["id"]
+
+
+class TestBuscarNaFila:
+    def test_buscar_na_fila_lista_data_hora_e_duracao_sem_titulo_nem_texto(self, mundo):
+        caso, dep = _depoimento_com_codigo(mundo)
+        recibo_id = _na_fila_das_reunioes(mundo)
+
+        resposta = _cliente(mundo, MEMBRO).get(f"{BASE}/casos/{caso}/depoimentos/{dep}/fila-das-reunioes")
+
+        assert resposta.status_code == 200, resposta.text
+        assert resposta.json()["itens"] == [
+            {"id": recibo_id, "data": "2026-12-09", "hora": "14:00:00", "duracao_minutos": 38.0}
+        ]
+        assert SEM_CODIGO not in resposta.text
+        assert FALA not in resposta.text
+
+    def test_quem_nao_abre_o_caso_nao_busca(self, mundo):
+        caso, dep = _depoimento_com_codigo(mundo)
+        _na_fila_das_reunioes(mundo)
+
+        resposta = _cliente(mundo, DE_FORA).get(f"{BASE}/casos/{caso}/depoimentos/{dep}/fila-das-reunioes")
+
+        assert resposta.status_code == 403
+
+    def test_puxar_da_fila_das_reunioes_traz_o_texto_e_o_audio_fica_nao_se_aplica(self, mundo):
+        caso, dep = _depoimento_com_codigo(mundo)
+        recibo_id = _na_fila_das_reunioes(mundo)
+        cliente = _cliente(mundo, MEMBRO)
+
+        resposta = cliente.post(f"{BASE}/casos/{caso}/depoimentos/{dep}/fila-das-reunioes/{recibo_id}")
+
+        assert resposta.status_code == 200, resposta.text
+        cartao = mundo.comite.cartao(MEMBRO, caso, dep)
+        (versao,) = cartao["arquivos"]["transcricao"]
+        texto = mundo.comite.baixar(MEMBRO, caso, dep, versao["paginas"][0]["id"]).content.decode("utf-8")
+        assert f"Fulano: {FALA}" in texto
+        audio = _item(cartao, "audio")
+        assert audio["estado"] == "nao_se_aplica"
+        assert audio["motivo"] == "A gravação chegou sem código."
+        recibo = _recibo(mundo, "01KREU")
+        assert recibo["estado"] == "entregue"
+        assert recibo.get("texto") is None
+        (tarefa,) = [i for i in _itens_da_minha_vez(mundo, MEMBRO) if i["id"] == caso]
+        assert tarefa["acao"] == "Abrir os arquivos do depoimento que chegou"
+        segunda = cliente.post(f"{BASE}/casos/{caso}/depoimentos/{dep}/fila-das-reunioes/{recibo_id}")
+        assert segunda.status_code == 409
