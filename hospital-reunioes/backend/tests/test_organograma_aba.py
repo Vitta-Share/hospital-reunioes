@@ -132,6 +132,7 @@ ROTAS = [
     ("post", "/api/admin/organograma/importacao/previa", None),
     ("post", "/api/admin/organograma/importacao/gravar", None),
     ("get", "/api/admin/organograma/exportar", None),
+    ("get", "/api/admin/organograma/pessoas/P1/ver-como", None),
 ]
 
 

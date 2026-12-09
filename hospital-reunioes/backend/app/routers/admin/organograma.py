@@ -21,10 +21,21 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Respon
 from pydantic import BaseModel, Field
 from supabase import Client
 
-from app.dependencies import get_supabase_client, require_super_admin
+from app.dependencies import (
+    _PARTICIPANTE_FULL_FIELDS,
+    get_supabase_client,
+    is_secretaria,
+    is_super_admin,
+    recorte_das_pendencias_de,
+    require_super_admin,
+    reunioes_ocultas,
+    tem_acesso_reunioes,
+)
 from app.routers.admin.taxonomia import _assert_nome_disponivel, _normalize_nome
-from app.services import organograma, organograma_planilha
+from app.routers.rotinas import rotinas_visiveis
+from app.services import definicao_processo_service, organograma, organograma_planilha
 from app.services.organograma import Desativar, Mover
+from app.services.pendencias_consulta import consultar_pendencias
 
 router = APIRouter(
     prefix="/admin/organograma",
@@ -539,3 +550,47 @@ async def marcar_hospital_inteiro(
             {"ve_hospital_inteiro": corpo.ve_hospital_inteiro},
         )
     return {"id": participante_id, "ve_hospital_inteiro": corpo.ve_hospital_inteiro}
+
+
+# ─── Ver como ────────────────────────────────────────────────────────────────
+
+
+def _contagens(supabase: Client, pessoa: dict) -> dict | None:
+    """Quantas Pendências, Rotinas e Definições de processo a pessoa recebe,
+    pelos mesmos carregadores das rotas. Sem papel nas Reuniões (e a
+    Secretária) as três rotas respondem 403: o resumo diz None."""
+    if is_secretaria(pessoa) or not tem_acesso_reunioes(pessoa):
+        return None
+    _, pendencias = consultar_pendencias(supabase, recorte=recorte_das_pendencias_de(supabase, pessoa), limit=1)
+    definicoes = definicao_processo_service.listar(
+        supabase,
+        me_id=pessoa.get("id"),
+        super_admin=is_super_admin(pessoa),
+        ocultas=set(reunioes_ocultas(supabase, pessoa)),
+    )
+    return {
+        "pendencias": pendencias,
+        "rotinas": len(rotinas_visiveis(supabase, pessoa)),
+        "definicoes_processo": len(definicoes),
+    }
+
+
+@router.get("/pessoas/{participante_id}/ver-como")
+async def ver_como(participante_id: str, supabase: Client = Depends(get_supabase_client)):
+    """Um resumo do que a pessoa enxerga pela hierarquia (issue #2609, ADR
+    0126 decisão 8): os Setores sob ela com os Líderes e as pessoas, a marca e
+    as contagens. Só lê: não troca a sessão nem emite token em nome dela."""
+    linhas = (
+        supabase.table("participantes").select(_PARTICIPANTE_FULL_FIELDS).eq("id", participante_id).execute().data or []
+    )
+    if not linhas:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pessoa não encontrada.")
+    pessoa = linhas[0]
+    setores = organograma.carregar_minha_equipe(supabase, str(pessoa["id"])) or []
+    return {
+        "pessoa": _pessoa(pessoa),
+        "ve_hospital_inteiro": organograma.carregar_marca(supabase, str(pessoa["id"])),
+        "tem_equipe": bool(setores),
+        "setores": setores,
+        "contagens": _contagens(supabase, pessoa),
+    }
