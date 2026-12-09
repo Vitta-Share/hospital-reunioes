@@ -1,6 +1,6 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T21:50+0000 -->
+<!-- last_update: 2026-12-09T22:43+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
@@ -3081,7 +3081,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## nsp_notificacoes_externas
 
-> Origem: `208_nsp_prazos_do_caso.sql`
+> Origem: `208_nsp_prazos_do_caso.sql` (alterada em: 256_nsp_numero_do_notivisa.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -3091,9 +3091,13 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `prazo_legal` | `TIMESTAMPTZ` | NOT NULL | — | — |
 | `estado` | `TEXT` | NOT NULL | `'pendente'` | — |
 | `criado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `numero_notivisa` | `TEXT` | — | — | — |
+| `enviada_em` | `TIMESTAMPTZ` | — | — | — |
+| `enviada_por` | `VARCHAR(10)` | — | — | `participantes.id` |
 
 **Indexes:**
 - `idx_nsp_notificacoes_externas_prazo` em `(estado, prazo_legal)` (de `208_nsp_prazos_do_caso.sql`)
+- `idx_nsp_notificacoes_externas_enviada_por` em `(enviada_por)` (de `256_nsp_numero_do_notivisa.sql`)
 
 ## nsp_encaminhamentos
 

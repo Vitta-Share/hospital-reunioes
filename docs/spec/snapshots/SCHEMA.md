@@ -1,6 +1,6 @@
 # SCHEMA.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T21:50+0000 -->
+<!-- last_update: 2026-12-09T22:43+0000 -->
 
 Diagrama relacional do Hospital Reuniões. Renderiza nativo no GitHub.
 
@@ -217,6 +217,7 @@ erDiagram
     participantes ||--o{ nsp_encaminhamentos : "autor_id"
     participantes ||--o{ nsp_notificacoes : "editado_por"
     participantes ||--o{ nsp_notificacoes : "notificante_id"
+    participantes ||--o{ nsp_notificacoes_externas : "enviada_por"
     participantes ||--o{ nsp_notificacoes_trilha : "autor_id"
     participantes ||--o{ nsp_pautas : "editada_por"
     participantes ||--o{ nsp_recalibracoes : "decidido_por"
@@ -1720,6 +1721,9 @@ erDiagram
         TIMESTAMPTZ prazo_legal
         TEXT estado
         TIMESTAMPTZ criado_em
+        TEXT numero_notivisa
+        TIMESTAMPTZ enviada_em
+        _ mais_colunas "+1"
     }
     nsp_encaminhamentos {
         UUID id PK
@@ -2280,6 +2284,7 @@ erDiagram
 | `nsp_tabela_de_prazos_historico` | `idx_nsp_tabela_de_prazos_historico_alterado_por` | `alterado_por` | `208_nsp_prazos_do_caso.sql` |
 | `nsp_prazos_do_caso` | `idx_nsp_prazos_do_caso_vence_em` | `vence_em` | `208_nsp_prazos_do_caso.sql` |
 | `nsp_notificacoes_externas` | `idx_nsp_notificacoes_externas_prazo` | `estado, prazo_legal` | `208_nsp_prazos_do_caso.sql` |
+| `nsp_notificacoes_externas` | `idx_nsp_notificacoes_externas_enviada_por` | `enviada_por` | `256_nsp_numero_do_notivisa.sql` |
 | `nsp_encaminhamentos` | `idx_nsp_encaminhamentos_notificacao` | `notificacao_id, criado_em` | `209_nsp_encaminhamento.sql` |
 | `nsp_encaminhamentos` | `idx_nsp_encaminhamentos_autor` | `autor_id` | `209_nsp_encaminhamento.sql` |
 | `nsp_recalibracoes` | `idx_nsp_recalibracoes_decidido_por` | `decidido_por` | `210_nsp_recalibracao_do_agente.sql` |
@@ -2331,4 +2336,4 @@ erDiagram
 | `gravacoes_do_fireflies` | `idx_gravacoes_do_fireflies_apagar_pendente` | `meeting_id` | `254_gravacoes_do_fireflies.sql` |
 
 ---
-**Resumo:** 182 tabelas · 311 relacionamentos FK detectados.
+**Resumo:** 182 tabelas · 312 relacionamentos FK detectados.

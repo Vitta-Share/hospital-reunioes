@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T22:36+0000 -->
+<!-- last_update: 2026-12-09T22:43+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -833,6 +833,14 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | GET | `/nsp/publico/setores` | A lista de "Onde" do formulário: os setores ativos, pelo id. | ❌ |
 | GET | `/nsp/publico/trilha` | Os botões da trilha do QR e as perguntas de cada um, com o texto do | ❌ |
 
+## seguranca-do-paciente (`app/routers/seguranca_do_paciente_notivisa.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/nsp/notivisa` | Os casos a notificar na Anvisa, do prazo legal mais perto ao mais longe. | ✅ |
+| GET | `/nsp/notivisa/{notificacao_id}` | A Ficha do Notivisa do caso, sem o paciente. | ✅ |
+| POST | `/nsp/notivisa/{notificacao_id}/numero` | Grava o número que o Notivisa deu; o caso sai da fila. | ✅ |
+
 ## seguranca-do-paciente (`app/routers/seguranca_do_paciente_prazos.py`)
 
 | Método | Rota | O que faz | Auth |
@@ -986,4 +994,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 550 endpoints em 86 routers · 92% exigem auth.
+**Totais:** 553 endpoints em 87 routers · 92% exigem auth.
