@@ -168,6 +168,17 @@ def test_gravacao_com_recibo_nao_entra_de_novo(mundo):
     assert len(mundo.banco.tabelas["gravacoes_do_fireflies"]) == 1
 
 
+def test_gravacoes_com_recibo_nao_gastam_a_cota_do_apagar_pendente(mundo):
+    for i in range(12):
+        mundo.fireflies.gravar(f"01KVEIO{i}", "Reunião de corredor")
+        mundo.banco.tabelas["gravacoes_do_fireflies"].append(_recibo(f"01KVEIO{i}"))
+    mundo.banco.tabelas["gravacoes_do_fireflies"].append(_recibo("01KPENDENTE", apagar_pendente=True))
+
+    conferencia_do_fireflies.conferir(mundo.banco)
+
+    assert mundo.fireflies.apagadas == ["01KPENDENTE"]
+
+
 def test_apagar_pendente_e_repetido_e_o_recibo_muda_quando_da_certo(mundo):
     mundo.banco.tabelas["gravacoes_do_fireflies"] += [
         _recibo("01KPENDENTE", estado="na_fila", apagar_pendente=True),
