@@ -562,7 +562,9 @@ def tarefa_da_transcricao(supabase, caso_id: str) -> str | None:
     if not chegadas:
         return None
     ultima = max(chegadas)
-    if any(datetime.fromisoformat(v["criado_em"]) >= ultima for v in _versoes(supabase, caso_id)):
+    if any(
+        v.get("criado_em") and datetime.fromisoformat(v["criado_em"]) >= ultima for v in _versoes(supabase, caso_id)
+    ):
         return None
     return GERAR_ATA_DA_TRANSCRICAO
 
