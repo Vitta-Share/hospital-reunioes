@@ -35,6 +35,22 @@ _Evitar_: matching, match, reconhecimento, identificação.
 Participante que precisa assinar a Ata dentro de um Envelope da ClickSign.
 _Evitar_: assinante, signer.
 
+**Organograma**:
+A árvore dos Setores do hospital, sobre a mesma taxonomia de Setores que Reuniões, Ouvidoria e Núcleo usam: cada Setor responde a um Setor de cima e tem um ou mais [Líder do Setor]. A pessoa pertence ao Setor do cadastro dela. Setor sem Setor de cima e sem Setor abaixo fica fora do Organograma. Quem mantém é o Super admin, na aba Organograma; o DP/RH só preenche o Setor de cada pessoa (ADR 0126).
+_Evitar_: hierarquia de pessoa a pessoa, chefe imediato, cadastro de unidades separado dos Setores.
+
+**Líder do Setor**:
+Quem lidera um Setor do [Organograma]. Um Setor pode ter vários, e uma pessoa pode liderar vários Setores, independente do Setor em que está lotada. Com a [Visão liberada], vê a [Equipe] e acompanha: lê e comenta Pendências, vê Rotinas e Definições de processo, sem nenhuma ação que hoje é do vínculo.
+_Evitar_: gestor (é papel da Ouvidoria), chefe, supervisor (cargo sem visão).
+
+**Equipe**:
+Para um [Líder do Setor], as pessoas lotadas nos Setores que ele lidera com [Visão liberada] e em todos os Setores abaixo deles, sem ele mesmo. Pendência e Rotina entram pela pessoa responsável ou co-responsável; Definição de processo, pelo Setor da Reunião. O Líder vê a Equipe na tela Minha equipe, com nome e cargo, nunca o `role`.
+_Evitar_: liderados, subordinados.
+
+**Visão liberada**:
+A chave de cada Setor do [Organograma] que faz os Líderes dele passarem a ver a [Equipe]. Desligada, os Líderes do Setor não ganham visão, mas continuam vistos por quem está acima. O Super admin liga por Setor na aba Organograma.
+_Evitar_: etapa (é outro termo do glossário), nível.
+
 > **Ambiguidade sinalizada — "usuário":** evite o termo cru. Quem age no sistema é o **Facilitador** (conduz a Reunião) ou o **Colaborador** (responde por Pendências), e os dois entram no app. Dizer "usuário" esconde essa distinção, que é central para acesso e notificação.
 
 ## Reunião e Ata
@@ -82,8 +98,8 @@ A fila que é de um papel e não de uma pessoa: a do ouvidor, as contas sem dono
 _Evitar_: pôr o item da fila comum na Minha Fila de cada pessoa do papel.
 
 **Quem responde a você**:
-O bloco do Início de quem acompanha outras pessoas, com uma linha por pessoa: prazos vencidos agora, itens em aberto, entregas dos últimos 90 dias no prazo e fora, Rotinas do ciclo e último acesso. Clicar na linha abre o que venceu e não foi entregue. Até o organograma chegar, quem aparece segue o vínculo: o Super admin vê todas as pessoas com item, e o Facilitador vê os responsáveis das Reuniões dele.
-_Evitar_: liderados e equipe (enquanto não houver organograma), ranking (é outro bloco, no painel de Reuniões, com o hospital inteiro).
+O bloco do Início de quem acompanha outras pessoas, com uma linha por pessoa: prazos vencidos agora, itens em aberto, entregas dos últimos 90 dias no prazo e fora, Rotinas do ciclo e último acesso. Clicar na linha abre o que venceu e não foi entregue. Quem aparece é a união da [Equipe] com os responsáveis das Reuniões que a pessoa conduziu, cada pessoa uma vez; o Super admin e quem tem a marca do hospital inteiro veem todas as pessoas com item (ADR 0126).
+_Evitar_: liderados, ranking (é outro bloco, no painel de Reuniões, com o hospital inteiro).
 
 **Registro de acesso**:
 A marca de que uma pessoa abriu o Início num dia. Uma por pessoa por dia, sem trilha de cliques, guardada por 90 dias. Só aparece em [Quem responde a você], para quem já vê os itens da pessoa.
@@ -126,7 +142,7 @@ O registro de um ciclo de uma Rotina, marcado pelo responsável como Realizada (
 _Evitar_: checagem, conferência, validação.
 
 **Definições de processo do setor**:
-A lista das linhas do tipo Processo, por setor da Reunião, com o trecho da Ata copiado. Mora nas Reuniões, não nos POPs.
+A lista das linhas do tipo Processo, por setor da Reunião, com o trecho da Ata copiado. Mora nas Reuniões, não nos POPs. Vê a lista o Facilitador dos setores em que conduz Reunião e o [Líder do Setor] dos setores sob ele no [Organograma]; tirar da lista continua com o Facilitador da Reunião de origem (ADR 0126).
 _Evitar_: POP, rascunho de POP, norma.
 
 **E-mail de segunda**:
