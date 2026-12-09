@@ -154,3 +154,72 @@ def test_gravacao_sem_recibo_entra_pelo_mesmo_caminho_do_aviso_e_gera_a_ata(mund
     assert recibos["01KSEMCODIGO"]["estado"] == "na_fila"
     assert mundo.atas == ["REU-0001"]
     assert sorted(mundo.fireflies.apagadas) == ["01KPERDIDO", "01KSEMCODIGO"]
+
+
+def test_gravacao_com_recibo_nao_entra_de_novo(mundo):
+    mundo.fireflies.gravar("01KJAVEIO", "Farmácia R-48272")
+    mundo.banco.tabelas["gravacoes_do_fireflies"].append(_recibo("01KJAVEIO", estado="falhou"))
+
+    conferencia_do_fireflies.conferir(mundo.banco)
+
+    assert mundo.fireflies.lidas == []
+    assert mundo.atas == []
+    assert _recibos(mundo.banco)["01KJAVEIO"]["estado"] == "falhou"
+    assert len(mundo.banco.tabelas["gravacoes_do_fireflies"]) == 1
+
+
+def test_apagar_pendente_e_repetido_e_o_recibo_muda_quando_da_certo(mundo):
+    mundo.banco.tabelas["gravacoes_do_fireflies"] += [
+        _recibo("01KPENDENTE", estado="na_fila", apagar_pendente=True),
+        _recibo("01KJAAPAGADA", apagar_pendente=False),
+    ]
+
+    conferencia_do_fireflies.conferir(mundo.banco)
+
+    assert mundo.fireflies.apagadas == ["01KPENDENTE"]
+    recibo = _recibos(mundo.banco)["01KPENDENTE"]
+    assert recibo["apagar_pendente"] is False
+    assert recibo["apagada_no_fireflies_em"] == AGORA.isoformat()
+
+
+def test_apagar_que_falha_de_novo_continua_pendente(mundo):
+    mundo.banco.tabelas["gravacoes_do_fireflies"].append(_recibo("01KPENDENTE", apagar_pendente=True))
+    mundo.fireflies.falha_ao_apagar = True
+
+    conferencia_do_fireflies.conferir(mundo.banco)
+
+    assert _recibos(mundo.banco)["01KPENDENTE"]["apagar_pendente"] is True
+
+
+def test_rodada_gasta_no_maximo_dez_apagamentos(mundo):
+    for i in range(7):
+        mundo.fireflies.gravar(f"01KNOVA{i}", "Reunião de corredor")
+    mundo.banco.tabelas["gravacoes_do_fireflies"] += [
+        _recibo(f"01KPEND{i}", apagar_pendente=True, updated_at=f"2026-12-0{i + 1}T10:00:00-03:00") for i in range(6)
+    ]
+
+    conferencia_do_fireflies.conferir(mundo.banco)
+
+    assert len(mundo.fireflies.apagadas) == 10
+    # Os mais antigos primeiro; o resto fica para a próxima rodada.
+    assert [m for m in mundo.fireflies.apagadas if m.startswith("01KPEND")] == ["01KPEND0", "01KPEND1", "01KPEND2"]
+    assert sum(r["apagar_pendente"] for r in _recibos(mundo.banco).values()) == 3
+
+
+def test_sem_a_chave_da_api_a_conferencia_nao_faz_nada(mundo, monkeypatch):
+    monkeypatch.setattr(settings, "fireflies_api_key", "")
+    mundo.fireflies.gravar("01KPERDIDO", "Farmácia R-48272")
+    mundo.banco.tabelas["gravacoes_do_fireflies"].append(_recibo("01KPENDENTE", apagar_pendente=True))
+
+    assert conferencia_do_fireflies.conferir(mundo.banco) is None
+
+    assert mundo.fireflies.desde == []
+    assert mundo.fireflies.apagadas == []
+    assert list(_recibos(mundo.banco)) == ["01KPENDENTE"]
+
+
+def test_fireflies_fora_do_ar_nao_quebra_a_conferencia(mundo):
+    mundo.fireflies.fora_do_ar = True
+
+    assert conferencia_do_fireflies.conferir(mundo.banco) is None
+    assert mundo.banco.tabelas["gravacoes_do_fireflies"] == []
