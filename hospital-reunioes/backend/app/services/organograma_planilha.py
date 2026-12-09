@@ -147,6 +147,28 @@ def _internos_por_nome(pessoas: list[dict]) -> dict[str, dict]:
     return {nome: lista[0] for nome, lista in achadas.items() if nome and len(lista) == 1}
 
 
+def _lotacoes(planilha: Planilha, internos: dict[str, dict]) -> tuple[list[tuple[dict, str]], list[str], list[str]]:
+    """Cada pessoa casada com a unidade dela, uma vez só; quem não casou; e
+    quem aparece em mais de uma unidade (dois vínculos, por exemplo). A pessoa
+    repetida fica fora das trocas: escolher uma das linhas faria cada
+    importação trocar de novo e gravar registro."""
+    unidades_de: dict[str, set[str]] = {}
+    ordem: list[dict] = []
+    sem_casamento: list[str] = []
+    for pessoa in planilha.pessoas:
+        achada = internos.get(normalizar(pessoa.nome))
+        if achada is None:
+            sem_casamento.append(pessoa.nome)
+            continue
+        pid = str(achada["id"])
+        if pid not in unidades_de:
+            ordem.append(achada)
+        unidades_de.setdefault(pid, set()).add(pessoa.unidade)
+    lotadas = [(a, next(iter(unidades_de[str(a["id"])]))) for a in ordem if len(unidades_de[str(a["id"])]) == 1]
+    repetidas = [a.get("nome_completo") or "" for a in ordem if len(unidades_de[str(a["id"])]) > 1]
+    return lotadas, sem_casamento, repetidas
+
+
 def _sugestoes(nome: str, ativos: list[dict]) -> list[dict[str, str]]:
     """Até três Setores ativos de nome parecido, para quem importa casar."""
     por_nome = {normalizar(s.get("nome")): s for s in ativos}
@@ -197,13 +219,9 @@ def montar_previa(planilha: Planilha, setores: list[dict], lideres: list[dict], 
         )
 
     trocas = []
-    sem_casamento = []
-    for pessoa in planilha.pessoas:
-        achada = internos.get(normalizar(pessoa.nome))
-        if achada is None:
-            sem_casamento.append(pessoa.nome)
-            continue
-        setor_id, setor_nome = destino[pessoa.unidade]
+    lotadas, sem_casamento, repetidas = _lotacoes(planilha, internos)
+    for achada, unidade_chave in lotadas:
+        setor_id, setor_nome = destino[unidade_chave]
         if setor_id is not None and str(achada.get("setor_id") or "") == setor_id:
             continue
         trocas.append(
@@ -220,7 +238,13 @@ def montar_previa(planilha: Planilha, setores: list[dict], lideres: list[dict], 
         ({"id": str(s["id"]), "nome": s.get("nome") or ""} for s in ativos if str(s["id"]) not in casados),
         key=lambda s: normalizar(s["nome"]),
     )
-    return {"unidades": unidades, "trocas": trocas, "pessoas_sem_casamento": sem_casamento, "setores_fora": fora}
+    return {
+        "unidades": unidades,
+        "trocas": trocas,
+        "pessoas_sem_casamento": sem_casamento,
+        "pessoas_repetidas": repetidas,
+        "setores_fora": fora,
+    }
 
 
 # ── O plano da gravação ─────────────────────────────────────────────────────
@@ -246,6 +270,7 @@ def _referencias(previa: dict, casar: dict, setores: list[dict]) -> dict[str, st
     ativos = {str(s["id"]) for s in setores if s.get("ativo", True)}
     nomes_em_uso = {normalizar(s.get("nome")) for s in setores}
     ref: dict[str, str] = {}
+    nomes_novos: set[str] = set()
     for unidade in previa["unidades"]:
         chave = unidade["chave"]
         if unidade["setor_id"]:
@@ -257,6 +282,11 @@ def _referencias(previa: dict, casar: dict, setores: list[dict]) -> dict[str, st
                 raise RecusaError(
                     f"Já existe um Setor desativado com o nome {unidade['nome']}. Escolha casar com outro."
                 )
+            if normalizar(unidade["nome"]) in nomes_novos:
+                raise RecusaError(
+                    f"Duas unidades da planilha criariam o Setor {unidade['nome']}. Escolha casar uma delas."
+                )
+            nomes_novos.add(normalizar(unidade["nome"]))
             ref[chave] = NOVO + chave
         elif str(casar[chave]) in ativos:
             ref[chave] = str(casar[chave])
@@ -324,12 +354,9 @@ def planejar(
         for u in previa["unidades"]
         if not ref[u["chave"]].startswith(NOVO) and _visao(u) != visao_hoje[ref[u["chave"]]]
     )
-    internos = _internos_por_nome(pessoas)
+    lotadas, _, _ = _lotacoes(planilha, _internos_por_nome(pessoas))
     trocas = tuple(
-        (achada, ref[pessoa.unidade])
-        for pessoa in planilha.pessoas
-        if (achada := internos.get(normalizar(pessoa.nome))) is not None
-        and str(achada.get("setor_id") or "") != ref[pessoa.unidade]
+        (achada, ref[unidade]) for achada, unidade in lotadas if str(achada.get("setor_id") or "") != ref[unidade]
     )
     return Plano(
         criar=tuple(criar),

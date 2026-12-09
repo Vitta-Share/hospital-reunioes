@@ -275,6 +275,38 @@ class TestGravar:
         assert resposta.status_code == 200, resposta.text
         assert banco.tabelas == antes
 
+    def test_pessoa_em_duas_unidades_fica_sem_troca_e_a_segunda_importacao_nao_muda_nada(self, banco, admin):
+        # Dora Dias tem dois vínculos: uma linha na Farmácia e outra no Posto.
+        repetida = montar_xlsx(UNIDADES, [*PESSOAS, ("Dora Dias", "POSTO")])
+
+        previa = _previa(admin, repetida).json()
+        assert previa["pessoas_repetidas"] == ["Dora Días"]
+        assert "P3" not in {t["participante_id"] for t in previa["trocas"]}
+        assert _gravar(admin, repetida, ESCOLHAS).status_code == 200
+        assert next(p for p in banco.tabelas["participantes"] if p["id"] == "P3")["setor_id"] is None
+        antes = _foto(banco)
+
+        segunda = _previa(admin, repetida).json()
+        assert segunda["trocas"] == []
+        visao = {u["chave"]: u["visao_liberada"] for u in segunda["unidades"]}
+        resposta = _gravar(admin, repetida, {"casar": {}, "visao": visao})
+
+        assert resposta.status_code == 200, resposta.text
+        assert banco.tabelas == antes
+
+    def test_duas_unidades_novas_com_o_mesmo_nome_sao_recusadas_sem_gravar(self, banco, admin):
+        mesmo_nome = montar_xlsx(
+            [("RAIZ", "Diretoria Geral", "", None), ("A", "Posto Novo", "", "RAIZ"), ("B", "POSTO NOVO", "", "RAIZ")],
+            [],
+        )
+        antes = _foto(banco)
+
+        resposta = _gravar(admin, mesmo_nome, {"casar": {"A": None, "B": None}, "visao": {}})
+
+        assert resposta.status_code == 422
+        assert "Posto Novo" in resposta.json()["detail"] or "POSTO NOVO" in resposta.json()["detail"]
+        assert banco.tabelas == antes
+
 
 class TestExportar:
     def test_exportar_e_importar_o_exportado_nao_muda_nada(self, banco, admin):
