@@ -249,7 +249,10 @@ async def renomear_setor(
     for tabela in ("participantes", "reunioes"):
         supabase.table(tabela).update({"setor": nome}).eq("setor_id", setor_id).execute()
         supabase.table(tabela).update({"setor": nome}).eq("setor", antigo).execute()
-    supabase.table("ouvidoria_setor_responsaveis").update({"setor": nome}).eq("setor", antigo).execute()
+    # Responsáveis e casos andam juntos: a cobrança, o escalonamento e a
+    # reabertura casam o responsável pelo setor em texto do caso.
+    for tabela in ("ouvidoria_setor_responsaveis", "ouvidoria_protocolos"):
+        supabase.table(tabela).update({"setor": nome}).eq("setor", antigo).execute()
 
     _registrar(supabase, ator, "setor_renomeado", setor_id, {"nome": antigo}, {"nome": nome})
     return (atualizado or [setor])[0]

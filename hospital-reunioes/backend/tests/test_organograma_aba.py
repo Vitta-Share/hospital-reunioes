@@ -348,6 +348,22 @@ class TestRenomear:
             {"nome": "Enfermagem Geral"},
         )
 
+    def test_renomear_leva_os_casos_da_ouvidoria_junto_com_os_responsaveis(self, banco, admin):
+        banco.tabelas["ouvidoria_protocolos"] = [
+            {"id": "c1", "setor": "Enfermagem", "status": "aberto"},
+            {"id": "c2", "setor": "Enfermagem", "status": "encerrado"},
+            {"id": "c3", "setor": "Farmácia", "status": "aberto"},
+        ]
+
+        resposta = admin.patch("/api/admin/organograma/setores/enf", json={"nome": "Enfermagem Geral"})
+
+        assert resposta.status_code == 200, resposta.text
+        casos = {c["id"]: c["setor"] for c in banco.tabelas["ouvidoria_protocolos"]}
+        assert casos == {"c1": "Enfermagem Geral", "c2": "Enfermagem Geral", "c3": "Farmácia"}
+        # O caso aberto continua achando quem responde pelo Setor.
+        responsaveis = {o["setor"] for o in banco.tabelas["ouvidoria_setor_responsaveis"]}
+        assert casos["c1"] in responsaveis
+
     def test_renomear_para_nome_de_outro_setor_e_recusado(self, banco, admin):
         resposta = admin.patch("/api/admin/organograma/setores/enf", json={"nome": "Farmácia"})
 
