@@ -118,6 +118,51 @@ def registrar(
     ).execute()
 
 
+def perfil_de_cadastro(supabase, participante_id: str) -> str | None:
+    """O perfil de cadastro da pessoa (`dp_rh` ou nada). Como a marca, fica
+    fora do participante carregado em toda rota."""
+    linhas = _ler(
+        supabase.table("participantes").select("perfil_cadastro").eq("id", participante_id),
+        "perfil_cadastro",
+    )
+    return linhas[0].get("perfil_cadastro") if linhas else None
+
+
+def setor_id_pelo_nome(supabase, nome: str | None) -> str | None:
+    """O id do Setor ativo com este nome, sem diferença de maiúscula. Nome que
+    não casa fica sem id, como no cadastro do Super admin."""
+    if not nome or not nome.strip():
+        return None
+    alvo = nome.strip().lower()
+    linhas = supabase.table("setores").select("id, nome").ilike("nome", nome.strip()).execute().data or []
+    return next((str(s["id"]) for s in linhas if (s.get("nome") or "").strip().lower() == alvo), None)
+
+
+def registrar_troca_de_setor(
+    supabase,
+    *,
+    autor_id: str | None,
+    participante_id: str,
+    antes: dict[str, Any],
+    depois: dict[str, Any],
+    origem: str,
+) -> None:
+    """Toda troca de Setor da pessoa entra no registro (ADR 0126, decisão 10):
+    quem fez, o Setor de antes e o de depois, pelo nome e pelo id. `origem`
+    diz por onde veio (`dp_rh`, `super_admin`, `importacao`)."""
+    def _setor(linha: dict[str, Any]) -> dict[str, Any]:
+        return {"setor": linha.get("setor"), "setor_id": linha.get("setor_id")}
+
+    registrar(
+        supabase,
+        autor_id=autor_id,
+        tipo="setor_da_pessoa",
+        alvo=participante_id,
+        antes=_setor(antes),
+        depois={**_setor(depois), "origem": origem},
+    )
+
+
 def setores_sob(arvore: Arvore, participante_id: str) -> frozenset[str]:
     """Os Setores da Equipe de quem pede: a soma das subárvores dos Setores
     que a pessoa lidera com a visão liberada. Setor solto não conta. A guarda

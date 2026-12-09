@@ -20,6 +20,7 @@ from app.routers import (
     ana,
     assistente_do_app,
     auth,
+    cadastro_setores,
     comentarios,
     conduta_acompanhamento,
     conduta_afastamento,
@@ -161,6 +162,7 @@ app.include_router(health.router, prefix=settings.api_prefix)
 app.include_router(auth.router, prefix=settings.api_prefix)
 app.include_router(acesso.router, prefix=settings.api_prefix)
 app.include_router(participantes.router, prefix=settings.api_prefix)
+app.include_router(cadastro_setores.router, prefix=settings.api_prefix)
 app.include_router(reunioes.router, prefix=settings.api_prefix)
 app.include_router(transcricao.router, prefix=settings.api_prefix)
 # As Definições de processo do setor (ADR 0098, decisão 9).
