@@ -234,14 +234,15 @@ class TestSemDestino:
             {"reuniao_concluida_em": "2026-12-09T10:00:00-03:00"},
         ],
     )
-    def test_reuniao_fora_da_etapa_voto_nao_recebe_nem_apaga(self, mundo, mudanca):
+    def test_reuniao_fora_da_etapa_voto_vai_para_a_fila_do_comite(self, mundo, mudanca):
         caso = _reuniao_com_codigo(mundo)
         mundo.comite.linha_do_caso(caso).update(mudanca)
         mundo.gravar("01KFORA")
 
         assert gravacoes_do_fireflies.receber(mundo.banco, "01KFORA") == "do_comite"
 
-        assert mundo.fireflies.apagadas == []
+        # Vai para a fila do Comitê (issue #2608), nunca para a reunião.
+        assert [i["meeting_id"] for i in mundo.banco.tabelas["conduta_gravacoes_sem_destino"]] == ["01KFORA"]
         assert mundo.banco.tabelas.get("conduta_reuniao_transcricoes", []) == []
 
 
