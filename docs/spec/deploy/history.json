@@ -2,6 +2,51 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-09T19:03:05-03:00",
+      "sha": "828e4d7a519f8618e1f3c55e609a80646bcf4c80",
+      "app_version": "0.424.1",
+      "subject": "Onda onda-visao-onda3: Reuniões e Pendências ganha Acompanhar a sua Equipe; Início explica Quem responde ao Líder do Setor e a Minha equipe",
+      "raw_subject": "chore(deploy): registro da onda onda-visao-onda3 (#2633 #2632)",
+      "scope": [
+        "frontend"
+      ],
+      "prds": [
+        1910
+      ],
+      "result": "healthy",
+      "duration_seconds": 315,
+      "services_touched": [
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-visao-onda3: PR #2633 (issue #2236), PR #2632 (issue #2237), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 7,
+        "build_s": {
+          "frontend": 251
+        },
+        "health_s": 3
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-09T18:54:20-03:00",
       "sha": "2140994604485c92ca4fa335193690bd5fa9467f",
       "app_version": "0.424.0",

@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-09T18:54:20-03:00",
+  "updated_at": "2026-12-09T19:03:05-03:00",
   "updated_by": "onda-enxuta@fechar_onda",
-  "last_app_version": "0.424.0",
+  "last_app_version": "0.424.1",
   "production": {
     "domain_root": "hospitalsaomatheus.cloud",
     "vps_ip": "31.97.29.32",
@@ -39,15 +39,15 @@
       "port": 3000,
       "health_path": null,
       "status": "healthy",
-      "last_deploy_sha": "2140994604485c92ca4fa335193690bd5fa9467f",
-      "last_deploy_at": "2026-12-09T18:54:20-03:00",
+      "last_deploy_sha": "828e4d7a519f8618e1f3c55e609a80646bcf4c80",
+      "last_deploy_at": "2026-12-09T19:03:05-03:00",
       "last_health_check": {
-        "at": "2026-12-09T18:54:20-03:00",
-        "latency_ms": 434,
+        "at": "2026-12-09T19:03:05-03:00",
+        "latency_ms": 3271,
         "http_status": 200,
         "body_ok": true
       },
-      "build_duration_seconds": 266,
+      "build_duration_seconds": 251,
       "env_count": 5
     },
     {
@@ -56,14 +56,14 @@
       "domain": "studio.hospitalsaomatheus.cloud",
       "port": null,
       "health_path": null,
-      "status": "healthy",
+      "status": "warning",
       "last_deploy_sha": "93870744",
       "last_deploy_at": "2026-09-23T13:21:42-03:00",
       "last_health_check": {
-        "at": "2026-12-09T18:54:20-03:00",
+        "at": "2026-12-09T19:03:05-03:00",
         "latency_ms": null,
         "http_status": null,
-        "body_ok": true
+        "body_ok": false
       },
       "build_duration_seconds": null,
       "env_count": 107
@@ -208,8 +208,8 @@
   ],
   "last_run": {
     "mode": "onda-enxuta",
-    "sha": "2140994604485c92ca4fa335193690bd5fa9467f",
+    "sha": "828e4d7a519f8618e1f3c55e609a80646bcf4c80",
     "result": "healthy",
-    "duration_seconds": 330
+    "duration_seconds": 315
   }
 }
