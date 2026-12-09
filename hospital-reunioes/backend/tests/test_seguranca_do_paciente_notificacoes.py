@@ -272,6 +272,11 @@ RELATO = {
     "chegou_ao_paciente": "sem_dano",
     "grave_ou_morte": None,
     "percebido_ou_reclamacao": "nao",
+    # A trilha do QR (issue #2530): o botão, as respostas e o paciente. O
+    # botão do módulo não lê estes campos.
+    "botao": "medicamento",
+    "respostas": {},
+    "envolveu_paciente": True,
 }
 
 IDENTIFICADO = {**RELATO, "anonimo": False, "nome": "Profissional de Teste", "contato": "profissional@hsm.test"}
@@ -795,3 +800,152 @@ class TestKitDeConhecimento:
         secao = _secao_do_kit("O que ele ainda não faz")
         assert "A notificação de incidente e a triagem são da segunda fase." not in secao
         assert "triagem" in secao
+
+    def test_o_kit_diz_a_trilha_do_qr(self):
+        secao = _secao_do_kit("O que já está no ar")
+        for termo in ("botão", "Não sei", "plantão", "envolveu um paciente", "72 horas", "o que foi feito na hora"):
+            assert termo in secao, termo
+        assert "em quatro telas curtas" not in secao
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# A trilha do QR (issue #2530, PRD #2475)
+# ═══════════════════════════════════════════════════════════════════════════
+
+TRILHA = {
+    "relato": "O paciente escorregou no banheiro do quarto.",
+    "setor_id": SETOR["id"],
+    "data_ocorrencia": HOJE.isoformat(),
+    "turno": "tarde",
+    "hora_aproximada": "14:10",
+    "chegou_ao_paciente": "sem_dano",
+    "botao": "queda",
+    "respostas": {
+        "Tipo de queda": ["Escorregar"],
+        "Queda envolvendo / local do incidente": ["Banheiro"],
+    },
+    "envolveu_paciente": True,
+    "paciente": {"nome": "Paciente Ficticio", "leito": "12"},
+    "feito_na_hora": "Chamamos o plantonista, que examinou o paciente.",
+    "anonimo": True,
+    "origem": "qr",
+}
+
+
+def test_a_trilha_grava_o_tipo_e_a_sublista_do_notivisa():
+    banco = _banco()
+
+    resposta = _cliente(banco).post(PUBLICO, json=TRILHA)
+
+    assert resposta.status_code == 201, resposta.text
+    [gravada] = banco.notificacoes
+    assert gravada["notivisa_tipo"] == "Queda do paciente"
+    assert gravada["notivisa_sublista"] == {
+        "Tipo de queda": ["Escorregar"],
+        "Queda envolvendo / local do incidente": ["Banheiro"],
+    }
+    assert gravada["feito_na_hora"] == "Chamamos o plantonista, que examinou o paciente."
+
+
+def test_o_paciente_vai_ao_campo_proprio_tambem_na_anonima():
+    banco = _banco()
+
+    resposta = _cliente(banco).post(PUBLICO, json=TRILHA)
+
+    assert resposta.status_code == 201, resposta.text
+    [gravada] = banco.notificacoes
+    assert gravada["anonimo"] is True
+    assert gravada["envolveu_paciente"] is True
+    assert "Paciente Ficticio" not in gravada["relato"]
+    [paciente] = banco.tabelas["nsp_pacientes_da_notificacao"]
+    assert paciente == {
+        "id": paciente["id"],
+        "notificacao_id": gravada["id"],
+        "nome": "Paciente Ficticio",
+        "leito": "12",
+        "atendimento": None,
+    }
+
+
+def test_sem_paciente_envolvido_nada_vai_ao_campo_do_paciente():
+    banco = _banco()
+
+    resposta = _cliente(banco).post(PUBLICO, json={**TRILHA, "envolveu_paciente": False, "paciente": None})
+
+    assert resposta.status_code == 201, resposta.text
+    [gravada] = banco.notificacoes
+    assert gravada["envolveu_paciente"] is False
+    assert banco.tabelas.get("nsp_pacientes_da_notificacao", []) == []
+
+
+def _sem(*campos: str) -> dict:
+    return {c: v for c, v in TRILHA.items() if c not in campos}
+
+
+@pytest.mark.parametrize(
+    "envio",
+    [
+        _sem("setor_id"),
+        _sem("data_ocorrencia"),
+        _sem("turno"),
+        _sem("envolveu_paciente"),
+        {**TRILHA, "paciente": None},
+        {**TRILHA, "paciente": {"nome": "  ", "leito": "", "atendimento": None}},
+        _sem("chegou_ao_paciente"),
+        _sem("botao"),
+        {**TRILHA, "respostas": {"Tipo de queda": ["Caiu da escada rolante"]}},
+        {**TRILHA, "relato": "x" * 2001},
+    ],
+    ids=[
+        "sem setor",
+        "sem data",
+        "sem plantão",
+        "sem dizer se envolveu paciente",
+        "envolveu sem paciente",
+        "paciente em branco",
+        "sem até onde chegou",
+        "sem botão",
+        "resposta fora da tabela",
+        "relato acima do limite do Notivisa",
+    ],
+)
+def test_a_trilha_sem_os_dados_minimos_e_recusada(envio):
+    banco = _banco()
+
+    resposta = _cliente(banco).post(PUBLICO, json=envio)
+
+    assert resposta.status_code == 422, resposta.text
+    assert banco.notificacoes == []
+
+
+def test_o_envio_responde_sem_esperar_o_agente_fora_do_ar(monkeypatch):
+    from app.services.seguranca_do_paciente import agente_de_triagem
+
+    chamadas: list[str] = []
+
+    def _agente_fora_do_ar(_supabase, notificacao_id):
+        chamadas.append(notificacao_id)
+        raise httpx.ConnectTimeout("o provedor não respondeu")
+
+    monkeypatch.setattr(agente_de_triagem, "triar_notificacao_do_nucleo", _agente_fora_do_ar)
+    banco = _banco()
+    cliente = TestClient(_cliente(banco).app, raise_server_exceptions=False)
+
+    resposta = cliente.post(PUBLICO, json=TRILHA)
+
+    assert resposta.status_code == 201, resposta.text
+    assert resposta.json()["protocolo"] == f"NSP-{ANO}-0001"
+    [gravada] = banco.notificacoes
+    # O agente roda depois da resposta, sobre a notificação já gravada.
+    assert chamadas == [gravada["id"]]
+
+
+def test_a_trilha_publica_traz_os_botoes_e_as_perguntas():
+    resposta = _cliente(_banco()).get("/api/nsp/publico/trilha")
+
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    assert corpo["nao_sei"] == "Não sei"
+    assert corpo["limite_do_relato"] == 2000
+    queda = next(b for b in corpo["botoes"] if b["chave"] == "queda")
+    assert queda["perguntas"][0]["pergunta"] == "Tipo de queda"

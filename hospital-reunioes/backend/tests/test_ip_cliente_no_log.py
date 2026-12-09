@@ -391,6 +391,7 @@ QR = "/api/ouvidoria/qr"
 # `test_o_canal_sem_endereco_usa_o_limite_sem_ip`.
 SEM_ENDERECO_NO_LOG = {
     "GET /api/nsp/publico/setores",
+    "GET /api/nsp/publico/trilha",
     "POST /api/nsp/publico/acompanhamento",
     "POST /api/nsp/publico/notificacoes",
     "POST /api/nsp/publico/perguntas",

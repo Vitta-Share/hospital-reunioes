@@ -36,7 +36,11 @@ class Botao:
 BOTOES: tuple[Botao, ...] = (
     Botao("queda", "Queda", tipo="Queda do paciente"),
     Botao("lesao_de_pele", "Lesão de pele", tipo="Lesão por pressão"),
-    Botao("identificacao", "Identificação do paciente", tipo="Incidentes relacionados a falhas na identificação do paciente"),
+    Botao(
+        "identificacao",
+        "Identificação do paciente",
+        tipo="Incidentes relacionados a falhas na identificação do paciente",
+    ),
     Botao("medicamento", "Medicamento", destino=notivisa.MEDICAMENTO),
     Botao("infeccao", "Infecção", destino=notivisa.INFECCAO),
     Botao("transfusao", "Sangue e transfusão", destino=notivisa.TRANSFUSAO),

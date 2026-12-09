@@ -73,7 +73,8 @@ def test_a_opcao_de_dentro_da_sublista_entra_pelo_caminho():
         {
             "Qual foi o mecanismo do acidente?": [
                 "Mecanismo de lesão por eletricidade",
-                "Óbito ou lesão grave de paciente associados a choque elétrico durante a assistência no serviço de saúde (Never event)",
+                "Óbito ou lesão grave de paciente associados a choque elétrico durante a assistência"
+                " no serviço de saúde (Never event)",
             ]
         },
     )
