@@ -1,6 +1,6 @@
 # MIGRATIONS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-08T00:41+0000 -->
+<!-- last_update: 2026-12-09T19:48+0000 -->
 
 Ordem cronológica das migrations do Postgres do Hospital Reuniões.
 
@@ -236,6 +236,7 @@ Ordem cronológica das migrations do Postgres do Hospital Reuniões.
 | 246 | `246_nsp_diretora_medica.sql` | a marca de diretora médica no cadastro | 0 | 1 | 1 | 0 |
 | 247 | `247_nsp_dados_minimos_da_ouvidoria.sql` | os Dados mínimos do caso que a Ouvidoria encaminha ao | 0 | 2 | 0 | 0 |
 | 248 | `248_nsp_data_e_plantao_da_ouvidoria.sql` | a data do ocorrido e o plantão do caso que a Ouvidoria | 0 | 0 | 0 | 0 |
+| 249 | `249_local_da_reuniao.sql` | Local da reunião no agendamento (issue #2458). | 0 | 1 | 0 | 0 |
 
 **Legenda:** C = CREATE TABLE · A = ALTER TABLE · I = CREATE INDEX · D = DROP.
-**Total:** 230 migrations.
+**Total:** 231 migrations.

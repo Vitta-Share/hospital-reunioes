@@ -1,6 +1,6 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-07T18:12+0000 -->
+<!-- last_update: 2026-12-09T19:48+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
@@ -55,7 +55,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## reunioes
 
-> Origem: `002_create_reunioes.sql` (alterada em: 016_importacao_ata_legada.sql, 020_historico_importacao.sql, 028_add_taxonomy_fks.sql, 030_add_soft_delete.sql, 032_drop_local_reuniao.sql, 035_add_lembrete_24h_reunioes.sql, 036_add_access_profile.sql, 039_add_envelope_id_clicksign.sql, 044_add_metodo_geracao_reunioes.sql, 056_add_falha_envio_assinatura.sql, 058_finalizacao_envelope_contagem.sql, 059_modo_interno_reuniao.sql, 148_nsp_reunioes_do_nucleo.sql, 153_nsp_presenca_e_quorum.sql, 168_reunioes_setor_obrigatorio.sql, 218_nsp_reuniao_de_analise_e_avisos_da_confirmacao.sql)
+> Origem: `002_create_reunioes.sql` (alterada em: 016_importacao_ata_legada.sql, 020_historico_importacao.sql, 028_add_taxonomy_fks.sql, 030_add_soft_delete.sql, 032_drop_local_reuniao.sql, 035_add_lembrete_24h_reunioes.sql, 036_add_access_profile.sql, 039_add_envelope_id_clicksign.sql, 044_add_metodo_geracao_reunioes.sql, 056_add_falha_envio_assinatura.sql, 058_finalizacao_envelope_contagem.sql, 059_modo_interno_reuniao.sql, 148_nsp_reunioes_do_nucleo.sql, 153_nsp_presenca_e_quorum.sql, 168_reunioes_setor_obrigatorio.sql, 218_nsp_reuniao_de_analise_e_avisos_da_confirmacao.sql, 249_local_da_reuniao.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -100,6 +100,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `reagendada_de` | `VARCHAR(20)` | — | — | `reunioes.id_reuniao` |
 | `setor_id` | `UUID` | — | — | `setores.id` |
 | `nsp_caso_id` | `UUID` | — | — | `nsp_notificacoes.id` |
+| `local` | `TEXT` | — | — | — |
 
 **Indexes:**
 - `idx_reunioes_status` em `(status_ata)` (de `002_create_reunioes.sql`)
