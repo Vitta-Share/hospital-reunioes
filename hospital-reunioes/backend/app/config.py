@@ -228,6 +228,11 @@ class Settings(BaseSettings):
     fireflies_webhook_secret: str = ""
     fireflies_api_key: str = ""
     fireflies_api_url: str = "https://api.fireflies.ai/graphql"
+    # A chave do Comitê de Conduta no Fireflies (ADR 0115, decisão 15), sem
+    # segredo: desligada, a gravação com código C fica "do Comitê, sem
+    # destino", sem baixar nada. O Pedro liga depois das condições da
+    # decisão 7.
+    fireflies_comite_ligado: bool = False
     # O domínio do hospital: remetente dele entra na triagem com a marca
     # "interno" (resposta de área, e-mail de colega). Aceita mais de um,
     # separados por vírgula; subdomínio conta como o domínio.
