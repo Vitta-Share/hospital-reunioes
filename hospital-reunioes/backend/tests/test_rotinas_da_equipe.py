@@ -234,3 +234,17 @@ def test_responsavel_facilitador_e_super_admin_continuam_vendo_e_agindo(cliente,
 
 def test_a_secretaria_continua_recusada(cliente):
     assert cliente(_sb_da_equipe(), SECRETARIA).get("/api/rotinas").status_code == 403
+
+
+# ─── 6. O kit de conhecimento diz o comportamento novo ───────────────────────
+
+
+def test_o_kit_de_conhecimento_diz_que_o_lider_ve_as_rotinas_da_equipe():
+    from pathlib import Path
+
+    texto = (Path(__file__).resolve().parents[1] / "app" / "conhecimento" / "reunioes.md").read_text(encoding="utf-8")
+    secao = texto.split("## A rotina e a verificação de cada ciclo", 1)[1].split("\n## ", 1)[0]
+
+    assert "vê também as rotinas da equipe dele" in secao
+    assert "Quem tem a visão do hospital inteiro vê todas as rotinas" in secao
+    assert "Os dois só veem: marcar, revisar, encerrar e escolher a frequência continuam" in secao
