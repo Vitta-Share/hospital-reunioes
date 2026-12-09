@@ -13,6 +13,8 @@ dígito que fecha a dezena é 2, então `R-48272` vale e `R-48273` não.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from app.services.codigo_da_gravacao import confere, ler_do_titulo
@@ -74,3 +76,15 @@ def test_leitura_do_titulo_pula_o_numero_errado_e_acha_o_certo_depois():
 
 def test_leitura_do_titulo_aceita_titulo_nulo():
     assert ler_do_titulo(None) is None
+
+
+def test_o_kit_de_conhecimento_de_reunioes_diz_o_codigo_da_gravacao():
+    caminho = Path(__file__).resolve().parents[1] / "app" / "conhecimento" / "reunioes.md"
+    texto = " ".join(caminho.read_text(encoding="utf-8").split())
+
+    assert "## O Código da gravação" in texto
+    assert "R-48272 nas Reuniões e N-30510 nas reuniões do Núcleo" in texto
+    assert "o último número confere os outros" in texto
+    assert "o cartão Gravar no Fireflies, com o código grande, o botão Copiar código e os três passos" in texto
+    assert "O lembrete de 24 horas também traz o código" in texto
+    assert "(R-48272, r 48272 ou R48272) e recusa o código cujo último número não confere" in texto
