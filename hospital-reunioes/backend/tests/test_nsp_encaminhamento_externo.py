@@ -438,6 +438,38 @@ def test_a_lista_de_casos_mostra_o_status_do_encaminhamento(campos, agora, statu
     assert caso["encaminhamento_externo"]["numero"] == linha["numero_no_destino"]
 
 
+class _ConsultaComTeto:
+    """O PostgREST recusa a URL com ids demais (431): a lista lê em lotes."""
+
+    def __init__(self, linhas: list[dict], lotes: list[int]):
+        self.linhas, self.lotes, self.ids = linhas, lotes, []
+
+    def select(self, *_a):
+        return self
+
+    def in_(self, _coluna, valores):
+        self.ids = list(valores)
+        if len(self.ids) > 100:
+            raise RuntimeError(f"431 Request Header Fields Too Large ({len(self.ids)} ids)")
+        self.lotes.append(len(self.ids))
+        return self
+
+    def execute(self):
+        return type("R", (), {"data": [r for r in self.linhas if r["notificacao_id"] in self.ids]})()
+
+
+def test_a_lista_de_centenas_de_casos_le_os_encaminhamentos_em_lotes():
+    _, linha = _encaminhado()
+    ids = [f"caso-{i}" for i in range(250)] + [linha["notificacao_id"]]
+    lotes: list[int] = []
+    banco = type("B", (), {"table": lambda _s, _n: _ConsultaComTeto([linha], lotes)})()
+
+    externos = externo.dos_casos(banco, ids, AGORA)
+
+    assert lotes == [100, 100, 51]
+    assert externos[linha["notificacao_id"]]["status"] == "enviado"
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 # 6. O kit de conhecimento
 # ═══════════════════════════════════════════════════════════════════════════

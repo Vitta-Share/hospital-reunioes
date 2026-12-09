@@ -142,7 +142,13 @@ class _Banco(_SupabaseFake):
             return super().table(nome)
         if nome == "nsp_notificacoes":
             return _NotificacoesDoNucleo(nome, self.tabelas.setdefault(nome, []))
-        if nome in ("setores", "ouvidoria_protocolos", "nsp_notificacao_anexos", "nsp_prazos_do_caso"):
+        if nome in (
+            "setores",
+            "ouvidoria_protocolos",
+            "nsp_notificacao_anexos",
+            "nsp_prazos_do_caso",
+            "nsp_encaminhamentos_externos",
+        ):
             return _TabelaComIn(nome, self.tabelas.setdefault(nome, []))
         return super().table(nome)
 

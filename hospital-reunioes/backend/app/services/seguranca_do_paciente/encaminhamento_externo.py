@@ -41,6 +41,7 @@ from app.services.ouvidoria_responsaveis import (
     escolher_destinatario,
 )
 from app.services.seguranca_do_paciente import emails
+from app.services.seguranca_do_paciente.notificacoes import LOTE_DE_IDS
 from app.services.seguranca_do_paciente.permissao import id_do_nucleo, participacoes_vigentes
 from app.utils.text_sanitizer import sanitizar_estrutura
 
@@ -180,7 +181,7 @@ def _referencia(encaminhamento_id: str, degrau: str, email: str | None = None) -
     return f"{base}:{hashlib.sha256(email.strip().lower().encode('utf-8')).hexdigest()[:12]}"
 
 
-def _registrar(
+def _gravar_os_emails_do_degrau(
     supabase,
     linha: dict,
     *,
@@ -314,7 +315,7 @@ def criar(supabase, notificacao: dict, decisao: dict, agora: datetime) -> dict |
             f"Depois de notificar, abra o caso com o seu login e informe o número do {sistema}.",
         ]
     feriados = carregar_feriados(supabase)
-    _registrar(
+    _gravar_os_emails_do_degrau(
         supabase,
         linha,
         degrau="envio",
@@ -430,7 +431,10 @@ def dos_casos(supabase, caso_ids: list[str], agora: datetime) -> dict[str, dict[
     """O encaminhamento de cada caso, para a lista da Presidência."""
     if not caso_ids:
         return {}
-    linhas = supabase.table(TABELA).select(_CAMPOS).in_("notificacao_id", caso_ids).execute().data or []
+    linhas: list[dict[str, Any]] = []
+    for inicio in range(0, len(caso_ids), LOTE_DE_IDS):
+        lote = caso_ids[inicio : inicio + LOTE_DE_IDS]
+        linhas += supabase.table(TABELA).select(_CAMPOS).in_("notificacao_id", lote).execute().data or []
     return {linha["notificacao_id"]: apresentar(linha, agora) for linha in linhas}
 
 
@@ -544,7 +548,7 @@ def cobrar_os_atrasados(supabase, agora: datetime, feriados: frozenset[date] | N
                 protocolo = caso[0].get("protocolo") or ""
             assunto, paragrafos = _mensagem_da_cobranca(degrau, linha, protocolo)
             para_o_setor, para_pessoas = quem
-            _registrar(
+            _gravar_os_emails_do_degrau(
                 supabase,
                 linha,
                 degrau=degrau,
