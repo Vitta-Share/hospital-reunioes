@@ -150,6 +150,7 @@ def registrar_troca_de_setor(
     """Toda troca de Setor da pessoa entra no registro (ADR 0126, decisão 10):
     quem fez, o Setor de antes e o de depois, pelo nome e pelo id. `origem`
     diz por onde veio (`dp_rh`, `super_admin`, `importacao`)."""
+
     def _setor(linha: dict[str, Any]) -> dict[str, Any]:
         return {"setor": linha.get("setor"), "setor_id": linha.get("setor_id")}
 

@@ -132,6 +132,8 @@ class ParticipanteResponse(BaseModel):
     # A Minha equipe (issue #2610, ADR 0126): quem lidera Setor com a visão
     # liberada. Só o `/me` preenche; a rota decide de novo.
     ve_minha_equipe: bool = False
+    # A tela Setor das pessoas do DP/RH (issue #2612). Só o `/me` preenche.
+    preenche_setores: bool = False
     data_cadastro: date | None = None
 
 

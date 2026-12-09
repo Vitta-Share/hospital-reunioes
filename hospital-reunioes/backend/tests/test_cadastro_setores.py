@@ -134,9 +134,7 @@ class _Query:
             linhas.extend(dict(n) for n in novas)
             return type("_R", (), {"data": [dict(n) for n in novas]})()
         casadas = [
-            r
-            for r in linhas
-            if all(r.get(c) == v for c, v in self._eq) and all(r.get(c) != v for c, v in self._neq)
+            r for r in linhas if all(r.get(c) == v for c, v in self._eq) and all(r.get(c) != v for c, v in self._neq)
         ]
         if self._op == "update":
             for r in casadas:
@@ -219,4 +217,188 @@ def test_quem_nao_tem_o_perfil_dp_rh_recebe_403(ator):
     resposta = cliente.patch("/api/cadastro/setores/P_PESSOA", json={"setor_id": "s-farmacia"})
     assert resposta.status_code == 403
     assert banco.pessoa("P_PESSOA")["setor"] == "UTI"
+    assert banco.registro == []
+
+
+# ─── Critério 2: só o Setor entra, e nada da árvore sai ────────────────────────
+
+
+@pytest.mark.parametrize(
+    "corpo",
+    [
+        {"setor_id": "s-farmacia", "cargo": "Diretora"},
+        {"setor_id": "s-farmacia", "role": "diretor"},
+        {"setor": "Farmácia"},
+    ],
+    ids=["com_cargo", "com_role", "pelo_nome"],
+)
+def test_rota_do_dp_rh_recusa_campo_alem_do_setor(corpo):
+    banco = _todos()
+    resposta = _cliente(banco, DP_RH).patch("/api/cadastro/setores/P_PESSOA", json=corpo)
+
+    assert resposta.status_code == 422
+    linha = banco.pessoa("P_PESSOA")
+    assert (linha["setor"], linha["cargo"], linha["role"]) == ("UTI", "Enfermeira", "coordenador")
+    assert banco.registro == []
+
+
+def test_rota_do_dp_rh_nao_devolve_role_lideres_nem_arvore():
+    banco = _todos()
+    banco.tabelas["setores"][0].update({"responde_a_id": "s-farmacia", "visao_liberada": True})
+    banco.tabelas["setor_lideres"] = [{"setor_id": "s-uti", "participante_id": "P_SUPER"}]
+    for pessoa in banco.tabelas["participantes"]:
+        pessoa["ve_hospital_inteiro"] = True
+    cliente = _cliente(banco, DP_RH)
+
+    lista = cliente.get("/api/cadastro/setores")
+    troca = cliente.patch("/api/cadastro/setores/P_PESSOA", json={"setor_id": "s-farmacia"})
+
+    for resposta in (lista, troca):
+        assert resposta.status_code == 200, resposta.text
+        assert "P_PESSOA" in resposta.text, "resposta vazia não provaria nada"
+        for proibido in (
+            "role",
+            "coordenador",
+            "responde_a_id",
+            "visao_liberada",
+            "setor_lideres",
+            "ve_hospital",
+            "email",
+        ):
+            assert proibido not in resposta.text
+
+
+# ─── Critério 3: a pessoa não troca o próprio Setor ───────────────────────────
+
+
+def test_pessoa_nao_troca_o_proprio_setor_pelo_patch_de_participantes():
+    banco = _todos()
+    resposta = _cliente(banco, PESSOA).patch("/api/participantes/P_PESSOA", json={"setor": "Farmácia"})
+
+    assert resposta.status_code == 403
+    assert banco.pessoa("P_PESSOA")["setor"] == "UTI"
+    assert banco.pessoa("P_PESSOA")["setor_id"] == "s-uti"
+
+
+def test_pessoa_continua_trocando_os_outros_campos_do_proprio_cadastro():
+    banco = _todos()
+    resposta = _cliente(banco, PESSOA).patch("/api/participantes/P_PESSOA", json={"telefone": "21999990000"})
+
+    assert resposta.status_code == 200, resposta.text
+    assert banco.pessoa("P_PESSOA")["telefone"] == "21999990000"
+
+
+# ─── Critérios 4 e 5: setor e setor_id juntos, e o registro ──────────────────
+
+
+def _troca_pelo_dp_rh(banco):
+    return _cliente(banco, DP_RH).patch("/api/cadastro/setores/P_PESSOA", json={"setor_id": "s-farmacia"})
+
+
+def _troca_pelo_super_no_participante(banco):
+    return _cliente(banco, SUPER).patch("/api/participantes/P_PESSOA", json={"setor": "Farmácia"})
+
+
+def _troca_pelo_super_na_tela_de_usuarios(banco):
+    return _cliente(banco, SUPER).patch("/api/admin/usuarios/P_PESSOA", json={"setor": "Farmácia"})
+
+
+TROCAS = pytest.mark.parametrize(
+    ("trocar", "autor", "origem"),
+    [
+        (_troca_pelo_dp_rh, "P_DPRH", "dp_rh"),
+        (_troca_pelo_super_no_participante, "P_SUPER", "super_admin"),
+        (_troca_pelo_super_na_tela_de_usuarios, "P_SUPER", "super_admin"),
+    ],
+    ids=["dp_rh", "super_admin_participantes", "super_admin_usuarios"],
+)
+
+
+@TROCAS
+def test_toda_troca_de_setor_grava_setor_e_setor_id_juntos(trocar, autor, origem):
+    banco = _todos()
+
+    resposta = trocar(banco)
+
+    assert resposta.status_code == 200, resposta.text
+    linha = banco.pessoa("P_PESSOA")
+    assert linha["setor"] == "Farmácia"
+    assert linha["setor_id"] == "s-farmacia"
+
+
+@TROCAS
+def test_cada_troca_de_setor_entra_no_registro_com_autor_antes_e_depois(trocar, autor, origem):
+    banco = _todos()
+
+    trocar(banco)
+
+    assert banco.registro == [
+        {
+            "autor_id": autor,
+            "tipo": "setor_da_pessoa",
+            "alvo": "P_PESSOA",
+            "antes": {"setor": "UTI", "setor_id": "s-uti"},
+            "depois": {"setor": "Farmácia", "setor_id": "s-farmacia", "origem": origem},
+        }
+    ]
+
+
+def test_dp_rh_tira_o_setor_e_o_id_sai_junto():
+    banco = _todos()
+    resposta = _cliente(banco, DP_RH).patch("/api/cadastro/setores/P_PESSOA", json={"setor_id": None})
+
+    assert resposta.status_code == 200, resposta.text
+    linha = banco.pessoa("P_PESSOA")
+    assert (linha["setor"], linha["setor_id"]) == (None, None)
+
+
+# ─── Critério 6: o Super admin dá e tira o perfil na tela de usuários ─────────
+
+
+def test_super_admin_da_o_perfil_dp_rh_e_a_pessoa_passa_a_preencher_setores():
+    banco = _todos()
+    super_admin = _cliente(banco, SUPER)
+
+    resposta = super_admin.patch("/api/admin/usuarios/P_PESSOA", json={"perfil_cadastro": "dp_rh"})
+
+    assert resposta.status_code == 200, resposta.text
+    assert resposta.json()["perfil_cadastro"] == "dp_rh"
+    assert banco.pessoa("P_PESSOA")["perfil_cadastro"] == "dp_rh"
+    _participante_ctx.set(None)
+    assert _cliente(banco, PESSOA).get("/api/cadastro/setores").status_code == 200
+
+
+def test_super_admin_tira_o_perfil_dp_rh_e_a_porta_fecha():
+    banco = _todos()
+
+    resposta = _cliente(banco, SUPER).patch("/api/admin/usuarios/P_DPRH", json={"perfil_cadastro": None})
+
+    assert resposta.status_code == 200, resposta.text
+    assert banco.pessoa("P_DPRH")["perfil_cadastro"] is None
+    _participante_ctx.set(None)
+    assert _cliente(banco, DP_RH).get("/api/cadastro/setores").status_code == 403
+
+
+def test_perfil_de_cadastro_so_aceita_dp_rh():
+    banco = _todos()
+    resposta = _cliente(banco, SUPER).patch("/api/admin/usuarios/P_PESSOA", json={"perfil_cadastro": "super"})
+
+    assert resposta.status_code == 422
+    assert banco.pessoa("P_PESSOA")["perfil_cadastro"] is None
+
+
+def test_me_diz_se_a_pessoa_preenche_setores():
+    banco = _todos()
+
+    assert _cliente(banco, DP_RH).get("/api/participantes/me").json()["preenche_setores"] is True
+    _participante_ctx.set(None)
+    assert _cliente(banco, PESSOA).get("/api/participantes/me").json()["preenche_setores"] is False
+
+
+def test_dp_rh_nao_poe_setor_desativado():
+    banco = _todos()
+    resposta = _cliente(banco, DP_RH).patch("/api/cadastro/setores/P_PESSOA", json={"setor_id": "s-antigo"})
+
+    assert resposta.status_code == 422
+    assert banco.pessoa("P_PESSOA")["setor_id"] == "s-uti"
     assert banco.registro == []

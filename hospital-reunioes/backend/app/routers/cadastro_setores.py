@@ -101,9 +101,7 @@ async def trocar(
 
     nome = None
     if body.setor_id is not None:
-        setores = (
-            supabase.table("setores").select("id, nome").eq("id", body.setor_id).eq("ativo", True).execute().data
-        )
+        setores = supabase.table("setores").select("id, nome").eq("id", body.setor_id).eq("ativo", True).execute().data
         if not setores:
             raise HTTPException(status_code=422, detail="Setor não encontrado")
         nome = setores[0]["nome"]
