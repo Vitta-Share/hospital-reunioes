@@ -1,5 +1,5 @@
 -- =====================================================
--- Migration 251: a triagem do Núcleo no tipo do Notivisa (issue #2532,
+-- Migration 253: a triagem do Núcleo no tipo do Notivisa (issue #2532,
 -- PRD #2475)
 -- =====================================================
 -- O que entra em `nsp_triagens` (migration 188):
@@ -68,4 +68,4 @@ COMMENT ON COLUMN nsp_triagens.perguntas_de_esclarecimento IS
 COMMIT;
 
 -- recibo: a subida espera este número no /api/health (issue #969)
-INSERT INTO migracoes_aplicadas (numero) VALUES (251) ON CONFLICT (numero) DO NOTHING;
+INSERT INTO migracoes_aplicadas (numero) VALUES (253) ON CONFLICT (numero) DO NOTHING;

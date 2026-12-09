@@ -851,7 +851,7 @@ def test_a_marca_aceita_os_tres_motivos_que_o_agente_grava():
     assert motivos == {agente_de_triagem.AGENTE_FORA, agente_de_triagem.TETO, agente_de_triagem.VALIDACAO}
 
 
-MIGRATION_DO_NOTIVISA = MIGRATION.parent / "251_nsp_triagem_no_tipo_do_notivisa.sql"
+MIGRATION_DO_NOTIVISA = MIGRATION.parent / "253_nsp_triagem_no_tipo_do_notivisa.sql"
 
 
 def test_a_linha_de_triagem_cabe_na_tabela():
