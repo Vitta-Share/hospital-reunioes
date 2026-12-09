@@ -129,6 +129,9 @@ class ParticipanteResponse(BaseModel):
     # A tela Membros do Comitê de Conduta (issue #1822). Só o `/me` preenche:
     # o menu mostra o item para quem está no Comitê ou é da diretoria executiva.
     ve_membros_do_comite: bool = False
+    # A Minha equipe (issue #2610, ADR 0126): quem lidera Setor com a visão
+    # liberada. Só o `/me` preenche; a rota decide de novo.
+    ve_minha_equipe: bool = False
     data_cadastro: date | None = None
 
 

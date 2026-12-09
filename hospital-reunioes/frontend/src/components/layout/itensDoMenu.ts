@@ -25,6 +25,7 @@ import {
   Home,
   CalendarPlus,
   ScrollText,
+  Network,
   type LucideIcon,
 } from "lucide-react";
 import type { CurrentParticipante } from "@/hooks/useCurrentParticipante";
@@ -79,6 +80,8 @@ export const NOME_DO_NSP = "Núcleo de Segurança do Paciente";
 // O botão "Notificar incidente" (issue #1987): fora de /seguranca-do-paciente
 // porque todo usuário logado o abre, mesmo sem acesso ao resto do módulo.
 export const HREF_DE_NOTIFICAR = "/notificar/modulo";
+// A Minha equipe (issue #2610): a tela do Líder de Setor liberado.
+export const HREF_DA_MINHA_EQUIPE = "/minha-equipe";
 
 /**
  * O que a Diretoria quer que já apareça no menu, desabilitado (seção 14 da
@@ -227,6 +230,12 @@ export function itensDoMenu(participante: CurrentParticipante | null): NavItem[]
       : []),
   ];
 
+  // A Minha equipe (issue #2610, ADR 0126): quem lidera Setor com a visão
+  // liberada. Quem decide é o servidor.
+  const minhaEquipeItens: NavItem[] = participante?.ve_minha_equipe
+    ? [{ href: HREF_DA_MINHA_EQUIPE, label: "Minha equipe", icon: Network }]
+    : [];
+
   // Grupo colapsável que reúne todo o tema Reuniões (Dashboard, Calendário,
   // Pendências). "Metas" é só o rótulo, não há feature nova.
   const reunioesMetasGroup: NavItem = {
@@ -264,6 +273,7 @@ export function itensDoMenu(participante: CurrentParticipante | null): NavItem[]
         ...contasMedicasItens,
         ...segurancaDoPacienteItens,
         ...comiteDeCondutaItens,
+        ...minhaEquipeItens,
       ]
     : isSec
     ? [
@@ -275,6 +285,7 @@ export function itensDoMenu(participante: CurrentParticipante | null): NavItem[]
         ...contasMedicasItens,
         ...segurancaDoPacienteItens,
         ...comiteDeCondutaItens,
+        ...minhaEquipeItens,
         ...(showAdmin
           ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
           : []),
@@ -287,6 +298,7 @@ export function itensDoMenu(participante: CurrentParticipante | null): NavItem[]
         ...contasMedicasItens,
         ...segurancaDoPacienteItens,
         ...comiteDeCondutaItens,
+        ...minhaEquipeItens,
         ...(showAdmin
           ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
           : []),

@@ -57,6 +57,7 @@ from app.services import link_pessoal, ouvidoria_papel, relogio
 from app.services.auth_provisioning import definir_login_liberado
 from app.services.cargo_mapping import list_cargos
 from app.services.conduta import membros as membros_do_comite
+from app.services.organograma import ve_minha_equipe
 from app.services.ouvidoria_prazos import FUSO as FUSO_HOSPITAL
 
 logger = logging.getLogger(__name__)
@@ -293,7 +294,18 @@ async def get_me(
         "recursos_nsp": sorted(recursos_nsp_da_pessoa(supabase, me)),
         "papel_ouvidoria": _papel_ouvidoria(supabase, me),
         "ve_membros_do_comite": _ve_membros_do_comite(supabase, me),
+        "ve_minha_equipe": _ve_minha_equipe(supabase, me),
     }
+
+
+def _ve_minha_equipe(supabase, me: dict) -> bool:
+    """Se o menu mostra a Minha equipe (issue #2610). Falha de leitura esconde
+    o item: a rota decide de novo."""
+    try:
+        return ve_minha_equipe(supabase, str(me["id"]))
+    except Exception as erro:  # noqa: BLE001
+        logger.warning(f"[me] Não deu para saber se a pessoa vê a Minha equipe: {erro}")
+        return False
 
 
 def _ve_membros_do_comite(supabase, me: dict) -> bool:

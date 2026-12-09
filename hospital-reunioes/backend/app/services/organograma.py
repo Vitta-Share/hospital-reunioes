@@ -221,3 +221,92 @@ def _recusa_do_desativar(arvore: Arvore, mudanca: Desativar) -> str | None:
         pessoas = "1 pessoa lotada" if mudanca.pessoas_lotadas == 1 else f"{mudanca.pessoas_lotadas} pessoas lotadas"
         return f"Este Setor tem {pessoas}. Troque o Setor delas antes de desativar."
     return None
+
+
+# ── Minha equipe (issue #2610, ADR 0126, decisão 12) ─────────────────────────
+
+
+def _pelo_nome(linha: dict) -> str:
+    return (linha.get("nome_completo") or "").lower()
+
+
+def _ordem_da_subarvore(arvore: Arvore, setores: frozenset[str], nomes: dict[str, str]) -> list[str]:
+    """Os Setores da Equipe de cima para baixo: cada topo e, logo abaixo, os
+    Setores dele, irmãos pelo nome."""
+
+    def pelo_nome(ids: Iterable[str]) -> list[str]:
+        return sorted(ids, key=lambda s: (nomes.get(s, "").lower(), s))
+
+    topos = [s for s in setores if arvore.setores[s].responde_a_id not in setores]
+    ordem: list[str] = []
+    vistos: set[str] = set()
+    pilha = list(reversed(pelo_nome(topos)))
+    while pilha:
+        setor_id = pilha.pop()
+        if setor_id in vistos:
+            continue
+        vistos.add(setor_id)
+        ordem.append(setor_id)
+        pilha.extend(reversed(pelo_nome(f for f in arvore.filhos.get(setor_id, ()) if f in setores)))
+    return ordem
+
+
+def _pessoa_da_tela(linha: dict) -> dict[str, Any]:
+    """Só nome e cargo: nunca o `role` (ADR 0033) nem a marca."""
+    return {"id": str(linha["id"]), "nome_completo": linha.get("nome_completo"), "cargo": linha.get("cargo")}
+
+
+def montar_minha_equipe(
+    arvore: Arvore,
+    participante_id: str,
+    nomes: dict[str, str],
+    pessoas: Iterable[dict],
+) -> list[dict[str, Any]]:
+    """A tela Minha equipe: os Setores ativos sob quem pede, cada um com os
+    Líderes e as pessoas lotadas. Fica de fora o que não está sob a pessoa, a
+    própria pessoa da lista de lotados e quem foi desligado. O Setor do topo
+    não diz a quem responde, porque o de cima está fora da vista."""
+    setores = frozenset(s for s in setores_sob(arvore, participante_id) if arvore.setores[s].ativo)
+    ativas = {str(p["id"]): p for p in pessoas if p.get("ativo") is not False}
+    resposta = []
+    for setor_id in _ordem_da_subarvore(arvore, setores, nomes):
+        pai = arvore.setores[setor_id].responde_a_id
+        lideres = [ativas[p] for p in arvore.lideres.get(setor_id, ()) if p in ativas]
+        lotados = [p for pid, p in ativas.items() if p.get("setor_id") == setor_id and pid != participante_id]
+        resposta.append(
+            {
+                "id": setor_id,
+                "nome": nomes.get(setor_id, ""),
+                "responde_a_id": pai if pai in setores else None,
+                "lideres": [_pessoa_da_tela(p) for p in sorted(lideres, key=_pelo_nome)],
+                "pessoas": [_pessoa_da_tela(p) for p in sorted(lotados, key=_pelo_nome)],
+            }
+        )
+    return resposta
+
+
+def carregar_minha_equipe(supabase, participante_id: str) -> list[dict[str, Any]] | None:
+    """A Minha equipe lida do banco; None quando a pessoa não lidera Setor
+    com a visão liberada (a rota responde 403). Filtra por Setor, nunca por
+    lista de pessoas da Equipe (ADR 0126, decisão 7)."""
+    arvore = carregar_arvore(supabase)
+    setores = sorted(setores_sob(arvore, participante_id))
+    if not setores:
+        return None
+    nomes = {
+        str(linha["id"]): linha.get("nome") or ""
+        for linha in _ler(supabase.table("setores").select("id, nome").in_("id", setores), "setores")
+    }
+    campos = "id, nome_completo, cargo, setor_id, ativo"
+    lotados = _ler(supabase.table("participantes").select(campos).in_("setor_id", setores), "lotados")
+    ja_lidos = {str(p["id"]) for p in lotados}
+    # O Líder lotado fora da Equipe (no Setor de cima, por exemplo) ainda
+    # aparece como Líder: uma consulta só pelos Líderes que faltam.
+    faltam = sorted({p for s in setores for p in arvore.lideres.get(s, ()) if p not in ja_lidos})
+    lideres = _ler(supabase.table("participantes").select(campos).in_("id", faltam), "lideres") if faltam else []
+    return montar_minha_equipe(arvore, participante_id, nomes, [*lotados, *lideres])
+
+
+def ve_minha_equipe(supabase, participante_id: str) -> bool:
+    """Se o menu mostra a Minha equipe: a pessoa lidera Setor liberado."""
+    return bool(setores_sob(carregar_arvore(supabase), participante_id))
