@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ListChecks } from "lucide-react";
+import { ListChecks, Send } from "lucide-react";
 
 import { NotificacoesDoNucleo } from "@/components/seguranca-do-paciente/NotificacoesDoNucleo";
 import { RegistroRapido } from "@/components/seguranca-do-paciente/RegistroRapido";
@@ -12,7 +12,7 @@ import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 const RECURSOS_DOS_CASOS = ["casos", "casos_graves"] as const;
 
 /** Notificações: os casos do Núcleo (issue #1987), a entrada da fila de
- * triagem (issue #1992) e, no alto, o registro rápido (issue #1998).
+ * triagem (issue #1992), a fila do Notivisa (issue #2535) e, no alto, o registro rápido (issue #1998).
  * Registrar recarrega a lista. */
 export default function NotificacoesPage() {
   const { participante } = useCurrentParticipante();
@@ -31,13 +31,22 @@ export default function NotificacoesPage() {
       recurso={RECURSOS_DOS_CASOS}
     >
       {triagem && (
-        <Link
-          href="/seguranca-do-paciente/notificacoes/triagem"
-          className="mb-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90"
-        >
-          <ListChecks className="w-4 h-4" aria-hidden />
-          Fila de triagem
-        </Link>
+        <div className="mb-4 flex flex-wrap gap-2">
+          <Link
+            href="/seguranca-do-paciente/notificacoes/triagem"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90"
+          >
+            <ListChecks className="w-4 h-4" aria-hidden />
+            Fila de triagem
+          </Link>
+          <Link
+            href="/seguranca-do-paciente/notivisa"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+          >
+            <Send className="w-4 h-4" aria-hidden />
+            A notificar na Anvisa
+          </Link>
+        </div>
       )}
       <div className="space-y-4">
         {todosOsCasos && <RegistroRapido aoRegistrar={() => setVersaoDaLista((n) => n + 1)} />}
