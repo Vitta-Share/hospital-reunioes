@@ -146,6 +146,14 @@ class TestNaTelaDaReuniao:
 
         assert depoimentos.destino_do_codigo(comite_da_ata.banco, DA_REUNIAO) == {"tipo": "reuniao", "caso_id": caso}
 
+    def test_caso_desviado_para_a_rota_especial_nao_casa_mais_o_codigo_da_reuniao(self, comite_da_ata):
+        # O trigger da 255 sorteou o código no rito Completo e nunca o limpa;
+        # o desvio só troca o rito (rota_especial.campos_da_entrada).
+        caso = _reuniao_com_codigo(comite_da_ata)
+        comite_da_ata.linha_do_caso(caso)["rito"] = "especial"
+
+        assert depoimentos.destino_do_codigo(comite_da_ata.banco, DA_REUNIAO) is None
+
     @pytest.mark.usefixtures("modelo", "clicksign")
     def test_depois_de_concluir_a_reuniao_o_codigo_some_e_nao_casa(self, comite_da_ata):
         caso = _reuniao_com_codigo(comite_da_ata)

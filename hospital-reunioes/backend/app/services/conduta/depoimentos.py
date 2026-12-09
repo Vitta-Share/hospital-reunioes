@@ -424,6 +424,9 @@ def destino_do_codigo(supabase, codigo: str) -> dict[str, str] | None:
         supabase.table("conduta_casos")
         .select("*")
         .eq("reuniao_codigo_gravacao", codigo)
+        # O desvio para a Rota Especial troca o rito e deixa o código que a
+        # fila comum viu; só o rito Completo tem reunião do Comitê.
+        .eq("rito", "completo")
         .is_("reuniao_concluida_em", "null")
         .is_("encerrado_em", "null")
         .limit(1)
