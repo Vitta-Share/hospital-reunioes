@@ -45,6 +45,8 @@ export interface CurrentParticipante {
   // o Presidente e a diretoria executiva leem a Recomendação do Comitê, e a
   // diretoria executiva nomeia os membros (issue #2318).
   perfil_conduta?: "presidente" | "diretoria_executiva" | null;
+  // A tela Setor das pessoas do DP/RH (issue #2612). Calculado no servidor.
+  preenche_setores?: boolean;
 }
 
 interface State {

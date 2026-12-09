@@ -106,6 +106,8 @@ _COLUNAS_OPCIONAIS = (
     "responsavel_tecnico",
     # Diretora médica (migration 246, issue #2528): a lista do admin.
     "diretora_medica",
+    # Organograma (migration 250, issue #2612): o perfil do DP/RH.
+    "perfil_cadastro",
 )
 
 _COLUNA_INEXISTENTE = "42703"
