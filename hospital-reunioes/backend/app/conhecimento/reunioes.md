@@ -101,6 +101,12 @@ Toda reunião marcada tem setor. Quem agenda, a Secretária inclusive, escolhe o
 
 As reuniões antigas, marcadas antes dessa regra, continuam valendo mesmo sem setor. Quem administra o aplicativo tem no Admin a tela Acertos de setor, que lista as reuniões e os responsáveis por pendência que estão sem setor e deixa escolher o setor de cada um. Preenchido o setor, o item sai da lista.
 
+## O local da reunião
+
+Toda reunião marcada diz onde acontece. Quem agenda escolhe o local numa lista fixa: Auditório, Sala de reuniões da Diretoria, Online ou Outro. Em Outro, a pessoa escreve o local. O aplicativo não deixa marcar a reunião sem local, e a reunião repetida pela recorrência leva o local da reunião de origem. Reunião online não pede o link da chamada. Sala nova entra na lista pelo time de tecnologia.
+
+O local aparece na página da reunião, no calendário e nos e-mails de convite, de reunião agendada e de lembrete. As reuniões antigas, marcadas antes dessa regra, ficam sem local; ao editar uma delas, a pessoa escolhe o local.
+
 ## As definições de processo do setor
 
 No envio da ata, cada linha do tipo Processo entra na lista de definições de processo do setor da reunião, com o trecho da ata copiado: quem consulta lê a regra combinada sem abrir a ata, e a lista não muda se a ata for corrigida depois. A lista fica nas Reuniões, e não nos POPs, até o rascunho de POP chegar. Ela não tem responsável, prazo nem lembrete: o processo não vira tarefa cobrada, e o facilitador consulta a lista quando quiser, na tela Definições de processo, no menu de Reuniões.

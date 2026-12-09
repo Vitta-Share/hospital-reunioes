@@ -546,7 +546,7 @@ def send_meeting_scheduled_notification(
     try:
         r = (
             supabase.table("reunioes")
-            .select("id_reuniao, titulo, data, hora_inicio, hora_fim, objetivo")
+            .select("id_reuniao, titulo, data, hora_inicio, hora_fim, objetivo, local")
             .eq("id_reuniao", id_reuniao)
             .limit(1)
             .execute()
@@ -584,6 +584,7 @@ def send_meeting_scheduled_notification(
             hora_inicio=reuniao.get("hora_inicio"),
             hora_fim=reuniao.get("hora_fim"),
             objetivo=reuniao.get("objetivo"),
+            local=reuniao.get("local"),
             frontend_url=settings.frontend_url,
             logo_base64=get_logo_data_uri(),
         )
@@ -593,7 +594,8 @@ def send_meeting_scheduled_notification(
             f"- Título: {reuniao.get('titulo')}\n"
             f"- Data: {reuniao.get('data')}\n"
             f"- Horário: {reuniao.get('hora_inicio') or 'A definir'}\n"
-            f"Acesse o sistema em {settings.frontend_url}/reunioes\n"
+            + (f"- Local: {reuniao['local']}\n" if reuniao.get("local") else "")
+            + f"Acesse o sistema em {settings.frontend_url}/reunioes\n"
         )
 
         return enviar_email(

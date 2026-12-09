@@ -86,6 +86,7 @@ def _recusar_ata_do_nucleo(supabase, id_reuniao: str) -> None:
 _DETALHE_SECRETARIA_SEM_FACILITADOR = "Escolha o facilitador da reunião. A Secretária agenda, mas não conduz a ata."
 _DETALHE_SECRETARIA_COMO_FACILITADORA = "Secretária não pode ser facilitadora: a montagem da ata é do Facilitador."
 _DETALHE_SEM_SETOR = "Escolha o setor da reunião na lista de setores."
+_DETALHE_SEM_LOCAL = "Escolha o local da reunião."
 
 
 class CorrecaoInternaRequest(BaseModel):
@@ -286,6 +287,11 @@ async def agendar_reuniao(
     if setor is None:
         raise HTTPException(status_code=422, detail=_DETALHE_SEM_SETOR)
 
+    # Toda reunião nova diz onde acontece (issue #2458). As antigas seguem sem.
+    local = (req.local or "").strip()
+    if not local:
+        raise HTTPException(status_code=422, detail=_DETALHE_SEM_LOCAL)
+
     # Secretária não monta ata (Ata Guiada e pendências a recusam), então o
     # fallback abaixo a faria facilitadora de uma reunião que ela não conduz
     # (issue #761). Para ela, dizer quem facilita é obrigatório.
@@ -337,6 +343,7 @@ async def agendar_reuniao(
         "objetivo": req.objetivo,
         "setor_id": setor["id"],
         "setor": setor["nome"],
+        "local": local,
         "status_ata": "PROGRAMADA",
         "fonte": "MOCK",
         "facilitador_id": facilitador_id,
@@ -442,7 +449,7 @@ async def list_reunioes_calendario(
     query = (
         supabase.table("reunioes")
         .select(
-            "id_reuniao, data, hora_inicio, tipo, titulo, objetivo, status_ata, facilitador_id, criada_por, id_grupo_recorrencia, nome_grupo_recorrencia"  # noqa: E501
+            "id_reuniao, data, hora_inicio, tipo, titulo, objetivo, status_ata, facilitador_id, criada_por, id_grupo_recorrencia, nome_grupo_recorrencia, local"  # noqa: E501
         )
         .neq("status_ata", "CANCELADA")
     )
@@ -1342,6 +1349,11 @@ async def editar_reuniao(
         updates["hora_fim"] = str(updates["hora_fim"])
     if "data" in updates and updates["data"] is not None:
         updates["data"] = str(updates["data"])
+    # O local se troca, mas não se apaga (issue #2458).
+    if "local" in updates:
+        updates["local"] = updates["local"].strip()
+        if not updates["local"]:
+            raise HTTPException(status_code=422, detail=_DETALHE_SEM_LOCAL)
 
     if not updates:
         raise HTTPException(status_code=422, detail="Nenhum campo enviado para atualizar")

@@ -178,6 +178,7 @@ class ReuniaoResponse(ReuniaoBase):
     updated_at: datetime | None = None
     id_grupo_recorrencia: str | None = None
     nome_grupo_recorrencia: str | None = None
+    local: str | None = None
 
 
 # === Agendamento ===
@@ -197,6 +198,8 @@ class AgendarReuniaoRequest(BaseModel):
     participante_ids: list[str] = []
     id_grupo_recorrencia: str | None = None
     nome_grupo_recorrencia: str | None = Field(None, max_length=255)
+    # Obrigatório na reunião nova (issue #2458), recusado na rota como o setor.
+    local: str | None = Field(None, max_length=120)
 
 
 class EditarReuniaoRequest(BaseModel):
@@ -209,6 +212,7 @@ class EditarReuniaoRequest(BaseModel):
     tipo: TipoReuniao | None = None
     objetivo: str | None = Field(None, max_length=500)
     facilitador_id: str | None = Field(None, min_length=1, max_length=10)
+    local: str | None = Field(None, max_length=120)
 
 
 class AdicionarParticipantesRequest(BaseModel):
