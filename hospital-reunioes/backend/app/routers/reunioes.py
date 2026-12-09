@@ -135,6 +135,35 @@ def _remover_do_storage(supabase, bucket: str, caminhos: list[str]) -> None:
             raise RuntimeError(f"Storage recusou remover em {bucket}: {item!r}")
 
 
+def _desvincular_quem_veio_da_transcricao(supabase, id_reuniao: str, reuniao: dict) -> list[str]:
+    """Tira do roster quem a Ata da transcrição trocada listou (issue #2590).
+
+    O pipeline só acrescenta ao roster, então sem isto quem estava na
+    transcrição errada seguia vinculado e assinava a Ata da certa. O nome casa
+    pelo mesmo matcher do pipeline, restrito ao roster. Fica o facilitador e
+    quem foi convidado e não apareceu na transcrição errada; a transcrição
+    certa vincula de novo quem estiver nela. Devolve os ids desvinculados."""
+    from app.services.participant_matcher import match_participants
+
+    nomes = ((reuniao.get("json_ata") or {}).get("participantes")) or []
+    vinculos = supabase.table("reuniao_participantes").select("participante_id").eq("id_reuniao", id_reuniao).execute()
+    ids_no_roster = [v["participante_id"] for v in (vinculos.data or [])]
+    if not nomes or not ids_no_roster:
+        return []
+    roster = (
+        supabase.table("participantes").select("id, nome_completo, cargo, setor").in_("id", ids_no_roster).execute()
+    )
+    da_transcricao, _ = match_participants(
+        supabase, id_reuniao, nomes, link_on_match=False, ativos_rows=roster.data or []
+    )
+    sair = sorted({pid for pid in da_transcricao if pid != reuniao.get("facilitador_id")})
+    if sair:
+        supabase.table("reuniao_participantes").delete().eq("id_reuniao", id_reuniao).in_(
+            "participante_id", sair
+        ).execute()
+    return sair
+
+
 @router.post("/{id_reuniao}/trocar-transcricao")
 @limiter.limit("5/minute")
 async def trocar_transcricao(
@@ -159,7 +188,7 @@ async def trocar_transcricao(
 
     result = (
         supabase.table("reunioes")
-        .select("status_ata, total_acoes, metodo_geracao")
+        .select("status_ata, total_acoes, metodo_geracao, facilitador_id, json_ata")
         .eq("id_reuniao", id_reuniao)
         .execute()
     )
@@ -214,6 +243,14 @@ async def trocar_transcricao(
             detail="Não foi possível apagar a transcrição anterior. A reunião continua como estava; tente de novo.",
         )
 
+    # Os arquivos já saíram: falha aqui não pode deixar a reunião presa em
+    # PROCESSANDO. O roster fica como estava e o facilitador ajusta na Ata.
+    try:
+        desvinculados = _desvincular_quem_veio_da_transcricao(supabase, id_reuniao, result.data[0])
+    except Exception as e:
+        logger.error(f"Troca de transcrição de {id_reuniao}: falha ao desvincular participantes: {e}")
+        desvinculados = []
+
     supabase.table("reunioes").update(
         {
             "status_ata": "PROGRAMADA",
@@ -234,7 +271,11 @@ async def trocar_transcricao(
         action="TROCAR_TRANSCRICAO",
         target_type="reuniao",
         target_id=id_reuniao,
-        metadata={"status_before": status_before, "total_acoes_descartadas": result.data[0].get("total_acoes") or 0},
+        metadata={
+            "status_before": status_before,
+            "total_acoes_descartadas": result.data[0].get("total_acoes") or 0,
+            "participantes_desvinculados": desvinculados,
+        },
         reason=body.motivo,
         request=request,
     )

@@ -17,7 +17,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from test_seguranca_do_paciente_reunioes import _Banco, _cliente, _pessoa  # noqa: E402
+from test_seguranca_do_paciente_reunioes import _Banco, _cliente, _Consulta, _pessoa  # noqa: E402
 
 REUNIAO = "RD_20261130_TESTE01"
 SUPER_ADMIN = _pessoa("SA1", access_profile="super_admin", is_super_admin=True)
@@ -262,3 +262,100 @@ def test_fake_do_storage_responde_como_o_supabase():
     storage = _Storage({"b": {"a"}})
     assert storage.from_("b").remove(["a", "z"]) == [{"name": "a"}]
     assert storage.arquivos["b"] == set()
+
+
+# ─── Quem assina a Ata depois da troca (issue #2590) ─────────────────────────
+# A transcrição errada vinculou ao roster (`reuniao_participantes`) quem estava
+# nela. A troca mantinha esse roster, a transcrição certa só acrescenta, e o
+# envio para assinatura levava os dois grupos. Quem estava na transcrição errada
+# sai do roster na troca; o facilitador e quem foi convidado e não apareceu nela
+# ficam.
+
+ERRADO1 = _pessoa("ERR1", nome_completo="Joana Errada Pereira")
+ERRADO2 = _pessoa("ERR2", nome_completo="Marcos Errado Lima")
+CERTO = _pessoa("CER1", nome_completo="Paula Certa Souza")
+
+
+class _ConsultaComUpsert(_Consulta):
+    def upsert(self, linhas, on_conflict: str = ""):
+        chaves = [c.strip() for c in on_conflict.split(",") if c.strip()]
+        existentes = self._banco.tabelas.setdefault(self._tabela, [])
+        novas = linhas if isinstance(linhas, list) else [linhas]
+        self._inserir = [n for n in novas if not any(all(e.get(c) == n.get(c) for c in chaves) for e in existentes)]
+        return self
+
+
+class _BancoComUpsert(_Banco):
+    def table(self, nome: str) -> _Consulta:
+        return _ConsultaComUpsert(self, nome)
+
+
+def _banco_com_transcricao_errada() -> _Banco:
+    antigo = _banco()
+    banco = _BancoComUpsert(antigo.tabelas)
+    banco.storage = antigo.storage
+    banco.tabelas["participantes"] += [dict(ERRADO1), dict(ERRADO2), dict(CERTO)]
+    # O pipeline da transcrição errada vinculou quem estava nela.
+    banco.tabelas["reuniao_participantes"] += [
+        {"id_reuniao": REUNIAO, "participante_id": "ERR1"},
+        {"id_reuniao": REUNIAO, "participante_id": "ERR2"},
+        {"id_reuniao": REUNIAO, "participante_id": "SA1"},
+    ]
+    _reuniao_no_banco(banco)["json_ata"]["participantes"] = [
+        {"nome": ERRADO1["nome_completo"], "cargo": "", "setor": None, "presente": True},
+        {"nome": ERRADO2["nome_completo"], "cargo": "", "setor": None, "presente": True},
+        {"nome": SUPER_ADMIN["nome_completo"], "cargo": "", "setor": None, "presente": True},
+    ]
+    return banco
+
+
+def _roster(banco: _Banco) -> set[str]:
+    return {v["participante_id"] for v in banco.tabelas["reuniao_participantes"] if v["id_reuniao"] == REUNIAO}
+
+
+def _processar_transcricao_certa(banco: _Banco, nomes: list[str]) -> None:
+    """O passo do pipeline que grava o roster (orchestrator, etapa 2.5) e a
+    Ata nova pronta para validação."""
+    from app.services.participant_matcher import match_participants
+
+    participantes = [{"nome": n, "cargo": "", "setor": None, "presente": True} for n in nomes]
+    match_participants(banco, REUNIAO, participantes, ativos_rows=banco.tabelas["participantes"])
+    reuniao = _reuniao_no_banco(banco)
+    reuniao["status_ata"] = "AGUARDANDO_VALIDACAO"
+    reuniao["json_ata"] = {"participantes": participantes, "quadro_atribuicoes": []}
+
+
+def _aprovar_e_ver_quem_assina(banco: _Banco, monkeypatch) -> set[str]:
+    from app.services import clicksign_service, pendencia_service
+
+    assinantes: set[str] = set()
+    monkeypatch.setattr(pendencia_service, "liberar_pendencias", lambda *_a, **_kw: 0)
+    # A ClickSign convida quem está no roster no momento do envio.
+    monkeypatch.setattr(
+        clicksign_service, "start_signature_flow", lambda supabase, *_a, **_kw: assinantes.update(_roster(supabase))
+    )
+    resposta = _cliente(SUPER_ADMIN, banco).post(f"/api/reunioes/{REUNIAO}/aprovar")
+    assert resposta.status_code == 200, resposta.text
+    return assinantes
+
+
+class TestQuemAssinaDepoisDaTroca:
+    def test_quem_estava_so_na_transcricao_errada_nao_assina_a_ata_aprovada(self, monkeypatch):
+        banco = _banco_com_transcricao_errada()
+
+        assert _trocar(SUPER_ADMIN, banco).status_code == 200
+        _processar_transcricao_certa(banco, [SUPER_ADMIN["nome_completo"], CERTO["nome_completo"]])
+        assinantes = _aprovar_e_ver_quem_assina(banco, monkeypatch)
+
+        assert "ERR1" not in assinantes
+        assert "ERR2" not in assinantes
+        assert {"SA1", "CER1"} <= assinantes
+
+    def test_facilitador_e_convidados_fora_da_transcricao_errada_continuam_na_reuniao(self):
+        banco = _banco_com_transcricao_errada()
+
+        assert _trocar(SUPER_ADMIN, banco).status_code == 200
+
+        # SA1 é o facilitador (estava na transcrição errada); DIR1 e REG1 foram
+        # convidados no agendamento e não apareceram nela.
+        assert _roster(banco) == {"SA1", "DIR1", "REG1"}
