@@ -2,6 +2,58 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-09T18:54:20-03:00",
+      "sha": "2140994604485c92ca4fa335193690bd5fa9467f",
+      "app_version": "0.424.0",
+      "subject": "Onda fireflies-onda2: Transcrição do Fireflies entra sozinha pelo código e a Ata nasce na chegada; Código da gravação no depoimento e na reunião do Comitê",
+      "raw_subject": "chore(deploy): registro da onda fireflies-onda2 (#2624 #2623)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2260,
+        2286
+      ],
+      "result": "healthy",
+      "duration_seconds": 330,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "254_gravacoes_do_fireflies.sql",
+        "255_conduta_codigo_da_gravacao.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta fireflies-onda2: PR #2624 (issue #2598), PR #2623 (issue #2602), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 10,
+        "build_s": {
+          "backend": 18,
+          "frontend": 266
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-09T18:39:07-03:00",
       "sha": "2feaadb10abe82715af5c44ada90753111627f30",
       "app_version": "0.423.0",
