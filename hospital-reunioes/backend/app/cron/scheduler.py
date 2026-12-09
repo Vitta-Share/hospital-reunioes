@@ -735,7 +735,7 @@ def conferir_fireflies() -> None:
     from app.services import conferencia_do_fireflies
 
     try:
-        resultado = conferencia_do_fireflies.conferir(_supabase())
+        resultado = conferencia_do_fireflies.conferir_gravacoes(_supabase())
     except Exception as e:
         logger.error(f"[Cron] Erro em conferir_fireflies: {type(e).__name__}")
         return

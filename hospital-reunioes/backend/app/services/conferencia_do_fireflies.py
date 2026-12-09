@@ -1,7 +1,7 @@
 """A conferência periódica do Fireflies e a expiração da fila (issue #2600,
 ADR 0114, decisões 9 a 11).
 
-`conferir` roda a cada 15 minutos: lê as gravações das últimas 26 horas na API
+`conferir_gravacoes` roda a cada 15 minutos: lê as gravações das últimas 26 horas na API
 e faz entrar pelo mesmo caminho do aviso (`gravacoes_do_fireflies.receber`) a
 que não tem recibo, e tenta de novo o apagar pendente. O Fireflies aceita 10
 apagamentos por minuto: cada rodada gasta no máximo 10, contando a gravação que
@@ -42,7 +42,7 @@ def _com_recibo(supabase, ids: list[str]) -> set[str]:
     return {linha["meeting_id"] for linha in linhas or []}
 
 
-def conferir(supabase) -> dict | None:
+def conferir_gravacoes(supabase) -> dict | None:
     """Uma rodada da conferência. Devolve quantas gravações entraram e quantos
     apagamentos pendentes foram tentados (None quando não fez nada)."""
     if not fireflies_client.configurado():
