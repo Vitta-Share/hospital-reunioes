@@ -9,8 +9,9 @@ ADR 0114, decisões 2, 3 e 5 a 11).
 3. código C no título: a gravação é do Comitê de Conduta e nunca passa pelo
    Pipeline das Reuniões; o recibo fica sem título nem texto. Com a chave
    `FIREFLIES_COMITE_LIGADO` e o código de um depoimento em aberto, o áudio e
-   a transcrição vão cifrados ao cartão (issue #2603, ADR 0115); senão, o
-   recibo fica "do Comitê, sem destino";
+   a transcrição vão cifrados ao cartão (issue #2603, ADR 0115), e com o
+   código de uma reunião do Comitê em aberto só o texto vai cifrado à etapa
+   Voto (issue #2604); senão, o recibo fica "do Comitê, sem destino";
 4. casa com a Reunião quando o código existe, a letra é a do módulo (R nas
    Reuniões, N no Núcleo), a Reunião está agendada, a data é a mesma no fuso
    de São Paulo e a Reunião ainda não tem Transcrição;
@@ -137,8 +138,10 @@ def _do_comite(supabase, meeting_id: str, gravacao: dict) -> str:
 
     codigo = codigo_da_gravacao.ler_do_titulo(gravacao.get("title"))
     destino = depoimentos.destino_do_codigo(supabase, codigo) if codigo else None
-    if not destino or destino["tipo"] != "depoimento":
+    if not destino:
         return _sem_destino_no_comite(supabase, meeting_id)
+    if destino["tipo"] == "reuniao":
+        return _na_reuniao_do_comite(supabase, meeting_id, destino["caso_id"], gravacao)
 
     antes = avisos.tarefas_antes(supabase, destino["caso_id"])
     try:
@@ -158,6 +161,28 @@ def _do_comite(supabase, meeting_id: str, gravacao: dict) -> str:
         if apagada_em:
             depoimentos.marcar_gravacao_apagada(supabase, destino["depoimento_id"], apagada_em)
     avisos.avisar_tarefas_novas(supabase, destino["caso_id"], antes)
+    return ENTREGUE
+
+
+def _na_reuniao_do_comite(supabase, meeting_id: str, caso_id: str, gravacao: dict) -> str:
+    """Da reunião do Comitê entra só o texto, cifrado, na etapa Voto (issue
+    #2604, ADR 0115, decisões 4 a 6): o áudio nunca é pedido, a gravação sai
+    do Fireflies e nada nasce sozinho (a ata continua no GERAR ATA)."""
+    from app.services.conduta import ata, avisos
+
+    antes = avisos.tarefas_antes(supabase, caso_id)
+    try:
+        ata.anexar_do_fireflies(supabase, caso_id, montar_transcricao(gravacao.get("sentences")))
+    except Exception:
+        _atualizar_recibo(supabase, meeting_id, {"estado": FALHOU})
+        _registrar(meeting_id, FALHOU)
+        return FALHOU
+    _atualizar_recibo(supabase, meeting_id, {"estado": ENTREGUE})
+    _registrar(meeting_id, ENTREGUE)
+    apagada_em = _apagar_no_fireflies(supabase, meeting_id)
+    if apagada_em:
+        ata.marcar_gravacao_apagada(supabase, caso_id, apagada_em)
+    avisos.avisar_tarefas_novas(supabase, caso_id, antes)
     return ENTREGUE
 
 

@@ -466,6 +466,109 @@ def concluir_reuniao(supabase, aberto: CasoAberto) -> dict:
     return linhas[0]
 
 
+# ── A transcrição que chega do Fireflies (issue #2604, ADR 0115) ────────────
+
+# A transcrição que veio do Fireflies mora nesta pasta do bucket: é por ela que
+# a tarefa da coordenação sabe que a transcrição chegou sozinha.
+PASTA_DO_FIREFLIES = "reunioes/fireflies/"
+# A tarefa da coordenação em MINHA VEZ (ADR 0115, decisões 4, 5 e 10).
+GERAR_ATA_DA_TRANSCRICAO = "gerar_ata_da_transcricao"
+
+
+def _reuniao_em_aberto(caso: dict) -> bool:
+    """A mesma trava do banco (migration 221): etapa Voto do rito Completo,
+    sem resultado e antes de concluída a reunião."""
+    return (
+        caso.get("etapa") == "voto"
+        and not caso.get("resultado")
+        and not caso.get("encerrado_em")
+        and _completo(caso)
+        and not caso.get("reuniao_concluida_em")
+    )
+
+
+def _caso_inteiro(supabase, caso_id: str) -> dict | None:
+    linhas = supabase.table("conduta_casos").select("*").eq("id", caso_id).limit(1).execute().data or []
+    return linhas[0] if linhas else None
+
+
+def _quem_coordena(supabase) -> str:
+    """A coordenação vigente fica como quem enviou: o aviso do Fireflies não
+    tem usuário, e a trilha registra o Fireflies (ADR 0115, decisão 13)."""
+    hoje = relogio.hoje()
+    comite_id = membros.id_do_comite(supabase)
+    ids = sorted(
+        p["participante_id"]
+        for p in (membros.participacoes(supabase, comite_id) if comite_id else [])
+        if p["papel"] == "coordenacao" and membros.situacao(p, hoje) == "vigente"
+    )
+    if not ids:
+        raise RuntimeError("o Comitê está sem coordenação vigente")
+    return ids[0]
+
+
+def anexar_do_fireflies(supabase, caso_id: str, texto: str) -> None:
+    """Só o texto da reunião do Comitê, cifrado, como mais uma versão da
+    transcrição da reunião. O áudio da reunião nunca entra (decisão 4)."""
+    caso = _caso_inteiro(supabase, caso_id)
+    if not caso or not _reuniao_em_aberto(caso):
+        raise AtaRecusadaError(409, "A reunião do Comitê não recebe mais transcrição.")
+    if not texto:
+        raise AtaRecusadaError(422, "A gravação chegou sem texto.")
+    conteudo = texto.encode("utf-8")
+    versao = max((t["versao"] for t in _transcricoes(supabase, caso_id)), default=0) + 1
+    coordena = _quem_coordena(supabase)
+    trilha.registrar(
+        supabase,
+        caso_id,
+        None,
+        depoimentos.FIREFLIES_ANEXOU,
+        f"anexou a transcrição da reunião do Comitê, versão {versao}",
+    )
+    caminho = f"{PASTA_DO_FIREFLIES}{uuid.uuid4().hex}"
+    if not storage.upload_private(supabase, BUCKET, caminho, cifra.cifrar_arquivo(conteudo)):
+        raise RuntimeError("a transcrição do Fireflies não foi guardada")
+    try:
+        supabase.table(TRANSCRICOES).insert(
+            {
+                "caso_id": caso_id,
+                "versao": versao,
+                "storage_path": caminho,
+                "content_type": CONTENT_TYPES_DA_TRANSCRICAO[".txt"],
+                "tamanho_bytes": len(conteudo),
+                "enviado_por": coordena,
+                "enviado_em": relogio.agora().isoformat(),
+            }
+        ).execute()
+    except APIError:
+        if not storage.delete_file(supabase, BUCKET, caminho):
+            logger.error("Transcrição da reunião órfã no bucket do Canal: %s", caminho)
+        raise
+
+
+def marcar_gravacao_apagada(supabase, caso_id: str, quando: str) -> None:
+    """O app marca "Apaguei a gravação de áudio da plataforma de gravação" da
+    reunião com a hora em que apagou no Fireflies (ADR 0115, decisões 6 e 14).
+    Já marcado (a segunda gravação ou a coordenação antes), fica como está."""
+    if any(m["item"] == "gravacao_apagada" for m in _marcas(supabase, caso_id)):
+        return
+    trilha.registrar(
+        supabase, caso_id, None, depoimentos.FIREFLIES_APAGOU, f"declarou: {DECLARACOES['gravacao_apagada']}"
+    )
+    try:
+        supabase.table(CONFERENCIA).insert(
+            {
+                "caso_id": caso_id,
+                "item": "gravacao_apagada",
+                "marcado_por": _quem_coordena(supabase),
+                "marcado_em": quando,
+            }
+        ).execute()
+    except APIError as erro:
+        if getattr(erro, "code", None) != "23505":
+            raise
+
+
 # ── O agente (Anexo D) ──────────────────────────────────────────────────────
 
 
