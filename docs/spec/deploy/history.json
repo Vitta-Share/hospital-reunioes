@@ -2,6 +2,56 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-09T20:14:25-03:00",
+      "sha": "1941e64e21d36ae69db2fe5735a0649748f0a815",
+      "app_version": "0.428.0",
+      "subject": "Onda onda-notivisa-onda4: Designação da investigação pela faixa com trava de impedimento",
+      "raw_subject": "chore(deploy): registro da onda onda-notivisa-onda4 (#2637)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 562,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "259_nsp_designacao_da_investigacao.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-notivisa-onda4: PR #2637 (issue #2536), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 5,
+        "build_s": {
+          "backend": 31,
+          "frontend": 270
+        },
+        "health_s": 2
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-09T20:06:24-03:00",
       "sha": "1d1a9d803e7f543de69aeee35c329acbf8d98296",
       "app_version": "0.427.0",
