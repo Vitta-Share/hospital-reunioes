@@ -575,14 +575,19 @@ class TestKitDeConhecimento:
         texto = " ".join(caminho.read_text(encoding="utf-8").split())
 
         assert "Quem acompanha outras pessoas vê, abaixo da lista, o bloco Quem responde a você" in texto
-        assert "quem administra o aplicativo vê todas as pessoas com pendência aberta" in texto
-        assert "o facilitador vê os responsáveis das pendências das reuniões que conduziu" in texto
-        assert "Quem não é nenhum dos dois não vê o bloco" in texto
+        assert (
+            "Quem administra o aplicativo e quem tem a marca de ver o hospital inteiro veem todas as pessoas"
+            " com pendência aberta"
+        ) in texto
+        assert "vê a equipe inteira, as pessoas lotadas no setor dele e nos setores abaixo" in texto
+        assert "Quem conduziu reuniões vê também os responsáveis das pendências dessas reuniões" in texto
+        assert "Cada pessoa aparece uma vez" in texto
+        assert "Quem não é nenhum desses não vê o bloco" in texto
         assert "o nome, o cargo, os prazos vencidos agora, os itens em aberto e o último acesso" in texto
         assert '"hoje", "há tantos dias" ou "nunca entrou"' in texto
         assert "quem tem mais prazos vencidos vem primeiro" in texto
         assert "abre ali mesmo, só para leitura, o que venceu e não foi entregue" in texto
-        assert "O último acesso de uma pessoa só aparece para quem vê alguma pendência dela" in texto
+        assert "O último acesso de uma pessoa só aparece para quem vê alguma pendência dela ou a tem na equipe" in texto
         assert "Se esse bloco não carregar, o resto do Início continua" in texto
         assert chr(0x2014) not in texto
         assert chr(0x2013) not in texto
