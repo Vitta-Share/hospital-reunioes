@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-09T19:39:54-03:00",
+      "sha": "90b536b304605af3e53751d26c69c81e9eaa3859",
+      "app_version": "0.425.0",
+      "subject": "Onda onda-cadastro-onda2: DP/RH preenche o Setor das pessoas; Importar e exportar a planilha na aba; Ver como na aba Organograma",
+      "raw_subject": "chore(deploy): registro da onda onda-cadastro-onda2 (#2626 #2630 #2631)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        1910
+      ],
+      "result": "healthy",
+      "duration_seconds": 2348,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-cadastro-onda2: PR #2626 (issue #2612), PR #2630 (issue #2235), PR #2631 (issue #2609), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 11,
+        "build_s": {
+          "backend": 25,
+          "frontend": 230
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-09T19:03:05-03:00",
       "sha": "828e4d7a519f8618e1f3c55e609a80646bcf4c80",
       "app_version": "0.424.1",
