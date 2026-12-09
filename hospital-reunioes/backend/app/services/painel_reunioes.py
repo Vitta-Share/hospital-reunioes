@@ -479,7 +479,7 @@ def montar_painel(
     def _consulta_de_pendencias():
         return no_recorte(
             supabase.table("pendencias")
-            .select("id_acao, status, prazo, responsavel_id, co_responsavel_id, id_reuniao")
+            .select(recorte.colunas("id_acao, status, prazo, responsavel_id, co_responsavel_id, id_reuniao"))
             .is_("deleted_at", "null")
             .not_.is_("id_reuniao", "null"),
             recorte,
