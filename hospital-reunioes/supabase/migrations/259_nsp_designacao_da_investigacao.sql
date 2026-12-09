@@ -52,6 +52,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_nsp_designacoes_vigente
   ON nsp_designacoes (notificacao_id)
   WHERE substituida_em IS NULL;
 CREATE INDEX IF NOT EXISTS idx_nsp_designacoes_notificacao ON nsp_designacoes (notificacao_id);
+-- As abertas, lidas pela escada de cobrança a cada 10 minutos.
+CREATE INDEX IF NOT EXISTS idx_nsp_designacoes_abertas
+  ON nsp_designacoes (notificacao_id)
+  WHERE substituida_em IS NULL AND concluida_em IS NULL;
 CREATE INDEX IF NOT EXISTS idx_nsp_designacoes_investigador ON nsp_designacoes (investigador_id);
 CREATE INDEX IF NOT EXISTS idx_nsp_designacoes_colaborador ON nsp_designacoes (colaborador_id);
 CREATE INDEX IF NOT EXISTS idx_nsp_designacoes_autor ON nsp_designacoes (autor_id);
