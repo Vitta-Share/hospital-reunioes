@@ -31,7 +31,21 @@
       "cargo": "Farmacêutico",
       "setor": "Farmácia",
       "ultimo_acesso": null
+    },
+    {
+      "id": "P19474",
+      "nome": "Sílvia Moura",
+      "email": "silvia.moura@exemplo.local",
+      "cargo": "Analista da Qualidade",
+      "setor": "Qualidade",
+      "ultimo_acesso": -2
     }
+  ],
+  "organograma": [
+    { "setor": "Qualidade", "responde_a": null, "visao_liberada": true, "lideres": ["P19470"] },
+    { "setor": "Hotelaria", "responde_a": "Qualidade", "visao_liberada": false, "lideres": ["P19471"] },
+    { "setor": "Clínica Médica", "responde_a": "Qualidade", "visao_liberada": false, "lideres": [] },
+    { "setor": "Farmácia", "responde_a": "Qualidade", "visao_liberada": false, "lideres": ["P19473"] }
   ],
   "reunioes": {
     "passada": {
