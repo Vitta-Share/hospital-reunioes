@@ -95,11 +95,18 @@ export function MesmoIncidente({
   async function gravar(
     caminho: string,
     opcoes: { method: string; body?: unknown },
+    juntada?: string,
   ) {
     setGravando(true);
     setErro(null);
     try {
       await chamarNsp(caminho, opcoes);
+      // O CasoDoNucleo não remonta este bloco: a parecida que virou relato
+      // sai da lista aqui, senão o segundo clique volta 409.
+      if (juntada)
+        setParecidas(
+          (atuais) => atuais?.filter((p) => p.id !== juntada) ?? null,
+        );
       aoMudar();
     } catch (e) {
       setErro((e as Error).message);
@@ -109,10 +116,11 @@ export function MesmoIncidente({
   }
 
   const vincular = (vinculado: string, casoPrincipal: string) =>
-    gravar(`/api/nsp/notificacoes/${encodeURIComponent(vinculado)}/vinculo`, {
-      method: "PUT",
-      body: { caso_principal_id: casoPrincipal },
-    });
+    gravar(
+      `/api/nsp/notificacoes/${encodeURIComponent(vinculado)}/vinculo`,
+      { method: "PUT", body: { caso_principal_id: casoPrincipal } },
+      vinculado === casoId ? undefined : vinculado,
+    );
 
   return (
     <div data-testid="mesmo-incidente" className="space-y-3">

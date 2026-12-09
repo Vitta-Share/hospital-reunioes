@@ -161,6 +161,13 @@ describe("o mesmo incidente no caso", () => {
         body: { caso_principal_id: "n1" },
       }),
     );
+    // A juntada sai da lista: um segundo clique voltaria 409.
+    await waitFor(() =>
+      expect(screen.queryByTestId("notificacoes-parecidas")).toBeNull(),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Juntar a este caso" }),
+    ).toBeNull();
   });
 
   it("a Presidência usa a parecida como principal e desvincula", async () => {
