@@ -6,7 +6,7 @@ Serviços externos usados pelo Hospital Reuniões. Secrets configurados no Cooli
 
 ## Anthropic
 **Pra que serve:** IA de texto do app inteiro desde a issue #1302 (Atas, POP, Ouvidoria, Assistente de Tecnologia, Contas médicas), pelo LLM_MODEL e pelos CM_IA_MODELO_PASSO_A/B (default claude-sonnet-5-5 no código; em produção estão em claude-opus-5-5 no Coolify, conferido em 09/11/2026), a recomendação da Validação pelo CM_IA_MODELO_VALIDACAO (claude-sonnet-5-5, ADR 0082). Retenção padrão da API (até 30 dias, sem treino), sem ZDR (ADR 0074)
-**Onde aparece no código:** `app/services/ia_chaves.py`, `app/services/ai_processor.py`, `app/services/contas_medicas/ia.py`
+**Onde aparece no código:** `app/services/contas_medicas/ia.py`, `app/services/ai_processor.py`, `app/services/ia_chaves.py`
 **Secret/env primária:** `ANTHROPIC_API_KEY`
 **Variáveis relacionadas:** `ANTHROPIC_API_KEYS_RESERVA`
 
@@ -17,19 +17,19 @@ Serviços externos usados pelo Hospital Reuniões. Secrets configurados no Cooli
 
 ## ClickSign
 **Pra que serve:** Assinatura digital de atas (sandbox em dev, app em prod)
-**Onde aparece no código:** `app/config.py`, `app/cron/scheduler.py`, `app/routers/conduta_depoimentos.py`
+**Onde aparece no código:** `app/services/inicio/fonte_pops.py`, `app/services/inicio/fonte_reunioes.py`, `app/services/ouvidoria_pseudonimizacao.py`
 **Secret/env primária:** `CLICKSIGN_API_KEY`
 **Variáveis relacionadas:** `CLICKSIGN_BASE_URL`, `CLICKSIGN_PASTA_CONDUTA`, `CLICKSIGN_WEBHOOK_SECRET`
 
 ## Resend
 **Pra que serve:** Emails transacionais e SMTP do Supabase Auth
-**Onde aparece no código:** `app/config.py`, `app/services/email_service.py`
+**Onde aparece no código:** `app/services/email_service.py`, `app/config.py`
 **Secret/env primária:** `RESEND_API_KEY`
 **Variáveis relacionadas:** `RESEND_FROM_EMAIL`, `RESEND_INBOUND_API_KEY`, `RESEND_INBOUND_BASE_URL`, `RESEND_WEBHOOK_SECRET`
 
 ## Fireflies
 **Pra que serve:** Sync de transcrições via webhook
-**Onde aparece no código:** `app/services/fireflies_client.py`
+**Onde aparece no código:** `app/services/fireflies_client.py`, `app/services/conferencia_do_fireflies.py`, `app/cron/scheduler.py`
 **Secret/env primária:** `FIREFLIES_API_KEY`
 **Variáveis relacionadas:** `FIREFLIES_WEBHOOK_SECRET`
 
