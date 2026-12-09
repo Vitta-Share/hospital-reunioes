@@ -93,6 +93,23 @@ export function DesignacaoDoCaso({ id }: { id: string }) {
   const travada = opcoes.faltam.length > 0;
   const nomeDe = (pid: string) => todos.find((p) => p.id === pid)?.nome ?? pid;
 
+  async function pedirAsSecoes() {
+    setEnviando(true);
+    setAviso(null);
+    setErro(null);
+    try {
+      await chamarNsp(
+        `/api/nsp/designacao/${encodeURIComponent(id)}/secoes-completas`,
+        { method: "POST" },
+      );
+      setAviso("Quem investiga vai preencher também as seções 5 a 10.");
+    } catch (e) {
+      setErro((e as Error).message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
   async function designar() {
     setEnviando(true);
     setAviso(null);
@@ -225,6 +242,16 @@ export function DesignacaoDoCaso({ id }: { id: string }) {
       >
         Designar
       </button>
+      {opcoes.designacao && opcoes.designacao.faixa !== "A" && (
+        <button
+          type="button"
+          onClick={pedirAsSecoes}
+          disabled={enviando}
+          className="ml-2 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-border px-5 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          Pedir as seções 5 a 10
+        </button>
+      )}
     </section>
   );
 }

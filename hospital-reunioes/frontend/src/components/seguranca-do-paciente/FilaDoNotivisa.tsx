@@ -61,6 +61,9 @@ export function FilaDoNotivisa() {
             <span className="flex flex-wrap items-center gap-2">
               <span className="text-base text-slate-900 tabular-nums">{item.protocolo}</span>
               {item.faixa && <SeloDaFaixa faixa={item.faixa} />}
+              {item.complemento && (
+                <span className="rounded-lg bg-amber-50 px-2 py-0.5 text-xs text-amber-900">Seções 5 a 10</span>
+              )}
             </span>
             {item.tipo && <span className="block text-sm text-slate-800">{item.tipo}</span>}
             <span className="block text-sm text-slate-500">

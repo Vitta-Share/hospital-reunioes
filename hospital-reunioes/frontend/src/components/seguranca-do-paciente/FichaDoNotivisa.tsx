@@ -72,6 +72,7 @@ export function FichaDoNotivisa({ id }: { id: string }) {
   const [enviando, setEnviando] = useState(false);
   const [erroDoNumero, setErroDoNumero] = useState<string | null>(null);
   const [gravado, setGravado] = useState<string | null>(null);
+  const [complementoEnviado, setComplementoEnviado] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -93,6 +94,19 @@ export function FichaDoNotivisa({ id }: { id: string }) {
         body: { numero },
       });
       setGravado(corpo.numero_notivisa);
+    } catch (e) {
+      setErroDoNumero((e as Error).message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function marcarComplemento() {
+    setEnviando(true);
+    setErroDoNumero(null);
+    try {
+      await chamarNsp(`/api/nsp/notivisa/${id}/complemento`, { method: "POST" });
+      setComplementoEnviado(true);
     } catch (e) {
       setErroDoNumero((e as Error).message);
     } finally {
@@ -138,7 +152,33 @@ export function FichaDoNotivisa({ id }: { id: string }) {
 
       <div className={`${CARTAO} px-4 py-4 space-y-3`}>
         <h2 className="text-base text-slate-900">Número do Notivisa</h2>
-        {jaNotificado ? (
+        {jaNotificado && ficha.caso.complemento_pendente ? (
+          complementoEnviado ? (
+            <p role="status" className="text-sm text-emerald-700">
+              Seções 5 a 10 enviadas. O caso saiu da fila.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-sm text-slate-700">
+                A investigação terminou. Complete as seções 5 a 10 na notificação {jaNotificado} do Notivisa e marque aqui.
+              </p>
+              {erroDoNumero && (
+                <p role="alert" className="text-sm text-red-700">
+                  {erroDoNumero}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={marcarComplemento}
+                disabled={enviando}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2 text-sm text-white hover:bg-primary/90 disabled:opacity-50"
+              >
+                {enviando && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
+                Seções 5 a 10 enviadas
+              </button>
+            </div>
+          )
+        ) : jaNotificado ? (
           <p role="status" className="text-sm text-emerald-700">
             Notificação registrada com o número {jaNotificado}. O caso saiu da fila.
           </p>
