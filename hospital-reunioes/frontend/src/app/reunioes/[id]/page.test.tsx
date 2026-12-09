@@ -576,3 +576,39 @@ describe("o local da reunião (issue #2458)", () => {
     expect(screen.queryByText("Local")).toBeNull();
   });
 });
+
+describe("o Código da gravação na Reunião agendada (issue #2597)", () => {
+  function servirCom(status_ata: string, codigo_gravacao: string | null) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/reunioes/REU_TESTE") {
+          const corpo = { ...reuniao(status_ata, null), codigo_gravacao };
+          return { ok: true, status: 200, json: async () => corpo } as unknown as Response;
+        }
+        return { ok: true, status: 200, json: async () => [] } as unknown as Response;
+      }),
+    );
+  }
+
+  it("a Reunião agendada mostra o cartão com o código", async () => {
+    servirCom("PROGRAMADA", "R-48272");
+    montar();
+    expect(await screen.findByRole("heading", { name: "Gravar no Fireflies" })).toBeTruthy();
+    expect(screen.getByTestId("codigo-da-gravacao").textContent).toBe("R-48272");
+  });
+
+  it("a Reunião antiga sem código não mostra o cartão", async () => {
+    servirCom("PROGRAMADA", null);
+    montar();
+    await esperarCarregar();
+    expect(screen.queryByRole("heading", { name: "Gravar no Fireflies" })).toBeNull();
+  });
+
+  it("a Reunião que já tem Ata não mostra o cartão", async () => {
+    servirCom("AGUARDANDO_VALIDACAO", "R-48272");
+    montar();
+    await esperarCarregar();
+    expect(screen.queryByRole("heading", { name: "Gravar no Fireflies" })).toBeNull();
+  });
+});
