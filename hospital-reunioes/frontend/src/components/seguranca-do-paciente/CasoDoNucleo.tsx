@@ -6,6 +6,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
 import { CHEGOU_AO_PACIENTE, rotuloDoTurno } from "@/lib/seguranca-do-paciente/notificacao";
 import type { NotificacaoExterna, PrazoDoCaso } from "@/lib/seguranca-do-paciente/prazos";
+import { MesmoIncidente, type ReferenciaDoCaso, type RelatoDoIncidente } from "./MesmoIncidente";
 import { ESTADOS, formatarData, ORIGENS, QuemNotificou, type Caso } from "./NotificacoesDoNucleo";
 import { PrazosDoCaso } from "./PrazosDoCaso";
 import { SeloDaOuvidoria } from "./SeloDaOuvidoria";
@@ -23,6 +24,11 @@ interface CasoAberto extends Caso {
   dados_minimos?: { faltam: DadoQueFalta[] };
   /** O que a Ouvidoria completou e o que ficou não informado, com o motivo (issue #2369). */
   dados_da_ouvidoria?: DadosDaOuvidoria;
+  /** O mesmo incidente (issue #2534): o principal do vinculado e os relatos dos vinculados no principal. */
+  caso_principal?: ReferenciaDoCaso | null;
+  relatos_do_incidente?: RelatoDoIncidente[];
+  /** Só a Presidência e o Acesso pleno vinculam: o servidor decide. */
+  pode_vincular?: boolean;
 }
 
 interface DadosDaOuvidoria {
@@ -167,6 +173,7 @@ function DadosDaOuvidoriaNoCaso({ dados }: { dados: DadosDaOuvidoria }) {
 export function CasoDoNucleo({ id }: { id: string }) {
   const [caso, setCaso] = useState<CasoAberto | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [versao, setVersao] = useState(0);
 
   useEffect(() => {
     let vivo = true;
@@ -176,7 +183,7 @@ export function CasoDoNucleo({ id }: { id: string }) {
     return () => {
       vivo = false;
     };
-  }, [id]);
+  }, [id, versao]);
 
   if (erro) {
     return (
@@ -229,6 +236,14 @@ export function CasoDoNucleo({ id }: { id: string }) {
       <Bloco titulo="O que aconteceu">
         <p className="whitespace-pre-wrap break-words">{caso.relato}</p>
       </Bloco>
+
+      <MesmoIncidente
+        casoId={caso.id}
+        principal={caso.caso_principal ?? null}
+        relatos={caso.relatos_do_incidente ?? []}
+        podeVincular={caso.pode_vincular ?? false}
+        aoMudar={() => setVersao((v) => v + 1)}
+      />
 
       {caso.paciente && <Paciente paciente={caso.paciente} />}
 
