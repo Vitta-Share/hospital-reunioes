@@ -159,6 +159,10 @@ PARAMS_SEM_SEGREDO = {
     # credencial: a rota exige `require_perfil_ouvidoria`, e o id sozinho nao
     # abre porta nenhuma, como o `manifestacao_id`.
     "email_id",
+    # UUID do encaminhamento da notificação externa do Núcleo (issue #2533).
+    # Não é credencial: a rota exige login, e o ok só abre para o titular, o
+    # gestor do setor ou a Presidência (`pode_dar_o_ok`).
+    "encaminhamento_id",
     "especialidade_id",
     # Faixa de gravidade do prazo interno do Núcleo (issue #1993), de "A" a "E".
     # Não é credencial: vem de uma lista fixa (`FAIXAS`), fora dela a rota
