@@ -1,6 +1,6 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T22:43+0000 -->
+<!-- last_update: 2026-12-09T22:44+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
@@ -2331,7 +2331,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## nsp_notificacoes
 
-> Origem: `174_nsp_notificacao_de_incidente.sql` (alterada em: 183_nsp_caso_vindo_da_ouvidoria.sql, 188_nsp_agente_de_triagem.sql, 245_nsp_paciente_e_dados_minimos.sql, 247_nsp_dados_minimos_da_ouvidoria.sql, 252_nsp_feito_na_hora.sql)
+> Origem: `174_nsp_notificacao_de_incidente.sql` (alterada em: 183_nsp_caso_vindo_da_ouvidoria.sql, 188_nsp_agente_de_triagem.sql, 245_nsp_paciente_e_dados_minimos.sql, 247_nsp_dados_minimos_da_ouvidoria.sql, 252_nsp_feito_na_hora.sql, 257_nsp_mesmo_incidente.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -2367,6 +2367,9 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `notivisa_sublista` | `JSONB` | — | — | — |
 | `dados_da_ouvidoria` | `JSONB` | NOT NULL | `'{}'::jsonb` | — |
 | `feito_na_hora` | `TEXT` | — | — | — |
+| `caso_principal_id` | `UUID` | — | — | `nsp_notificacoes.id` |
+| `vinculado_em` | `TIMESTAMPTZ` | — | — | — |
+| `vinculado_por` | `VARCHAR(10)` | — | — | `participantes.id` |
 
 **Indexes:**
 - `idx_nsp_notificacoes_criado_em` em `(criado_em DESC)` (de `174_nsp_notificacao_de_incidente.sql`)
@@ -2374,6 +2377,9 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 - `idx_nsp_notificacoes_notificante` em `(notificante_id)` (de `174_nsp_notificacao_de_incidente.sql`)
 - `idx_nsp_notificacoes_editado_por` em `(editado_por)` (de `174_nsp_notificacao_de_incidente.sql`)
 - `uq_nsp_notificacoes_manifestacao` em `(manifestacao_id)` (de `183_nsp_caso_vindo_da_ouvidoria.sql`)
+- `nsp_notificacoes_caso_principal_idx` em `(caso_principal_id)` (de `257_nsp_mesmo_incidente.sql`)
+- `nsp_notificacoes_data_ocorrencia_idx` em `(data_ocorrencia)` (de `257_nsp_mesmo_incidente.sql`)
+- `nsp_notificacoes_vinculado_por_idx` em `(vinculado_por)` (de `257_nsp_mesmo_incidente.sql`)
 
 ## nsp_notificacoes_trilha
 

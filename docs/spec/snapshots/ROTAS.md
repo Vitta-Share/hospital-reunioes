@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T22:43+0000 -->
+<!-- last_update: 2026-12-09T22:44+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -817,6 +817,14 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | POST | `/nsp/membros/{participacao_id}/renovar` | Estende o fim da vigência. A mesma Participação segue, com a trilha | ✅ |
 | GET | `/nsp/membros/{participacao_id}/trilha` | Trilha do membro | ✅ |
 
+## seguranca-do-paciente (`app/routers/seguranca_do_paciente_mesmo_incidente.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/nsp/notificacoes/{caso_id}/parecidas` | As parecidas com o caso, com o que bateu em cada uma. | ✅ |
+| DELETE | `/nsp/notificacoes/{caso_id}/vinculo` | Desfaz o vínculo: o caso volta a contar sozinho. | ✅ |
+| PUT | `/nsp/notificacoes/{caso_id}/vinculo` | Vincula o caso ao principal: o principal passa a ter os relatos dele, e | ✅ |
+
 ## seguranca-do-paciente (`app/routers/seguranca_do_paciente_notificacoes.py`)
 
 | Método | Rota | O que faz | Auth |
@@ -994,4 +1002,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 553 endpoints em 87 routers · 92% exigem auth.
+**Totais:** 556 endpoints em 88 routers · 92% exigem auth.
