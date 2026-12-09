@@ -4,18 +4,20 @@ A linha do tipo Processo do quadro da Ata entra, no envio, na lista do setor
 da Reunião, com o trecho da Ata copiado: a lista não muda se a Ata for
 corrigida depois. Sem responsável, sem prazo e sem lembrete.
 
-Quem vê sai do vínculo, até o organograma (decisões 85 e 86 da #1757): o
-Facilitador vê a lista de todo setor em que conduz alguma Reunião, e os itens
-das Reuniões que ele mesmo conduz; o Super admin vê todas. Tirar da lista pede
-anotação e cabe ao Facilitador da Reunião de origem e ao Super admin; o item
-fica registrado como retirado.
+Quem vê (ADR 0126, decisão 4; issue #2606): o Facilitador vê a lista de todo
+setor em que conduz alguma Reunião, e os itens das Reuniões que ele mesmo
+conduz; o Líder vê os itens das Reuniões cujo Setor está sob ele no
+organograma (a Reunião antiga sem Setor fica fora); quem tem a marca do
+hospital inteiro e o Super admin veem todas. Tirar da lista pede anotação e
+cabe ao Facilitador da Reunião de origem e ao Super admin; o item fica
+registrado como retirado.
 """
 
 from __future__ import annotations
 
 import logging
 
-from app.services import relogio
+from app.services import organograma, relogio
 from app.services.quadro_classificacao import PROCESSO, tipo_da_linha
 
 logger = logging.getLogger(__name__)
@@ -85,17 +87,20 @@ def pode_ver(
     super_admin: bool,
     setores_que_conduz: set[str],
     ocultas: set[str],
+    setores_da_equipe: frozenset[str] = frozenset(),
+    ve_hospital_inteiro: bool = False,
 ) -> bool:
     """Vê o item quem conduz a Reunião de origem ou alguma Reunião do mesmo
-    setor; o Super admin vê todos. A Reunião oculta (Núcleo) some para todos."""
+    setor, e o Líder quando o Setor da Reunião está sob ele; o Super admin e
+    quem tem a marca veem todos. A Reunião oculta (Núcleo) some para todos."""
     if reuniao is None or reuniao.get("id_reuniao") in ocultas:
         return False
-    if super_admin:
+    if super_admin or ve_hospital_inteiro:
         return True
     if me_id is not None and reuniao.get("facilitador_id") == me_id:
         return True
     setor = reuniao.get("setor_id")
-    return setor is not None and setor in setores_que_conduz
+    return setor is not None and (setor in setores_que_conduz or setor in setores_da_equipe)
 
 
 def pode_retirar(reuniao: dict, *, me_id: str | None, super_admin: bool) -> bool:
@@ -128,10 +133,21 @@ def _setores_que_conduz(supabase, me_id: str | None) -> tuple[set[str], set[str]
     return {r["id_reuniao"] for r in linhas}, {r["setor_id"] for r in linhas if r.get("setor_id")}
 
 
+def _visao_do_organograma(supabase, me_id: str | None, super_admin: bool) -> dict:
+    """Os Setores sob a pessoa e a marca do hospital inteiro (ADR 0126)."""
+    if super_admin or me_id is None:
+        return {"setores_da_equipe": frozenset(), "ve_hospital_inteiro": False}
+    return {
+        "setores_da_equipe": organograma.setores_sob(organograma.carregar_arvore(supabase), me_id),
+        "ve_hospital_inteiro": organograma.carregar_marca(supabase, me_id),
+    }
+
+
 def listar(supabase, *, me_id: str | None, super_admin: bool, ocultas: set[str]) -> list[dict]:
     """Os itens na lista que quem pede vê, com a Reunião e o setor de origem."""
     conduzidas, setores = _setores_que_conduz(supabase, me_id)
-    if not super_admin and not conduzidas:
+    visao = _visao_do_organograma(supabase, me_id, super_admin)
+    if not super_admin and not conduzidas and not visao["setores_da_equipe"] and not visao["ve_hospital_inteiro"]:
         return []
     # A lista do hospital inteiro é pequena (só as linhas de Processo): a regra
     # de quem vê fica num lugar só, em `pode_ver`.
@@ -146,7 +162,7 @@ def listar(supabase, *, me_id: str | None, super_admin: bool, ocultas: set[str])
     for item in itens:
         reuniao = reunioes.get(item["id_reuniao"])
         regra = {"me_id": me_id, "super_admin": super_admin}
-        if not pode_ver(reuniao, setores_que_conduz=setores, ocultas=ocultas, **regra):
+        if not pode_ver(reuniao, setores_que_conduz=setores, ocultas=ocultas, **regra, **visao):
             continue
         saida.append(
             {
@@ -185,8 +201,9 @@ def retirar(
     item = linhas[0] if linhas else None
     reuniao = _reunioes(supabase, [item["id_reuniao"]]).get(item["id_reuniao"]) if item else None
     _, setores = _setores_que_conduz(supabase, me_id)
+    visao = _visao_do_organograma(supabase, me_id, super_admin)
     regra = {"me_id": me_id, "super_admin": super_admin}
-    if item is None or not pode_ver(reuniao, setores_que_conduz=setores, ocultas=ocultas, **regra):
+    if item is None or not pode_ver(reuniao, setores_que_conduz=setores, ocultas=ocultas, **regra, **visao):
         raise ItemInexistente("Definição de processo não encontrada")
     if not pode_retirar(reuniao, **regra):
         raise SemPermissao("Só o Facilitador da Reunião de origem tira o item da lista")
