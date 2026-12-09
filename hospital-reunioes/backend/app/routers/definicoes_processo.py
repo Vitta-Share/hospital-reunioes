@@ -1,8 +1,9 @@
 """As Definições de processo do setor (ADR 0098, decisão 9; issue #1875).
 
-Quem vê sai do vínculo, até o organograma: o Facilitador vê a lista dos
-setores em que conduz Reuniões; o Super admin vê todas, fora as Reuniões do
-Núcleo que ele não alcança; a Secretária recebe 403. Tirar da lista pede
+Quem vê (ADR 0126): o Facilitador vê a lista dos setores em que conduz
+Reuniões, o Líder a dos Setores sob ele; o Super admin e quem tem a marca do
+hospital inteiro veem todas, fora as Reuniões do Núcleo que não alcançam; a
+Secretária recebe 403. Tirar da lista pede
 anotação e cabe ao Facilitador da Reunião de origem e ao Super admin. Sem
 lembrete: a lista é só consulta.
 """
