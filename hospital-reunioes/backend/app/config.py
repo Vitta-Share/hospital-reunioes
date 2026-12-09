@@ -219,6 +219,15 @@ class Settings(BaseSettings):
     # casa costuma ser só de envio e não lê nada; vazio = usa a RESEND_API_KEY.
     resend_inbound_api_key: str = ""
     resend_inbound_base_url: str = "https://api.resend.com"
+
+    # Fireflies (ADR 0114, issue #2598): a Transcrição chega sozinha pelo
+    # Código da gravação. O segredo do Webhook V2 confere o `X-Hub-Signature`
+    # do aviso `meeting.transcribed`; vazio = a rota `/webhooks/fireflies`
+    # responde 503. A chave lê a gravação e a apaga na API; vazia = o aviso
+    # não faz nada. Os dois são segredos, criados na tela do Coolify.
+    fireflies_webhook_secret: str = ""
+    fireflies_api_key: str = ""
+    fireflies_api_url: str = "https://api.fireflies.ai/graphql"
     # O domínio do hospital: remetente dele entra na triagem com a marca
     # "interno" (resposta de área, e-mail de colega). Aceita mais de um,
     # separados por vírgula; subdomínio conta como o domínio.
