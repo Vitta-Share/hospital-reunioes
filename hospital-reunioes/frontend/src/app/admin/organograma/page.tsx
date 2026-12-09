@@ -6,6 +6,8 @@
 // mudanças. Quem recusa (círculo, Setor com filho ativo ou pessoa lotada,
 // Líder de fora) é o backend; a tela mostra o motivo que ele devolve.
 // A tela mostra o cargo da pessoa, nunca o papel de acesso.
+// "Ver como" (issue #2609) mostra um resumo do que a pessoa enxerga pela
+// hierarquia, sem entrar no app como ela.
 
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Network } from "lucide-react";
@@ -72,6 +74,25 @@ interface Previa {
   setores_fora: { id: string; nome: string }[];
 }
 
+interface SetorDaEquipe {
+  id: string;
+  nome: string;
+  lideres: Pessoa[];
+  pessoas: Pessoa[];
+}
+
+interface ResumoVerComo {
+  pessoa: Pessoa;
+  ve_hospital_inteiro: boolean;
+  tem_equipe: boolean;
+  setores: SetorDaEquipe[];
+  contagens: {
+    pendencias: number;
+    rotinas: number;
+    definicoes_processo: number;
+  } | null;
+}
+
 const TOPO = "__topo__";
 const CRIAR = "__criar__";
 
@@ -117,6 +138,69 @@ function ladoEmPalavras(
   return Object.entries(lado)
     .map(([chave, valor]) => valorEmPalavras(chave, valor, nomes))
     .join(", ");
+}
+
+function quantos(n: number, um: string, varios: string): string {
+  return `${n} ${n === 1 ? um : varios}`;
+}
+
+function ResumoDaPessoa({ resumo }: { resumo: ResumoVerComo }) {
+  const nome = resumo.pessoa.nome_completo ?? "A pessoa";
+  const equipe = resumo.setores.flatMap((s) =>
+    s.pessoas.map((p) => ({ ...p, setor: s.nome })),
+  );
+  return (
+    <div className="rounded-lg border border-border p-3 space-y-2 text-sm normal-case">
+      <p className="text-text">{pessoaComCargo(resumo.pessoa)}</p>
+      <p className="text-text-secondary">
+        {resumo.ve_hospital_inteiro
+          ? "Tem a marca do hospital inteiro."
+          : "Não tem a marca do hospital inteiro."}
+      </p>
+      {resumo.contagens === null ? (
+        <p className="text-text-secondary">
+          Sem acesso às Reuniões: não vê Pendências, Rotinas nem Definições de
+          processo.
+        </p>
+      ) : (
+        <ul className="flex flex-wrap gap-3 text-text">
+          <li>
+            {quantos(resumo.contagens.pendencias, "Pendência", "Pendências")}
+          </li>
+          <li>{quantos(resumo.contagens.rotinas, "Rotina", "Rotinas")}</li>
+          <li>
+            {quantos(
+              resumo.contagens.definicoes_processo,
+              "Definição de processo",
+              "Definições de processo",
+            )}
+          </li>
+        </ul>
+      )}
+      {resumo.tem_equipe ? (
+        <>
+          <p className="text-text-secondary">
+            Setores da Equipe: {resumo.setores.map((s) => s.nome).join(", ")}
+          </p>
+          {equipe.length === 0 ? (
+            <p className="text-text-secondary">
+              Ninguém lotado nesses Setores.
+            </p>
+          ) : (
+            <ul className="space-y-0.5">
+              {equipe.map((p) => (
+                <li key={`${p.setor}-${p.id}`}>
+                  {pessoaComCargo(p)} ({p.setor})
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : (
+        <p className="text-text-secondary">{nome} não tem Equipe.</p>
+      )}
+    </div>
+  );
 }
 
 function BuscaDePessoa({
@@ -681,6 +765,7 @@ export default function OrganogramaPage() {
   const [registro, setRegistro] = useState<LinhaDoRegistro[]>([]);
   const [novoNome, setNovoNome] = useState("");
   const [novoDeCima, setNovoDeCima] = useState(TOPO);
+  const [resumo, setResumo] = useState<ResumoVerComo | null>(null);
 
   const carregar = useCallback(async () => {
     if (!token) return;
@@ -910,6 +995,38 @@ export default function OrganogramaPage() {
             });
           }}
         />
+      </section>
+
+      <section
+        aria-labelledby="org-ver-como"
+        className="rounded-2xl border border-border bg-white p-4 space-y-3"
+      >
+        <h2 id="org-ver-como" className="text-base text-text">
+          Ver como
+        </h2>
+        <p className="text-sm text-text-secondary">
+          Um resumo do que a pessoa vê pela hierarquia. Ninguém entra no sistema
+          no lugar dela.
+        </p>
+        <BuscaDePessoa
+          token={token}
+          rotulo="Ver como a pessoa"
+          onEscolher={async (p) => {
+            const res = await fetch(
+              `/api/admin/organograma/pessoas/${p.id}/ver-como`,
+              {
+                headers: { Authorization: `Bearer ${token}` },
+                cache: "no-store",
+              },
+            );
+            if (!res.ok) {
+              toast("Não foi possível montar o resumo.", "error");
+              return;
+            }
+            setResumo((await res.json()) as ResumoVerComo);
+          }}
+        />
+        {resumo && <ResumoDaPessoa resumo={resumo} />}
       </section>
 
       {desativados.length > 0 && (

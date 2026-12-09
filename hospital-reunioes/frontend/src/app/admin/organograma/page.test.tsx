@@ -143,7 +143,36 @@ function corpoDaChamada(
   return JSON.parse(String(body));
 }
 
-function montar(recusa?: { endereco: string; detail: string }) {
+const LARA = { id: "L01", nome_completo: "Lara Líder", cargo: "Diretora" };
+const ANA = { id: "A01", nome_completo: "Ana UTI", cargo: "Enfermeira" };
+
+const RESUMO_DA_LARA = {
+  pessoa: LARA,
+  ve_hospital_inteiro: false,
+  tem_equipe: true,
+  setores: [
+    {
+      id: "dir",
+      nome: "Diretoria",
+      responde_a_id: null,
+      lideres: [LARA],
+      pessoas: [],
+    },
+    {
+      id: "uti",
+      nome: "UTI",
+      responde_a_id: "dir",
+      lideres: [],
+      pessoas: [ANA],
+    },
+  ],
+  contagens: { pendencias: 2, rotinas: 1, definicoes_processo: 3 },
+};
+
+function montar(
+  recusa?: { endereco: string; detail: string },
+  respostas: Record<string, unknown> = {},
+) {
   const chamadas: Chamada[] = [];
   vi.stubGlobal(
     "fetch",
@@ -158,12 +187,14 @@ function montar(recusa?: { endereco: string; detail: string }) {
         } as unknown as Response;
       }
       const corpo =
-        endereco === "/api/admin/organograma"
-          ? ARVORE
-          : endereco === "/api/admin/organograma/registro"
-            ? REGISTRO
-            : endereco === "/api/admin/organograma/importacao/previa"
-              ? PREVIA
+        endereco in respostas
+          ? respostas[endereco]
+          : endereco === "/api/admin/organograma"
+            ? ARVORE
+            : endereco === "/api/admin/organograma/registro"
+              ? REGISTRO
+              : endereco === "/api/admin/organograma/importacao/previa"
+                ? PREVIA
               : { ok: true };
       return {
         ok: true,
@@ -351,6 +382,75 @@ describe("aba Organograma", () => {
         },
       }),
     );
+  });
+
+  describe("Ver como", () => {
+    async function verComo(resumo: unknown, pessoa = LARA) {
+      const chamadas = montar(undefined, {
+        "/api/admin/organograma/pessoas?q=La": [pessoa],
+        [`/api/admin/organograma/pessoas/${pessoa.id}/ver-como`]: resumo,
+      });
+      const secao = (
+        await screen.findByRole("heading", { name: "Ver como" })
+      ).closest("section") as HTMLElement;
+      fireEvent.change(
+        within(secao).getByRole("searchbox", { name: "Ver como a pessoa" }),
+        {
+          target: { value: "La" },
+        },
+      );
+      fireEvent.click(
+        await within(secao).findByRole("button", {
+          name: pessoaComCargo(pessoa),
+        }),
+      );
+      return { chamadas, secao };
+    }
+
+    function pessoaComCargo(p: { nome_completo: string; cargo: string }) {
+      return `${p.nome_completo}, ${p.cargo}`;
+    }
+
+    it("mostra os Setores, a Equipe com cargo e Setor e as contagens da pessoa", async () => {
+      const { chamadas, secao } = await verComo(RESUMO_DA_LARA);
+
+      expect(
+        await within(secao).findByText("Ana UTI, Enfermeira (UTI)"),
+      ).toBeTruthy();
+      expect(
+        within(secao).getByText("Setores da Equipe: Diretoria, UTI"),
+      ).toBeTruthy();
+      expect(within(secao).getByText("2 Pendências")).toBeTruthy();
+      expect(within(secao).getByText("1 Rotina")).toBeTruthy();
+      expect(within(secao).getByText("3 Definições de processo")).toBeTruthy();
+      expect(
+        within(secao).getByText("Não tem a marca do hospital inteiro."),
+      ).toBeTruthy();
+      expect(chamadas.map((c) => c.endereco)).toContain(
+        "/api/admin/organograma/pessoas/L01/ver-como",
+      );
+    });
+
+    it("diz que a pessoa sem Setor liberado não tem Equipe", async () => {
+      const { secao } = await verComo(
+        { ...RESUMO_DA_LARA, pessoa: ANA, tem_equipe: false, setores: [] },
+        ANA,
+      );
+
+      expect(
+        await within(secao).findByText("Ana UTI não tem Equipe."),
+      ).toBeTruthy();
+    });
+
+    it("diz quando a pessoa não tem acesso às Reuniões", async () => {
+      const { secao } = await verComo({ ...RESUMO_DA_LARA, contagens: null });
+
+      expect(
+        await within(secao).findByText(
+          "Sem acesso às Reuniões: não vê Pendências, Rotinas nem Definições de processo.",
+        ),
+      ).toBeTruthy();
+    });
   });
 
   it("os textos da tela não têm travessão nem meia-risca", () => {
