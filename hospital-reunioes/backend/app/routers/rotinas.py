@@ -5,6 +5,11 @@ responsável marca os ciclos dele; o Facilitador da Reunião vê, marca pelo
 responsável (quem não entra no app) e encerra; o Super admin vê e faz tudo,
 fora das Reuniões do Núcleo que ele não alcança. Fora do vínculo, 404.
 
+O Líder (issue #2605, ADR 0126) vê a Rotina e as Verificações quando o Setor
+atual do responsável está nos Setores sob ele, e quem tem a marca do hospital
+inteiro vê todas, menos as das Reuniões ocultas do Núcleo. Os dois só veem:
+as rotas de agir pedem o vínculo e os recusam com 403.
+
 Realizada é um clique (a mesma rota do botão da Minha Fila); Não realizada e
 o encerramento pedem anotação.
 """
@@ -39,6 +44,7 @@ from app.services.nivel_do_prazo import (
     VENCIDO,
     nivel_do_prazo,
 )
+from app.services.organograma import carregar_arvore, carregar_marca, setores_sob
 from app.services.pendencias_consulta import as_data
 from app.services.rotina_ciclo import NAO_REALIZADA, REALIZADA, VerificacaoRecusada
 
@@ -53,6 +59,9 @@ logger = logging.getLogger(__name__)
 RESPONSAVEL = "responsavel"
 FACILITADOR = "facilitador"
 SUPER_ADMIN = "super_admin"
+# Vê pela hierarquia ou pela marca, sem agir (issue #2605).
+LIDER = "lider"
+AGEM = frozenset({RESPONSAVEL, FACILITADOR, SUPER_ADMIN})
 
 
 class AnotacaoRequest(BaseModel):
@@ -147,6 +156,26 @@ def _papeis(rotina: dict, reuniao: dict | None, me: dict | None) -> set[str]:
     return papeis
 
 
+def _equipe(supabase, me: dict | None) -> tuple[frozenset[str], bool]:
+    """Os Setores sob quem pede e a marca do hospital inteiro (o organograma
+    da #2232). O Super admin já vê tudo e não paga a consulta."""
+    meu_id = (me or {}).get("id")
+    if meu_id is None or is_super_admin(me):
+        return frozenset(), False
+    return setores_sob(carregar_arvore(supabase), meu_id), carregar_marca(supabase, meu_id)
+
+
+def _da_equipe(supabase, setores: frozenset[str]) -> list[str]:
+    """As Rotinas cujo responsável está hoje lotado num dos Setores, pela view
+    `rotinas_setor_atual` da migration 250."""
+    if not setores:
+        return []
+    linhas = (
+        supabase.table("rotinas_setor_atual").select("id").in_("responsavel_setor_id", sorted(setores)).execute().data
+    )
+    return [linha["id"] for linha in linhas or []]
+
+
 def _autor(me: dict | None, current_user: dict) -> dict:
     return {
         "autor_id": (me or {}).get("id"),
@@ -164,14 +193,27 @@ async def _rotina_e_papeis(id_rotina: UUID, current_user: dict, supabase) -> tup
     rotina = linhas[0]
     papeis = _papeis(rotina, _reunioes(supabase, [rotina["id_reuniao"]]).get(rotina["id_reuniao"]), me)
     if not papeis:
+        setores, marca = _equipe(supabase, me)
+        if marca or rotina["id"] in _da_equipe(supabase, setores):
+            papeis = {LIDER}
+    if not papeis:
         raise HTTPException(status_code=404, detail="Rotina não encontrada")
+    return rotina, me, papeis
+
+
+async def _rotina_de_quem_age(id_rotina: UUID, current_user: dict, supabase) -> tuple[dict, dict | None, set[str]]:
+    """A Rotina para marcar: o Líder e a marca veem, mas não marcam."""
+    rotina, me, papeis = await _rotina_e_papeis(id_rotina, current_user, supabase)
+    if not papeis & AGEM:
+        raise HTTPException(status_code=403, detail="Só o responsável ou o Facilitador da Reunião marca a Rotina")
     return rotina, me, papeis
 
 
 def _visiveis(supabase, me: dict | None) -> list[dict]:
     if not me:
         return []
-    if is_super_admin(me):
+    setores, marca = _equipe(supabase, me)
+    if is_super_admin(me) or marca:
         return supabase.table("rotinas").select("*").execute().data or []
     linhas = {
         r["id"]: r for r in supabase.table("rotinas").select("*").eq("responsavel_id", me["id"]).execute().data or []
@@ -182,6 +224,10 @@ def _visiveis(supabase, me: dict | None) -> list[dict]:
     ]
     if facilitadas:
         for r in supabase.table("rotinas").select("*").in_("id_reuniao", facilitadas).execute().data or []:
+            linhas.setdefault(r["id"], r)
+    da_equipe = [i for i in _da_equipe(supabase, setores) if i not in linhas]
+    if da_equipe:
+        for r in supabase.table("rotinas").select("*").in_("id", da_equipe).execute().data or []:
             linhas.setdefault(r["id"], r)
     return list(linhas.values())
 
@@ -240,12 +286,16 @@ def _por_ciclo(rotina: dict, feitas: list[dict], hoje: date) -> list[tuple[date,
     return saida
 
 
-def _montar(supabase, me: dict | None) -> tuple[list[dict], set[str], tuple[int, int]]:
+def _montar(supabase, me: dict | None, so_onde_age: bool = False) -> tuple[list[dict], set[str], tuple[int, int]]:
     """As Rotinas de quem pede, montadas para a lista, as Reuniões que ele
-    conduz e, nos ciclos de 90 dias, quantos foram realizados e quantos contam."""
+    conduz e, nos ciclos de 90 dias, quantos foram realizados e quantos contam.
+    Com `so_onde_age`, ficam de fora as que ele só vê, como Líder ou pela marca
+    (os números da issue #2605)."""
     ocultas = set(reunioes_ocultas(supabase, me))
     rotinas = [r for r in _visiveis(supabase, me) if r["id_reuniao"] not in ocultas]
     reunioes = _reunioes(supabase, sorted({r["id_reuniao"] for r in rotinas}))
+    if so_onde_age:
+        rotinas = [r for r in rotinas if _papeis(r, reunioes.get(r["id_reuniao"]), me) & AGEM]
     marcadas = rotina_service.verificacoes_de(supabase, [r["id"] for r in rotinas])
     hoje = rotina_service.hoje_em_brasilia()
     desde = hoje - timedelta(days=DIAS_DOS_NUMEROS - 1)
@@ -274,7 +324,7 @@ def _montar(supabase, me: dict | None) -> tuple[list[dict], set[str], tuple[int,
                 "rotulo_do_selo": rotulo,
                 "ultimos_ciclos": [o for _, o in ciclos][-ULTIMOS_CICLOS:],
                 "e_minha": meu_id is not None and rotina.get("responsavel_id") == meu_id,
-                "pode_marcar": bool(papeis),
+                "pode_marcar": bool(papeis & AGEM),
                 "pode_encerrar": rotina.get("status") == rotina_service.ATIVA
                 and bool(papeis & {FACILITADOR, SUPER_ADMIN}),
                 "pode_escolher_frequencia": rotina.get("status") == rotina_service.ATIVA
@@ -303,9 +353,10 @@ async def numeros_das_rotinas(
 ):
     """A faixa e os cartões de Rotinas (issue #2406): as ativas no nome de
     quem pede e as das Reuniões que ele conduz, os ciclos vencidos, os que
-    vencem hoje e a porcentagem de realizadas em 90 dias."""
+    vencem hoje e a porcentagem de realizadas em 90 dias. As da Equipe que o
+    Líder só acompanha não contam (issue #2605)."""
     me = await _quem_pede(current_user, supabase)
-    rotinas, conduz, (realizadas, contam) = _montar(supabase, me)
+    rotinas, conduz, (realizadas, contam) = _montar(supabase, me, so_onde_age=True)
     ativas = [r for r in rotinas if r["status"] == rotina_service.ATIVA]
     return NumerosDasRotinas(
         no_meu_nome=sum(1 for r in ativas if r["e_minha"]),
@@ -333,7 +384,7 @@ async def marcar_realizada(
     supabase=Depends(get_supabase_client),
 ):
     """Realizada é um clique, sem anotação."""
-    rotina, me, _ = await _rotina_e_papeis(id_rotina, current_user, supabase)
+    rotina, me, _ = await _rotina_de_quem_age(id_rotina, current_user, supabase)
     return _marcar(rotina, inicio, REALIZADA, None, _autor(me, current_user), supabase)
 
 
@@ -346,7 +397,7 @@ async def marcar_nao_realizada(
     supabase=Depends(get_supabase_client),
 ):
     """Não realizada pede anotação."""
-    rotina, me, _ = await _rotina_e_papeis(id_rotina, current_user, supabase)
+    rotina, me, _ = await _rotina_de_quem_age(id_rotina, current_user, supabase)
     return _marcar(rotina, inicio, NAO_REALIZADA, body.anotacao, _autor(me, current_user), supabase)
 
 

@@ -18,7 +18,6 @@ import {
   Inbox,
   LayoutDashboard,
   MapPinned,
-  Network,
   MessageSquare,
   MessageSquareText,
   Network,
