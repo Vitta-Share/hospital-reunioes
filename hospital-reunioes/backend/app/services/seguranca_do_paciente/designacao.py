@@ -329,6 +329,10 @@ def designar(
     Dados mínimos, o impedido, quem não tem login e, nas faixas A e B, quem
     não é um dos três."""
     dia = agora.astimezone(FUSO).date()
+    # Na troca, quem a designação vigente marcou como citado segue citado: a
+    # tela não relê os citados, e a trava não pode cair por isso.
+    anterior = vigente(supabase, caso_id)
+    citados = list(dict.fromkeys([*((anterior or {}).get("citados") or []), *citados]))
     quadro = _quadro_da_designacao(supabase, caso_id, citados, dia)
     paciente = notificacoes.paciente_do_caso(supabase, caso_id)
     avaliacao = dados_minimos.avaliar(quadro.notificacao, dados_minimos.ORIGEM_DESIGNACAO, paciente=paciente)
@@ -348,24 +352,31 @@ def designar(
         )
     colaborador = opcoes.colaborador if opcoes.colaborador != investigador_id else None
 
-    anterior = vigente(supabase, caso_id)
+    # O índice de uma vigente por caso obriga a carimbar a anterior antes do
+    # insert; se o insert falhar, a anterior volta a valer, para o caso não
+    # ficar sem quem investiga.
     if anterior:
         supabase.table(TABELA).update({"substituida_em": agora.isoformat()}).eq("id", anterior["id"]).execute()
-    linha = (
-        supabase.table(TABELA)
-        .insert(
-            {
-                "notificacao_id": caso_id,
-                "investigador_id": investigador_id,
-                "colaborador_id": colaborador,
-                "faixa": opcoes.faixa,
-                "citados": list(dict.fromkeys(citados)),
-                "autor_id": autor_id,
-            }
+    try:
+        linha = (
+            supabase.table(TABELA)
+            .insert(
+                {
+                    "notificacao_id": caso_id,
+                    "investigador_id": investigador_id,
+                    "colaborador_id": colaborador,
+                    "faixa": opcoes.faixa,
+                    "citados": citados,
+                    "autor_id": autor_id,
+                }
+            )
+            .execute()
+            .data[0]
         )
-        .execute()
-        .data[0]
-    )
+    except Exception:
+        if anterior:
+            supabase.table(TABELA).update({"substituida_em": None}).eq("id", anterior["id"]).execute()
+        raise
     feriados = carregar_feriados(supabase)
     for pid, papel in ((investigador_id, INVESTIGADOR), (colaborador, COLABORADOR)):
         if not pid:

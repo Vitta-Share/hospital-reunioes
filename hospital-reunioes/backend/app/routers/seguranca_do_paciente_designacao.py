@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Annotated
 from uuid import UUID
 
 import httpx
@@ -37,6 +38,8 @@ router = APIRouter(prefix="/nsp", tags=["seguranca-do-paciente"])
 FALHA = "Não foi possível abrir a designação agora. Tente de novo em instantes."
 RECUSA_DA_INVESTIGACAO = "Só quem foi designado ou colabora abre esta investigação."
 TETO_DE_CITADOS = 20
+# O id do participante: a coluna `citados` é VARCHAR(10)[].
+IdDoCitado = Annotated[str, Field(min_length=1, max_length=10)]
 
 
 def _fora_do_ar(erro: Exception) -> HTTPException:
@@ -49,7 +52,7 @@ def _fora_do_ar(erro: Exception) -> HTTPException:
 async def opcoes_da_designacao(
     request: Request,
     caso_id: UUID,
-    citados: list[str] = Query(default_factory=list, max_length=TETO_DE_CITADOS),
+    citados: list[IdDoCitado] = Query(default_factory=list, max_length=TETO_DE_CITADOS),
     _: dict = Depends(require_recurso_nsp("triagem")),
     supabase: Client = Depends(get_supabase_client),
 ) -> dict:
@@ -65,7 +68,7 @@ async def opcoes_da_designacao(
 
 class PedidoDeDesignacao(BaseModel):
     investigador_id: str = Field(min_length=1, max_length=10)
-    citados: list[str] = Field(default_factory=list, max_length=TETO_DE_CITADOS)
+    citados: list[IdDoCitado] = Field(default_factory=list, max_length=TETO_DE_CITADOS)
 
 
 @router.post("/designacao/{caso_id}", status_code=status.HTTP_201_CREATED)

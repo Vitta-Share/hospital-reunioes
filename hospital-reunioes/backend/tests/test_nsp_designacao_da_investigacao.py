@@ -26,6 +26,7 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from postgrest.exceptions import APIError
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
@@ -36,6 +37,7 @@ from test_seguranca_do_paciente_notificacoes import (  # noqa: E402
     NUCLEO,
     SETOR,
     _Banco,
+    _Consulta,
     _participacao,
     _pessoa,
 )
@@ -225,6 +227,70 @@ def test_designar_a_chefia_direta_do_citado_e_recusado():
     assert resposta.status_code == 422
     assert "chefia" in resposta.json()["detail"]
     assert not banco.tabelas.get("nsp_designacoes")
+
+
+def _designado_com_citado() -> _Banco:
+    banco = _banco("C")
+    resposta = _cliente(banco, PRESIDENTE).post(
+        DESIGNAR, json={"investigador_id": DE_FORA["id"], "citados": [CITADO["id"]]}
+    )
+    assert resposta.status_code == 201, resposta.text
+    return banco
+
+
+def _vigentes(banco: _Banco) -> list[dict]:
+    return [d for d in banco.tabelas["nsp_designacoes"] if d.get("substituida_em") is None]
+
+
+@pytest.mark.parametrize(
+    ("pessoa", "motivo"), [(CITADO, "citad"), (CHEFE_DO_CITADO, "chefia")], ids=["citado", "chefia do citado"]
+)
+def test_na_troca_os_citados_da_designacao_vigente_continuam_impedindo(pessoa, motivo):
+    banco = _designado_com_citado()
+
+    resposta = _cliente(banco, PRESIDENTE).post(DESIGNAR, json={"investigador_id": pessoa["id"], "citados": []})
+
+    assert resposta.status_code == 422
+    assert motivo in resposta.json()["detail"]
+    assert [d["investigador_id"] for d in _vigentes(banco)] == [DE_FORA["id"]]
+
+
+def test_a_troca_guarda_os_citados_da_designacao_vigente():
+    banco = _designado_com_citado()
+
+    resposta = _cliente(banco, PRESIDENTE).post(DESIGNAR, json={"investigador_id": GESTOR["id"], "citados": []})
+
+    assert resposta.status_code == 201, resposta.text
+    assert _vigentes(banco)[0]["citados"] == [CITADO["id"]]
+
+
+def test_citado_maior_que_o_id_e_recusado_sem_tirar_a_designacao_vigente():
+    banco = _designado_com_citado()
+
+    resposta = _cliente(banco, PRESIDENTE).post(DESIGNAR, json={"investigador_id": GESTOR["id"], "citados": ["X" * 11]})
+
+    assert resposta.status_code == 422
+    assert [d["investigador_id"] for d in _vigentes(banco)] == [DE_FORA["id"]]
+
+
+def test_citado_maior_que_o_id_nas_opcoes_e_recusado():
+    resposta = _cliente(_banco("C"), PRESIDENTE).get(OPCOES, params={"citados": ["X" * 11]})
+
+    assert resposta.status_code == 422
+
+
+def test_falha_ao_gravar_a_troca_mantem_a_designacao_vigente(monkeypatch):
+    banco = _designado_com_citado()
+
+    def _falhar(self):
+        raise APIError({"code": "57014", "message": "canceling statement due to statement timeout"})
+
+    monkeypatch.setattr(_Consulta, "_inserir", _falhar)
+
+    resposta = _cliente(banco, PRESIDENTE).post(DESIGNAR, json={"investigador_id": GESTOR["id"], "citados": []})
+
+    assert resposta.status_code == 503
+    assert [d["investigador_id"] for d in _vigentes(banco)] == [DE_FORA["id"]]
 
 
 def test_a_chefia_do_citado_nao_aparece_nas_opcoes():
