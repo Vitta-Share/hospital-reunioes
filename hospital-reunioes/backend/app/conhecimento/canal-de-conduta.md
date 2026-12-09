@@ -143,8 +143,21 @@ O áudio e a transcrição do depoimento gravado no Fireflies entram sozinhos no
 - Uma segunda gravação com o mesmo código entra como mais uma versão da transcrição e do áudio. A anterior fica.
 - Com o áudio acima de 300 MB, entra só a transcrição, a gravação continua no Fireflies e a linha em MINHA VEZ pede "Anexar o áudio do depoimento" à mão.
 - Os downloads do Comitê passam um de cada vez.
-- A gravação com código C nunca vira Ata das Reuniões. Quando o código não é de nenhum depoimento em aberto nem de uma reunião do Comitê em aberto, a gravação fica "do Comitê, sem destino": nada é baixado nem apagado, e o título não fica guardado.
-- Tudo isso só vale com a chave do Comitê no Fireflies ligada. Desligada, toda gravação com código C fica "do Comitê, sem destino", e o arquivo continua sendo anexado à mão.
+- A gravação com código C nunca vira Ata das Reuniões. Quando o código não é de nenhum depoimento em aberto nem de uma reunião do Comitê em aberto, ela vai para a fila Gravações do Comitê sem destino.
+- Tudo isso só vale com a chave do Comitê no Fireflies ligada. Desligada, toda gravação com código C vai para a fila Gravações do Comitê sem destino só com o texto, a gravação continua no Fireflies e o áudio continua sendo anexado à mão.
+
+### A fila Gravações do Comitê sem destino
+
+A gravação com código C digitado errado espera numa fila que só o Comitê vê, em "FILA DO COMITÊ", na tela MINHA VEZ. O texto e o áudio ficam cifrados no aplicativo e a gravação sai do Fireflies. O título não fica guardado.
+
+- A fila mostra só a data, a hora e a duração de cada gravação, sem o título.
+- Só vê a fila quem tem depoimento em aberto ou reunião do Comitê em aberto num caso que abre. Para os outros, o aplicativo nega.
+- "PUXAR" leva a gravação para um depoimento em aberto ou para a reunião do Comitê de um desses casos, como a chegada pelo código: os arquivos com o autor "Fireflies (sistema)", o item "Apaguei a gravação de áudio da plataforma de gravação" marcado com a hora em que o aplicativo apagou e a linha em MINHA VEZ de quem conduz. A reunião recebe só o texto.
+- O que ninguém puxa é apagado com 15 dias. Do sétimo dia em diante, MINHA VEZ avisa quantas gravações esperam na fila, sem dizer de quem.
+
+### BUSCAR NA FILA
+
+O depoimento gravado sem código nenhum cai na fila Transcrições sem destino, das Reuniões. O cartão do depoimento tem "BUSCAR NA FILA", que lista essa fila com a data, a hora e a duração, sem o título, para quem conduz puxar de lá. A transcrição entra no cartão e, como aquela fila não guarda áudio, o item do áudio fica "Não se aplica", com o motivo "A gravação chegou sem código."
 
 ### A reunião do Comitê gravada no Fireflies
 

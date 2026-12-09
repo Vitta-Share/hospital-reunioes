@@ -365,3 +365,16 @@ class TestBuscarNaFila:
         assert tarefa["acao"] == "Abrir os arquivos do depoimento que chegou"
         segunda = cliente.post(f"{BASE}/casos/{caso}/depoimentos/{dep}/fila-das-reunioes/{recibo_id}")
         assert segunda.status_code == 409
+
+
+class TestKitDeConhecimento:
+    def test_o_kit_diz_a_fila_do_comite_e_o_buscar_na_fila(self):
+        from app.services.conhecimento import CONHECIMENTO_DIR
+
+        texto = (CONHECIMENTO_DIR / "canal-de-conduta.md").read_text(encoding="utf-8")
+
+        assert "### A fila Gravações do Comitê sem destino" in texto
+        assert "O que ninguém puxa é apagado com 15 dias. Do sétimo dia em diante, MINHA VEZ avisa" in texto
+        assert 'O cartão do depoimento tem "BUSCAR NA FILA"' in texto
+        assert '"Não se aplica", com o motivo "A gravação chegou sem código."' in texto
+        assert "nada é baixado nem apagado" not in texto
