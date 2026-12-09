@@ -34,10 +34,6 @@ SEM_CHAMADOR_NO_APP = {
     # investigação (issue #2536) passa a chamar; o teste abaixo tira daqui
     # quando ela importar.
     "app.services.seguranca_do_paciente.diretora_medica": "chamador no card #2536",
-    # Tabela do formulário do Núcleo no Notivisa 2.21.6 (issue #2558), que a
-    # trilha do QR (card #2530) e a triagem (card #2532) passam a ler; o teste
-    # abaixo tira daqui quando a primeira importar.
-    "app.services.seguranca_do_paciente.formulario_do_notivisa": "chamador no card #2530",
 }
 
 
