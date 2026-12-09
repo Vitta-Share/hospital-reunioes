@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T22:06+0000 -->
+<!-- last_update: 2026-12-09T22:07+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -520,6 +520,9 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | Método | Rota | O que faz | Auth |
 |--------|------|-----------|------|
 | GET | `/admin/organograma` | Os Setores com os Líderes, quantas pessoas cada um tem e se está na | ✅ |
+| GET | `/admin/organograma/exportar` | A árvore atual no formato da planilha de importação. | ✅ |
+| POST | `/admin/organograma/importacao/gravar` | Grava a planilha com as escolhas da prévia (casar ou criar cada unidade | ✅ |
+| POST | `/admin/organograma/importacao/previa` | O que a planilha mudaria, sem gravar nada. | ✅ |
 | GET | `/admin/organograma/pessoas` | Os participantes internos ativos, para escolher Líder e marcar. | ✅ |
 | PUT | `/admin/organograma/pessoas/{participante_id}/marca` | Marcar hospital inteiro | ✅ |
 | GET | `/admin/organograma/registro` | O registro de mudanças, do mais novo para o mais antigo, com o nome de | ✅ |
@@ -982,4 +985,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 546 endpoints em 86 routers · 91% exigem auth.
+**Totais:** 549 endpoints em 86 routers · 91% exigem auth.
