@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T21:49+0000 -->
+<!-- last_update: 2026-12-09T22:06+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -62,6 +62,13 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | Método | Rota | O que faz | Auth |
 |--------|------|-----------|------|
 | GET | `/pops/biblioteca` | Os POPs Publicados do escopo do perfil, com metadados completos. | ✅ |
+
+## cadastro (`app/routers/cadastro_setores.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/cadastro/setores` | Listar | ✅ |
+| PATCH | `/cadastro/setores/{participante_id}` | Trocar | ✅ |
 
 ## admin (`app/routers/admin/central_de_comando.py`)
 
@@ -975,4 +982,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 544 endpoints em 85 routers · 91% exigem auth.
+**Totais:** 546 endpoints em 86 routers · 91% exigem auth.
