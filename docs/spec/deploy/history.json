@@ -2,6 +2,55 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-09T20:06:24-03:00",
+      "sha": "1d1a9d803e7f543de69aeee35c329acbf8d98296",
+      "app_version": "0.427.0",
+      "subject": "Onda fireflies-onda3: Fila Transcrições sem destino com sugestão, criar Reunião, juntar e descartar; Conferência periódica do Fireflies, apagar pendente e expiração da fila; Depoimento gravado no Fire",
+      "raw_subject": "chore(deploy): registro da onda fireflies-onda3 (#2635 #2634 #2636)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2260,
+        2286
+      ],
+      "result": "healthy",
+      "duration_seconds": 1949,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta fireflies-onda3: PR #2635 (issue #2599), PR #2634 (issue #2600), PR #2636 (issue #2603), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 12,
+        "build_s": {
+          "backend": 25,
+          "frontend": 226
+        },
+        "health_s": 1
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-09T19:54:09-03:00",
       "sha": "f7b8a03d0ea640635925f8aad966e794ea80fe54",
       "app_version": "0.426.0",
