@@ -23,9 +23,11 @@ from postgrest.exceptions import APIError
 
 from app.config import settings
 from app.services import fireflies_client, gravacoes_do_fireflies, relogio, storage
-from app.services.conduta import cifra, trilha
+from app.services.conduta import ata, avisos, cifra, trilha
 from app.services.conduta import depoimentos as depoimentos_do_caso
+from app.services.conduta.depoimentos import DepoimentoRecusadoError
 from app.services.conduta.gravacao_do_fireflies import _UM_DE_CADA_VEZ
+from app.services.conduta.portao import CasoAberto
 
 logger = logging.getLogger(__name__)
 
@@ -174,3 +176,102 @@ def itens(supabase) -> list[dict]:
         {campo: linha.get(campo) for campo in ("id", "data", "hora", "duracao_minutos", "expira_em")}
         for linha in linhas
     ]
+
+
+# ── Puxar ───────────────────────────────────────────────────────────────────
+
+JA_SAIU = "Esta gravação já saiu da fila. Recarregue a tela."
+PUXOU = "puxou_da_fila_do_comite"
+
+
+def _tomar(supabase, item_id: str) -> dict:
+    """Tira o item da fila numa gravação só do banco: quem chega depois leva 409."""
+    linhas = supabase.table(TABELA).delete().eq("id", item_id).execute().data or []
+    if not linhas:
+        raise DepoimentoRecusadoError(409, JA_SAIU)
+    return linhas[0]
+
+
+def _devolver(supabase, item: dict) -> None:
+    supabase.table(TABELA).insert(item).execute()
+
+
+def _abrir(supabase, caminho: str | None) -> bytes | None:
+    if not caminho:
+        return None
+    cifrado = storage.download_file(supabase, BUCKET, caminho)
+    if cifrado is None:
+        raise DepoimentoRecusadoError(503, "A gravação não pôde ser aberta agora. Tente de novo.")
+    return cifra.decifrar_arquivo(cifrado)
+
+
+def _caminhos(item: dict) -> list[str]:
+    return [c for c in (item.get("transcricao_path"), item.get("audio_path")) if c]
+
+
+def puxar_para_o_depoimento(supabase, aberto: CasoAberto, depoimento_id: str, item_id: str) -> None:
+    """Leva a gravação ao depoimento em aberto deste caso, como a chegada pelo
+    código: os arquivos como "Fireflies (sistema)", a marca da plataforma de
+    gravação com a hora em que o app apagou e a tarefa de quem conduz."""
+    caso = aberto.caso
+    depoimento = depoimentos_do_caso._depoimento(supabase, caso["id"], depoimento_id)
+    depoimentos_do_caso._exigir_aberto(caso, depoimento)
+    if depoimento.get("sem_gravacao_em"):
+        raise DepoimentoRecusadoError(409, "Este depoimento foi registrado sem gravação.")
+    item = _tomar(supabase, item_id)
+    try:
+        transcricao, audio = _abrir(supabase, item.get("transcricao_path")), _abrir(supabase, item.get("audio_path"))
+        antes = avisos.tarefas_antes(supabase, caso["id"])
+        trilha.registrar(supabase, caso["id"], aberto.autor_id, PUXOU, "puxou uma gravação da fila do Comitê")
+        depoimentos_do_caso.anexar_do_fireflies(supabase, depoimento["id"], transcricao=transcricao, audio=audio)
+    except Exception:
+        _devolver(supabase, item)
+        raise
+    if audio and item.get("apagada_no_fireflies_em"):
+        depoimentos_do_caso.marcar_gravacao_apagada(supabase, depoimento["id"], item["apagada_no_fireflies_em"])
+    avisos.avisar_tarefas_novas(supabase, caso["id"], antes)
+    _tirar_do_bucket(supabase, _caminhos(item))
+
+
+def _marcar_reuniao_apagada(supabase, aberto: CasoAberto, quando: str) -> None:
+    """O app marca "Apaguei a gravação de áudio da plataforma de gravação" na
+    reunião, com a hora em que apagou no Fireflies (ADR 0115, decisão 6)."""
+    caso_id = aberto.caso["id"]
+    if any(m["item"] == "gravacao_apagada" for m in ata._marcas(supabase, caso_id)):
+        return
+    trilha.registrar(
+        supabase,
+        caso_id,
+        None,
+        depoimentos_do_caso.FIREFLIES_APAGOU,
+        f"declarou: {ata.DECLARACOES['gravacao_apagada']}",
+    )
+    try:
+        supabase.table(ata.CONFERENCIA).insert(
+            {"caso_id": caso_id, "item": "gravacao_apagada", "marcado_por": aberto.autor_id, "marcado_em": quando}
+        ).execute()
+    except APIError as erro:
+        if getattr(erro, "code", None) != "23505":
+            raise
+
+
+def puxar_para_a_reuniao(supabase, aberto: CasoAberto, item_id: str) -> None:
+    """Leva o texto da gravação à reunião do Comitê em aberto deste caso. O
+    áudio da reunião não entra no app (ADR 0115, decisão 4): sai com o item."""
+    ata._exigir_reuniao_aberta(aberto)
+    linhas = supabase.table(TABELA).select("id, transcricao_path").eq("id", item_id).limit(1).execute().data or []
+    if not linhas:
+        raise DepoimentoRecusadoError(409, JA_SAIU)
+    if not linhas[0].get("transcricao_path"):
+        raise DepoimentoRecusadoError(409, "Esta gravação chegou sem texto: a reunião recebe só a transcrição.")
+    item = _tomar(supabase, item_id)
+    try:
+        texto = _abrir(supabase, item["transcricao_path"]) or b""
+        trilha.registrar(supabase, aberto.caso["id"], aberto.autor_id, PUXOU, "puxou uma gravação da fila do Comitê")
+        ata.anexar_transcricao_da_reuniao(supabase, aberto, "transcricao.txt", texto)
+    except Exception:
+        _devolver(supabase, item)
+        raise
+    if item.get("apagada_no_fireflies_em"):
+        _marcar_reuniao_apagada(supabase, aberto, item["apagada_no_fireflies_em"])
+    _tirar_do_bucket(supabase, _caminhos(item))

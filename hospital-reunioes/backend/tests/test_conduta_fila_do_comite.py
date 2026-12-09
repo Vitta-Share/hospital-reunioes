@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-import pytest
+import test_conduta_gravacao_do_fireflies as _fireflies
 from test_conduta_depoimentos import (  # noqa: F401 (a fixture da chave entra pelo import)
     BASE,
     COORDENACAO,
@@ -26,7 +26,7 @@ from test_conduta_depoimentos import (  # noqa: F401 (a fixture da chave entra p
     MEMBRO,
     _chave,
 )
-from test_conduta_gravacao_do_fireflies import (  # noqa: F401 (a fixture do mundo entra pelo import)
+from test_conduta_gravacao_do_fireflies import (
     AGORA,
     AUDIO,
     DO_DEPOIMENTO,
@@ -36,7 +36,6 @@ from test_conduta_gravacao_do_fireflies import (  # noqa: F401 (a fixture do mun
     _item,
     _itens_da_minha_vez,
     _recibo,
-    mundo,
 )
 
 from app.config import settings
@@ -44,6 +43,8 @@ from app.services import gravacoes_do_fireflies
 from app.services.conduta import cifra
 
 FILA = "conduta_gravacoes_sem_destino"
+# O mundo do Fireflies (o dublê da API, o banco e o Comitê) é o da issue #2603.
+mundo = _fireflies.mundo
 
 
 def _fila(mundo) -> list[dict]:
@@ -173,3 +174,79 @@ class TestQuemVeAFila:
         assert destino["tipo"] == "reuniao"
         assert destino["caso_id"] == caso
         assert destino["rotulo"] == "Reunião do Comitê"
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Puxar leva ao depoimento ou à reunião, como a chegada pelo código
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+class TestPuxar:
+    def test_puxar_para_o_depoimento_traz_os_arquivos_a_marca_a_trilha_e_a_tarefa(self, mundo):
+        caso, dep = _depoimento_com_codigo(mundo)
+        item_id = _na_fila(mundo)
+
+        resposta = _cliente(mundo, MEMBRO).post(f"{BASE}/casos/{caso}/depoimentos/{dep}/fila-do-comite/{item_id}")
+
+        assert resposta.status_code == 200, resposta.text
+        assert _fila(mundo) == []
+        assert not [c for (b, c) in mundo.banco.storage.objetos if b == "conduta-arquivos" and c.startswith("fila-")]
+        cartao = mundo.comite.cartao(MEMBRO, caso, dep)
+        assert [v["versao"] for v in cartao["arquivos"]["audio"]] == [1]
+        assert [v["versao"] for v in cartao["arquivos"]["transcricao"]] == [1]
+        audio_id = cartao["arquivos"]["audio"][0]["paginas"][0]["id"]
+        assert mundo.comite.baixar(MEMBRO, caso, dep, audio_id).content == AUDIO
+        marca = _item(cartao, "gravacao_apagada")
+        assert marca["estado"] == "feito"
+        assert marca["marcado_em"] == AGORA.isoformat()
+        atos = [i for i in mundo.comite.abrir(MEMBRO, caso)["trilha"]["linha_do_tempo"] if i["tipo"] == "ato"]
+        assert [a["titulo"] for a in atos if a["autor"] == "Fireflies (sistema)"] == [
+            "anexou a transcrição do depoimento, versão 1",
+            "anexou o áudio do depoimento, versão 1",
+            "declarou: Apaguei a gravação de áudio da plataforma de gravação",
+        ]
+        (tarefa,) = [i for i in _itens_da_minha_vez(mundo, MEMBRO) if i["id"] == caso]
+        assert tarefa["acao"] == "Abrir os arquivos do depoimento que chegou"
+
+    def test_o_mesmo_item_nao_sai_duas_vezes(self, mundo):
+        caso, dep = _depoimento_com_codigo(mundo)
+        item_id = _na_fila(mundo)
+        cliente = _cliente(mundo, MEMBRO)
+
+        assert cliente.post(f"{BASE}/casos/{caso}/depoimentos/{dep}/fila-do-comite/{item_id}").status_code == 200
+        segunda = cliente.post(f"{BASE}/casos/{caso}/depoimentos/{dep}/fila-do-comite/{item_id}")
+
+        assert segunda.status_code == 409
+        assert [v["versao"] for v in mundo.comite.cartao(MEMBRO, caso, dep)["arquivos"]["audio"]] == [1]
+
+    def test_quem_nao_abre_o_caso_nao_puxa(self, mundo):
+        caso, dep = _depoimento_com_codigo(mundo)
+        item_id = _na_fila(mundo)
+
+        resposta = _cliente(mundo, DE_FORA).post(f"{BASE}/casos/{caso}/depoimentos/{dep}/fila-do-comite/{item_id}")
+
+        assert resposta.status_code == 403
+        assert len(_fila(mundo)) == 1
+
+    def test_puxar_para_a_reuniao_traz_so_o_texto_com_a_marca(self, mundo):
+        caso = _reuniao_em_aberto(mundo)
+        item_id = _na_fila(mundo)
+
+        resposta = _cliente(mundo, COORDENACAO).post(f"{BASE}/casos/{caso}/reuniao/fila-do-comite/{item_id}")
+
+        assert resposta.status_code == 200, resposta.text
+        assert _fila(mundo) == []
+        (transcricao,) = [t for t in mundo.banco.tabelas["conduta_reuniao_transcricoes"] if t["caso_id"] == caso]
+        assert f"Fulano: {FALA}" in _decifrado(mundo, transcricao["storage_path"]).decode("utf-8")
+        assert not any(
+            cifra.decifrar_arquivo(v) == AUDIO
+            for (b, _c), v in mundo.banco.storage.objetos.items()
+            if b == "conduta-arquivos"
+        )
+        (marca,) = [
+            m
+            for m in mundo.banco.tabelas["conduta_reuniao_conferencia"]
+            if m["caso_id"] == caso and m["item"] == "gravacao_apagada"
+        ]
+        assert marca["marcado_em"] == AGORA.isoformat()
+        assert "fireflies_apagou" in mundo.comite.trilha(caso)
