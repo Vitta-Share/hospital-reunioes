@@ -14,18 +14,18 @@ de `conduta_apoio`, e a cifra é de verdade.
 from __future__ import annotations
 
 import pytest
-from test_conduta_ata import (  # noqa: F401 (as fixtures entram pelo import)
+from test_conduta_ata import (  # noqa: F401 (a fixture da chave entra pelo import)
     BASE,
     COORDENACAO,
     MEMBRO,
     ComiteDaAta,
+    ModeloQueLe,
     _chave,
-    modelo,
 )
 
 from app.config import settings
 from app.pipeline import orchestrator
-from app.services import fireflies_client, gravacoes_do_fireflies
+from app.services import agente_de_texto, fireflies_client, gravacoes_do_fireflies, relogio
 from app.services.conduta import avisos, cifra
 from app.services.conhecimento import CONHECIMENTO_DIR
 
@@ -59,6 +59,13 @@ class Fireflies:
 
 class Mundo:
     pass
+
+
+@pytest.fixture
+def agente(monkeypatch) -> ModeloQueLe:
+    falso = ModeloQueLe()
+    monkeypatch.setattr(agente_de_texto, "_cliente", lambda tempo_limite: falso)
+    return falso
 
 
 @pytest.fixture
@@ -139,3 +146,107 @@ class TestSoOTextoCifrado:
         assert mundo.fireflies.pedidos_de_audio == []
         assert mundo.atas == []
         assert _recibo(mundo, "01KREU").get("titulo") is None
+
+
+class TestGravacaoApagada:
+    def test_a_gravacao_sai_do_fireflies_e_o_item_fica_marcado_com_a_hora(self, mundo):
+        caso = _reuniao_com_codigo(mundo)
+        mundo.gravar("01KREU")
+
+        gravacoes_do_fireflies.receber(mundo.banco, "01KREU")
+
+        assert mundo.fireflies.apagadas == ["01KREU"]
+        apagada_em = _recibo(mundo, "01KREU")["apagada_no_fireflies_em"]
+        item = _item(mundo, caso, "gravacao_apagada")
+        assert item["estado"] == "feito"
+        assert item["marcado_em"] == apagada_em
+        # A outra declaração continua da coordenação (decisão 6).
+        assert _item(mundo, caso, "arquivos_apagados")["estado"] == "pendente"
+
+    def test_a_trilha_registra_o_fireflies_como_autor(self, mundo):
+        caso = _reuniao_com_codigo(mundo)
+        mundo.gravar("01KREU")
+
+        gravacoes_do_fireflies.receber(mundo.banco, "01KREU")
+
+        atos = [i for i in mundo.comite.abrir(COORDENACAO, caso)["trilha"]["linha_do_tempo"] if i["tipo"] == "ato"]
+        assert [a["titulo"] for a in atos if a["autor"] == "Fireflies (sistema)"] == [
+            "anexou a transcrição da reunião do Comitê, versão 1",
+            "declarou: Apaguei a gravação de áudio da plataforma de gravação",
+        ]
+
+
+class TestNadaNasceSozinho:
+    def test_nenhuma_ata_nem_termo_na_chegada(self, mundo, agente):
+        caso = _reuniao_com_codigo(mundo)
+        mundo.gravar("01KREU")
+
+        gravacoes_do_fireflies.receber(mundo.banco, "01KREU")
+
+        assert agente.pedidos == []
+        assert mundo.banco.tabelas.get("conduta_atas", []) == []
+        assert mundo.banco.tabelas.get("conduta_depoimento_termos", []) == []
+        assert mundo.atas == []
+        # A ata continua no clique, e sai da transcrição que chegou.
+        mundo.comite.tres_votos(caso)
+        assert mundo.comite.gerar(caso).status_code == 200
+        (pedido,) = agente.pedidos
+        assert "a testemunha confirmou" in pedido["messages"][0]["content"]
+
+
+class TestTarefaDaCoordenacao:
+    def test_a_coordenacao_ganha_a_linha_em_minha_vez_e_o_email_de_sempre(self, mundo):
+        caso = _reuniao_com_codigo(mundo)
+        mundo.gravar("01KREU")
+        assert [i for i in _itens_da_minha_vez(mundo, COORDENACAO) if i["id"] == caso] == []
+
+        gravacoes_do_fireflies.receber(mundo.banco, "01KREU")
+
+        (item,) = [i for i in _itens_da_minha_vez(mundo, COORDENACAO) if i["id"] == caso]
+        assert item["acao"] == "Gerar a ata com a transcrição da reunião que chegou"
+        assert [i for i in _itens_da_minha_vez(mundo, MEMBRO) if i["id"] == caso] == []
+        enviados: list[dict] = []
+        mundo.emails.responde(lambda para, assunto, html, texto, **_kw: enviados.append(locals()) or True)
+        avisos.despachar(mundo.banco, relogio.hoje())
+        (email,) = enviados
+        assert email["para"] == "coord@hsm.test"
+        assert email["assunto"] == "Há uma tarefa no Canal de Conduta."
+        for segredo in (DA_REUNIAO, "Bruno", FALA, "reunião", "transcrição", "Fireflies"):
+            assert segredo not in email["html"] and segredo not in email["texto"]
+
+    def test_gerar_a_ata_tira_a_linha(self, mundo, agente):
+        caso = _reuniao_com_codigo(mundo)
+        mundo.gravar("01KREU")
+        gravacoes_do_fireflies.receber(mundo.banco, "01KREU")
+        mundo.comite.tres_votos(caso)
+
+        assert mundo.comite.gerar(caso).status_code == 200
+
+        assert [i for i in _itens_da_minha_vez(mundo, COORDENACAO) if i["id"] == caso] == []
+
+
+class TestSemDestino:
+    @pytest.mark.parametrize(
+        "mudanca",
+        [
+            {"etapa": "apuracao"},
+            {"rito": "rapido"},
+            {"reuniao_concluida_em": "2026-12-09T10:00:00-03:00"},
+        ],
+    )
+    def test_reuniao_fora_da_etapa_voto_nao_recebe_nem_apaga(self, mundo, mudanca):
+        caso = _reuniao_com_codigo(mundo)
+        mundo.comite.linha_do_caso(caso).update(mudanca)
+        mundo.gravar("01KFORA")
+
+        assert gravacoes_do_fireflies.receber(mundo.banco, "01KFORA") == "do_comite"
+
+        assert mundo.fireflies.apagadas == []
+        assert mundo.banco.tabelas.get("conduta_reuniao_transcricoes", []) == []
+
+
+class TestKitDeConhecimento:
+    def test_o_kit_diz_que_a_transcricao_da_reuniao_entra_sozinha(self):
+        texto = (CONHECIMENTO_DIR / "canal-de-conduta.md").read_text(encoding="utf-8")
+
+        assert "A transcrição da reunião do Comitê gravada no Fireflies entra sozinha na etapa Voto" in texto

@@ -26,6 +26,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from datetime import datetime
 from typing import Any
 
 from postgrest.exceptions import APIError
@@ -544,6 +545,26 @@ def anexar_do_fireflies(supabase, caso_id: str, texto: str) -> None:
         if not storage.delete_file(supabase, BUCKET, caminho):
             logger.error("Transcrição da reunião órfã no bucket do Canal: %s", caminho)
         raise
+
+
+def tarefa_da_transcricao(supabase, caso_id: str) -> str | None:
+    """A tarefa da coordenação quando a transcrição da reunião chegou do
+    Fireflies: gerar a ata. Sai quando uma versão da ata nasce depois da
+    última transcrição que chegou, ou quando a reunião deixa a etapa Voto."""
+    caso = _caso_inteiro(supabase, caso_id)
+    if not caso or not _reuniao_em_aberto(caso):
+        return None
+    chegadas = [
+        datetime.fromisoformat(t["enviado_em"])
+        for t in _transcricoes(supabase, caso_id)
+        if t["storage_path"].startswith(PASTA_DO_FIREFLIES)
+    ]
+    if not chegadas:
+        return None
+    ultima = max(chegadas)
+    if any(datetime.fromisoformat(v["criado_em"]) >= ultima for v in _versoes(supabase, caso_id)):
+        return None
+    return GERAR_ATA_DA_TRANSCRICAO
 
 
 def marcar_gravacao_apagada(supabase, caso_id: str, quando: str) -> None:

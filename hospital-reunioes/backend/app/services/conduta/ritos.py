@@ -152,7 +152,9 @@ class Olhar:
     verificacao_pendente: int | None = None
     # A gravação do Fireflies que chegou ao depoimento que a pessoa conduz
     # (issue #2603): a tarefa de conferir os arquivos ou de anexar o áudio
-    # (`depoimentos.tarefa_da_gravacao`).
+    # (`depoimentos.tarefa_da_gravacao`). Na etapa Voto, a transcrição da
+    # reunião do Comitê que chegou à coordenação (issue #2604,
+    # `ata.tarefa_da_transcricao`).
     gravacao_chegou: str | None = None
 
 
@@ -211,6 +213,11 @@ _COMO_VOTO = (
     "Escolha o resultado",
     "Escolha a medida da Matriz",
     "Escreva sua justificativa em até três linhas",
+)
+_COMO_TRANSCRICAO_DA_REUNIAO = (
+    "A transcrição da reunião já está na etapa Voto",
+    'Com os três votos registrados, toque em "GERAR ATA"',
+    "Confira a ata e envie para assinatura",
 )
 _COMO_ENVIO = (
     "Confira a ata assinada",
@@ -356,6 +363,15 @@ def o_que_fazer_agora(caso: dict[str, Any], olhar: Olhar) -> dict[str, Any]:
             bloqueio = "Só os três membros votantes votam."
         elif olhar.ja_votou:
             bloqueio = "Você já votou. Seu voto fica oculto até todos votarem."
+        if bloqueio and coordena and olhar.gravacao_chegou == "gerar_ata_da_transcricao":
+            # A transcrição da reunião do Comitê chegou do Fireflies (issue
+            # #2604); a ata continua no clique, nunca nasce sozinha.
+            return _caixa(
+                "A transcrição da reunião do Comitê chegou. Gere a ata quando os votos estiverem registrados.",
+                None,
+                _COMO_TRANSCRICAO_DA_REUNIAO,
+                "gerar_ata_da_transcricao",
+            )
         return _caixa(
             "Leia o dossiê e vote. Seu voto fica oculto até todos votarem.",
             "VOTAR",
@@ -436,6 +452,7 @@ ACOES_DA_MINHA_VEZ = {
     "registrar_verificacao": "Verificar se houve retaliação",
     "conferir_gravacao": "Abrir os arquivos do depoimento que chegou",
     "anexar_audio_da_gravacao": "Anexar o áudio do depoimento",
+    "gerar_ata_da_transcricao": "Gerar a ata com a transcrição da reunião que chegou",
 }
 
 
