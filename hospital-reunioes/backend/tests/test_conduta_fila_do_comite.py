@@ -40,7 +40,7 @@ from test_conduta_gravacao_do_fireflies import (
 
 from app.config import settings
 from app.services import gravacoes_do_fireflies
-from app.services.conduta import cifra
+from app.services.conduta import cifra, fila_do_comite
 
 FILA = "conduta_gravacoes_sem_destino"
 # O mundo do Fireflies (o dublê da API, o banco e o Comitê) é o da issue #2603.
@@ -250,3 +250,57 @@ class TestPuxar:
         ]
         assert marca["marcado_em"] == AGORA.isoformat()
         assert "fireflies_apagou" in mundo.comite.trilha(caso)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Com 15 dias o item é apagado; do sétimo dia em diante, aviso em MINHA VEZ
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+def _faltam(mundo, item_id: str, dias: float) -> None:
+    """Envelhece o item: faltam `dias` para ele expirar."""
+    item = next(i for i in _fila(mundo) if i["id"] == item_id)
+    item["expira_em"] = (AGORA + dt.timedelta(days=dias)).isoformat()
+
+
+def _aviso(mundo, pid: str) -> str | None:
+    resposta = _cliente(mundo, pid).get(f"{BASE}/minha-vez")
+    assert resposta.status_code == 200, resposta.text
+    return resposta.json().get("aviso_da_fila_do_comite")
+
+
+class TestExpiracao:
+    def test_item_com_15_dias_e_apagado_com_os_arquivos(self, mundo):
+        velho = _na_fila(mundo, "01KVELHO")
+        novo = _na_fila(mundo, "01KNOVO")
+        caminhos_do_velho = [
+            next(i for i in _fila(mundo) if i["id"] == velho)[c] for c in ("transcricao_path", "audio_path")
+        ]
+        _faltam(mundo, velho, 0)
+        _faltam(mundo, novo, 1)
+
+        assert fila_do_comite.expirar(mundo.banco) == 1
+
+        assert [i["id"] for i in _fila(mundo)] == [novo]
+        for caminho in caminhos_do_velho:
+            assert ("conduta-arquivos", caminho) not in mundo.banco.storage.objetos
+
+    def test_no_setimo_dia_minha_vez_avisa_quem_ve_a_fila(self, mundo):
+        _depoimento_com_codigo(mundo)
+        item_id = _na_fila(mundo)
+        _faltam(mundo, item_id, 9)
+        assert _aviso(mundo, MEMBRO) is None
+
+        _faltam(mundo, item_id, 8)
+
+        aviso = _aviso(mundo, MEMBRO)
+        assert aviso is not None
+        assert "1 gravação" in aviso
+        assert "15 dias" in aviso
+
+    def test_quem_nao_ve_a_fila_nao_recebe_o_aviso(self, mundo):
+        mundo.comite.caso()
+        item_id = _na_fila(mundo)
+        _faltam(mundo, item_id, 3)
+
+        assert _aviso(mundo, MEMBRO) is None

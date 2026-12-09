@@ -275,3 +275,35 @@ def puxar_para_a_reuniao(supabase, aberto: CasoAberto, item_id: str) -> None:
     if item.get("apagada_no_fireflies_em"):
         _marcar_reuniao_apagada(supabase, aberto, item["apagada_no_fireflies_em"])
     _tirar_do_bucket(supabase, _caminhos(item))
+
+
+# ── Expiração e aviso ───────────────────────────────────────────────────────
+
+
+def expirar(supabase) -> int:
+    """Apaga a gravação que ninguém puxou em 15 dias, texto e áudio. Devolve
+    quantas saíram."""
+    vencidos = supabase.table(TABELA).delete().lte("expira_em", relogio.agora().isoformat()).execute().data or []
+    for item in vencidos:
+        _tirar_do_bucket(supabase, _caminhos(item))
+        logger.info("[Fireflies] meeting_id=%s estado=apagada da fila do Comitê", item.get("meeting_id"))
+    return len(vencidos)
+
+
+def aviso_da_minha_vez(supabase, casos: list[dict]) -> str | None:
+    """Do sétimo dia na fila em diante, MINHA VEZ avisa quem vê a fila. O aviso
+    diz só quantas são, nunca de quem."""
+    limite = relogio.agora() + dt.timedelta(days=DIAS_NA_FILA - DIA_DO_AVISO)
+    velhos = supabase.table(TABELA).select("id").lte("expira_em", limite.isoformat()).execute().data or []
+    if not velhos or not destinos(supabase, casos):
+        return None
+    quantas = len(velhos)
+    if quantas == 1:
+        return (
+            f"1 gravação espera na fila do Comitê há {DIA_DO_AVISO} dias ou mais. "
+            f"Puxe para um depoimento ou uma reunião: com {DIAS_NA_FILA} dias ela é apagada."
+        )
+    return (
+        f"{quantas} gravações esperam na fila do Comitê há {DIA_DO_AVISO} dias ou mais. "
+        f"Puxe cada uma para um depoimento ou uma reunião: com {DIAS_NA_FILA} dias elas são apagadas."
+    )

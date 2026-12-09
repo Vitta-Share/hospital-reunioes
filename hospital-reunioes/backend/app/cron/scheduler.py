@@ -113,7 +113,10 @@ Jobs:
      FIREFLIES_API_KEY, não faz nada.
  27. expirar_fila_do_fireflies: 04:20 diário, apaga o texto dos recibos "na fila"
      com 15 dias e avisa no sino dos Facilitadores, sem e-mail, as Transcrições no
-     sétimo dia da fila (issue #2600, ADR 0114, decisão 11). Sem IA.
+     sétimo dia da fila (issue #2600, ADR 0114, decisão 11). Apaga também, com 15
+     dias, a gravação da fila Gravações do Comitê sem destino, texto e áudio
+     cifrados (issue #2608, ADR 0115, decisão 8); o aviso dela é em MINHA VEZ.
+     Sem IA.
 
 Nenhum job dispara IA por conta própria (ADR 0082): a recomendação da Validação
 e o segundo agente de Contas médicas rodam só pelo botão da tela. A fila de
@@ -761,16 +764,26 @@ def conferir_fireflies() -> None:
 
 def expirar_fila_do_fireflies() -> None:
     """O texto da fila do Fireflies com 15 dias e o aviso do sétimo dia no
-    sino (issue #2600, ADR 0114, decisão 11)."""
+    sino (issue #2600, ADR 0114, decisão 11), e a fila do Comitê com 15 dias
+    (issue #2608, ADR 0115, decisão 8). Uma falha não segura a outra."""
     from app.services import conferencia_do_fireflies
+    from app.services.conduta import fila_do_comite
 
     try:
         resultado = conferencia_do_fireflies.expirar_fila(_supabase())
     except Exception as e:
         logger.error(f"[Cron] Erro em expirar_fila_do_fireflies: {type(e).__name__}")
+    else:
+        if resultado["apagadas"] or resultado["avisados"]:
+            logger.info(f"[Cron] Fila do Fireflies: {resultado}")
+
+    try:
+        do_comite = fila_do_comite.expirar(_supabase())
+    except Exception as e:
+        logger.error(f"[Cron] Erro ao expirar a fila do Comitê: {type(e).__name__}")
         return
-    if resultado["apagadas"] or resultado["avisados"]:
-        logger.info(f"[Cron] Fila do Fireflies: {resultado}")
+    if do_comite:
+        logger.info(f"[Cron] Fila do Comitê: {do_comite} gravação(ões) apagada(s)")
 
 
 def _registrar_entrega(competencia: str, entrega, rotulo: str = "Relatório quinzenal") -> None:
