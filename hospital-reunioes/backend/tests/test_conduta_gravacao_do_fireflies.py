@@ -348,6 +348,27 @@ class TestSemDestino:
         assert recibo.get("texto") is None
         assert mundo.comite.cartao(MEMBRO, caso, dep)["arquivos"]["audio"] == []
 
+    @pytest.mark.parametrize(
+        "mudanca",
+        [
+            # A Rota Especial encerra o caso sem exigir depoimento concluído.
+            {"encerrado_em": AGORA.isoformat(), "etapa": "encerrado"},
+            {"etapa": "decisao"},
+        ],
+    )
+    def test_depoimento_aberto_em_caso_fora_da_apuracao_nao_recebe_a_gravacao(self, mundo, mudanca):
+        caso, dep = _depoimento_com_codigo(mundo)
+        next(c for c in mundo.banco.tabelas["conduta_casos"] if c["id"] == caso).update(mudanca)
+        mundo.gravar("01KFECHADO")
+
+        assert gravacoes_do_fireflies.receber(mundo.banco, "01KFECHADO") == "do_comite"
+
+        assert mundo.fireflies.baixados == []
+        assert mundo.fireflies.apagadas == []
+        assert [
+            a for a in mundo.banco.tabelas.get("conduta_depoimento_arquivos", []) if a["depoimento_id"] == dep
+        ] == []
+
 
 class TestKitDeConhecimento:
     def test_o_kit_diz_que_o_depoimento_gravado_no_fireflies_entra_sozinho(self):

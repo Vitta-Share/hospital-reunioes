@@ -420,6 +420,11 @@ def destino_do_codigo(supabase, codigo: str) -> dict[str, str] | None:
         .data
     )
     if depoimento:
+        # Só o depoimento em aberto recebe a gravação: o caso encerrado (a Rota
+        # Especial encerra sem exigir depoimento concluído) ou fora da Apuração
+        # fica "do Comitê, sem destino", sem baixar nada.
+        if not _caso_na_apuracao(supabase, depoimento[0]["caso_id"]):
+            return None
         return {"tipo": "depoimento", "caso_id": depoimento[0]["caso_id"], "depoimento_id": depoimento[0]["id"]}
     caso = (
         supabase.table("conduta_casos")
@@ -734,9 +739,19 @@ CONFERIR_GRAVACAO = "conferir_gravacao"
 ANEXAR_AUDIO_DA_GRAVACAO = "anexar_audio_da_gravacao"
 
 
+def _caso_na_apuracao(supabase, caso_id: str) -> bool:
+    linhas = supabase.table("conduta_casos").select("*").eq("id", caso_id).limit(1).execute().data or []
+    return bool(linhas) and linhas[0].get("etapa") == "apuracao" and not linhas[0].get("encerrado_em")
+
+
 def _em_aberto(supabase, depoimento_id: str) -> dict:
     linhas = supabase.table(TABELA).select("*").eq("id", depoimento_id).limit(1).execute().data or []
-    if not linhas or linhas[0].get("concluido_em") or linhas[0].get("sem_gravacao_em"):
+    if (
+        not linhas
+        or linhas[0].get("concluido_em")
+        or linhas[0].get("sem_gravacao_em")
+        or not _caso_na_apuracao(supabase, linhas[0]["caso_id"])
+    ):
         raise DepoimentoRecusadoError(409, "O depoimento não recebe mais gravação.")
     return linhas[0]
 
