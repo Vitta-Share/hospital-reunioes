@@ -1,7 +1,7 @@
-"""A migration 250, o Código da gravação da Reunião, num Postgres de verdade
+"""A migration 251, o Código da gravação da Reunião, num Postgres de verdade
 (issue #2597, ADR 0114, decisão 7).
 
-Sobe um Postgres descartável com o mínimo de `reunioes`, aplica a 250 duas
+Sobe um Postgres descartável com o mínimo de `reunioes`, aplica a 251 duas
 vezes e prova no banco:
 
 - toda Reunião agendada nova (PROGRAMADA) nasce com o código, R em Reuniões e
@@ -26,7 +26,7 @@ from test_pendencia_historico_banco import _bin_do_postgres, _Postgres
 
 from app.services.codigo_da_gravacao import confere
 
-MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "250_reunioes_codigo_da_gravacao.sql"
+MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "251_reunioes_codigo_da_gravacao.sql"
 
 # O mínimo de antes: a Reunião com o que a migration lê, e quatro Reuniões
 # que existiam antes dela.

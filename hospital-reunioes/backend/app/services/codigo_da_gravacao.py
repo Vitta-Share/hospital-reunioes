@@ -2,7 +2,7 @@
 
 A letra do módulo (R em Reuniões, N no Núcleo, C no Comitê de Conduta), hífen
 e cinco números; o último confere os quatro primeiros pelo Luhn. O sorteio da
-Reunião mora no banco (migration 250), que garante a unicidade; aqui ficam a
+Reunião mora no banco (migration 251), que garante a unicidade; aqui ficam a
 conferência e a leitura do título da Gravação, que a entrada do Fireflies e o
 Comitê usam.
 """

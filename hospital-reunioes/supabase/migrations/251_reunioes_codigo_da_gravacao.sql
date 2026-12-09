@@ -1,5 +1,5 @@
 -- =====================================================
--- Migration 250: o Código da gravação da Reunião
+-- Migration 251: o Código da gravação da Reunião
 -- (issue #2597, PRD #2260, ADR 0114, decisão 7)
 -- =====================================================
 -- Quem grava no Fireflies digita o código no título da Gravação, e a
@@ -137,4 +137,4 @@ COMMIT;
 
 
 -- recibo: a subida espera este número no /api/health (issue #969)
-INSERT INTO migracoes_aplicadas (numero) VALUES (250) ON CONFLICT (numero) DO NOTHING;
+INSERT INTO migracoes_aplicadas (numero) VALUES (251) ON CONFLICT (numero) DO NOTHING;
