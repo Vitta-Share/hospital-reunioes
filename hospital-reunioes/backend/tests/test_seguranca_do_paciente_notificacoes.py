@@ -264,7 +264,6 @@ def _cliente(banco: _Banco, pessoa: dict[str, Any] | None = None) -> TestClient:
 
 RELATO = {
     "relato": "A bomba de infusão do leito 4 alarmou e ninguém ouviu por meia hora.",
-    "leito_ou_atendimento": "Leito 4",
     "setor_id": SETOR["id"],
     "data_ocorrencia": HOJE.isoformat(),
     "turno": "noite",
@@ -277,6 +276,7 @@ RELATO = {
     "botao": "medicamento",
     "respostas": {},
     "envolveu_paciente": True,
+    "paciente": {"leito": "Leito 4"},
 }
 
 IDENTIFICADO = {**RELATO, "anonimo": False, "nome": "Profissional de Teste", "contato": "profissional@hsm.test"}
@@ -889,6 +889,8 @@ def _sem(*campos: str) -> dict:
         _sem("data_ocorrencia"),
         _sem("turno"),
         _sem("envolveu_paciente"),
+        {**_sem("envolveu_paciente", "paciente"), "leito_ou_atendimento": "12"},
+        {**TRILHA, "paciente": None, "leito_ou_atendimento": "12"},
         {**TRILHA, "paciente": None},
         {**TRILHA, "paciente": {"nome": "  ", "leito": "", "atendimento": None}},
         _sem("chegou_ao_paciente"),
@@ -901,6 +903,8 @@ def _sem(*campos: str) -> dict:
         "sem data",
         "sem plantão",
         "sem dizer se envolveu paciente",
+        "sem dizer se envolveu, com o leito no campo antigo",
+        "envolveu, com o leito no campo antigo",
         "envolveu sem paciente",
         "paciente em branco",
         "sem até onde chegou",

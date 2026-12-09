@@ -177,6 +177,12 @@ class EnvioPublico(RelatoDoIncidente):
 
     @model_validator(mode="after")
     def _dados_minimos_da_origem_qr(self):
+        # Na trilha o paciente só vai ao campo próprio: o leito solto na linha
+        # da notificação não responde "O incidente envolveu um paciente?".
+        if self.leito_ou_atendimento:
+            raise ValueError("Na trilha, o leito ou o atendimento vão nos dados do paciente.")
+        if self.envolveu_paciente is None:
+            raise ValueError("Diga se o incidente envolveu um paciente.")
         if self.envolveu_paciente is False:
             self.paciente = None
         paciente = self.paciente.model_dump() if self.paciente else None
