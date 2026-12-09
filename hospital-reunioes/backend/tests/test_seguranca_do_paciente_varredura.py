@@ -49,6 +49,9 @@ EXCECOES = {
     # pelo setor (ou a Presidência, na transfusão).
     "GET /nsp/notificacao-externa/{encaminhamento_id}",
     "POST /nsp/notificacao-externa/{encaminhamento_id}/ok",
+    # A investigação (issue #2536): abre com login, para quem a designação
+    # aponta (investigador ou colaborador), mesmo de fora do Núcleo.
+    "GET /nsp/investigacoes/{caso_id}",
 }
 
 # As rotas com "nsp" no caminho que moram noutro módulo, com o gate dele: a

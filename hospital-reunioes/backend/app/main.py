@@ -70,6 +70,7 @@ from app.routers import (
     seguranca_do_paciente,
     seguranca_do_paciente_agenda,
     seguranca_do_paciente_capacitacoes,
+    seguranca_do_paciente_designacao,
     seguranca_do_paciente_documentos,
     seguranca_do_paciente_documentos_assinatura,
     seguranca_do_paciente_membros,
@@ -227,6 +228,7 @@ app.include_router(seguranca_do_paciente_prazos.router, prefix=settings.api_pref
 app.include_router(seguranca_do_paciente_reunioes.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_termo.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_triagem.router, prefix=settings.api_prefix)
+app.include_router(seguranca_do_paciente_designacao.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_recalibracao.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_recebimento.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_notificacao_externa.router, prefix=settings.api_prefix)

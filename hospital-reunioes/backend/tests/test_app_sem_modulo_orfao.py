@@ -30,10 +30,6 @@ SEM_CHAMADOR_NO_APP = {
     "app.services.reparo_da_liberacao": "script de uma vez",
     # Script de uma vez, por `python -m app.services.reparo_da_linha_repetida` (issue #2353).
     "app.services.reparo_da_linha_repetida": "script de uma vez",
-    # Leitura da diretora médica vigente (issue #2528), que a designação da
-    # investigação (issue #2536) passa a chamar; o teste abaixo tira daqui
-    # quando ela importar.
-    "app.services.seguranca_do_paciente.diretora_medica": "chamador no card #2536",
 }
 
 
