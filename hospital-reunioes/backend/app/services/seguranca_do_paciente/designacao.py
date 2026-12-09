@@ -305,7 +305,7 @@ def vigente(supabase, caso_id: str) -> dict[str, Any] | None:
 
 
 def link_da_investigacao(caso_id: str) -> str:
-    return f"{settings.frontend_url}/seguranca-do-paciente/investigacoes/{caso_id}"
+    return f"{settings.frontend_url}/investigacoes/{caso_id}"
 
 
 def mensagem_da_designacao(nome: str, papel: str, caso_id: str) -> tuple[str, str, dict]:

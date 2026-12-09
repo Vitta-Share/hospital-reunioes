@@ -309,7 +309,7 @@ def test_o_email_ao_investigador_so_leva_o_link():
     assert set(avisos) == {"D1", "T1"}
     aviso = avisos["D1"]
     assert aviso["marco"] == designacao.MARCO_DA_DESIGNACAO
-    assert aviso["contexto"]["link"].endswith(f"/seguranca-do-paciente/investigacoes/{CASO_ID}")
+    assert aviso["contexto"]["link"].endswith(f"/investigacoes/{CASO_ID}")
     tudo = repr(aviso)
     for proibido in (PACIENTE_FICTICIO, "Leito 99", RELATO_CLINICO, "heparina"):
         assert proibido not in tudo
