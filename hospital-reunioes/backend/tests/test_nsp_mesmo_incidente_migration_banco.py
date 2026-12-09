@@ -27,7 +27,7 @@ ESQUEMA_ANTERIOR = f"""
 CREATE TABLE migracoes_aplicadas (numero INT PRIMARY KEY);
 CREATE TABLE participantes (id VARCHAR(10) PRIMARY KEY);
 INSERT INTO participantes (id) VALUES ('P1');
-CREATE TABLE nsp_notificacoes (id UUID PRIMARY KEY DEFAULT gen_random_uuid());
+CREATE TABLE nsp_notificacoes (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), data_ocorrencia DATE);
 INSERT INTO nsp_notificacoes (id) VALUES ('{A}'), ('{B}'), ('{C}'), ('{D}');
 """
 

@@ -40,6 +40,12 @@ ALTER TABLE nsp_notificacoes
 CREATE INDEX IF NOT EXISTS nsp_notificacoes_caso_principal_idx
   ON nsp_notificacoes (caso_principal_id)
   WHERE caso_principal_id IS NOT NULL;
+-- A sugestão de parecidas lê pela data do incidente, no dia e nos vizinhos.
+CREATE INDEX IF NOT EXISTS nsp_notificacoes_data_ocorrencia_idx
+  ON nsp_notificacoes (data_ocorrencia);
+CREATE INDEX IF NOT EXISTS nsp_notificacoes_vinculado_por_idx
+  ON nsp_notificacoes (vinculado_por)
+  WHERE vinculado_por IS NOT NULL;
 
 CREATE OR REPLACE FUNCTION nsp_mesmo_incidente_um_nivel()
 RETURNS TRIGGER
