@@ -1,7 +1,7 @@
-"""A migration 255, o vínculo do mesmo incidente, num Postgres de verdade
+"""A migration 257, o vínculo do mesmo incidente, num Postgres de verdade
 (issue #2534, PRD #2475).
 
-Sobe um Postgres descartável, aplica a 255 (duas vezes) sobre o mínimo de
+Sobe um Postgres descartável, aplica a 257 (duas vezes) sobre o mínimo de
 antes e prova no banco que o vínculo tem um nível só: o principal não é
 vinculado de ninguém, o caso que já é principal não vira vinculado, e o caso
 não é o principal de si mesmo.
@@ -47,11 +47,11 @@ def banco():
             pytest.fail("O CI precisa do initdb para provar o vínculo do mesmo incidente no banco.")
         pytest.skip("Sem initdb nesta máquina.")
     pg = _Postgres(bindir)
-    pg.porta = "54255"
+    pg.porta = "54257"
     pg.subir()
     try:
         pg.ok(ESQUEMA_ANTERIOR)
-        migration = (PASTA / "255_nsp_mesmo_incidente.sql").read_text(encoding="utf-8")
+        migration = (PASTA / "257_nsp_mesmo_incidente.sql").read_text(encoding="utf-8")
         pg.ok(migration)
         pg.ok(migration)  # rodar duas vezes é inofensivo
         pg.ok(_vincular(B, A))

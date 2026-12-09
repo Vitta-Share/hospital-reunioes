@@ -1,5 +1,5 @@
 -- =====================================================
--- Migration 255: o mesmo incidente, o vínculo ao caso principal (issue
+-- Migration 257: o mesmo incidente, o vínculo ao caso principal (issue
 -- #2534, PRD #2475)
 -- =====================================================
 -- O mesmo incidente contado por duas pessoas vira duas notificações. A
@@ -87,4 +87,4 @@ COMMENT ON COLUMN nsp_notificacoes.vinculado_por IS
 COMMIT;
 
 -- recibo: a subida espera este número no /api/health (issue #969)
-INSERT INTO migracoes_aplicadas (numero) VALUES (255) ON CONFLICT (numero) DO NOTHING;
+INSERT INTO migracoes_aplicadas (numero) VALUES (257) ON CONFLICT (numero) DO NOTHING;

@@ -4,7 +4,7 @@ O mesmo incidente contado por duas pessoas chega como duas notificações. O
 app aponta as parecidas e a Presidência vincula ao caso principal: o principal
 tem a investigação, a notificação externa e a contagem nos indicadores, e
 mostra os relatos de todos os vinculados. O vínculo tem um nível só, e o
-banco trava a cadeia (migration 255).
+banco trava a cadeia (migration 257).
 
 A sugestão de parecidas compara cinco coisas: setor, data, plantão, paciente
 e tipo. A data é a porta: só entra quem aconteceu no mesmo dia ou no dia
