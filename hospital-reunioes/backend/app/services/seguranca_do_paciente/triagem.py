@@ -219,6 +219,8 @@ def fila(supabase) -> list[dict[str, Any]]:
             supabase.table("nsp_notificacoes")
             .select(_CAMPOS_DA_FILA)
             .in_("estado", list(ESTADOS_DA_FILA))
+            # O vinculado a um caso principal não tem triagem própria (issue #2534).
+            .is_("caso_principal_id", "null")
             .order("criado_em")
         )
     )
@@ -368,6 +370,8 @@ def contexto(supabase, notificacao: dict[str, Any], tipo: str | None, faixa: str
                 .eq("setor_id", setor_id)
                 .gte("data_ocorrencia", min(inicio_da_recorrencia, inicio_da_frequencia).isoformat())
                 .lte("data_ocorrencia", dia.isoformat())
+                # O mesmo incidente conta uma vez, no caso principal (issue #2534).
+                .is_("caso_principal_id", "null")
                 .order("data_ocorrencia")
             )
         )
