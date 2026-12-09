@@ -116,6 +116,24 @@ describe("Secretária no Calendário", () => {
   });
 });
 
+describe("O botão da fila Transcrições sem destino (issue #2599)", () => {
+  it("leva o Facilitador para a fila", () => {
+    perfil.participante = FACILITADOR;
+    montar();
+
+    fireEvent.click(screen.getByRole("button", { name: /Transcrições sem destino/ }));
+
+    expect(navegacao.empurrou).toEqual(["/reunioes/transcricoes-sem-destino"]);
+  });
+
+  it("não aparece para a Secretária, que não tem acesso a atas", () => {
+    perfil.participante = SECRETARIA;
+    montar();
+
+    expect(screen.queryByRole("button", { name: /Transcrições sem destino/ })).toBeNull();
+  });
+});
+
 describe("O Agendar Reunião das Ações rápidas do Início (issue #2405)", () => {
   it("com ?agendar=1, o agendamento abre sozinho quando o perfil chega", async () => {
     perfil.participante = FACILITADOR;
