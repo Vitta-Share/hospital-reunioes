@@ -1,6 +1,6 @@
 # SCHEMA.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T20:40+0000 -->
+<!-- last_update: 2026-12-09T21:49+0000 -->
 
 Diagrama relacional do Hospital Reuniões. Renderiza nativo no GitHub.
 
@@ -291,6 +291,7 @@ erDiagram
     pops_versoes ||--o{ pops_devolucoes : "versao_id"
     pops_versoes ||--o{ pops_materiais_referencia : "versao_id"
     reunioes ||--o{ definicoes_processo : "id_reuniao"
+    reunioes ||--o{ gravacoes_do_fireflies : "id_reuniao"
     reunioes ||--o{ nsp_convocados : "id_reuniao"
     reunioes ||--o{ nsp_documentos : "reuniao_id"
     reunioes ||--o{ nsp_pautas : "id_reuniao"
@@ -1979,6 +1980,17 @@ erDiagram
         JSONB antes
         JSONB depois
     }
+    gravacoes_do_fireflies {
+        BIGINT id PK
+        TEXT meeting_id
+        TEXT estado
+        VARCHAR id_reuniao FK
+        BOOLEAN apagar_pendente
+        TIMESTAMPTZ apagada_no_fireflies_em
+        TEXT titulo
+        TEXT texto
+        _ mais_colunas "+6"
+    }
 ```
 
 ## Indexes principais
@@ -2312,6 +2324,9 @@ erDiagram
 | `setor_lideres` | `idx_setor_lideres_created_by` | `created_by` | `250_organograma.sql` |
 | `organograma_registro` | `idx_organograma_registro_autor` | `autor_id` | `250_organograma.sql` |
 | `organograma_registro` | `idx_organograma_registro_created_at` | `created_at DESC` | `250_organograma.sql` |
+| `gravacoes_do_fireflies` | `idx_gravacoes_do_fireflies_id_reuniao` | `id_reuniao` | `254_gravacoes_do_fireflies.sql` |
+| `gravacoes_do_fireflies` | `idx_gravacoes_do_fireflies_na_fila` | `expira_em` | `254_gravacoes_do_fireflies.sql` |
+| `gravacoes_do_fireflies` | `idx_gravacoes_do_fireflies_apagar_pendente` | `meeting_id` | `254_gravacoes_do_fireflies.sql` |
 
 ---
-**Resumo:** 181 tabelas · 310 relacionamentos FK detectados.
+**Resumo:** 182 tabelas · 311 relacionamentos FK detectados.

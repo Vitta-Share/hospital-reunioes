@@ -1,6 +1,6 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T20:40+0000 -->
+<!-- last_update: 2026-12-09T21:49+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
@@ -3631,6 +3631,32 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 - `idx_organograma_registro_autor` em `(autor_id)` (de `250_organograma.sql`)
 - `idx_organograma_registro_created_at` em `(created_at DESC)` (de `250_organograma.sql`)
 
+## gravacoes_do_fireflies
+
+> Origem: `254_gravacoes_do_fireflies.sql`
+
+| Campo | Tipo | Constraints | Default | FK |
+|-------|------|-------------|---------|-----|
+| `id` | `BIGINT` | PK | — | — |
+| `meeting_id` | `TEXT` | NOT NULL | — | — |
+| `estado` | `TEXT` | NOT NULL | `'recebida'` | — |
+| `id_reuniao` | `VARCHAR(20)` | — | — | `reunioes.id_reuniao` |
+| `apagar_pendente` | `BOOLEAN` | NOT NULL | `FALSE` | — |
+| `apagada_no_fireflies_em` | `TIMESTAMPTZ` | — | — | — |
+| `titulo` | `TEXT` | — | — | — |
+| `texto` | `TEXT` | — | — | — |
+| `data` | `DATE` | — | — | — |
+| `hora` | `TIME` | — | — | — |
+| `duracao_minutos` | `NUMERIC` | — | — | — |
+| `expira_em` | `TIMESTAMPTZ` | — | — | — |
+| `created_at` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `updated_at` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+
+**Indexes:**
+- `idx_gravacoes_do_fireflies_id_reuniao` em `(id_reuniao)` (de `254_gravacoes_do_fireflies.sql`)
+- `idx_gravacoes_do_fireflies_na_fila` em `(expira_em)` (de `254_gravacoes_do_fireflies.sql`)
+- `idx_gravacoes_do_fireflies_apagar_pendente` em `(meeting_id)` (de `254_gravacoes_do_fireflies.sql`)
+
 ---
 
-**Resumo:** 181 tabelas vivas.
+**Resumo:** 182 tabelas vivas.
