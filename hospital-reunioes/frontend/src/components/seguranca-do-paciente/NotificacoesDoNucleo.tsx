@@ -32,6 +32,35 @@ export interface Caso {
   ouvidoria?: { estado: string | null };
   /** Os arquivos que vieram com a notificação (issue #1988), sem o nome original. */
   anexos?: Anexo[];
+  /** O encaminhamento da notificação externa (issue #2533), quando há. */
+  encaminhamento_externo?: EncaminhamentoExterno | null;
+}
+
+export interface EncaminhamentoExterno {
+  id: string;
+  rotulo: string;
+  sistema: string;
+  status: "enviado" | "ok" | "atrasado";
+  numero: string | null;
+}
+
+const COR_DO_STATUS: Record<EncaminhamentoExterno["status"], string> = {
+  enviado: "bg-slate-100 text-slate-700",
+  ok: "bg-emerald-100 text-emerald-800",
+  atrasado: "bg-red-100 text-red-700",
+};
+
+/** O status do encaminhamento da notificação externa, para a Presidência. */
+export function StatusDaNotificacaoExterna({ externo }: { externo: EncaminhamentoExterno }) {
+  const status = externo.status === "ok" ? `ok, nº ${externo.numero ?? ""}` : externo.status;
+  return (
+    <span
+      data-testid="status-da-notificacao-externa"
+      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${COR_DO_STATUS[externo.status] ?? COR_DO_STATUS.enviado}`}
+    >
+      {`${externo.rotulo} (${externo.sistema}): ${status}`}
+    </span>
+  );
 }
 
 interface Anexo {
@@ -216,6 +245,7 @@ export function NotificacoesDoNucleo() {
                 ) : (
                   <span className="text-xs text-slate-500">{ORIGENS[caso.origem] ?? caso.origem}</span>
                 )}
+                {caso.encaminhamento_externo && <StatusDaNotificacaoExterna externo={caso.encaminhamento_externo} />}
                 {caso.grave_ou_morte && (
                   <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
                     Grave ou houve morte
