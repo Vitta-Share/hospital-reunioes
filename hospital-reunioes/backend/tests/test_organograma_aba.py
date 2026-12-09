@@ -129,6 +129,9 @@ ROTAS = [
     ("delete", "/api/admin/organograma/setores/enf/lideres/P1", None),
     ("put", "/api/admin/organograma/setores/enf/visao", {"liberada": True, "com_os_de_baixo": False}),
     ("put", "/api/admin/organograma/pessoas/P1/marca", {"ve_hospital_inteiro": True}),
+    ("post", "/api/admin/organograma/importacao/previa", None),
+    ("post", "/api/admin/organograma/importacao/gravar", None),
+    ("get", "/api/admin/organograma/exportar", None),
 ]
 
 

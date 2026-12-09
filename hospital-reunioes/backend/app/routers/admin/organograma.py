@@ -15,13 +15,15 @@ A resposta mostra o cargo da pessoa, nunca o `role`.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+import json
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from pydantic import BaseModel, Field
 from supabase import Client
 
 from app.dependencies import get_supabase_client, require_super_admin
 from app.routers.admin.taxonomia import _assert_nome_disponivel, _normalize_nome
-from app.services import organograma
+from app.services import organograma, organograma_planilha
 from app.services.organograma import Desativar, Mover
 
 router = APIRouter(
@@ -389,6 +391,126 @@ async def mudar_visao(
         )
         mudados.append(alvo)
     return {"mudados": mudados}
+
+
+# ─── Importar e exportar a planilha (issue #2235, ADR 0126, decisão 11) ──────
+
+_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+_TETO_DA_PLANILHA = 5 * 1024 * 1024
+_PESSOAS_DA_PLANILHA = "id, nome_completo, cargo, setor, setor_id, ativo, is_externo"
+
+
+async def _ler_planilha(arquivo: UploadFile) -> organograma_planilha.Planilha:
+    """O arquivo lido em memória; nada fica guardado."""
+    conteudo = await arquivo.read(_TETO_DA_PLANILHA + 1)
+    if len(conteudo) > _TETO_DA_PLANILHA:
+        raise _recusa("A planilha passa de 5 MB.")
+    try:
+        return organograma_planilha.ler_planilha(conteudo)
+    except organograma_planilha.PlanilhaInvalidaError as erro:
+        raise _recusa(str(erro)) from erro
+
+
+def _estado_para_planilha(supabase: Client) -> tuple[list[dict], list[dict], list[dict]]:
+    setores = supabase.table("setores").select("id, nome, ativo, responde_a_id, visao_liberada").execute().data or []
+    lideres = supabase.table("setor_lideres").select("setor_id, participante_id").execute().data or []
+    pessoas = supabase.table("participantes").select(_PESSOAS_DA_PLANILHA).eq("ativo", True).execute().data or []
+    return setores, lideres, pessoas
+
+
+@router.post("/importacao/previa")
+async def previa_da_importacao(
+    arquivo: UploadFile = File(...),
+    supabase: Client = Depends(get_supabase_client),
+):
+    """O que a planilha mudaria, sem gravar nada."""
+    planilha = await _ler_planilha(arquivo)
+    return organograma_planilha.montar_previa(planilha, *_estado_para_planilha(supabase))
+
+
+@router.post("/importacao/gravar")
+async def gravar_importacao(
+    arquivo: UploadFile = File(...),
+    escolhas: str = Form("{}", max_length=200_000),
+    ator: dict = Depends(require_super_admin),
+    supabase: Client = Depends(get_supabase_client),
+):
+    """Grava a planilha com as escolhas da prévia (casar ou criar cada unidade
+    sem casamento, a visão de cada uma). Valida tudo antes de gravar a
+    primeira linha, e cada mudança vai para o registro."""
+    planilha = await _ler_planilha(arquivo)
+    try:
+        lidas = json.loads(escolhas)
+    except ValueError as erro:
+        raise _recusa("As escolhas da prévia vieram ilegíveis.") from erro
+    if not isinstance(lidas, dict):
+        raise _recusa("As escolhas da prévia vieram ilegíveis.")
+    setores, lideres, pessoas = _estado_para_planilha(supabase)
+    try:
+        plano = organograma_planilha.planejar(planilha, setores, lideres, pessoas, lidas)
+    except organograma_planilha.RecusaError as erro:
+        raise _recusa(str(erro)) from erro
+
+    ids: dict[str, str] = {}
+    nomes = {str(s["id"]): s.get("nome") for s in setores}
+
+    def _id(ref: str | None) -> str | None:
+        return ids.get(ref, ref) if ref else None
+
+    for ref, nome, cima, visao in plano.criar:
+        linha = {"nome": nome, "responde_a_id": _id(cima), "visao_liberada": visao}
+        criado = supabase.table("setores").insert(linha).execute().data
+        if not criado:
+            raise HTTPException(status_code=500, detail="Não foi possível criar o Setor.")
+        ids[ref] = str(criado[0]["id"])
+        nomes[ids[ref]] = nome
+        _registrar_mudanca(supabase, ator, "setor_criado", ids[ref], None, linha)
+    for setor_id, antes, depois in plano.mover:
+        supabase.table("setores").update({"responde_a_id": _id(depois)}).eq("id", setor_id).execute()
+        _registrar_mudanca(
+            supabase, ator, "setor_movido", setor_id, {"responde_a_id": antes}, {"responde_a_id": _id(depois)}
+        )
+    for ref, participante_id in plano.lideres:
+        supabase.table("setor_lideres").insert(
+            {"setor_id": _id(ref), "participante_id": participante_id, "created_by": ator.get("id")}
+        ).execute()
+        _registrar_mudanca(supabase, ator, "lider_incluido", _id(ref), None, {"participante_id": participante_id})
+    for setor_id, antes, depois in plano.visao:
+        supabase.table("setores").update({"visao_liberada": depois}).eq("id", setor_id).execute()
+        _registrar_mudanca(
+            supabase, ator, "visao_liberada", setor_id, {"visao_liberada": antes}, {"visao_liberada": depois}
+        )
+    for pessoa, ref in plano.trocas:
+        novo = {"setor_id": _id(ref), "setor": nomes.get(_id(ref))}
+        supabase.table("participantes").update(novo).eq("id", pessoa["id"]).execute()
+        # Mesmo formato do `organograma.registrar_troca_de_setor` do PR #2626,
+        # que ainda não está na main.
+        _registrar_mudanca(
+            supabase,
+            ator,
+            "setor_da_pessoa",
+            str(pessoa["id"]),
+            {"setor": pessoa.get("setor"), "setor_id": pessoa.get("setor_id")},
+            {**novo, "origem": "importacao"},
+        )
+    return {
+        "criados": len(plano.criar),
+        "movidos": len(plano.mover),
+        "lideres": len(plano.lideres),
+        "visao": len(plano.visao),
+        "trocas": len(plano.trocas),
+    }
+
+
+@router.get("/exportar")
+async def exportar_organograma(supabase: Client = Depends(get_supabase_client)):
+    """A árvore atual no formato da planilha de importação."""
+    conteudo = organograma_planilha.exportar(*_estado_para_planilha(supabase))
+    return Response(
+        content=conteudo,
+        media_type=_XLSX,
+        headers={"Content-Disposition": 'attachment; filename="organograma.xlsx"'},
+    )
 
 
 @router.put("/pessoas/{participante_id}/marca")
