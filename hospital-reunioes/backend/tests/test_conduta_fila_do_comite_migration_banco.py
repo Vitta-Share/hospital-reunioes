@@ -1,4 +1,4 @@
-"""A migration 260, a fila Gravações do Comitê sem destino, num Postgres de
+"""A migration 261, a fila Gravações do Comitê sem destino, num Postgres de
 verdade (issue #2608, ADR 0115, decisão 8).
 
 Prova no banco: a RLS ligada sem policy (o navegador não lê nem grava), uma
@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from test_pendencia_historico_banco import _bin_do_postgres, _Postgres
 
-MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "260_conduta_fila_do_comite.sql"
+MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "261_conduta_fila_do_comite.sql"
 
 ESQUEMA_ANTERIOR = """
 DO $$ BEGIN
@@ -42,7 +42,7 @@ def banco():
             pytest.fail("O CI precisa do initdb para provar a migration da fila do Comitê no banco.")
         pytest.skip("Sem initdb nesta máquina.")
     pg = _Postgres(bindir)
-    pg.porta = "54260"
+    pg.porta = "54261"
     pg.subir()
     try:
         pg.ok(ESQUEMA_ANTERIOR)

@@ -1,5 +1,5 @@
 -- =====================================================
--- Migration 260: a fila Gravações do Comitê sem destino
+-- Migration 261: a fila Gravações do Comitê sem destino
 -- (issue #2608, PRD #2286, ADR 0115, decisões 8 e 15)
 -- =====================================================
 -- A gravação do Fireflies com código C que não casa com nenhum depoimento
@@ -58,4 +58,4 @@ COMMIT;
 
 
 -- recibo: a subida espera este número no /api/health (issue #969)
-INSERT INTO migracoes_aplicadas (numero) VALUES (260) ON CONFLICT (numero) DO NOTHING;
+INSERT INTO migracoes_aplicadas (numero) VALUES (261) ON CONFLICT (numero) DO NOTHING;
