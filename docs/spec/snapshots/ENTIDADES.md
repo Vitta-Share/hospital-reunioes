@@ -1,6 +1,6 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-10T21:56+0000 -->
+<!-- last_update: 2026-12-10T22:06+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
@@ -3703,7 +3703,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## nsp_investigacoes
 
-> Origem: `260_nsp_investigacao_guiada.sql`
+> Origem: `260_nsp_investigacao_guiada.sql` (alterada em: 261_nsp_revisao_da_investigacao.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -3719,10 +3719,12 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `concluida_por` | `VARCHAR(10)` | — | — | `participantes.id` |
 | `criado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
 | `atualizado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `revisao` | `JSONB` | NOT NULL | — | `participantes.id` |
 
 **Indexes:**
 - `idx_nsp_investigacoes_pedidas_por` em `(secoes_completas_pedidas_por)` (de `260_nsp_investigacao_guiada.sql`)
 - `idx_nsp_investigacoes_concluida_por` em `(concluida_por)` (de `260_nsp_investigacao_guiada.sql`)
+- `idx_nsp_investigacoes_devolvida_por` em `(devolvida_por)` (de `261_nsp_revisao_da_investigacao.sql`)
 
 ## conduta_gravacoes_sem_destino
 

@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-10T21:56+0000 -->
+<!-- last_update: 2026-12-10T22:06+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -802,6 +802,7 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 |--------|------|-----------|------|
 | GET | `/nsp/designacao/{caso_id}` | Opcoes da designacao | ✅ |
 | POST | `/nsp/designacao/{caso_id}` | Designar quem investiga | ✅ |
+| POST | `/nsp/designacao/{caso_id}/devolucao` | A Presidência devolve a investigação concluída, uma vez só, com motivo | ✅ |
 | POST | `/nsp/designacao/{caso_id}/secoes-completas` | A Presidência pede as seções 5 a 10 a quem investiga. | ✅ |
 | GET | `/nsp/investigacoes/{caso_id}` | A investigação abre só com login, para quem a designação aponta. O | ✅ |
 | POST | `/nsp/investigacoes/{caso_id}/conclusao` | A conclusão, só de quem investiga: o retorno mínimo em todo caso, e as | ✅ |
@@ -1041,4 +1042,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 575 endpoints em 92 routers · 92% exigem auth.
+**Totais:** 576 endpoints em 92 routers · 92% exigem auth.

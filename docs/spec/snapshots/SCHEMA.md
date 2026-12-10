@@ -1,6 +1,6 @@
 # SCHEMA.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-10T21:56+0000 -->
+<!-- last_update: 2026-12-10T22:06+0000 -->
 
 Diagrama relacional do Hospital Reuniões. Renderiza nativo no GitHub.
 
@@ -222,6 +222,7 @@ erDiagram
     participantes ||--o{ nsp_documentos_signatarios : "participante_id"
     participantes ||--o{ nsp_encaminhamentos : "autor_id"
     participantes ||--o{ nsp_investigacoes : "concluida_por"
+    participantes ||--o{ nsp_investigacoes : "revisao"
     participantes ||--o{ nsp_investigacoes : "secoes_completas_pedidas_por"
     participantes ||--o{ nsp_notificacoes : "editado_por"
     participantes ||--o{ nsp_notificacoes : "notificante_id"
@@ -2025,7 +2026,7 @@ erDiagram
         JSONB retorno
         TIMESTAMPTZ secoes_completas_pedidas_em
         VARCHAR secoes_completas_pedidas_por FK
-        _ mais_colunas "+4"
+        _ mais_colunas "+5"
     }
     conduta_gravacoes_sem_destino {
         UUID id PK
@@ -2390,7 +2391,8 @@ erDiagram
 | `nsp_designacoes` | `idx_nsp_designacoes_autor` | `autor_id` | `259_nsp_designacao_da_investigacao.sql` |
 | `nsp_investigacoes` | `idx_nsp_investigacoes_pedidas_por` | `secoes_completas_pedidas_por` | `260_nsp_investigacao_guiada.sql` |
 | `nsp_investigacoes` | `idx_nsp_investigacoes_concluida_por` | `concluida_por` | `260_nsp_investigacao_guiada.sql` |
+| `nsp_investigacoes` | `idx_nsp_investigacoes_devolvida_por` | `devolvida_por` | `261_nsp_revisao_da_investigacao.sql` |
 | `conduta_gravacoes_sem_destino` | `idx_conduta_gravacoes_sem_destino_expira_em` | `expira_em` | `261_conduta_fila_do_comite.sql` |
 
 ---
-**Resumo:** 185 tabelas · 322 relacionamentos FK detectados.
+**Resumo:** 185 tabelas · 323 relacionamentos FK detectados.
