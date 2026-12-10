@@ -37,6 +37,9 @@ const TAREFAS = [
   "Recalibrar o agente",
   // Quem assina os documentos do Núcleo (issue #2251, PRD #2247).
   "Marcar o Responsável técnico",
+  // O fluxo do Notivisa (issue #2539, PRD #2475).
+  "Notificar na Anvisa pela Ficha do Notivisa",
+  "Investigar um caso",
 ];
 
 function pessoa(campos: Partial<CurrentParticipante>): CurrentParticipante {
@@ -359,5 +362,105 @@ describe("a triagem com o agente desligado (#2003)", () => {
     const { texto } = secao("Fazer a triagem de uma notificação");
     expect(texto).toMatch(/\*\*Classificar manualmente\*\*/);
     expect(texto).toMatch(/\*\*Confirmar a classificação\*\*/);
+  });
+});
+
+describe("o ciclo da notificação no fluxo do Notivisa (#2539)", () => {
+  const TITULO = "O ciclo da notificação";
+
+  it("a Ficha do Notivisa só se alcança passando pela triagem que classifica", () => {
+    const f = fluxoDa(TITULO);
+    const inicio = inicioDe(f);
+    const classificada = passoPorRotulo(f, /^Classificada$/);
+    const ficha = passoPorRotulo(f, /^A notificar na Anvisa$/);
+    expect(ficha.detalhe).toMatch(/Copiar/);
+    expect(alcancaveis(f, inicio.id).has(ficha.id)).toBe(true);
+    expect(alcancaveis(f, inicio.id, new Set([classificada.id])).has(ficha.id)).toBe(false);
+  });
+
+  it("medicamento, infecção e transfusão vão à Farmácia, à CCIH e à Agência Transfusional, sem passar pela Ficha", () => {
+    const f = fluxoDa(TITULO);
+    const classificada = passoPorRotulo(f, /^Classificada$/);
+    const ficha = passoPorRotulo(f, /^A notificar na Anvisa$/);
+    const externa = passoPorRotulo(f, /^Farmácia, CCIH ou Agência Transfusional$/);
+    const ida = f.ligacoes.find((l) => l.de === classificada.id && l.para === externa.id);
+    expect(ida?.rotulo).toMatch(/medicamento, infecção ou transfusão/);
+    expect(externa.detalhe).toMatch(/ok/);
+    expect(alcancaveis(f, externa.id).has(ficha.id)).toBe(false);
+  });
+
+  it("a investigação só abre depois da designação, e só conclui passando pela revisão do agente", () => {
+    const f = fluxoDa(TITULO);
+    const inicio = inicioDe(f);
+    const designacao = passoPorRotulo(f, /^Designação de quem investiga$/);
+    const investigacao = passoPorRotulo(f, /^Investigação$/);
+    const revisao = passoPorRotulo(f, /^Revisão do agente: suficiente\?$/);
+    const concluida = passoPorRotulo(f, /^Investigação concluída$/);
+    expect(designacao.detalhe).toMatch(/citado/);
+    expect(revisao.forma).toBe("decisao");
+    expect(alcancaveis(f, inicio.id, new Set([designacao.id])).has(investigacao.id)).toBe(false);
+    expect(alcancaveis(f, investigacao.id).has(concluida.id)).toBe(true);
+    expect(alcancaveis(f, investigacao.id, new Set([revisao.id])).has(concluida.id)).toBe(false);
+  });
+
+  it("no aviso de insuficiente, quem investiga corrige ou conclui assim mesmo", () => {
+    const f = fluxoDa(TITULO);
+    const revisao = passoPorRotulo(f, /^Revisão do agente: suficiente\?$/);
+    const aviso = passoPorRotulo(f, /^Aviso de insuficiente$/);
+    const investigacao = passoPorRotulo(f, /^Investigação$/);
+    const concluida = passoPorRotulo(f, /^Investigação concluída$/);
+    expect(f.ligacoes).toContainEqual({ de: revisao.id, para: aviso.id, rotulo: "não" });
+    expect(f.ligacoes.find((l) => l.de === aviso.id && l.para === investigacao.id)?.rotulo).toMatch(/corrigir/i);
+    expect(f.ligacoes.find((l) => l.de === aviso.id && l.para === concluida.id)?.rotulo).toMatch(/assim mesmo/);
+  });
+
+  it("a Presidência devolve a investigação concluída uma vez, e a faixa A volta à Ficha com as seções 5 a 10", () => {
+    const f = fluxoDa(TITULO);
+    const concluida = passoPorRotulo(f, /^Investigação concluída$/);
+    const devolve = passoPorRotulo(f, /^A Presidência devolve\?$/);
+    const investigacao = passoPorRotulo(f, /^Investigação$/);
+    const ficha = passoPorRotulo(f, /^A notificar na Anvisa$/);
+    expect(f.ligacoes.find((l) => l.de === devolve.id && l.para === investigacao.id)?.rotulo).toMatch(/uma vez/);
+    expect(alcancaveis(f, concluida.id).has(devolve.id)).toBe(true);
+    expect(f.ligacoes.find((l) => l.de === concluida.id && l.para === ficha.id)?.rotulo).toMatch(/faixa A.*5 a 10/);
+  });
+});
+
+describe("as tarefas do fluxo do Notivisa (#2539)", () => {
+  it("a notificação pelo QR ensina a trilha de botões, o Não sei e o paciente fora do relato", () => {
+    const { texto } = secao("Notificar um incidente pelo QR, pelo endereço ou pelo botão do módulo");
+    expect(texto).toMatch(/\*\*Não sei\*\*/);
+    expect(texto).toMatch(/\*\*O incidente envolveu um paciente\?\*\*/);
+    expect(texto).toMatch(/\*\*Prazo de 72 horas\*\*/);
+  });
+
+  it("a triagem classifica no tipo do Notivisa e designa quem investiga com a trava", () => {
+    const { texto } = secao("Fazer a triagem de uma notificação");
+    expect(texto).toMatch(/\*\*Tipo do Notivisa\*\*/);
+    expect(texto).toMatch(/\*\*Juntar a este caso\*\*/);
+    expect(texto).toMatch(/\*\*Designar\*\*/);
+    expect(texto).toMatch(/\*\*Complete antes de designar\*\*/);
+    expect(texto).toMatch(/\*\*Motivo da decisão sobre o evento\*\*/);
+  });
+
+  it("o encaminhamento cobre a Farmácia, a CCIH e a Agência Transfusional, com o ok e a cobrança", () => {
+    const { texto } = secao("Encaminhar uma notificação a outro canal");
+    expect(texto).toMatch(/\*\*Dar o ok\*\*/);
+    expect(texto).toMatch(/Agência Transfusional/);
+    expect(texto).toMatch(/CCIH/);
+    expect(texto).toMatch(/Diretoria Executiva/);
+  });
+
+  it("a recalibração cita o teste dos 144 casos no tipo do Notivisa", () => {
+    const { texto } = secao("Recalibrar o agente");
+    expect(texto).toMatch(/144 casos/);
+    expect(texto).toMatch(/tipo do Notivisa/);
+  });
+
+  it("a investigação ensina a revisão do agente e a devolução pela Presidência", () => {
+    const { texto } = secao("Investigar um caso");
+    expect(texto).toMatch(/\*\*Concluir assim mesmo\*\*/);
+    expect(texto).toMatch(/\*\*Devolver a investigação\*\*/);
+    expect(texto).toMatch(/login/);
   });
 });
