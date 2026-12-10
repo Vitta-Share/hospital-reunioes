@@ -197,4 +197,21 @@ describe("a Ficha do Notivisa", () => {
       numero: "2026.11.000123",
     });
   });
+
+  it("o caso da faixa A que voltou com as seções 5 a 10 sai da fila pelo botão do complemento", async () => {
+    corpo = {
+      ...FICHA,
+      caso: { ...FICHA.caso, faixa: "A", estado: "enviada", numero_notivisa: "2026.11.000123", complemento_pendente: true },
+    };
+    render(<FichaDoNotivisa id="caso-1" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Seções 5 a 10 enviadas" }));
+
+    expect(await screen.findByRole("status")).toHaveProperty(
+      "textContent",
+      "Seções 5 a 10 enviadas. O caso saiu da fila.",
+    );
+    const envio = chamadas.find((c) => c.init?.method === "POST");
+    expect(envio?.url).toContain("/api/nsp/notivisa/caso-1/complemento");
+  });
 });

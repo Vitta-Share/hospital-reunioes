@@ -279,6 +279,17 @@ def test_citado_maior_que_o_id_nas_opcoes_e_recusado():
     assert resposta.status_code == 422
 
 
+def test_na_troca_as_opcoes_ja_tiram_a_chefia_dos_citados_da_vigente():
+    """O GET alinha com o POST (issue #2537): sem reler os citados na
+    query, a chefia de quem a designação vigente citou segue impedida."""
+    banco = _designado_com_citado()
+
+    corpo = _cliente(banco, PRESIDENTE).get(OPCOES).json()
+
+    assert {CITADO["id"], CHEFE_DO_CITADO["id"]} <= set(corpo["impedidos"])
+    assert CHEFE_DO_CITADO["id"] not in {p["id"] for p in corpo["pessoas"]}
+
+
 def test_falha_ao_gravar_a_troca_mantem_a_designacao_vigente(monkeypatch):
     banco = _designado_com_citado()
 

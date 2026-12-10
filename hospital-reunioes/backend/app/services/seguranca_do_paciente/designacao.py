@@ -261,7 +261,10 @@ def _apresentar_pessoa(pessoas: dict[str, dict], pid: str | None) -> dict | None
 
 def opcoes_do_caso(supabase, caso_id: str, citados: list[str], dia: date) -> dict[str, Any]:
     """O que a tela da designação mostra: a faixa, a sugestão, os candidatos,
-    o colaborador, os impedidos e o que falta dos Dados mínimos."""
+    o colaborador, os impedidos e o que falta dos Dados mínimos. Os citados
+    da designação vigente seguem citados, como no POST da troca."""
+    atual = vigente(supabase, caso_id)
+    citados = list(dict.fromkeys([*((atual or {}).get("citados") or []), *citados]))
     quadro = _quadro_da_designacao(supabase, caso_id, citados, dia)
     paciente = notificacoes.paciente_do_caso(supabase, caso_id)
     avaliacao = dados_minimos.avaliar(quadro.notificacao, dados_minimos.ORIGEM_DESIGNACAO, paciente=paciente)

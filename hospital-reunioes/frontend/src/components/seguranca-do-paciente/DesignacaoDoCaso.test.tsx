@@ -162,4 +162,35 @@ describe("designação da investigação", () => {
       screen.getByRole("button", { name: "Designar" }).hasAttribute("disabled"),
     ).toBe(true);
   });
+
+  it("com quem investiga designado fora da faixa A, a Presidência pede as seções 5 a 10", async () => {
+    respostas = () =>
+      opcoes({
+        faixa: "B",
+        designacao: { investigador_id: "D1", colaborador_id: "T1", faixa: "B" },
+      });
+    render(<DesignacaoDoCaso id="c1" />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Pedir as seções 5 a 10" }),
+    );
+
+    await screen.findByText(/preencher também as seções 5 a 10/);
+    expect(chamadas.at(-1)).toMatchObject({
+      url: "/api/nsp/designacao/c1/secoes-completas",
+      method: "POST",
+    });
+  });
+
+  it("na faixa A as seções 5 a 10 já são exigidas e o botão não aparece", async () => {
+    respostas = () =>
+      opcoes({
+        faixa: "A",
+        designacao: { investigador_id: "D1", colaborador_id: null, faixa: "A" },
+      });
+    render(<DesignacaoDoCaso id="c1" />);
+
+    await screen.findByText(/Investiga hoje/);
+    expect(screen.queryByRole("button", { name: "Pedir as seções 5 a 10" })).toBeNull();
+  });
 });

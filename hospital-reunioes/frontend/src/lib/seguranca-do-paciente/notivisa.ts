@@ -12,6 +12,8 @@ export interface ItemDaFilaDoNotivisa {
   prazo_legal: string;
   faixa: string | null;
   tipo: string | null;
+  /** O caso da faixa A que voltou com as seções 5 a 10 da investigação (issue #2537). */
+  complemento?: boolean;
 }
 
 export interface CampoDaFicha {
@@ -40,6 +42,8 @@ export interface FichaDoNotivisa {
     estado: string;
     numero_notivisa: string | null;
     faixa: string | null;
+    /** Já notificado, espera o complemento das seções 5 a 10 (issue #2537). */
+    complemento_pendente?: boolean;
   };
   secoes: SecaoDaFicha[];
 }
