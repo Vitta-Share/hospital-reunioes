@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-10T18:38:16-03:00",
+      "sha": "a5a5c7b1af0b7109092208549dbb4d42868e8dd7",
+      "app_version": "0.430.0",
+      "subject": "Onda fireflies-onda4: Transcrição da reunião do Comitê entra sozinha na etapa Voto",
+      "raw_subject": "chore(deploy): registro da onda fireflies-onda4 (#2638)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2286
+      ],
+      "result": "healthy",
+      "duration_seconds": 79183,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta fireflies-onda4: PR #2638 (issue #2604), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 24,
+          "frontend": 250
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-10T18:28:06-03:00",
       "sha": "250ee785efcefbae5e18c8a9671b742969cb8448",
       "app_version": "0.429.0",
