@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-10T21:20+0000 -->
+<!-- last_update: 2026-12-10T21:56+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -198,6 +198,16 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | GET | `/comite-de-conduta/direcao/recomendacoes/{caso_id}/ata` | A ata assinada, entregue pelo backend, sem cache. | ✅ |
 | POST | `/comite-de-conduta/direcao/recomendacoes/{caso_id}/comunicacao` | A cópia da comunicação da medida, anexada à trilha. | ✅ |
 | POST | `/comite-de-conduta/direcao/recomendacoes/{caso_id}/decisao` | A diretoria executiva registra a decisão do Presidente. | ✅ |
+
+## canal-de-conduta (`app/routers/conduta_fila_do_comite.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/comite-de-conduta/casos/{caso_id}/depoimentos/{depoimento_id}/fila-das-reunioes` | BUSCAR NA FILA: a fila Transcrições sem destino, com data, hora e | ✅ |
+| POST | `/comite-de-conduta/casos/{caso_id}/depoimentos/{depoimento_id}/fila-das-reunioes/{id_recibo}` | Puxar da fila das reunioes para o depoimento | ✅ |
+| POST | `/comite-de-conduta/casos/{caso_id}/depoimentos/{depoimento_id}/fila-do-comite/{item_id}` | Puxar da fila do comite para o depoimento | ✅ |
+| POST | `/comite-de-conduta/casos/{caso_id}/reuniao/fila-do-comite/{item_id}` | Puxar da fila do comite para a reuniao | ✅ |
+| GET | `/comite-de-conduta/fila-do-comite` | Data, hora e duração de cada gravação, e para onde a pessoa pode puxar. | ✅ |
 
 ## canal-de-conduta (`app/routers/conduta_membros.py`)
 
@@ -1031,4 +1041,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 570 endpoints em 91 routers · 92% exigem auth.
+**Totais:** 575 endpoints em 92 routers · 92% exigem auth.

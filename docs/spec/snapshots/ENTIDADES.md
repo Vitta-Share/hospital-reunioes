@@ -1,6 +1,6 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-10T21:20+0000 -->
+<!-- last_update: 2026-12-10T21:56+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
@@ -2814,7 +2814,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## conduta_depoimentos
 
-> Origem: `193_conduta_depoimentos.sql` (alterada em: 215_conduta_termo_de_declaracao.sql, 255_conduta_codigo_da_gravacao.sql)
+> Origem: `193_conduta_depoimentos.sql` (alterada em: 215_conduta_termo_de_declaracao.sql, 255_conduta_codigo_da_gravacao.sql, 261_conduta_fila_do_comite.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -2833,6 +2833,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `concluido_por` | `VARCHAR(10)` | — | — | `participantes.id` |
 | `roteiro_cifrado` | `TEXT` | — | — | — |
 | `codigo_gravacao` | `TEXT` | — | — | — |
+| `audio_sem_codigo_em` | `TIMESTAMPTZ` | — | — | — |
 
 **Indexes:**
 - `idx_conduta_depoimentos_caso` em `(caso_id)` (de `193_conduta_depoimentos.sql`)
@@ -3723,6 +3724,26 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 - `idx_nsp_investigacoes_pedidas_por` em `(secoes_completas_pedidas_por)` (de `260_nsp_investigacao_guiada.sql`)
 - `idx_nsp_investigacoes_concluida_por` em `(concluida_por)` (de `260_nsp_investigacao_guiada.sql`)
 
+## conduta_gravacoes_sem_destino
+
+> Origem: `261_conduta_fila_do_comite.sql`
+
+| Campo | Tipo | Constraints | Default | FK |
+|-------|------|-------------|---------|-----|
+| `id` | `UUID` | PK | `gen_random_uuid()` | — |
+| `meeting_id` | `TEXT` | NOT NULL | — | — |
+| `data` | `DATE` | — | — | — |
+| `hora` | `TIME` | — | — | — |
+| `duracao_minutos` | `NUMERIC` | — | — | — |
+| `transcricao_path` | `TEXT` | — | — | — |
+| `audio_path` | `TEXT` | — | — | — |
+| `apagada_no_fireflies_em` | `TIMESTAMPTZ` | — | — | — |
+| `recebida_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `expira_em` | `TIMESTAMPTZ` | NOT NULL | — | — |
+
+**Indexes:**
+- `idx_conduta_gravacoes_sem_destino_expira_em` em `(expira_em)` (de `261_conduta_fila_do_comite.sql`)
+
 ---
 
-**Resumo:** 184 tabelas vivas.
+**Resumo:** 185 tabelas vivas.

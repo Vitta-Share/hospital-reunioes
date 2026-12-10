@@ -1,6 +1,6 @@
 # SCHEMA.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-10T21:20+0000 -->
+<!-- last_update: 2026-12-10T21:56+0000 -->
 
 Diagrama relacional do Hospital Reuniões. Renderiza nativo no GitHub.
 
@@ -1595,7 +1595,7 @@ erDiagram
         VARCHAR criado_por FK
         TIMESTAMPTZ criado_em
         TIMESTAMPTZ sem_gravacao_em
-        _ mais_colunas "+7"
+        _ mais_colunas "+8"
     }
     conduta_depoimento_arquivos {
         UUID id PK
@@ -2027,6 +2027,17 @@ erDiagram
         VARCHAR secoes_completas_pedidas_por FK
         _ mais_colunas "+4"
     }
+    conduta_gravacoes_sem_destino {
+        UUID id PK
+        TEXT meeting_id
+        DATE data
+        TIME hora
+        NUMERIC duracao_minutos
+        TEXT transcricao_path
+        TEXT audio_path
+        TIMESTAMPTZ apagada_no_fireflies_em
+        _ mais_colunas "+2"
+    }
 ```
 
 ## Indexes principais
@@ -2379,6 +2390,7 @@ erDiagram
 | `nsp_designacoes` | `idx_nsp_designacoes_autor` | `autor_id` | `259_nsp_designacao_da_investigacao.sql` |
 | `nsp_investigacoes` | `idx_nsp_investigacoes_pedidas_por` | `secoes_completas_pedidas_por` | `260_nsp_investigacao_guiada.sql` |
 | `nsp_investigacoes` | `idx_nsp_investigacoes_concluida_por` | `concluida_por` | `260_nsp_investigacao_guiada.sql` |
+| `conduta_gravacoes_sem_destino` | `idx_conduta_gravacoes_sem_destino_expira_em` | `expira_em` | `261_conduta_fila_do_comite.sql` |
 
 ---
-**Resumo:** 184 tabelas · 322 relacionamentos FK detectados.
+**Resumo:** 185 tabelas · 322 relacionamentos FK detectados.
