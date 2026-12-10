@@ -57,6 +57,8 @@ const doRoteiro = (): {
   caso_encaminhado: string;
   caso_classificado: string;
   responsavel_tecnico: string;
+  caso_da_queda: string;
+  encaminhamento_externo: string;
 } => JSON.parse(rodar("--roteiro"));
 
 /** Todo texto de um valor JSON, folha por folha. */
@@ -161,6 +163,18 @@ describe("a tabela de respostas do módulo", () => {
       "nsp/recalibracao",
       "POST nsp/publico/notificacoes",
       "POST nsp/publico/acompanhamento",
+      // O fluxo do Notivisa (#2539): a trilha, o mesmo incidente, a designação,
+      // a Ficha, a investigação com a revisão e o ok da notificação externa.
+      "nsp/publico/trilha",
+      `nsp/notificacoes/${R.caso_da_queda}`,
+      `nsp/notificacoes/${R.caso_da_queda}/parecidas`,
+      `nsp/designacao/${R.caso_classificado}`,
+      `nsp/designacao/${R.caso_da_queda}`,
+      "nsp/notivisa",
+      `nsp/notivisa/${R.caso_da_queda}`,
+      `nsp/investigacoes/${R.caso_da_queda}`,
+      `POST nsp/investigacoes/${R.caso_da_queda}/conclusao`,
+      `nsp/notificacao-externa/${R.encaminhamento_externo}`,
     ]) {
       expect(T[rota], `falta a resposta de ${rota}`).toBeDefined();
     }
@@ -245,9 +259,51 @@ describe("a tabela de respostas do módulo", () => {
     });
   });
 
-  it("o POST só responde o envio e a consulta de exemplo; o resto que grava fica recusado (#2003)", () => {
+  it("o POST só responde o envio, a consulta e a revisão de exemplo; o resto que grava fica recusado (#2003, #2539)", () => {
     const posts = Object.keys(T).filter((k) => !/^[a-z]/.test(k));
-    expect(posts.sort()).toEqual(["POST nsp/publico/acompanhamento", "POST nsp/publico/notificacoes"]);
+    expect(posts.sort()).toEqual([
+      `POST nsp/investigacoes/${R.caso_da_queda}/conclusao`,
+      "POST nsp/publico/acompanhamento",
+      "POST nsp/publico/notificacoes",
+    ]);
+  });
+
+  it("a trilha do QR traz os botões do dia a dia, com o Não sei (#2539)", () => {
+    const trilha = T["nsp/publico/trilha"] as { nao_sei: string; botoes: { rotulo: string; perguntas: unknown[] }[] };
+    expect(trilha.nao_sei).toBe("Não sei");
+    expect(trilha.botoes.map((b) => b.rotulo)).toEqual([
+      "Queda",
+      "Lesão de pele",
+      "Identificação do paciente",
+      "Medicamento",
+      "Infecção",
+      "Sangue e transfusão",
+      "Sonda, cateter ou dreno",
+      "Cirurgia",
+      "Dieta",
+      "Exame de laboratório",
+      "Choque, queimadura ou corte",
+      "Outro",
+    ]);
+    expect(trilha.botoes[0].perguntas.length).toBeGreaterThan(0);
+  });
+
+  it("a revisão de exemplo acha o retorno insuficiente, e a Presidência pode devolver a investigação concluída depois do aviso (#2539)", () => {
+    expect(T[`POST nsp/investigacoes/${R.caso_da_queda}/conclusao`]).toMatchObject({
+      concluida: false,
+      revisao: { veredito: "insuficiente", motivos: expect.arrayContaining([expect.any(String)]) },
+    });
+    expect(T[`nsp/designacao/${R.caso_da_queda}`]).toMatchObject({
+      investigacao: { concluida_apos_aviso: true, pode_devolver: true },
+    });
+  });
+
+  it("a Ficha do Notivisa não traz o paciente da notificação (#2539)", () => {
+    const caso = T[`nsp/notificacoes/${R.caso_da_queda}`] as { paciente: { nome: string; leito: string } };
+    const ficha = JSON.stringify(T[`nsp/notivisa/${R.caso_da_queda}`]);
+    expect(caso.paciente.nome.length).toBeGreaterThan(0);
+    expect(ficha).not.toContain(caso.paciente.nome);
+    expect(ficha).not.toContain(caso.paciente.leito);
   });
 
   it("a ata só cita membro pelo nome nas presenças e nas assinaturas, como a validação da minuta exige", () => {
@@ -266,7 +322,9 @@ describe("a tabela de respostas do módulo", () => {
 describe("o seed e as respostas da página de Segurança do Paciente", () => {
   // A faixa cresceu para P17819 com o Super admin e o Responsável técnico de exemplo (#2251).
   it("as pessoas de exemplo ficam na faixa P17800 a P17819, longe das pessoas dos outros roteiros", () => {
-    const ids = [SEED.presidencia.id, SEED.super_admin.id, SEED.responsavel_tecnico.id, ...SEED.membros.map((m: { id: string }) => m.id), ...SEED.pessoas_fora_do_nucleo.map((p: { id: string }) => p.id)];
+    // E quem investiga e responde pelo setor no fluxo do Notivisa (#2539).
+    const doNotivisa = ["diretora_medica", "titular_da_farmacia", "titular_do_cti"].map((k) => SEED.notivisa[k].id);
+    const ids = [SEED.presidencia.id, SEED.super_admin.id, SEED.responsavel_tecnico.id, ...SEED.membros.map((m: { id: string }) => m.id), ...SEED.pessoas_fora_do_nucleo.map((p: { id: string }) => p.id), ...doNotivisa];
     for (const id of ids) expect(id).toMatch(/^P178[01]\d$/);
   });
 
