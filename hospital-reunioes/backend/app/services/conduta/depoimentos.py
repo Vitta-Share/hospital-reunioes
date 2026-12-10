@@ -433,6 +433,10 @@ def destino_do_codigo(supabase, codigo: str) -> dict[str, str] | None:
         # O desvio para a Rota Especial troca o rito e deixa o código que a
         # fila comum viu; só o rito Completo tem reunião do Comitê.
         .eq("rito", "completo")
+        # A reunião é da etapa Voto, antes do resultado (a trava da migration
+        # 221): fora dela a gravação fica "do Comitê, sem destino".
+        .eq("etapa", "voto")
+        .is_("resultado", "null")
         .is_("reuniao_concluida_em", "null")
         .is_("encerrado_em", "null")
         .limit(1)
@@ -840,7 +844,12 @@ def tarefa_da_gravacao(supabase, caso_id: str, pessoa_id: str) -> str | None:
 
 def com_a_gravacao(supabase, olhar: Olhar, caso: dict, pessoa_id: str) -> Olhar:
     """O olhar da MINHA VEZ e do aviso ganha, na Apuração, a tarefa da gravação
-    que chegou ao depoimento que a pessoa conduz."""
+    que chegou ao depoimento que a pessoa conduz, e, na etapa Voto, a da
+    transcrição da reunião do Comitê que chegou à coordenação (issue #2604)."""
+    if caso.get("etapa") == "voto" and olhar.papel == "coordenacao":
+        from app.services.conduta import ata
+
+        return replace(olhar, gravacao_chegou=ata.tarefa_da_transcricao(supabase, caso["id"]))
     if caso.get("etapa") != "apuracao" or caso.get("encerrado_em"):
         return olhar
     return replace(olhar, gravacao_chegou=tarefa_da_gravacao(supabase, caso["id"], pessoa_id))

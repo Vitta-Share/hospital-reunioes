@@ -143,8 +143,19 @@ O áudio e a transcrição do depoimento gravado no Fireflies entram sozinhos no
 - Uma segunda gravação com o mesmo código entra como mais uma versão da transcrição e do áudio. A anterior fica.
 - Com o áudio acima de 300 MB, entra só a transcrição, a gravação continua no Fireflies e a linha em MINHA VEZ pede "Anexar o áudio do depoimento" à mão.
 - Os downloads do Comitê passam um de cada vez.
-- A gravação com código C nunca vira Ata das Reuniões. Quando o código não é de nenhum depoimento em aberto, ou de uma reunião do Comitê, a gravação fica "do Comitê, sem destino": nada é baixado nem apagado, e o título não fica guardado.
+- A gravação com código C nunca vira Ata das Reuniões. Quando o código não é de nenhum depoimento em aberto nem de uma reunião do Comitê em aberto, a gravação fica "do Comitê, sem destino": nada é baixado nem apagado, e o título não fica guardado.
 - Tudo isso só vale com a chave do Comitê no Fireflies ligada. Desligada, toda gravação com código C fica "do Comitê, sem destino", e o arquivo continua sendo anexado à mão.
+
+### A reunião do Comitê gravada no Fireflies
+
+A transcrição da reunião do Comitê gravada no Fireflies entra sozinha na etapa Voto, cifrada, quando o título traz o código da reunião e ela ainda não foi concluída. Entra só o texto: o áudio da reunião nunca é pedido ao Fireflies nem entra no aplicativo.
+
+- O aplicativo apaga a gravação no Fireflies depois de guardar o texto e marca sozinho o item "Apaguei a gravação de áudio da plataforma de gravação" da reunião, com a hora em que apagou. "Apaguei os arquivos do computador e do celular" continua sendo declaração da coordenação.
+- A trilha do caso registra a chegada e o apagar com o autor "Fireflies (sistema)".
+- Nada nasce sozinho: a ata de deliberação continua no "GERAR ATA" da coordenação, que precisa dos três votos registrados, e o termo de declaração continua no "REDIGIR TERMO".
+- A coordenação recebe uma linha em MINHA VEZ, "Gerar a ata com a transcrição da reunião que chegou", e o e-mail de sempre ("Há uma tarefa no Canal de Conduta."), que não diz o que chegou. A linha sai quando a ata é gerada.
+- Uma segunda gravação com o mesmo código entra como mais uma versão da transcrição. A transcrição continua eliminada ao concluir a reunião.
+- Fora da etapa Voto, no rito Rápido ou com a reunião concluída, a gravação fica "do Comitê, sem destino".
 
 ## A trilha do caso e o Dossiê
 
