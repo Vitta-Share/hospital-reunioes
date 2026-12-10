@@ -18,11 +18,19 @@ imediata. As seções 5 a 10 completas na faixa A ou quando a Presidência pede.
 passam à triagem confirmada do caso, e o caso da faixa A já notificado volta à
 fila "A notificar na Anvisa", com as seções 5 a 10 na Ficha.
 
+**A revisão** (issue #2538). Ao concluir, o agente da investigação (o prompt
+`nsp_agente_revisao_da_investigacao`) diz se o retorno é suficiente ou
+insuficiente, com os motivos. Insuficiente não conclui: quem investiga corrige
+ou conclui assim mesmo, e a conclusão leva a marca "depois de aviso". Agente
+desligado, com erro, sem cota ou com tempo esgotado: "sem revisão", e conclui.
+A Presidência devolve a investigação concluída uma vez, com motivo.
+
 Nada daqui integra com o prontuário.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass
 from datetime import datetime
@@ -62,6 +70,19 @@ class ConclusaoRecusadaError(RetornoInvalidoError):
 
 class InvestigacaoJaConcluidaError(Exception):
     """A investigação já foi concluída."""
+
+
+class DevolucaoRecusadaError(Exception):
+    """A Presidência não pode devolver agora: a mensagem vai à tela."""
+
+
+PROMPT_DA_REVISAO = "nsp_agente_revisao_da_investigacao"
+SUFICIENTE = "suficiente"
+INSUFICIENTE = "insuficiente"
+SEM_REVISAO = "sem_revisao"
+MAXIMO_DE_MOTIVOS = 6
+MAX_TOKENS_DA_REVISAO = 1024
+TEMPO_LIMITE_DA_REVISAO_S = 45.0
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -322,6 +343,11 @@ def investigacao_para_a_tela(supabase, caso_id: str, designacao: dict[str, Any])
         },
         "exige_secoes_completas": exige_secoes_completas(designacao, investigacao),
         "concluida_em": investigacao.get("concluida_em"),
+        "devolucao": (
+            {"em": investigacao["devolvida_em"], "motivo": investigacao.get("motivo_da_devolucao")}
+            if investigacao.get("devolvida_em")
+            else None
+        ),
         "opcoes": {
             "tipos": triagem.tipos_do_notivisa(),
             "blocos": {
@@ -356,11 +382,19 @@ def _corrigir_o_tipo(supabase, linhas: list[dict[str, Any]], tipo_nome: str, sub
     ).execute()
 
 
-def concluir_a_investigacao(
-    supabase, caso_id: str, bruto: Any, *, designacao: dict[str, Any], autor_id: str, agora: datetime
-) -> dict[str, Any]:
-    """Conclui a investigação com o retorno enviado. Recusa, sem gravar nada,
-    o retorno que não traz o mínimo, ou as seções 5 a 10 quando exigidas."""
+@dataclass
+class ConclusaoPreparada:
+    """O retorno que passou no mínimo, pronto para a revisão e a gravação."""
+
+    retorno: dict[str, Any]
+    linhas: list[dict[str, Any]]
+    vai_ao_notivisa: bool
+    investigacao: dict[str, Any]
+
+
+def preparar_a_conclusao(supabase, caso_id: str, bruto: Any, *, designacao: dict[str, Any]) -> ConclusaoPreparada:
+    """Confere o retorno enviado para concluir. Recusa, sem gravar nada, o
+    retorno que não traz o mínimo, ou as seções 5 a 10 quando exigidas."""
     investigacao = linha_da_investigacao(supabase, caso_id)
     if investigacao.get("concluida_em"):
         raise InvestigacaoJaConcluidaError(caso_id)
@@ -380,10 +414,59 @@ def concluir_a_investigacao(
     )
     if faltas:
         raise ConclusaoRecusadaError(f"Complete antes de concluir: {', '.join(faltas)}.")
-    if vai_ao_notivisa and retorno.get("tipo"):
-        _corrigir_o_tipo(supabase, linhas, retorno["tipo"], retorno.get("sublista") or {})
+    return ConclusaoPreparada(retorno, linhas, vai_ao_notivisa, investigacao)
+
+
+def aviso_ja_lido(preparada: ConclusaoPreparada) -> dict[str, Any] | None:
+    """O aviso de insuficiente que quem investiga acabou de ler, quando o
+    retorno é o mesmo que o agente revisou; None para revisar de novo."""
+    revisao = preparada.investigacao.get("revisao") or {}
+    if revisao.get("veredito") == INSUFICIENTE and preparada.investigacao.get("retorno") == preparada.retorno:
+        return revisao
+    return None
+
+
+def _colunas_da_revisao(revisao: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "revisao": {"veredito": revisao["veredito"], "motivos": list(revisao.get("motivos") or [])},
+        "revisao_em": revisao.get("em"),
+        "revisao_modelo": revisao.get("modelo"),
+        "revisao_prompt_versao": revisao.get("prompt_versao"),
+    }
+
+
+def guardar_o_aviso(supabase, caso_id: str, retorno: dict[str, Any], revisao: dict[str, Any], agora: datetime) -> None:
+    """O aviso de insuficiente fica gravado com o retorno que o agente leu,
+    sem concluir."""
+    _gravar_investigacao(supabase, caso_id, {"retorno": retorno, **_colunas_da_revisao(revisao)}, agora)
+
+
+def gravar_a_conclusao(
+    supabase,
+    caso_id: str,
+    preparada: ConclusaoPreparada,
+    *,
+    revisao: dict[str, Any],
+    apos_aviso: bool,
+    designacao: dict[str, Any],
+    autor_id: str,
+    agora: datetime,
+) -> dict[str, Any]:
+    """Conclui a investigação com o retorno conferido e a revisão do agente."""
+    retorno = preparada.retorno
+    if preparada.vai_ao_notivisa and retorno.get("tipo"):
+        _corrigir_o_tipo(supabase, preparada.linhas, retorno["tipo"], retorno.get("sublista") or {})
     _gravar_investigacao(
-        supabase, caso_id, {"retorno": retorno, "concluida_em": agora.isoformat(), "concluida_por": autor_id}, agora
+        supabase,
+        caso_id,
+        {
+            "retorno": retorno,
+            "concluida_em": agora.isoformat(),
+            "concluida_por": autor_id,
+            "concluida_apos_aviso": apos_aviso,
+            **_colunas_da_revisao(revisao),
+        },
+        agora,
     )
     supabase.table("nsp_designacoes").update({"concluida_em": agora.isoformat()}).eq("id", designacao["id"]).execute()
     volta_a_ficha = designacao.get("faixa") == "A"
@@ -393,7 +476,67 @@ def concluir_a_investigacao(
         supabase.table(NOTIFICACOES_EXTERNAS).update({"complemento_pendente": True}).eq("notificacao_id", caso_id).eq(
             "sistema", "notivisa"
         ).eq("estado", "enviada").execute()
-    return {"concluida_em": agora.isoformat(), "volta_a_ficha": volta_a_ficha}
+    return {
+        "concluida": True,
+        "concluida_em": agora.isoformat(),
+        "volta_a_ficha": volta_a_ficha,
+        "revisao": {"veredito": revisao["veredito"], "motivos": list(revisao.get("motivos") or [])},
+    }
+
+
+def devolver_a_investigacao(
+    supabase, caso_id: str, motivo: Any, *, designacao: dict[str, Any], autor_id: str, agora: datetime
+) -> dict[str, Any]:
+    """A Presidência devolve a investigação concluída, uma vez só e com
+    motivo: quem investiga volta a editar e conclui de novo."""
+    motivo = _texto(motivo, TAMANHO_DO_TEXTO, "o motivo da devolução")
+    if not motivo:
+        raise RetornoInvalidoError("Diga o motivo da devolução.")
+    investigacao = linha_da_investigacao(supabase, caso_id)
+    if not investigacao.get("concluida_em"):
+        raise DevolucaoRecusadaError("A investigação ainda não foi concluída.")
+    # Uma vez só: a trava é o próprio update, que não acha linha já devolvida.
+    devolvidas = (
+        supabase.table(TABELA)
+        .update(
+            {
+                "concluida_em": None,
+                "concluida_por": None,
+                "concluida_apos_aviso": False,
+                "devolvida_em": agora.isoformat(),
+                "devolvida_por": autor_id,
+                "motivo_da_devolucao": motivo,
+                "atualizado_em": agora.isoformat(),
+            }
+        )
+        .eq("notificacao_id", caso_id)
+        .is_("devolvida_em", "null")
+        .execute()
+        .data
+    ) or []
+    if not devolvidas:
+        raise DevolucaoRecusadaError("Esta investigação já foi devolvida uma vez.")
+    supabase.table("nsp_designacoes").update({"concluida_em": None}).eq("id", designacao["id"]).execute()
+    return {"devolvida_em": agora.isoformat(), "motivo": motivo}
+
+
+def situacao_para_a_presidencia(supabase, caso_id: str) -> dict[str, Any]:
+    """O que a Presidência vê da investigação no quadro Quem investiga: a
+    conclusão, a marca de "concluída depois de aviso" com os motivos e se
+    ainda dá para devolver."""
+    investigacao = linha_da_investigacao(supabase, caso_id)
+    concluida = bool(investigacao.get("concluida_em"))
+    apos_aviso = concluida and bool(investigacao.get("concluida_apos_aviso"))
+    revisao = investigacao.get("revisao") or {}
+    return {
+        "concluida_em": investigacao.get("concluida_em"),
+        "veredito_da_revisao": revisao.get("veredito") if concluida else None,
+        "concluida_apos_aviso": apos_aviso,
+        "motivos_do_aviso": list(revisao.get("motivos") or []) if apos_aviso else [],
+        "devolvida_em": investigacao.get("devolvida_em"),
+        "motivo_da_devolucao": investigacao.get("motivo_da_devolucao"),
+        "pode_devolver": concluida and not investigacao.get("devolvida_em"),
+    }
 
 
 def pedir_as_secoes_completas(
@@ -536,3 +679,100 @@ def agendar_roteiro_da_investigacao(tarefas, supabase, caso_id: str, agora: date
 
 async def _roteiro_da_investigacao_fora_do_loop(supabase, caso_id: str, agora: datetime) -> None:
     await ai_processor.chamar_ia_fora_do_loop(gerar_roteiro_da_investigacao, supabase, caso_id, agora)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# A revisão do agente na conclusão (issue #2538)
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+def revisao_em_formato(saida: Any) -> dict[str, Any] | None:
+    """O veredito e os motivos, aparados e sem travessão; None quando a
+    resposta foge do formato. Insuficiente sem motivo também foge."""
+    if not isinstance(saida, dict) or saida.get("veredito") not in (SUFICIENTE, INSUFICIENTE):
+        return None
+    motivos = saida.get("motivos") or []
+    if not isinstance(motivos, list) or any(not isinstance(m, str) or not m.strip() for m in motivos):
+        return None
+    if saida["veredito"] == INSUFICIENTE and not motivos:
+        return None
+    return {
+        "veredito": saida["veredito"],
+        "motivos": [sanitizar_travessao(m).strip()[:TAMANHO_DO_ITEM] for m in motivos[:MAXIMO_DE_MOTIVOS]],
+    }
+
+
+def _sem_revisao(agora: datetime, falha: str) -> dict[str, Any]:
+    return {"veredito": SEM_REVISAO, "motivos": [], "em": agora.isoformat(), "falha": falha}
+
+
+def montar_a_revisao(caso: str, roteiro: dict | None, retorno: dict[str, Any], *, pacientes: list[dict]) -> str:
+    """A mensagem da revisão: o caso já pseudonimizado, o roteiro e o retorno
+    sem o paciente. O texto livre do retorno sai sem o nome, o leito e o
+    atendimento de cada paciente dado, e pseudonimizado."""
+
+    def _limpo(texto: str) -> str:
+        for paciente in pacientes:
+            texto = triagem_do_agente._sem_o_paciente(texto, paciente)
+        return triagem_do_agente.pseudonimizar(texto)
+
+    do_retorno = {
+        "tipo_do_notivisa": retorno.get("tipo") or "",
+        "sublista": retorno.get("sublista") or {},
+        "bloco_do_tipo": retorno.get("bloco_do_tipo") or {},
+        "fatores_contribuintes": _limpo(retorno.get("fatores_contribuintes") or ""),
+        "acao_imediata": _limpo(retorno.get("acao_imediata") or ""),
+        "secoes_5_a_10": retorno.get("secoes") or {},
+    }
+    em_texto = "\n".join(
+        f"  <{campo}>{escape(valor if isinstance(valor, str) else json.dumps(valor, ensure_ascii=False), quote=False)}"
+        f"</{campo}>"
+        for campo, valor in do_retorno.items()
+    )
+    roteiro_em_texto = escape(json.dumps(roteiro or {}, ensure_ascii=False), quote=False)
+    return f"{caso}\n<roteiro>{roteiro_em_texto}</roteiro>\n<retorno>\n{em_texto}\n</retorno>"
+
+
+def revisar_a_investigacao(supabase, caso_id: str, retorno: dict[str, Any], agora: datetime) -> dict[str, Any]:
+    """Pede a revisão do retorno ao agente da investigação. Nunca levanta:
+    agente desligado, sem cota, com erro, tempo esgotado ou resposta fora do
+    formato voltam "sem revisão", e a conclusão segue."""
+    try:
+        if not agente_de_triagem.agente_ligado():
+            return _sem_revisao(agora, "desligado")
+        caso = _caso_para_o_roteiro(supabase, caso_id)
+        if caso is None:
+            return _sem_revisao(agora, "erro")
+        if not _vaga_do_roteiro(supabase):
+            return _sem_revisao(agora, "cota")
+        mensagem = montar_a_revisao(
+            caso,
+            linha_da_investigacao(supabase, caso_id).get("roteiro"),
+            retorno,
+            pacientes=[p for p in (notificacoes.paciente_do_caso(supabase, caso_id), retorno.get("paciente")) if p],
+        )
+        modelo = settings.nsp_agente_modelo
+        try:
+            saida = agente_de_texto.pedir_json(
+                PROMPT_DA_REVISAO,
+                mensagem,
+                modelo=modelo,
+                max_tokens=MAX_TOKENS_DA_REVISAO,
+                tempo_limite=TEMPO_LIMITE_DA_REVISAO_S,
+            )
+        except AgenteDeTextoError as erro:
+            logger.warning("[NSP] Revisão da investigação sem resposta do agente (%s)", erro.motivo)
+            return _sem_revisao(agora, erro.motivo)
+        revisao = revisao_em_formato(saida)
+        if revisao is None:
+            logger.warning("[NSP] Revisão da investigação %s fora do formato", caso_id)
+            return _sem_revisao(agora, "formato")
+        return {
+            **revisao,
+            "em": agora.isoformat(),
+            "modelo": modelo,
+            "prompt_versao": agente_de_triagem.versao(PROMPT_DA_REVISAO),
+        }
+    except Exception as exc:  # noqa: BLE001 (a revisão nunca trava a conclusão)
+        logger.warning("[NSP] Revisão da investigação %s falhou (%s)", caso_id, type(exc).__name__)
+        return _sem_revisao(agora, "erro")
