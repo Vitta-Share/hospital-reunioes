@@ -325,18 +325,10 @@ class TestUmDeCadaVez:
 
 
 class TestSemDestino:
-    @pytest.mark.parametrize(
-        ("ligada", "titulo"),
-        [
-            (False, f"{DO_DEPOIMENTO} depoimento"),
-            (True, f"{SEM_DONO} depoimento"),
-            (True, "C-48273 depoimento"),
-        ],
-    )
-    def test_chave_desligada_ou_codigo_que_nao_casa_nao_baixa_nem_apaga(self, mundo, monkeypatch, ligada, titulo):
-        monkeypatch.setattr(settings, "fireflies_comite_ligado", ligada)
+    def test_chave_desligada_nao_baixa_nem_apaga(self, mundo, monkeypatch):
+        monkeypatch.setattr(settings, "fireflies_comite_ligado", False)
         caso, dep = _depoimento_com_codigo(mundo)
-        mundo.gravar("01KSEM", titulo=titulo)
+        mundo.gravar("01KSEM", titulo=f"{DO_DEPOIMENTO} depoimento")
 
         assert gravacoes_do_fireflies.receber(mundo.banco, "01KSEM") == "do_comite"
 
@@ -346,6 +338,21 @@ class TestSemDestino:
         recibo = _recibo(mundo, "01KSEM")
         assert recibo.get("titulo") is None
         assert recibo.get("texto") is None
+        assert mundo.comite.cartao(MEMBRO, caso, dep)["arquivos"]["audio"] == []
+
+    @pytest.mark.parametrize("titulo", [f"{SEM_DONO} depoimento", "C-48273 depoimento"])
+    def test_codigo_que_nao_casa_vai_para_a_fila_do_comite_e_nao_para_o_depoimento(self, mundo, titulo):
+        # A fila Gravações do Comitê sem destino (issue #2608, ADR 0115, decisão 8).
+        caso, dep = _depoimento_com_codigo(mundo)
+        mundo.gravar("01KSEM", titulo=titulo)
+
+        assert gravacoes_do_fireflies.receber(mundo.banco, "01KSEM") == "do_comite"
+
+        assert mundo.atas == []
+        recibo = _recibo(mundo, "01KSEM")
+        assert recibo.get("titulo") is None
+        assert recibo.get("texto") is None
+        assert [i["meeting_id"] for i in mundo.banco.tabelas["conduta_gravacoes_sem_destino"]] == ["01KSEM"]
         assert mundo.comite.cartao(MEMBRO, caso, dep)["arquivos"]["audio"] == []
 
     @pytest.mark.parametrize(
@@ -363,8 +370,8 @@ class TestSemDestino:
 
         assert gravacoes_do_fireflies.receber(mundo.banco, "01KFECHADO") == "do_comite"
 
-        assert mundo.fireflies.baixados == []
-        assert mundo.fireflies.apagadas == []
+        # Vai para a fila do Comitê (issue #2608), nunca para o depoimento.
+        assert [i["meeting_id"] for i in mundo.banco.tabelas["conduta_gravacoes_sem_destino"]] == ["01KFECHADO"]
         assert [
             a for a in mundo.banco.tabelas.get("conduta_depoimento_arquivos", []) if a["depoimento_id"] == dep
         ] == []

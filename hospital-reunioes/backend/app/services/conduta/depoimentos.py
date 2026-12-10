@@ -156,6 +156,9 @@ def situacao(depoimento: dict, arquivos: list[dict], recusa_assinada: bool = Fal
 
 
 RECUSA_ASSINADA = "A pessoa se recusou a assinar: certidão de recusa assinada por dois membros."
+# O depoimento que puxou a transcrição da fila Transcrições sem destino, das
+# Reuniões, que não guarda áudio (issue #2608, ADR 0115, decisão 8).
+AUDIO_SEM_CODIGO = "A gravação chegou sem código."
 
 
 def lista_de_conferencia(
@@ -180,6 +183,8 @@ def lista_de_conferencia(
                 linha.update(estado="nao_se_aplica", motivo=motivo)
             elif item == "termo_assinado" and recusa_assinada and not enviados:
                 linha.update(estado="nao_se_aplica", motivo=RECUSA_ASSINADA)
+            elif item == "audio" and depoimento.get("audio_sem_codigo_em") and not enviados:
+                linha.update(estado="nao_se_aplica", motivo=AUDIO_SEM_CODIGO)
             elif enviados:
                 ultimo = enviados[-1]
                 linha.update(
@@ -824,18 +829,21 @@ def tarefa_da_gravacao(supabase, caso_id: str, pessoa_id: str) -> str | None:
     """A tarefa de quem conduz um depoimento que recebeu gravação do Fireflies:
     anexar o áudio à mão quando ele não veio (passou de 300 MB), ou abrir os
     arquivos e marcar "Abri os arquivos na aplicação e estão corretos"."""
-    ids = [
-        d["id"]
+    conduzidos = {
+        d["id"]: d
         for d in _do_caso(supabase, caso_id)
         if d.get("criado_por") == pessoa_id and not d.get("concluido_em") and not d.get("sem_gravacao_em")
-    ]
+    }
+    ids = list(conduzidos)
     arquivos, marcas = _arquivos(supabase, ids), _marcas(supabase, ids)
     tarefa = None
     for dep in ids:
         do_dep = [a for a in arquivos if a["depoimento_id"] == dep]
         if not any(a["storage_path"].startswith(PASTA_DO_FIREFLIES) for a in do_dep):
             continue
-        if not any(a["tipo"] == "audio" for a in do_dep):
+        # O que veio da fila das Reuniões não tem áudio a anexar (issue #2608).
+        sem_codigo = conduzidos[dep].get("audio_sem_codigo_em")
+        if not sem_codigo and not any(a["tipo"] == "audio" for a in do_dep):
             return ANEXAR_AUDIO_DA_GRAVACAO
         if not any(m["depoimento_id"] == dep and m["item"] == "arquivos_corretos" for m in marcas):
             tarefa = CONFERIR_GRAVACAO

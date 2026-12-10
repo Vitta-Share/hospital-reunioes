@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, FileSignature, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, FileSignature, Inbox, Loader2 } from "lucide-react";
 
 import { OQueFazerAgora } from "@/components/conduta/OQueFazerAgora";
 import { chamarComite, rotuloDaEtapa, textoDoPrazo, type Caixa, type ItemDaMinhaVez } from "@/lib/conduta/comite";
@@ -24,6 +24,25 @@ function caixaDaMinhaVez(vazia: boolean): Caixa {
 }
 
 /**
+ * O caminho para a fila Gravações do Comitê sem destino (issue #2608), só para
+ * quem tem depoimento ou reunião em aberto, com o aviso do sétimo dia.
+ */
+function FilaDoComiteNaMinhaVez({ aviso }: { aviso: string | null }) {
+  return (
+    <Link
+      href="/comite-de-conduta/fila-do-comite"
+      className={`${CARTAO} flex gap-3 items-start px-4 py-3 hover:border-marca`}
+    >
+      <Inbox className={`w-5 h-5 shrink-0 ${aviso ? "text-amber-600" : "text-slate-400"}`} aria-hidden />
+      <span className="flex flex-col gap-1">
+        <span className="text-sm font-semibold text-marca">FILA DO COMITÊ</span>
+        {aviso && <span className="text-sm text-slate-700">{aviso}</span>}
+      </span>
+    </Link>
+  );
+}
+
+/**
  * MINHA VEZ (issue #1824; especificação, seção 5.1): só o que depende da
  * pessoa, do mais urgente ao menos urgente. Cada linha tem protocolo, etapa,
  * ação pendente e prazo, sem nome e sem trecho de relato. A ordem vem do
@@ -36,14 +55,21 @@ function caixaDaMinhaVez(vazia: boolean): Caixa {
 export function MinhaVez() {
   const [itens, setItens] = useState<ItemDaMinhaVez[] | null>(null);
   const [termoPendente, setTermoPendente] = useState(false);
+  const [fila, setFila] = useState<{ ve: boolean; aviso: string | null }>({ ve: false, aviso: null });
   const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
     let vivo = true;
-    chamarComite<{ itens: ItemDaMinhaVez[]; termo_pendente?: boolean }>("/minha-vez")
+    chamarComite<{
+      itens: ItemDaMinhaVez[];
+      termo_pendente?: boolean;
+      ve_a_fila_do_comite?: boolean;
+      aviso_da_fila_do_comite?: string | null;
+    }>("/minha-vez")
       .then((corpo) => {
         if (!vivo) return;
         setTermoPendente(Boolean(corpo.termo_pendente));
+        setFila({ ve: Boolean(corpo.ve_a_fila_do_comite), aviso: corpo.aviso_da_fila_do_comite ?? null });
         setItens(corpo.itens);
       })
       .catch((e: Error) => vivo && setErro(e.message));
@@ -75,10 +101,12 @@ export function MinhaVez() {
     );
   }
   if (itens === null) return <Loader2 className="w-5 h-5 animate-spin text-slate-400" aria-label="Carregando" />;
+  const filaDoComite = fila.ve ? <FilaDoComiteNaMinhaVez aviso={fila.aviso} /> : null;
   if (itens.length === 0) {
     return (
       <>
         <OQueFazerAgora caixa={caixaDaMinhaVez(true)} />
+        {filaDoComite}
         <div className={`${CARTAO} flex flex-col items-center text-center gap-2 px-4 py-10`}>
           <CheckCircle2 className="w-8 h-8 text-slate-300" aria-hidden />
           <p className="text-sm font-semibold text-slate-900">Nada depende de você agora.</p>
@@ -90,6 +118,7 @@ export function MinhaVez() {
   return (
     <>
     <OQueFazerAgora caixa={caixaDaMinhaVez(false)} href={`/comite-de-conduta/casos/${itens[0].id}`} />
+    {filaDoComite}
     <ol aria-label="O que depende de você" className="space-y-3">
       {itens.map((item) => (
         <li key={item.id}>

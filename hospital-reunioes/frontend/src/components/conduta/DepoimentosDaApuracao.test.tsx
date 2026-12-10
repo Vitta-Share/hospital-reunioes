@@ -334,3 +334,16 @@ describe("o Código da gravação no cartão do depoimento (issue #2602)", () =>
     expect(within(cartao).queryByRole("button", { name: "Copiar código" })).toBeNull();
   });
 });
+
+describe("BUSCAR NA FILA (issue #2608)", () => {
+  it("o cartão em aberto tem BUSCAR NA FILA; o registrado sem gravação não", () => {
+    const { cartao } = desenhar();
+    expect(within(cartao).getByRole("button", { name: "BUSCAR NA FILA" })).toBeTruthy();
+    cleanup();
+
+    const semGravacao = desenhar({
+      sem_gravacao: { motivo: "Não aceitou.", pontos: "Pontos.", registrado_por: "Bruno Membro" },
+    }).cartao;
+    expect(within(semGravacao).queryByRole("button", { name: "BUSCAR NA FILA" })).toBeNull();
+  });
+});

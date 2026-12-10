@@ -26,6 +26,7 @@ from app.services.conduta import (
     cifra,
     configuracoes,
     depoimentos,
+    fila_do_comite,
     guarda,
     impedimento,
     nota_ao_nucleo,
@@ -109,10 +110,15 @@ async def minha_vez(
     comite: NoComite = Depends(portao_da_tela_inicial), supabase: Client = Depends(get_supabase_client)
 ) -> dict:
     """`termo_pendente`: a pessoa está no Comitê e ainda não assinou o Termo
-    de Confidencialidade e Posse; a tela diz isso no lugar dos casos."""
+    de Confidencialidade e Posse; a tela diz isso no lugar dos casos.
+    `ve_a_fila_do_comite` e `aviso_da_fila_do_comite`: a fila Gravações do
+    Comitê sem destino, para quem tem depoimento ou reunião em aberto (issue
+    #2608), e o aviso do sétimo dia."""
     return {
         "itens": triagem.minha_vez(supabase, comite, relogio.hoje()),
         "termo_pendente": comite.termo_pendente,
+        "ve_a_fila_do_comite": bool(fila_do_comite.destinos(supabase, comite.casos)),
+        "aviso_da_fila_do_comite": fila_do_comite.aviso_da_minha_vez(supabase, comite.casos),
     }
 
 

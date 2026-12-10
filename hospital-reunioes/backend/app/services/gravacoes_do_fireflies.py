@@ -120,8 +120,19 @@ def _apagar_no_fireflies(supabase, meeting_id: str) -> str | None:
     return apagada_em
 
 
-def _sem_destino_no_comite(supabase, meeting_id: str) -> str:
+def _sem_destino_no_comite(supabase, meeting_id: str, gravacao: dict) -> str:
+    """A gravação vai para a fila Gravações do Comitê sem destino (issue
+    #2608, ADR 0115, decisão 8): texto e áudio cifrados no Canal, nunca no
+    recibo."""
+    from app.services.conduta import fila_do_comite
+
     _atualizar_recibo(supabase, meeting_id, {"estado": DO_COMITE})
+    try:
+        fila_do_comite.guardar_sem_destino(supabase, meeting_id, gravacao)
+    except Exception:
+        _atualizar_recibo(supabase, meeting_id, {"estado": FALHOU})
+        _registrar(meeting_id, FALHOU)
+        return FALHOU
     _registrar(meeting_id, DO_COMITE)
     return DO_COMITE
 
@@ -133,13 +144,13 @@ def _do_comite(supabase, meeting_id: str, gravacao: dict) -> str:
     transcrição vão cifrados ao cartão; senão, o recibo fica "do Comitê, sem
     destino", sem baixar nada."""
     if not settings.fireflies_comite_ligado:
-        return _sem_destino_no_comite(supabase, meeting_id)
+        return _sem_destino_no_comite(supabase, meeting_id, gravacao)
     from app.services.conduta import avisos, depoimentos, gravacao_do_fireflies
 
     codigo = codigo_da_gravacao.ler_do_titulo(gravacao.get("title"))
     destino = depoimentos.destino_do_codigo(supabase, codigo) if codigo else None
     if not destino:
-        return _sem_destino_no_comite(supabase, meeting_id)
+        return _sem_destino_no_comite(supabase, meeting_id, gravacao)
     if destino["tipo"] == "reuniao":
         return _na_reuniao_do_comite(supabase, meeting_id, destino["caso_id"], gravacao)
 

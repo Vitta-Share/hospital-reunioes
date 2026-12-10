@@ -500,7 +500,12 @@ class TestSemTermoAssinado:
         aberto = cliente.get(f"/api/comite-de-conduta/casos/{caso['id']}")
 
         assert inicial.status_code == 200, inicial.text
-        assert inicial.json() == {"itens": [], "termo_pendente": True}
+        assert inicial.json() == {
+            "itens": [],
+            "termo_pendente": True,
+            "ve_a_fila_do_comite": False,
+            "aviso_da_fila_do_comite": None,
+        }
         assert aberto.status_code == 403 and aberto.json() == RECUSA
         assert [t["acao"] for t in cenario.tabela("conduta_trilha")] == ["recebimento"]
 
