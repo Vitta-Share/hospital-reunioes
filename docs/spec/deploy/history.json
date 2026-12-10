@@ -2,6 +2,56 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-10T18:28:06-03:00",
+      "sha": "250ee785efcefbae5e18c8a9671b742969cb8448",
+      "app_version": "0.429.0",
+      "subject": "Onda onda-notivisa-onda5: Investigação guiada, roteiro do agente e retorno em camadas",
+      "raw_subject": "chore(deploy): registro da onda onda-notivisa-onda5 (#2640)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 78314,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "260_nsp_investigacao_guiada.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-notivisa-onda5: PR #2640 (issue #2537), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 145,
+          "frontend": 444
+        },
+        "health_s": 1
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-09T20:14:25-03:00",
       "sha": "1941e64e21d36ae69db2fe5735a0649748f0a815",
       "app_version": "0.428.0",
