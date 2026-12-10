@@ -183,3 +183,45 @@ describe("a investigação guiada", () => {
     );
   });
 });
+
+describe("a revisão do agente ao concluir (issue #2538)", () => {
+  const MOTIVO = "A ação imediata é dirigida a uma pessoa: troque por uma barreira do sistema.";
+
+  it("insuficiente mostra os motivos e as opções corrigir ou concluir assim mesmo", async () => {
+    corpo = investigacao();
+    render(<InvestigacaoDoCaso id="caso-1" />);
+    await screen.findByText("Se a grade do leito estava levantada.");
+
+    corpo = { concluida: false, revisao: { veredito: "insuficiente", motivos: [MOTIVO] } };
+    fireEvent.click(screen.getByRole("button", { name: "Concluir a investigação" }));
+
+    const aviso = await screen.findByRole("region", { name: "Revisão do agente" });
+    expect(aviso.textContent).toContain(MOTIVO);
+    expect(aviso.textContent).toContain("Quer corrigir antes de concluir?");
+    expect(screen.queryByText("Investigação concluída.")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Corrigir" }));
+    expect(screen.queryByRole("region", { name: "Revisão do agente" })).toBeNull();
+    expect(screen.getByLabelText("Ação imediata")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Concluir a investigação" }));
+    await screen.findByRole("region", { name: "Revisão do agente" });
+    corpo = { concluida: true, revisao: { veredito: "insuficiente", motivos: [MOTIVO] } };
+    fireEvent.click(screen.getByRole("button", { name: "Concluir assim mesmo" }));
+
+    expect(await screen.findByText("Investigação concluída.")).toBeTruthy();
+    expect(chamadas.at(-1)).toMatchObject({
+      url: "/api/nsp/investigacoes/caso-1/conclusao",
+      method: "POST",
+      body: { concluir_assim_mesmo: true },
+    });
+  });
+
+  it("a investigação devolvida mostra o motivo da Presidência", async () => {
+    corpo = investigacao({ devolucao: { em: "2026-12-10T12:00:00+00:00", motivo: "Falta a cronologia." } });
+    render(<InvestigacaoDoCaso id="caso-1" />);
+
+    expect(await screen.findByText(/Falta a cronologia\./)).toBeTruthy();
+    expect(screen.getByText(/A Presidência devolveu esta investigação/)).toBeTruthy();
+  });
+});

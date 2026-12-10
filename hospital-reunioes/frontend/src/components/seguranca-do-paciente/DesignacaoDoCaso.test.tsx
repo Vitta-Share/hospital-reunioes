@@ -194,3 +194,63 @@ describe("designação da investigação", () => {
     expect(screen.queryByRole("button", { name: "Pedir as seções 5 a 10" })).toBeNull();
   });
 });
+
+describe("a conclusão e a devolução (issue #2538)", () => {
+  const MOTIVO = "A ação imediata é dirigida a uma pessoa.";
+  const CONCLUIDA = {
+    concluida_em: "2026-12-10T12:00:00+00:00",
+    veredito_da_revisao: "insuficiente",
+    concluida_apos_aviso: true,
+    motivos_do_aviso: [MOTIVO],
+    devolvida_em: null,
+    motivo_da_devolucao: null,
+    pode_devolver: true,
+  };
+
+  it("a Presidência vê a marca de concluída depois de aviso e devolve com motivo", async () => {
+    respostas = () =>
+      opcoes({
+        designacao: { investigador_id: "T1", colaborador_id: null, faixa: "C" },
+        investigacao: CONCLUIDA,
+      });
+    render(<DesignacaoDoCaso id="c1" />);
+
+    expect(await screen.findByText("Concluída depois de aviso")).toBeTruthy();
+    expect(screen.getByText(MOTIVO)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Motivo da devolução"), {
+      target: { value: "Falta a cronologia." },
+    });
+    respostas = () => ({ devolvida_em: "2026-12-10T13:00:00+00:00", motivo: "Falta a cronologia." });
+    fireEvent.click(screen.getByRole("button", { name: "Devolver a investigação" }));
+
+    await screen.findByText(/A investigação voltou para quem investiga/);
+    expect(chamadas.at(-1)).toMatchObject({
+      url: "/api/nsp/designacao/c1/devolucao",
+      method: "POST",
+      body: { motivo: "Falta a cronologia." },
+    });
+    expect(screen.queryByRole("button", { name: "Devolver a investigação" })).toBeNull();
+  });
+
+  it("conclusão sem aviso não leva a marca, e a já devolvida não devolve de novo", async () => {
+    respostas = () =>
+      opcoes({
+        designacao: { investigador_id: "T1", colaborador_id: null, faixa: "C" },
+        investigacao: {
+          ...CONCLUIDA,
+          veredito_da_revisao: "suficiente",
+          concluida_apos_aviso: false,
+          motivos_do_aviso: [],
+          devolvida_em: "2026-12-09T12:00:00+00:00",
+          pode_devolver: false,
+        },
+      });
+    render(<DesignacaoDoCaso id="c1" />);
+
+    await screen.findByText(/Investigação concluída/);
+    expect(screen.queryByText("Concluída depois de aviso")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Devolver a investigação" })).toBeNull();
+    expect(screen.getByText(/já foi devolvida uma vez/)).toBeTruthy();
+  });
+});
