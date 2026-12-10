@@ -1,6 +1,6 @@
 # SCHEMA.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T23:10+0000 -->
+<!-- last_update: 2026-12-10T21:20+0000 -->
 
 Diagrama relacional do Hospital Reuniões. Renderiza nativo no GitHub.
 
@@ -114,6 +114,7 @@ erDiagram
     nsp_notificacoes ||--o{ nsp_designacoes : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_encaminhamentos : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_esclarecimentos : "notificacao_id"
+    nsp_notificacoes ||--o{ nsp_investigacoes : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_notificacao_anexos : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_notificacoes : "caso_principal_id"
     nsp_notificacoes ||--o{ nsp_notificacoes_externas : "notificacao_id"
@@ -220,9 +221,12 @@ erDiagram
     participantes ||--o{ nsp_documentos_envios : "autor_id"
     participantes ||--o{ nsp_documentos_signatarios : "participante_id"
     participantes ||--o{ nsp_encaminhamentos : "autor_id"
+    participantes ||--o{ nsp_investigacoes : "concluida_por"
+    participantes ||--o{ nsp_investigacoes : "secoes_completas_pedidas_por"
     participantes ||--o{ nsp_notificacoes : "editado_por"
     participantes ||--o{ nsp_notificacoes : "notificante_id"
     participantes ||--o{ nsp_notificacoes : "vinculado_por"
+    participantes ||--o{ nsp_notificacoes_externas : "complemento_pendente"
     participantes ||--o{ nsp_notificacoes_externas : "enviada_por"
     participantes ||--o{ nsp_notificacoes_trilha : "autor_id"
     participantes ||--o{ nsp_pautas : "editada_por"
@@ -1729,7 +1733,7 @@ erDiagram
         TIMESTAMPTZ criado_em
         TEXT numero_notivisa
         TIMESTAMPTZ enviada_em
-        _ mais_colunas "+1"
+        _ mais_colunas "+2"
     }
     nsp_encaminhamentos {
         UUID id PK
@@ -2011,6 +2015,17 @@ erDiagram
         VARCHAR autor_id FK
         SMALLINT degrau_cobrado
         _ mais_colunas "+3"
+    }
+    nsp_investigacoes {
+        UUID notificacao_id PK
+        JSONB roteiro
+        TIMESTAMPTZ roteiro_em
+        TEXT roteiro_modelo
+        TEXT roteiro_prompt_versao
+        JSONB retorno
+        TIMESTAMPTZ secoes_completas_pedidas_em
+        VARCHAR secoes_completas_pedidas_por FK
+        _ mais_colunas "+4"
     }
 ```
 
@@ -2305,6 +2320,8 @@ erDiagram
 | `nsp_prazos_do_caso` | `idx_nsp_prazos_do_caso_vence_em` | `vence_em` | `208_nsp_prazos_do_caso.sql` |
 | `nsp_notificacoes_externas` | `idx_nsp_notificacoes_externas_prazo` | `estado, prazo_legal` | `208_nsp_prazos_do_caso.sql` |
 | `nsp_notificacoes_externas` | `idx_nsp_notificacoes_externas_enviada_por` | `enviada_por` | `256_nsp_numero_do_notivisa.sql` |
+| `nsp_notificacoes_externas` | `idx_nsp_notificacoes_externas_complemento` | `sistema` | `260_nsp_investigacao_guiada.sql` |
+| `nsp_notificacoes_externas` | `idx_nsp_notificacoes_externas_complemento_por` | `complemento_enviado_por` | `260_nsp_investigacao_guiada.sql` |
 | `nsp_encaminhamentos` | `idx_nsp_encaminhamentos_notificacao` | `notificacao_id, criado_em` | `209_nsp_encaminhamento.sql` |
 | `nsp_encaminhamentos` | `idx_nsp_encaminhamentos_autor` | `autor_id` | `209_nsp_encaminhamento.sql` |
 | `nsp_recalibracoes` | `idx_nsp_recalibracoes_decidido_por` | `decidido_por` | `210_nsp_recalibracao_do_agente.sql` |
@@ -2360,6 +2377,8 @@ erDiagram
 | `nsp_designacoes` | `idx_nsp_designacoes_investigador` | `investigador_id` | `259_nsp_designacao_da_investigacao.sql` |
 | `nsp_designacoes` | `idx_nsp_designacoes_colaborador` | `colaborador_id` | `259_nsp_designacao_da_investigacao.sql` |
 | `nsp_designacoes` | `idx_nsp_designacoes_autor` | `autor_id` | `259_nsp_designacao_da_investigacao.sql` |
+| `nsp_investigacoes` | `idx_nsp_investigacoes_pedidas_por` | `secoes_completas_pedidas_por` | `260_nsp_investigacao_guiada.sql` |
+| `nsp_investigacoes` | `idx_nsp_investigacoes_concluida_por` | `concluida_por` | `260_nsp_investigacao_guiada.sql` |
 
 ---
-**Resumo:** 183 tabelas · 318 relacionamentos FK detectados.
+**Resumo:** 184 tabelas · 322 relacionamentos FK detectados.

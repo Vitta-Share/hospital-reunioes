@@ -1,6 +1,6 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T23:10+0000 -->
+<!-- last_update: 2026-12-10T21:20+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
@@ -3087,7 +3087,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## nsp_notificacoes_externas
 
-> Origem: `208_nsp_prazos_do_caso.sql` (alterada em: 256_nsp_numero_do_notivisa.sql)
+> Origem: `208_nsp_prazos_do_caso.sql` (alterada em: 256_nsp_numero_do_notivisa.sql, 260_nsp_investigacao_guiada.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -3100,10 +3100,13 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `numero_notivisa` | `TEXT` | — | — | — |
 | `enviada_em` | `TIMESTAMPTZ` | — | — | — |
 | `enviada_por` | `VARCHAR(10)` | — | — | `participantes.id` |
+| `complemento_pendente` | `BOOLEAN` | NOT NULL | — | `participantes.id` |
 
 **Indexes:**
 - `idx_nsp_notificacoes_externas_prazo` em `(estado, prazo_legal)` (de `208_nsp_prazos_do_caso.sql`)
 - `idx_nsp_notificacoes_externas_enviada_por` em `(enviada_por)` (de `256_nsp_numero_do_notivisa.sql`)
+- `idx_nsp_notificacoes_externas_complemento` em `(sistema)` (de `260_nsp_investigacao_guiada.sql`)
+- `idx_nsp_notificacoes_externas_complemento_por` em `(complemento_enviado_por)` (de `260_nsp_investigacao_guiada.sql`)
 
 ## nsp_encaminhamentos
 
@@ -3697,6 +3700,29 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 - `idx_nsp_designacoes_colaborador` em `(colaborador_id)` (de `259_nsp_designacao_da_investigacao.sql`)
 - `idx_nsp_designacoes_autor` em `(autor_id)` (de `259_nsp_designacao_da_investigacao.sql`)
 
+## nsp_investigacoes
+
+> Origem: `260_nsp_investigacao_guiada.sql`
+
+| Campo | Tipo | Constraints | Default | FK |
+|-------|------|-------------|---------|-----|
+| `notificacao_id` | `UUID` | PK | — | `nsp_notificacoes.id` |
+| `roteiro` | `JSONB` | — | — | — |
+| `roteiro_em` | `TIMESTAMPTZ` | — | — | — |
+| `roteiro_modelo` | `TEXT` | — | — | — |
+| `roteiro_prompt_versao` | `TEXT` | — | — | — |
+| `retorno` | `JSONB` | NOT NULL | `'{}'::jsonb` | — |
+| `secoes_completas_pedidas_em` | `TIMESTAMPTZ` | — | — | — |
+| `secoes_completas_pedidas_por` | `VARCHAR(10)` | — | — | `participantes.id` |
+| `concluida_em` | `TIMESTAMPTZ` | — | — | — |
+| `concluida_por` | `VARCHAR(10)` | — | — | `participantes.id` |
+| `criado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `atualizado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+
+**Indexes:**
+- `idx_nsp_investigacoes_pedidas_por` em `(secoes_completas_pedidas_por)` (de `260_nsp_investigacao_guiada.sql`)
+- `idx_nsp_investigacoes_concluida_por` em `(concluida_por)` (de `260_nsp_investigacao_guiada.sql`)
+
 ---
 
-**Resumo:** 183 tabelas vivas.
+**Resumo:** 184 tabelas vivas.

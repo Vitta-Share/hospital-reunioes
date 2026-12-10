@@ -1,6 +1,6 @@
 # MIGRATIONS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T23:10+0000 -->
+<!-- last_update: 2026-12-10T21:20+0000 -->
 
 Ordem cronológica das migrations do Postgres do Hospital Reuniões.
 
@@ -247,6 +247,7 @@ Ordem cronológica das migrations do Postgres do Hospital Reuniões.
 | 257 | `257_nsp_mesmo_incidente.sql` | o mesmo incidente, o vínculo ao caso principal (issue | 0 | 3 | 3 | 0 |
 | 258 | `258_nsp_encaminhamento_externo.sql` | o encaminhamento da notificação externa à Farmácia, à CCIH | 0 | 0 | 1 | 0 |
 | 259 | `259_nsp_designacao_da_investigacao.sql` | a Designação da investigação pela faixa | 1 | 0 | 6 | 0 |
+| 260 | `260_nsp_investigacao_guiada.sql` | a Investigação guiada, o roteiro do agente e o retorno | 1 | 1 | 4 | 0 |
 
 **Legenda:** C = CREATE TABLE · A = ALTER TABLE · I = CREATE INDEX · D = DROP.
-**Total:** 241 migrations.
+**Total:** 242 migrations.

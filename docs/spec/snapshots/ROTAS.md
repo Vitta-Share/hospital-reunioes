@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-09T23:10+0000 -->
+<!-- last_update: 2026-12-10T21:20+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -792,7 +792,10 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 |--------|------|-----------|------|
 | GET | `/nsp/designacao/{caso_id}` | Opcoes da designacao | ✅ |
 | POST | `/nsp/designacao/{caso_id}` | Designar quem investiga | ✅ |
+| POST | `/nsp/designacao/{caso_id}/secoes-completas` | A Presidência pede as seções 5 a 10 a quem investiga. | ✅ |
 | GET | `/nsp/investigacoes/{caso_id}` | A investigação abre só com login, para quem a designação aponta. O | ✅ |
+| POST | `/nsp/investigacoes/{caso_id}/conclusao` | A conclusão, só de quem investiga: o retorno mínimo em todo caso, e as | ✅ |
+| PUT | `/nsp/investigacoes/{caso_id}/retorno` | O rascunho do retorno, de quem investiga ou colabora. | ✅ |
 
 ## seguranca-do-paciente (`app/routers/seguranca_do_paciente_documentos.py`)
 
@@ -862,6 +865,7 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 |--------|------|-----------|------|
 | GET | `/nsp/notivisa` | Os casos a notificar na Anvisa, do prazo legal mais perto ao mais longe. | ✅ |
 | GET | `/nsp/notivisa/{notificacao_id}` | A Ficha do Notivisa do caso, sem o paciente. | ✅ |
+| POST | `/nsp/notivisa/{notificacao_id}/complemento` | As seções 5 a 10 foram completadas no Notivisa; o caso sai da fila. | ✅ |
 | POST | `/nsp/notivisa/{notificacao_id}/numero` | Grava o número que o Notivisa deu; o caso sai da fila. | ✅ |
 
 ## seguranca-do-paciente (`app/routers/seguranca_do_paciente_prazos.py`)
@@ -1027,4 +1031,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 566 endpoints em 91 routers · 92% exigem auth.
+**Totais:** 570 endpoints em 91 routers · 92% exigem auth.
