@@ -300,10 +300,11 @@ describe("a tabela de respostas do módulo", () => {
 
   it("a Ficha do Notivisa não traz o paciente da notificação (#2539)", () => {
     const caso = T[`nsp/notificacoes/${R.caso_da_queda}`] as { paciente: { nome: string; leito: string } };
-    const ficha = JSON.stringify(T[`nsp/notivisa/${R.caso_da_queda}`]);
+    const ficha = JSON.stringify(T[`nsp/notivisa/${R.caso_da_queda}`]).toLowerCase();
     expect(caso.paciente.nome.length).toBeGreaterThan(0);
-    expect(ficha).not.toContain(caso.paciente.nome);
-    expect(ficha).not.toContain(caso.paciente.leito);
+    expect(caso.paciente.leito.length).toBeGreaterThan(0);
+    expect(ficha).not.toContain(caso.paciente.nome.toLowerCase());
+    expect(ficha).not.toContain(caso.paciente.leito.toLowerCase());
   });
 
   it("a ata só cita membro pelo nome nas presenças e nas assinaturas, como a validação da minuta exige", () => {

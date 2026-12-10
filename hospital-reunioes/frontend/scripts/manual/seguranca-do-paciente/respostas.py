@@ -993,7 +993,7 @@ def caso_da_queda() -> dict:
     return caso(CASO_DA_QUEDA, 38, estado="classificada", origem="modulo", setor="CTI Adulto", dias_atras=1,
                 hora="06:40", turno="noite", chegou="com_dano", grave=False,
                 notificante={"nome": "Juliana Prado", "contato": "juliana.prado@exemplo.local"},
-                relato="Encontrei o paciente no chão do banheiro do leito 6, perto das 5h. Ele disse que escorregou "
+                relato="Encontrei o paciente no chão do banheiro do quarto, perto das 5h. Ele disse que escorregou "
                        "ao voltar para a cama. A campainha estava presa atrás da cabeceira.")
 
 
