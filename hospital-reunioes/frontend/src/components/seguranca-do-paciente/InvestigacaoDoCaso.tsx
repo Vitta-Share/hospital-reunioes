@@ -61,6 +61,8 @@ export interface Investigacao {
   notivisa: { tipo: string | null; sublista: Sublista; destino: string | null };
   exige_secoes_completas: boolean;
   concluida_em: string | null;
+  /** A Presidência devolveu a investigação concluída (issue #2538). */
+  devolucao?: { em: string; motivo: string } | null;
   opcoes: {
     tipos: TipoDoNotivisa[];
     blocos: Record<string, CampoDoBloco[]>;
@@ -138,7 +140,8 @@ function Marcacoes({
  * quem a designação não aponta. Mostra o roteiro do agente (ou avisa que não
  * há), as perguntas de esclarecimento da triagem e o retorno em camadas: o
  * mínimo em todo caso e as seções 5 a 10 quando exigidas. Só quem investiga
- * conclui.
+ * conclui. Ao concluir, o agente revisa (issue #2538): insuficiente mostra os
+ * motivos, e a pessoa corrige ou conclui assim mesmo.
  */
 export function InvestigacaoDoCaso({ id }: { id: string }) {
   const [caso, setCaso] = useState<Investigacao | null>(null);
@@ -148,6 +151,7 @@ export function InvestigacaoDoCaso({ id }: { id: string }) {
   const [erroDoRetorno, setErroDoRetorno] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [concluida, setConcluida] = useState(false);
+  const [motivosDoAviso, setMotivosDoAviso] = useState<string[] | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -195,17 +199,24 @@ export function InvestigacaoDoCaso({ id }: { id: string }) {
     setRetorno((antes) => ({ ...antes, ...campos }));
   }
 
-  async function enviar(concluir: boolean) {
+  async function enviar(concluir: boolean, assimMesmo = false) {
     setEnviando(true);
     setErroDoRetorno(null);
     setAviso(null);
     try {
-      await chamarNsp(`/api/nsp/investigacoes/${encodeURIComponent(id)}/${concluir ? "conclusao" : "retorno"}`, {
-        method: concluir ? "POST" : "PUT",
-        body: { retorno },
-      });
-      if (concluir) setConcluida(true);
-      else setAviso("Rascunho gravado.");
+      const resposta = await chamarNsp<{ concluida?: boolean; revisao?: { veredito: string; motivos: string[] } }>(
+        `/api/nsp/investigacoes/${encodeURIComponent(id)}/${concluir ? "conclusao" : "retorno"}`,
+        {
+          method: concluir ? "POST" : "PUT",
+          body: concluir ? { retorno, concluir_assim_mesmo: assimMesmo } : { retorno },
+        },
+      );
+      if (!concluir) setAviso("Rascunho gravado.");
+      else if (resposta?.concluida === false) setMotivosDoAviso(resposta.revisao?.motivos ?? []);
+      else {
+        setMotivosDoAviso(null);
+        setConcluida(true);
+      }
     } catch (e) {
       setErroDoRetorno((e as Error).message);
     } finally {
@@ -268,6 +279,11 @@ export function InvestigacaoDoCaso({ id }: { id: string }) {
           </p>
         ) : (
           <>
+            {caso.devolucao && (
+              <p role="status" className="text-sm text-amber-800">
+                {`A Presidência devolveu esta investigação: ${caso.devolucao.motivo}`}
+              </p>
+            )}
             {paciente?.envolveu !== false && (
               <fieldset className="space-y-2">
                 <legend className="text-sm text-slate-900">Paciente tirado do prontuário</legend>
@@ -427,6 +443,39 @@ export function InvestigacaoDoCaso({ id }: { id: string }) {
               <p role="status" className="text-sm text-emerald-700">
                 {aviso}
               </p>
+            )}
+            {motivosDoAviso && (
+              <section
+                aria-label="Revisão do agente"
+                className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3"
+              >
+                <p className="text-sm text-amber-900">O agente achou o retorno insuficiente:</p>
+                <ul className="list-disc pl-5 space-y-0.5">
+                  {motivosDoAviso.map((motivo) => (
+                    <li key={motivo} className="text-sm text-amber-900">
+                      {motivo}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-sm text-amber-900">Quer corrigir antes de concluir?</p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setMotivosDoAviso(null)}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 py-2 text-sm text-white hover:bg-primary/90"
+                  >
+                    Corrigir
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => enviar(true, true)}
+                    disabled={enviando}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border bg-white px-5 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    Concluir assim mesmo
+                  </button>
+                </div>
+              </section>
             )}
             <div className="flex flex-wrap gap-2">
               <button

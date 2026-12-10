@@ -9,9 +9,13 @@
   gate de recurso: quem decide é a designação;
 - `PUT /nsp/investigacoes/{id}/retorno`: o rascunho do retorno em camadas,
   de quem investiga ou colabora (issue #2537);
-- `POST /nsp/investigacoes/{id}/conclusao`: a conclusão, só de quem investiga;
+- `POST /nsp/investigacoes/{id}/conclusao`: a conclusão, só de quem investiga,
+  depois da revisão do agente (issue #2538): insuficiente volta os motivos
+  sem concluir, e `concluir_assim_mesmo` conclui com a marca do aviso;
 - `POST /nsp/designacao/{id}/secoes-completas`: a Presidência pede as seções
-  5 a 10 fora da faixa A.
+  5 a 10 fora da faixa A;
+- `POST /nsp/designacao/{id}/devolucao`: a Presidência devolve a investigação
+  concluída, uma vez só, com motivo.
 
 A designação dispara o roteiro do agente da investigação, em segundo plano.
 """
@@ -35,7 +39,7 @@ from app.dependencies import (
     get_supabase_client,
     require_recurso_nsp,
 )
-from app.services import limite_sem_ip, relogio
+from app.services import ai_processor, limite_sem_ip, relogio
 from app.services.seguranca_do_paciente import designacao, investigacao, notificacoes
 
 logger = logging.getLogger(__name__)
@@ -64,7 +68,9 @@ async def opcoes_da_designacao(
     supabase: Client = Depends(get_supabase_client),
 ) -> dict:
     try:
-        return designacao.opcoes_do_caso(supabase, str(caso_id), citados, relogio.hoje())
+        opcoes = designacao.opcoes_do_caso(supabase, str(caso_id), citados, relogio.hoje())
+        situacao = investigacao.situacao_para_a_presidencia(supabase, str(caso_id)) if opcoes["designacao"] else None
+        return {**opcoes, "investigacao": situacao}
     except designacao.CasoSemDesignacaoError as erro:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Caso não encontrado.") from erro
     except designacao.DesignacaoRecusadaError as erro:
@@ -161,6 +167,15 @@ class PedidoDoRetorno(BaseModel):
     retorno: dict
 
 
+class PedidoDaConclusao(PedidoDoRetorno):
+    # Depois do aviso de insuficiente, quem investiga conclui assim mesmo.
+    concluir_assim_mesmo: bool = False
+
+
+class PedidoDeDevolucao(BaseModel):
+    motivo: str = Field(max_length=4000)
+
+
 @router.put("/investigacoes/{caso_id}/retorno")
 @limite_sem_ip.limitar("60/minute")
 async def gravar_o_retorno_da_investigacao(
@@ -188,18 +203,35 @@ async def gravar_o_retorno_da_investigacao(
 async def concluir_a_investigacao_do_caso(
     request: Request,
     caso_id: UUID,
-    pedido: PedidoDoRetorno,
+    pedido: PedidoDaConclusao,
     current_user: dict = Depends(get_current_user),
     supabase: Client = Depends(get_supabase_client),
 ) -> dict:
     """A conclusão, só de quem investiga: o retorno mínimo em todo caso, e as
     seções 5 a 10 na faixa A ou a pedido da Presidência."""
+    caso = str(caso_id)
+    agora = relogio.agora()
     try:
-        atual, papel, me = await _quem_abre_a_investigacao(current_user, supabase, str(caso_id))
+        atual, papel, me = await _quem_abre_a_investigacao(current_user, supabase, caso)
         if papel != designacao.INVESTIGADOR:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=RECUSA_DA_CONCLUSAO)
-        return investigacao.concluir_a_investigacao(
-            supabase, str(caso_id), pedido.retorno, designacao=atual, autor_id=me["id"], agora=relogio.agora()
+        preparada = investigacao.preparar_a_conclusao(supabase, caso, pedido.retorno, designacao=atual)
+        lido = investigacao.aviso_ja_lido(preparada) if pedido.concluir_assim_mesmo else None
+        revisao = lido or await ai_processor.chamar_ia_fora_do_loop(
+            investigacao.revisar_a_investigacao, supabase, caso, preparada.retorno, agora
+        )
+        if revisao["veredito"] == investigacao.INSUFICIENTE and lido is None:
+            investigacao.guardar_o_aviso(supabase, caso, preparada.retorno, revisao, agora)
+            return {"concluida": False, "revisao": {"veredito": revisao["veredito"], "motivos": revisao["motivos"]}}
+        return investigacao.gravar_a_conclusao(
+            supabase,
+            caso,
+            preparada,
+            revisao=revisao,
+            apos_aviso=lido is not None,
+            designacao=atual,
+            autor_id=me["id"],
+            agora=agora,
         )
     except investigacao.InvestigacaoJaConcluidaError as erro:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=JA_CONCLUIDA) from erro
@@ -227,5 +259,31 @@ async def pedir_as_secoes_completas_do_caso(
         )
     except investigacao.InvestigacaoJaConcluidaError as erro:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=JA_CONCLUIDA) from erro
+    except (APIError, httpx.HTTPError) as erro:
+        raise _fora_do_ar(erro) from erro
+
+
+@router.post("/designacao/{caso_id}/devolucao")
+@limite_sem_ip.limitar("30/minute")
+async def devolver_a_investigacao_do_caso(
+    request: Request,
+    caso_id: UUID,
+    pedido: PedidoDeDevolucao,
+    me: dict = Depends(require_recurso_nsp("triagem")),
+    supabase: Client = Depends(get_supabase_client),
+) -> dict:
+    """A Presidência devolve a investigação concluída, uma vez só, com motivo
+    (issue #2538)."""
+    try:
+        atual = designacao.vigente(supabase, str(caso_id))
+        if atual is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Designe quem investiga antes.")
+        return investigacao.devolver_a_investigacao(
+            supabase, str(caso_id), pedido.motivo, designacao=atual, autor_id=me["id"], agora=relogio.agora()
+        )
+    except investigacao.DevolucaoRecusadaError as erro:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(erro)) from erro
+    except investigacao.RetornoInvalidoError as erro:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(erro)) from erro
     except (APIError, httpx.HTTPError) as erro:
         raise _fora_do_ar(erro) from erro

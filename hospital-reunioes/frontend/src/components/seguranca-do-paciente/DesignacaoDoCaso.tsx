@@ -28,6 +28,18 @@ export interface OpcoesDaDesignacao {
     colaborador_id: string | null;
     faixa: string;
   } | null;
+  /** A investigação vista pela Presidência (issue #2538). */
+  investigacao?: SituacaoDaInvestigacao | null;
+}
+
+export interface SituacaoDaInvestigacao {
+  concluida_em: string | null;
+  veredito_da_revisao: string | null;
+  concluida_apos_aviso: boolean;
+  motivos_do_aviso: string[];
+  devolvida_em: string | null;
+  motivo_da_devolucao: string | null;
+  pode_devolver: boolean;
 }
 
 /**
@@ -43,6 +55,8 @@ export function DesignacaoDoCaso({ id }: { id: string }) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [todos, setTodos] = useState<Pessoa[]>([]);
+  const [motivo, setMotivo] = useState("");
+  const [devolvida, setDevolvida] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -91,6 +105,7 @@ export function DesignacaoDoCaso({ id }: { id: string }) {
 
   const escolhas = opcoes.so_os_candidatos ? opcoes.candidatos : opcoes.pessoas;
   const travada = opcoes.faltam.length > 0;
+  const situacao = opcoes.investigacao;
   const nomeDe = (pid: string) => todos.find((p) => p.id === pid)?.nome ?? pid;
 
   async function pedirAsSecoes() {
@@ -103,6 +118,24 @@ export function DesignacaoDoCaso({ id }: { id: string }) {
         { method: "POST" },
       );
       setAviso("Quem investiga vai preencher também as seções 5 a 10.");
+    } catch (e) {
+      setErro((e as Error).message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function devolver() {
+    setEnviando(true);
+    setAviso(null);
+    setErro(null);
+    try {
+      await chamarNsp(`/api/nsp/designacao/${encodeURIComponent(id)}/devolucao`, {
+        method: "POST",
+        body: { motivo },
+      });
+      setDevolvida(true);
+      setAviso("A investigação voltou para quem investiga, com o seu motivo.");
     } catch (e) {
       setErro((e as Error).message);
     } finally {
@@ -144,6 +177,56 @@ export function DesignacaoDoCaso({ id }: { id: string }) {
       </p>
       {opcoes.designacao && (
         <p className="text-sm text-slate-700">{`Investiga hoje: ${nomeDe(opcoes.designacao.investigador_id)}.`}</p>
+      )}
+      {situacao?.concluida_em && !devolvida && (
+        <div className="space-y-2 rounded-xl border border-border px-3 py-3">
+          <p className="text-sm text-slate-700">Investigação concluída.</p>
+          {situacao.concluida_apos_aviso && (
+            <div className="space-y-1">
+              <p className="inline-block rounded-lg bg-amber-100 px-2 py-0.5 text-xs text-amber-900">
+                Concluída depois de aviso
+              </p>
+              <p className="text-xs text-slate-600">
+                O agente achou o retorno insuficiente e quem investiga concluiu assim mesmo:
+              </p>
+              <ul className="list-disc pl-5 space-y-0.5">
+                {situacao.motivos_do_aviso.map((m) => (
+                  <li key={m} className="text-sm text-slate-700">
+                    {m}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {situacao.pode_devolver ? (
+            <div className="space-y-1">
+              <label htmlFor={`motivo-devolucao-${id}`} className="text-xs uppercase tracking-wide text-slate-500">
+                Motivo da devolução
+              </label>
+              <textarea
+                id={`motivo-devolucao-${id}`}
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                maxLength={4000}
+                rows={2}
+                className="block w-full min-h-[44px] rounded-xl border border-border px-3 py-2 text-sm"
+              />
+              <button
+                type="button"
+                onClick={devolver}
+                disabled={!motivo.trim() || enviando}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-border px-5 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                Devolver a investigação
+              </button>
+              <p className="text-xs text-slate-500">A Presidência devolve uma vez só.</p>
+            </div>
+          ) : (
+            situacao.devolvida_em && (
+              <p className="text-xs text-slate-500">Esta investigação já foi devolvida uma vez.</p>
+            )
+          )}
+        </div>
       )}
 
       <div className="space-y-1">
