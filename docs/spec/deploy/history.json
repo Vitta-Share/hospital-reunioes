@@ -2,6 +2,51 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-10T19:49:28-03:00",
+      "sha": "d22af0938a5b58d49fc131c115657383e471fc5a",
+      "app_version": "0.432.1",
+      "subject": "Onda onda-notivisa-onda7: Manual da Segurança do Paciente no fluxo do Notivisa",
+      "raw_subject": "chore(deploy): registro da onda onda-notivisa-onda7 (#2642)",
+      "scope": [
+        "frontend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 263,
+      "services_touched": [
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-notivisa-onda7: PR #2642 (issue #2539), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "frontend": 236
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-10T19:11:04-03:00",
       "sha": "980007b75d597ebbb8aca9d87ce995b8d843ef21",
       "app_version": "0.432.0",
