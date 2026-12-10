@@ -2,6 +2,56 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-10T19:02:53-03:00",
+      "sha": "95283e7e65806addde96f017f49816211aed8279",
+      "app_version": "0.431.0",
+      "subject": "Onda fireflies-onda4: Fila Gravações do Comitê sem destino e BUSCAR NA FILA no cartão",
+      "raw_subject": "chore(deploy): registro da onda fireflies-onda4 (#2639)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2286
+      ],
+      "result": "healthy",
+      "duration_seconds": 459,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "261_conduta_fila_do_comite.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta fireflies-onda4: PR #2639 (issue #2608), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 25,
+          "frontend": 350
+        },
+        "health_s": 81
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-10T18:38:16-03:00",
       "sha": "a5a5c7b1af0b7109092208549dbb4d42868e8dd7",
       "app_version": "0.430.0",
