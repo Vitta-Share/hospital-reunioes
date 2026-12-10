@@ -2,6 +2,56 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-10T19:11:04-03:00",
+      "sha": "980007b75d597ebbb8aca9d87ce995b8d843ef21",
+      "app_version": "0.432.0",
+      "subject": "Onda onda-notivisa-onda6: Revisão do agente ao concluir a investigação e devolução pela Presidência",
+      "raw_subject": "chore(deploy): registro da onda onda-notivisa-onda6 (#2641)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 1290,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "261_nsp_revisao_da_investigacao.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-notivisa-onda6: PR #2641 (issue #2538), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 26,
+          "frontend": 277
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-10T19:02:53-03:00",
       "sha": "95283e7e65806addde96f017f49816211aed8279",
       "app_version": "0.431.0",
