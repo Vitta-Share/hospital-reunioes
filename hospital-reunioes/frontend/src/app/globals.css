@@ -955,3 +955,13 @@ main:has([data-guia]) {
 :root[data-visual="hsm"] [data-modulo="tecnologia"] .rounded-full:not([role="img"]) {
   border-radius: var(--raio-pequeno);
 }
+
+/* ─── POPs no design system (issue #2412, PLATAFORMA.md 9.3, item 3) ──────
+   As telas de POPs levam data-modulo="pops" (ModuloDosPops, nos layouts).
+   Só sob o data-visual do <html>; sem a chave, as telas ficam como hoje.
+   Só o avatar é redondo: os chips e marcadores que a elaboração e a leitura
+   da Versão ainda desenham com o rounded-full ganham o raio de 8 px. Fora de
+   camada, para vencer a classe. O teste é components/pops/visualNovo.test.tsx. */
+:root[data-visual="hsm"] [data-modulo="pops"] .rounded-full:not([role="img"]) {
+  border-radius: var(--raio-pequeno);
+}
