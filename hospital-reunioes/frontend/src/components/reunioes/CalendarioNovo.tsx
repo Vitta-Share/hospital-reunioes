@@ -317,7 +317,8 @@ interface EventoDaGradeProps {
 
 /**
  * Um evento da grade: até duas linhas, 12/16, raio de 8 px, na cor do papel
- * de quem vê, exposto em `data-papel`. A lixeira desmarca com dois cliques.
+ * de quem vê, exposto em `data-papel`. A lixeira desmarca com dois cliques e
+ * só aparece no hover ou no foco, como na referência.
  */
 function EventoDaGrade({ evento, idDeQuemVe, hoje, href, soMarca, aoDesmarcar }: EventoDaGradeProps) {
   const papel = papelDoEvento(evento, idDeQuemVe, hoje);
@@ -387,7 +388,7 @@ function EventoDaGrade({ evento, idDeQuemVe, hoje, href, soMarca, aoDesmarcar }:
             "absolute right-0 top-0 inline-flex items-center justify-center cursor-pointer " +
             (confirmando
               ? ""
-              : "opacity-60 group-hover/evento:opacity-100 hover:text-(--cor-critico-texto) focus-visible:opacity-100")
+              : "opacity-0 group-hover/evento:opacity-100 hover:text-(--cor-critico-texto) focus-visible:opacity-100")
           }
           style={{
             width: "var(--espaco-6)",

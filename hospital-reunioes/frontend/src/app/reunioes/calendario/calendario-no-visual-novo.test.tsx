@@ -268,6 +268,17 @@ describe("com a chave ligada, no computador", () => {
     expect(eventoNaGrade("Passagem de plantão").getAttribute("data-papel")).toBe("encerrada");
   });
 
+  it("a lixeira do evento fica escondida até o hover ou o foco, como na referência", async () => {
+    await montar();
+    await screen.findByText("Comissão de Farmácia");
+
+    const lixeira = screen.getByRole("button", { name: "Desmarcar Comissão de Farmácia" });
+    const classes = lixeira.className.split(" ");
+    expect(classes).toContain("opacity-0");
+    expect(classes).toContain("group-hover/evento:opacity-100");
+    expect(classes).toContain("focus-visible:opacity-100");
+  });
+
   it("a legenda mostra os quatro papéis, com o texto de cada um", async () => {
     await montar();
 
