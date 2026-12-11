@@ -25,7 +25,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, Loader2, PlugZap } from "lucide-react";
 
+import { Tabela, type ColunaDaTabela } from "@/components/ui/Tabela";
 import { getAuthToken } from "@/hooks/useAuth";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import {
   BASE_CENTRAL,
   FALHA_DE_CONEXAO,
@@ -251,7 +253,26 @@ function Lente({ dados }: { dados: NotaNoGooglePayload }) {
   );
 }
 
+/** Uma linha da tabela do convite: um ponto ou o total. */
+type LinhaDoConvite = { chave: string; nome: string; convites: number; cliques: number; taxa: number | null };
+
+function linhaDoPonto(ponto: NonNullable<NotaNoGooglePayload["convite"]>["pontos"][number]): LinhaDoConvite {
+  return { chave: ponto.ponto_id, nome: ponto.nome, convites: ponto.convites, cliques: ponto.cliques, taxa: ponto.taxa };
+}
+
+/** As colunas da tabela do design system, que vira cartão no celular (issue #2414). */
+const COLUNAS_DO_CONVITE: readonly ColunaDaTabela<LinhaDoConvite>[] = [
+  { chave: "ponto", titulo: "Ponto", celula: (linha) => linha.nome },
+  { chave: "convites", titulo: "Convites", tipo: "numero", celula: (linha) => formatarInteiro(linha.convites) },
+  { chave: "cliques", titulo: "Cliques", tipo: "numero", celula: (linha) => formatarInteiro(linha.cliques) },
+  { chave: "taxa", titulo: "Taxa de clique", tipo: "numero", celula: (linha) => formatarTaxa(linha.taxa) },
+];
+
 function TesteDoConvite({ convite }: { convite: NonNullable<NotaNoGooglePayload["convite"]> }) {
+  // No visual novo, a tabela do design system: no celular vira cartões, e a
+  // tela não rola de lado (`PLATAFORMA.md` 4.8 e 9.3, item 15).
+  const visualNovo = useVisualNovo();
+  const legendaDoConvite = `De ${formatarData(convite.intervalo.inicio)} a ${formatarData(convite.intervalo.fim)}. A taxa de clique é quantos dos convites exibidos viraram clique no Avaliar no Google.`;
   return (
     <section aria-labelledby="titulo-do-convite" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -280,38 +301,50 @@ function TesteDoConvite({ convite }: { convite: NonNullable<NotaNoGooglePayload[
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-2xl border border-border bg-white shadow-premium">
-        <table aria-label="Convites ao Google por ponto" className="w-full text-sm">
-          <caption className="px-5 pt-4 text-left text-xs text-text-secondary">
-            De {formatarData(convite.intervalo.inicio)} a {formatarData(convite.intervalo.fim)}. A taxa de clique é
-            quantos dos convites exibidos viraram clique no Avaliar no Google.
-          </caption>
-          <thead>
-            <tr className="text-left text-xs text-text-secondary">
-              <th scope="col" className="px-5 py-3 font-medium">Ponto</th>
-              <th scope="col" className="px-5 py-3 text-right font-medium">Convites</th>
-              <th scope="col" className="px-5 py-3 text-right font-medium">Cliques</th>
-              <th scope="col" className="px-5 py-3 text-right font-medium">Taxa de clique</th>
-            </tr>
-          </thead>
-          <tbody>
-            {convite.pontos.map((ponto) => (
-              <tr key={ponto.ponto_id} className="border-t border-border">
-                <td className="px-5 py-3 text-text">{ponto.nome}</td>
-                <td className="px-5 py-3 text-right tabular-nums">{formatarInteiro(ponto.convites)}</td>
-                <td className="px-5 py-3 text-right tabular-nums">{formatarInteiro(ponto.cliques)}</td>
-                <td className="px-5 py-3 text-right tabular-nums">{formatarTaxa(ponto.taxa)}</td>
+      {visualNovo ? (
+        <div className="space-y-3 rounded-2xl border border-border bg-white p-4 shadow-premium">
+          <p className="text-xs text-text-secondary">{legendaDoConvite}</p>
+          <Tabela
+            legenda="Convites ao Google por ponto"
+            colunas={COLUNAS_DO_CONVITE}
+            linhas={[...convite.pontos.map(linhaDoPonto), { chave: "total", nome: "Total", ...convite.total }]}
+            chaveDaLinha={(linha) => linha.chave}
+          />
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border border-border bg-white shadow-premium">
+          <table aria-label="Convites ao Google por ponto" className="w-full text-sm">
+            <caption className="px-5 pt-4 text-left text-xs text-text-secondary">
+              De {formatarData(convite.intervalo.inicio)} a {formatarData(convite.intervalo.fim)}. A taxa de clique é
+              quantos dos convites exibidos viraram clique no Avaliar no Google.
+            </caption>
+            <thead>
+              <tr className="text-left text-xs text-text-secondary">
+                <th scope="col" className="px-5 py-3 font-medium">Ponto</th>
+                <th scope="col" className="px-5 py-3 text-right font-medium">Convites</th>
+                <th scope="col" className="px-5 py-3 text-right font-medium">Cliques</th>
+                <th scope="col" className="px-5 py-3 text-right font-medium">Taxa de clique</th>
               </tr>
-            ))}
-            <tr className="border-t border-border font-semibold">
-              <td className="px-5 py-3 text-text">Total</td>
-              <td className="px-5 py-3 text-right tabular-nums">{formatarInteiro(convite.total.convites)}</td>
-              <td className="px-5 py-3 text-right tabular-nums">{formatarInteiro(convite.total.cliques)}</td>
-              <td className="px-5 py-3 text-right tabular-nums">{formatarTaxa(convite.total.taxa)}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {convite.pontos.map((ponto) => (
+                <tr key={ponto.ponto_id} className="border-t border-border">
+                  <td className="px-5 py-3 text-text">{ponto.nome}</td>
+                  <td className="px-5 py-3 text-right tabular-nums">{formatarInteiro(ponto.convites)}</td>
+                  <td className="px-5 py-3 text-right tabular-nums">{formatarInteiro(ponto.cliques)}</td>
+                  <td className="px-5 py-3 text-right tabular-nums">{formatarTaxa(ponto.taxa)}</td>
+                </tr>
+              ))}
+              <tr className="border-t border-border font-semibold">
+                <td className="px-5 py-3 text-text">Total</td>
+                <td className="px-5 py-3 text-right tabular-nums">{formatarInteiro(convite.total.convites)}</td>
+                <td className="px-5 py-3 text-right tabular-nums">{formatarInteiro(convite.total.cliques)}</td>
+                <td className="px-5 py-3 text-right tabular-nums">{formatarTaxa(convite.total.taxa)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }
