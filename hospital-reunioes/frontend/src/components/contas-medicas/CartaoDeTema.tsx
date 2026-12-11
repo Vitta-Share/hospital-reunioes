@@ -16,6 +16,9 @@ import { useState } from "react";
 import { Bot, Loader2, Sparkles } from "lucide-react";
 
 import { Ditar, juntarDitado } from "@/components/contas-medicas/Ditar";
+import { Etiqueta, type TomDaEtiqueta } from "@/components/ui/Etiqueta";
+import { SeloDeSituacao } from "@/components/ui/SeloDeSituacao";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { reais } from "@/lib/contas-medicas/guia";
 import { dataBr, plural } from "@/lib/contas-medicas/operadoras";
 import {
@@ -31,7 +34,7 @@ const BOTAO_SECUNDARIO =
   "inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 hover:border-slate-300 disabled:opacity-50";
 const CAMPO =
   "w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg bg-white text-slate-800 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary";
-const ETIQUETA = "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.04em]";
+const ETIQUETA = "inline-flex items-center px-2 py-0.5 rounded-pilula text-[11px] font-semibold uppercase tracking-[0.04em]";
 
 const COR_DO_TIPO: Record<Tema["tipo"], string> = {
   REGRA_PENDENTE: "bg-aviso-fundo text-aviso-texto",
@@ -39,6 +42,35 @@ const COR_DO_TIPO: Record<Tema["tipo"], string> = {
   OBSERVACAO: "bg-realce-suave text-primary",
   DICIONARIO: "bg-neutro-fundo text-neutro-texto",
 };
+
+/**
+ * O tipo do tema no visual novo (issue #2411, `PLATAFORMA.md` 4.4): etiqueta
+ * de tom claro. O vermelho fica para o vencido e o erro, por isso o código
+ * bloqueado é laranja.
+ */
+const TOM_DO_TIPO: Record<Tema["tipo"], TomDaEtiqueta> = {
+  REGRA_PENDENTE: "atencao",
+  BLOQUEADO: "alerta",
+  OBSERVACAO: "informacao",
+  DICIONARIO: "neutro",
+};
+
+/** O andamento do tema, no selo: o tema não tem prazo, e o selo fica cinza. */
+const ROTULO_DO_SELO_DO_TEMA = "Aguarda decisão";
+
+const CARTAO_DO_VISUAL_NOVO =
+  "rounded-(--raio) border border-(--cor-borda) bg-(--cor-superficie) p-(--espaco-4) md:p-(--espaco-5) space-y-3";
+
+/**
+ * Os botões do tema no visual novo (`PLATAFORMA.md` 4.7): o verbo de contorno,
+ * 32 px (48 no celular), e a segunda ação só em texto. A ação cheia fica para
+ * o topo da tela ("Aprovar o lote"), uma só.
+ */
+const ROTULO_DO_BOTAO =
+  "[font:var(--texto-rotulo)] uppercase tracking-(--entreletra-caixa-alta) disabled:opacity-50 " +
+  "h-(--altura-botao-linha) max-md:h-(--altura-botao-celular) rounded-(--raio) hover:bg-(--cor-acao-suave-hover)";
+const BOTAO_DE_CONTORNO = `inline-flex items-center justify-center gap-2 px-(--espaco-4) border border-(--cor-acao) bg-(--cor-superficie) text-(--cor-acao) ${ROTULO_DO_BOTAO}`;
+const BOTAO_SO_TEXTO = `inline-flex items-center justify-center gap-2 px-(--espaco-2) text-(--cor-acao) ${ROTULO_DO_BOTAO}`;
 
 type Aberto = "regra" | "resposta" | null;
 
@@ -84,6 +116,9 @@ interface Props {
 export function CartaoDeTema({ tema, ocupado, falhaDaLeitura, onDecidir, onEnviarAoCadastro }: Props) {
   const [aberto, setAberto] = useState<Aberto>(null);
   const [texto, setTexto] = useState("");
+  const visualNovo = useVisualNovo();
+  const botao = visualNovo ? BOTAO_DE_CONTORNO : BOTAO;
+  const botaoSecundario = visualNovo ? BOTAO_SO_TEXTO : BOTAO_SECUNDARIO;
 
   function abrir(qual: Aberto) {
     setTexto(qual === "regra" ? (tema.regra?.texto ?? "") : "");
@@ -97,10 +132,19 @@ export function CartaoDeTema({ tema, ocupado, falhaDaLeitura, onDecidir, onEnvia
   ].filter(Boolean);
 
   return (
-    <article aria-label={tema.titulo} className="bg-white rounded-2xl border border-border shadow-premium p-5 space-y-3">
+    <article
+      aria-label={tema.titulo}
+      data-nivel={visualNovo ? 0 : undefined}
+      className={visualNovo ? CARTAO_DO_VISUAL_NOVO : "bg-white rounded-2xl border border-border shadow-premium p-5 space-y-3"}
+    >
       <div className="flex flex-wrap items-start gap-2">
+        {visualNovo && <SeloDeSituacao nivel={0} rotulo={ROTULO_DO_SELO_DO_TEMA} />}
         <div className="min-w-0 flex-1 space-y-1">
-          <span className={`${ETIQUETA} ${COR_DO_TIPO[tema.tipo]}`}>{ROTULO_DO_TIPO[tema.tipo]}</span>
+          {visualNovo ? (
+            <Etiqueta tom={TOM_DO_TIPO[tema.tipo]}>{ROTULO_DO_TIPO[tema.tipo]}</Etiqueta>
+          ) : (
+            <span className={`${ETIQUETA} ${COR_DO_TIPO[tema.tipo]}`}>{ROTULO_DO_TIPO[tema.tipo]}</span>
+          )}
           <h2 className="normal-case text-base font-semibold text-slate-900 break-words">{tema.titulo}</h2>
           <p className="text-xs text-slate-500">{detalhes.join(" · ")}</p>
         </div>
@@ -169,11 +213,11 @@ export function CartaoDeTema({ tema, ocupado, falhaDaLeitura, onDecidir, onEnvia
           />
           <p className="text-xs text-slate-500">Gravar cria uma versão nova da memória da operadora.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={!texto.trim() || ocupado} className={BOTAO}>
+            <button type="submit" disabled={!texto.trim() || ocupado} className={botao}>
               {ocupado && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
               {tema.tipo === "REGRA_PENDENTE" ? "Confirmar e validar" : "Salvar a regra"}
             </button>
-            <button type="button" onClick={() => setAberto(null)} className={BOTAO_SECUNDARIO}>
+            <button type="button" onClick={() => setAberto(null)} className={botaoSecundario}>
               Cancelar
             </button>
           </div>
@@ -199,10 +243,10 @@ export function CartaoDeTema({ tema, ocupado, falhaDaLeitura, onDecidir, onEnvia
           />
           <Ditar campo="Resposta ao time" aoTranscrever={(ditado) => setTexto((atual) => juntarDitado(atual, ditado))} />
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={!texto.trim() || ocupado} className={BOTAO}>
+            <button type="submit" disabled={!texto.trim() || ocupado} className={botao}>
               Enviar resposta
             </button>
-            <button type="button" onClick={() => setAberto(null)} className={BOTAO_SECUNDARIO}>
+            <button type="button" onClick={() => setAberto(null)} className={botaoSecundario}>
               Cancelar
             </button>
           </div>
@@ -213,14 +257,14 @@ export function CartaoDeTema({ tema, ocupado, falhaDaLeitura, onDecidir, onEnvia
         <div className="flex flex-wrap gap-2 pt-1">
           {tema.tipo === "REGRA_PENDENTE" && (
             <>
-              <button type="button" disabled={ocupado} onClick={() => abrir("regra")} className={BOTAO}>
+              <button type="button" disabled={ocupado} onClick={() => abrir("regra")} className={botao}>
                 Validar regra
               </button>
               <button
                 type="button"
                 disabled={ocupado}
                 onClick={() => onDecidir("DEIXAR_PENDENTE")}
-                className={BOTAO_SECUNDARIO}
+                className={botaoSecundario}
               >
                 Deixar pendente
               </button>
@@ -228,14 +272,14 @@ export function CartaoDeTema({ tema, ocupado, falhaDaLeitura, onDecidir, onEnvia
           )}
           {tema.tipo === "BLOQUEADO" && (
             <>
-              <button type="button" disabled={ocupado} onClick={onEnviarAoCadastro} className={BOTAO}>
+              <button type="button" disabled={ocupado} onClick={onEnviarAoCadastro} className={botao}>
                 Enviar ao cadastro
               </button>
               <button
                 type="button"
                 disabled={ocupado}
                 onClick={() => onDecidir("DESCARTAR")}
-                className={BOTAO_SECUNDARIO}
+                className={botaoSecundario}
               >
                 Descartar
               </button>
@@ -247,30 +291,30 @@ export function CartaoDeTema({ tema, ocupado, falhaDaLeitura, onDecidir, onEnvia
                 type="button"
                 disabled={ocupado}
                 onClick={() => onDecidir("MANTER_REGRA")}
-                className={BOTAO_SECUNDARIO}
+                className={botaoSecundario}
               >
                 Manter a regra
               </button>
               {tema.regra && (
-                <button type="button" disabled={ocupado} onClick={() => abrir("regra")} className={BOTAO_SECUNDARIO}>
+                <button type="button" disabled={ocupado} onClick={() => abrir("regra")} className={botaoSecundario}>
                   Editar a regra
                 </button>
               )}
-              <button type="button" disabled={ocupado} onClick={() => abrir("resposta")} className={BOTAO}>
+              <button type="button" disabled={ocupado} onClick={() => abrir("resposta")} className={botao}>
                 Responder ao time
               </button>
             </>
           )}
           {tema.tipo === "DICIONARIO" && (
             <>
-              <button type="button" disabled={ocupado} onClick={() => onDecidir("CONFIRMAR")} className={BOTAO}>
+              <button type="button" disabled={ocupado} onClick={() => onDecidir("CONFIRMAR")} className={botao}>
                 Confirmar
               </button>
               <button
                 type="button"
                 disabled={ocupado}
                 onClick={() => onDecidir("REJEITAR")}
-                className={BOTAO_SECUNDARIO}
+                className={botaoSecundario}
               >
                 Rejeitar
               </button>

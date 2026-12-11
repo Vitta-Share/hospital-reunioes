@@ -54,6 +54,54 @@ const DETALHE: AdminUsuarioDetalhe = {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+async function abrirAna() {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify(DETALHE), { status: 200 })),
+  );
+  const params = Promise.resolve({ id: "u-1" });
+  await act(async () => {
+    render(
+      <ToastProvider>
+        <Suspense fallback={null}>
+          <AdminUsuarioDetailPage params={params} />
+        </Suspense>
+      </ToastProvider>,
+    );
+  });
+  return screen.findByRole("heading", { level: 1 });
+}
+
+/**
+ * A ficha da pessoa no design system (issue #2415): com a chave do visual
+ * novo ligada, o avatar redondo do design system, o acesso em etiqueta (sem
+ * ponta redonda) e os botões do design system; desligada, a de hoje.
+ */
+describe("Ficha do usuário no visual novo", () => {
+  it("com a chave ligada, avatar, etiqueta e nenhuma ponta totalmente redonda", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    const titulo = await abrirAna();
+
+    expect(titulo.textContent).toBe("Ana de Souza Lima");
+    expect(screen.getByRole("img", { name: "Ana de Souza Lima" }).textContent).toBe("AL");
+    expect(screen.getByText("Super admin").closest("[data-tom]")).not.toBeNull();
+    expect(document.querySelectorAll(".rounded-full")).toHaveLength(0);
+    for (const nome of ["Editar", "Resetar senha", "Deletar"]) {
+      expect(screen.getByRole("button", { name: nome }).className).toContain("var(--");
+    }
+  });
+
+  it("com a chave desligada, a ficha de hoje", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    const titulo = await abrirAna();
+
+    expect(titulo.textContent).toContain("Super Admin");
+    expect(document.querySelector("[data-tom]")).toBeNull();
+    expect(screen.queryByRole("img", { name: "Ana de Souza Lima" })).toBeNull();
+  });
 });
 
 describe("Caixa alta no detalhe do usuário", () => {

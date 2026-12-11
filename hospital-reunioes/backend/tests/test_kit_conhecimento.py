@@ -1014,6 +1014,30 @@ def test_reunioes_diz_o_dashboard_e_as_definicoes_no_visual_novo():
     assert "Novos em 30 dias" in definicoes
 
 
+def test_infra_diz_o_admin_a_secretaria_e_o_perfil_do_visual_novo():
+    """Admin, Secretaria e Perfil no design system (issue #2415): o diretor
+    pergunta ao Assistente por que a tela de Usuarios mudou de nome, por que o
+    tema sumiu de Configuracoes ou o que quer dizer a cor do selo, e a resposta
+    tem que estar no texto de Infra.
+
+    Mutante: apagar a decisao do Admin, da Secretaria e do Perfil do texto.
+    """
+    decisoes = [d for d in _decisoes("infra.md") if "Usuários e acessos" in d]
+    assert len(decisoes) == 1, decisoes
+    for termo in (
+        "visual novo",
+        "Admin, a Secretaria e o Perfil",
+        "o menu e a tela dizem o mesmo nome",
+        "seletor de tema",
+        "um selo de situação",
+        "cinza",
+        "Filtros",
+        "nada rola de lado",
+        "continuam como antes",
+    ):
+        assert termo in decisoes[0], termo
+
+
 def test_reunioes_diz_o_inicio_no_visual_novo():
     """O Início igual ao site de referência (issue #2405): o diretor pergunta
     ao Assistente onde foram parar os números de 90 dias, o que é o cartão de
@@ -1110,3 +1134,32 @@ def test_reunioes_diz_as_pendencias_no_visual_novo():
         "rolar de lado",
     ):
         assert termo in decisoes[0], termo
+
+
+def test_ouvidoria_diz_a_fila_no_visual_novo():
+    """A fila da Ouvidoria no design system (issue #2407): o diretor pergunta
+    ao Assistente o que quer dizer a cor do selo de cada linha, ou por que a
+    gravidade ficou clara, e a resposta tem que estar no texto da Ouvidoria.
+
+    Mutante: apagar o paragrafo da fila no visual novo.
+    """
+    orientacao = _secao(_texto("ouvidoria.md"), "A orientação nas telas")
+    paragrafos = [p for p in orientacao.split("\n\n") if "visual novo" in p]
+    assert len(paragrafos) == 1, paragrafos
+    for termo in (
+        "selo cheio que diz o prazo pela cor",
+        "vencido, vence hoje, vence logo",
+        "sem prazo, este em cinza",
+        "todos os selos da tela têm a mesma largura",
+        "etiqueta de tom claro",
+        "no mesmo lugar da linha para o ouvidor, para o responsável do setor e para quem só vê o índice",
+        "cor da etapa",
+        "nada rola de lado",
+        "botão Filtros",
+        "a fila continua a de antes",
+        "as abas do módulo",
+        "os filtros Exibir, Prazo, Gravidade, Tipo e Setor",
+        "Ouvidoria do setor",
+        "O Painel conta o prazo nos últimos 90 dias",
+    ):
+        assert termo in paragrafos[0], termo

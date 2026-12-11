@@ -11,6 +11,13 @@ import { Loader2, MapPinned } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/Toast";
 import { Select } from "@/components/ui/Select";
+import { NaBordaDaTela } from "@/components/layout/NaBordaDaTela";
+import { Botao } from "@/components/ui/Botao";
+import { CabecalhoDeGrupo } from "@/components/ui/CabecalhoDeGrupo";
+import { FaixaDoTopo } from "@/components/ui/FaixaDoTopo";
+import { larguraEnxuta } from "@/components/ui/ListaDeLinhas";
+import { SeloDeSituacao } from "@/components/ui/SeloDeSituacao";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 interface ReuniaoSemSetor {
   id_reuniao: string;
@@ -44,6 +51,22 @@ function dataCurta(iso: string): string {
   return ano && mes && dia ? `${dia}/${mes}/${ano}` : iso;
 }
 
+/**
+ * O selo de situação da linha no visual novo (issue #2415): o que falta
+ * acertar. Nenhum acerto tem prazo, então todo selo é cinza (nível 0). A
+ * largura é a mesma na tela inteira, a do rótulo mais longo, estimada em 8 px
+ * por letra e 4 por espaço (`PLATAFORMA.md` 4.3).
+ */
+const SEM_SETOR = "Sem setor";
+const SEM_PRAZO = "Sem prazo";
+const LARGURA_DO_SELO = larguraEnxuta(
+  Math.max(...[SEM_SETOR, SEM_PRAZO].map((r) => [...r].reduce((soma, letra) => soma + (letra === " " ? 4 : 8), 0))),
+);
+
+function SeloDoAcerto({ rotulo }: { rotulo: string }) {
+  return <SeloDeSituacao nivel={0} rotulo={rotulo} largura={LARGURA_DO_SELO} />;
+}
+
 function LinhaDeAcerto({
   titulo,
   detalhe,
@@ -57,6 +80,7 @@ function LinhaDeAcerto({
 }) {
   const [setor, setSetor] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const visualNovo = useVisualNovo();
 
   async function salvar() {
     if (!setor) return;
@@ -70,6 +94,7 @@ function LinhaDeAcerto({
 
   return (
     <li className="flex flex-col md:flex-row md:items-center gap-3 px-4 py-3">
+      {visualNovo ? <SeloDoAcerto rotulo={SEM_SETOR} /> : null}
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-text truncate normal-case">{titulo}</p>
         {detalhe && <p className="text-xs text-text-secondary truncate">{detalhe}</p>}
@@ -82,14 +107,20 @@ function LinhaDeAcerto({
           options={setores.map((s) => ({ value: s, label: s }))}
           className="flex-1"
         />
-        <button
-          type="button"
-          onClick={salvar}
-          disabled={!setor || salvando}
-          className="px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
-        >
-          {salvando ? <Loader2 className="w-4 h-4 animate-spin" /> : "Salvar"}
-        </button>
+        {visualNovo ? (
+          <Botao variante="contorno" tamanho="linha" onClick={salvar} desabilitado={!setor} carregando={salvando}>
+            Salvar
+          </Botao>
+        ) : (
+          <button
+            type="button"
+            onClick={salvar}
+            disabled={!setor || salvando}
+            className="px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+          >
+            {salvando ? <Loader2 className="w-4 h-4 animate-spin" /> : "Salvar"}
+          </button>
+        )}
       </div>
     </li>
   );
@@ -107,6 +138,32 @@ function SecaoDeAcertos({
   quantidade: number;
 }) {
   const id = `acertos-${titulo.toLowerCase().replace(/\s+/g, "-")}`;
+  const visualNovo = useVisualNovo();
+  if (visualNovo) {
+    // Os três grupos aguardam o Super admin começar: a cor do cabeçalho é a
+    // da etapa (`PLATAFORMA.md` 5.1), issue #2415.
+    return (
+      <section aria-labelledby={id} className="flex flex-col gap-1">
+        <CabecalhoDeGrupo id={id} titulo={titulo} etapa="aguarda-comecar" contador={quantidade} />
+        {quantidade === 0 ? (
+          <p className="px-4 py-6" style={{ color: "var(--cor-texto-secundario)" }}>
+            {vazio}
+          </p>
+        ) : (
+          <ul
+            className="divide-y divide-(--cor-borda-sutil)"
+            style={{
+              border: "var(--espessura-borda) solid var(--cor-borda)",
+              borderRadius: "var(--raio)",
+              background: "var(--cor-superficie)",
+            }}
+          >
+            {children}
+          </ul>
+        )}
+      </section>
+    );
+  }
   return (
     <section aria-labelledby={id} className="rounded-2xl border border-border bg-white">
       <h2 id={id} className="px-4 py-3 border-b border-border text-base font-semibold text-text">
@@ -172,8 +229,19 @@ export default function AcertosDeSetorPage() {
     setAcertos((a) => a && { ...a, responsaveis: a.responsaveis.filter((p) => p.id !== id) });
   }
 
+  const visualNovo = useVisualNovo();
+
   return (
-    <div className="animate-fade-in-up space-y-6">
+    <div className={visualNovo ? "flex flex-col gap-8" : "animate-fade-in-up space-y-6"}>
+      {visualNovo ? (
+        <NaBordaDaTela>
+          <FaixaDoTopo
+            modulo="admin"
+            titulo="Acertos de setor"
+            situacao="Reuniões e responsáveis sem setor, e pendências sem prazo que não viraram rotina. Acertado, o item sai da lista."
+          />
+        </NaBordaDaTela>
+      ) : (
       <div className="flex items-center gap-3">
         <div className="p-2 rounded-xl bg-primary/10 text-primary">
           <MapPinned className="w-6 h-6" />
@@ -186,6 +254,7 @@ export default function AcertosDeSetorPage() {
           </p>
         </div>
       </div>
+      )}
 
       {!acertos ? (
         <div className="flex items-center justify-center py-16 text-slate-400">
@@ -232,6 +301,7 @@ export default function AcertosDeSetorPage() {
           >
             {(acertos.pendencias_sem_prazo ?? []).map((p) => (
               <li key={p.id_acao} className="flex flex-col md:flex-row md:items-center gap-3 px-4 py-3">
+                {visualNovo ? <SeloDoAcerto rotulo={SEM_PRAZO} /> : null}
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-text break-words normal-case">{p.descricao_acao}</p>
                   <p className="text-xs text-text-secondary truncate">

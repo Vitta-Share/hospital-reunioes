@@ -1,13 +1,32 @@
+"use client";
+
+import { Tabela, type ColunaDaTabela } from "@/components/ui/Tabela";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { textoEmReais, type Painel } from "@/lib/contas-medicas/painel";
 
 import { Moldura } from "./Moldura";
 
+type ItemQueFalta = NonNullable<Painel["itens_que_faltam"]>[number];
+
+const TITULO = "Os dez itens que mais faltam";
+
+/** As colunas no visual novo: a tabela do design system, que vira cartão no celular (issue #2411). */
+const COLUNAS: ColunaDaTabela<ItemQueFalta>[] = [
+  { chave: "codigo", titulo: "Código", celula: (i) => i.codigo },
+  { chave: "item", titulo: "Item", celula: (i) => i.descricao },
+  { chave: "contas", titulo: "Contas", tipo: "numero", celula: (i) => i.contas },
+  { chave: "valor", titulo: "R$", tipo: "numero", celula: (i) => textoEmReais(i.valor) },
+];
+
 /** Os códigos com mais contas com linha Incluir: a fila de parametrização para a consultoria do MV. */
 export function BlocoItensQueFaltam({ itens }: { itens: NonNullable<Painel["itens_que_faltam"]> }) {
+  const visualNovo = useVisualNovo();
   return (
-    <Moldura titulo="Os dez itens que mais faltam" subtitulo="Fila de parametrização para a consultoria do MV">
+    <Moldura titulo={TITULO} subtitulo="Fila de parametrização para a consultoria do MV">
       {itens.length === 0 ? (
         <p className="py-6 text-center text-sm text-slate-500">Nenhum item faltando nesta semana.</p>
+      ) : visualNovo ? (
+        <Tabela legenda={TITULO} colunas={COLUNAS} linhas={itens} chaveDaLinha={(i) => i.codigo} />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

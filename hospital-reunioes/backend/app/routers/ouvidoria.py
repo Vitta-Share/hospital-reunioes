@@ -293,7 +293,14 @@ async def listar_protocolos(
                 # igual ao contador do menu, que também os ignora.
                 "tem_novidade": da_ouvidoria
                 and not row.get("arquivada_em")
-                and ouvidoria_novidade.tem_novidade(row.get("vista_pela_ouvidoria_em"), ultimos.get(str(row.get("id"))))
+                and ouvidoria_novidade.tem_novidade(
+                    row.get("vista_pela_ouvidoria_em"), ultimos.get(str(row.get("id")))
+                ),
+                # Se o caso está no Arquivo (issue #2407). O recorte `todos`
+                # mistura os dois mundos, e a fila "Com os arquivados" precisa
+                # pôr cada um no seu grupo. Um booleano, nunca o carimbo: quem
+                # arquivou e quando continuam no Dossiê.
+                "arquivado": bool(row.get("arquivada_em")),
             }
             for row, prazo in casos
         ],

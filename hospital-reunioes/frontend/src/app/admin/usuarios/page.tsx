@@ -37,6 +37,25 @@ import { confirmacaoDaExclusao } from "@/components/admin/confirmacaoDaExclusao"
 import { NewPasswordModal } from "@/components/admin/NewPasswordModal";
 import { MultiSelectFilter } from "@/components/admin/MultiSelectFilter";
 import { ResolverExternoModal } from "@/components/admin/ResolverExternoModal";
+import { AcaoDeIcone, TabelaDoAdmin } from "@/components/admin/TabelaDoAdmin";
+import { NOME_DE_USUARIOS_NO_VISUAL_NOVO as NOME_DA_TELA_NO_VISUAL_NOVO } from "@/components/admin/AdminSidebar";
+import { NaBordaDaTela } from "@/components/layout/NaBordaDaTela";
+import { Botao } from "@/components/ui/Botao";
+import { Etiqueta, type TomDaEtiqueta } from "@/components/ui/Etiqueta";
+import { FaixaDoTopo } from "@/components/ui/FaixaDoTopo";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import type { AccessProfile } from "@/types";
+
+/** O acesso de cada pessoa, numa etiqueta: o super admin em azul, a secretaria em violeta. */
+const ETIQUETA_DO_ACESSO: Record<AccessProfile, { rotulo: string; tom: TomDaEtiqueta }> = {
+  super_admin: { rotulo: "Super admin", tom: "informacao" },
+  secretaria: { rotulo: "Secretária", tom: "violeta" },
+  regular: { rotulo: "Regular", tom: "neutro" },
+};
+
+function acessoDe(u: AdminUsuario): AccessProfile {
+  return u.access_profile || (u.is_super_admin ? "super_admin" : "regular");
+}
 
 type FetchError =
   | { kind: "unauthorized" }
@@ -48,6 +67,7 @@ export default function AdminUsuariosPage() {
   const { token, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
+  const visualNovo = useVisualNovo();
 
   const [rows, setRows] = useState<AdminUsuario[]>([]);
   const [error, setError] = useState<FetchError | null>(null);
@@ -432,6 +452,255 @@ export default function AdminUsuariosPage() {
     router.push("/login");
   }
 
+  const camposDeFiltro = (
+    <>
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <input
+          type="text"
+          placeholder="Buscar por nome ou email…"
+          value={q}
+          onChange={(e) => {
+            setOffset(0);
+            setQ(e.target.value);
+          }}
+          className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+        />
+      </div>
+      <MultiSelectFilter
+        allLabel="Todos os setores"
+        value={setor}
+        onChange={(next) => {
+          setOffset(0);
+          setSetor(next);
+        }}
+        options={setoresDisponiveis.map((s) => ({ value: s, label: s }))}
+      />
+      <Select
+        value={tipoFilter}
+        onChange={(v) => {
+          setOffset(0);
+          setTipoFilter(v as "" | "internos" | "externos");
+        }}
+        options={[
+          { value: "", label: "Tipo: todos" },
+          { value: "internos", label: "Apenas internos" },
+          { value: "externos", label: "Apenas externos" },
+        ]}
+      />
+      <Select
+        value={ativo}
+        onChange={(v) => {
+          setOffset(0);
+          setAtivo(v as "" | "true" | "false");
+        }}
+        options={[
+          { value: "", label: "Ativo: todos" },
+          { value: "true", label: "Apenas ativos" },
+          { value: "false", label: "Apenas inativos" },
+        ]}
+      />
+      <Select
+        value={onlySuperAdmin}
+        onChange={(v) => {
+          setOffset(0);
+          setOnlySuperAdmin(v as "" | "true" | "false");
+        }}
+        options={[
+          { value: "", label: "Super Admin: todos" },
+          { value: "true", label: "Apenas super admins" },
+          { value: "false", label: "Sem super admins" },
+        ]}
+      />
+    </>
+  );
+
+  const modais = (
+    <>
+      {showCreate && (
+        <UsuarioFormModal
+          mode="create"
+          roleOptions={ROLE_OPTIONS}
+          setoresDisponiveis={setoresDisponiveis}
+          cargosDisponiveis={cargosDisponiveis}
+          onClose={() => setShowCreate(false)}
+          onSubmit={handleCreate}
+        />
+      )}
+      {editTarget && (
+        <UsuarioFormModal
+          mode="edit"
+          initial={editTarget}
+          roleOptions={ROLE_OPTIONS}
+          setoresDisponiveis={setoresDisponiveis}
+          cargosDisponiveis={cargosDisponiveis}
+          onClose={() => setEditTarget(null)}
+          onSubmit={handleEdit}
+        />
+      )}
+      {deleteTarget && (
+        <ReasonModal
+          title="Deletar usuário"
+          description={`Esta ação é irreversível. Informe o motivo para excluir ${deleteTarget.nome_completo}.`}
+          confirmLabel="Deletar"
+          confirmVariant="danger"
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleDelete}
+        />
+      )}
+      {resetTarget && (
+        <ReasonModal
+          title="Resetar senha"
+          description={`Uma nova senha aleatória será gerada para ${resetTarget.email}. Informe o motivo.`}
+          confirmLabel="Resetar senha"
+          confirmVariant="warning"
+          onClose={() => setResetTarget(null)}
+          onConfirm={handleResetPassword}
+        />
+      )}
+      {resolverTarget && (
+        <ResolverExternoModal
+          externo={resolverTarget}
+          setoresDisponiveis={setoresDisponiveis}
+          cargosDisponiveis={cargosDisponiveis}
+          onClose={() => setResolverTarget(null)}
+          onResolved={() => {
+            setResolverTarget(null);
+            fetchRows();
+          }}
+        />
+      )}
+      {grantSuperTarget && (
+        <ReasonModal
+          title="Tornar super admin"
+          description={`Conceder permissões de super admin a ${grantSuperTarget.nome_completo}? Informe o motivo.`}
+          confirmLabel="Conceder"
+          confirmVariant="primary"
+          onClose={() => setGrantSuperTarget(null)}
+          onConfirm={handleGrantSuper}
+        />
+      )}
+      {revokeSuperTarget && (
+        <ReasonModal
+          title="Revogar super admin"
+          description={`Revogar permissões de super admin de ${revokeSuperTarget.nome_completo}? Informe o motivo.`}
+          confirmLabel="Revogar"
+          confirmVariant="danger"
+          onClose={() => setRevokeSuperTarget(null)}
+          onConfirm={handleRevokeSuper}
+        />
+      )}
+      {generatedPwd && (
+        <NewPasswordModal
+          email={generatedPwd.email}
+          password={generatedPwd.password}
+          onClose={() => setGeneratedPwd(null)}
+        />
+      )}
+    </>
+  );
+
+  if (visualNovo) {
+    return (
+      <div className="flex flex-col" style={{ gap: "var(--espaco-6)" }}>
+        <NaBordaDaTela>
+          <FaixaDoTopo
+            modulo="admin"
+            titulo={NOME_DA_TELA_NO_VISUAL_NOVO}
+            situacao={
+              loading
+                ? "Carregando as pessoas."
+                : `${rows.length} ${rows.length === 1 ? "pessoa" : "pessoas"} nesta página.`
+            }
+            acao={
+              <Botao onClick={() => setShowCreate(true)} className="max-md:w-full">
+                <Plus aria-hidden size={18} />
+                Novo usuário
+              </Botao>
+            }
+          />
+        </NaBordaDaTela>
+        {error ? (
+          <ErrorBanner error={error} onRetry={fetchRows} onRelogin={handleRelogin} />
+        ) : (
+          <TabelaDoAdmin<AdminUsuario>
+            legenda={NOME_DA_TELA_NO_VISUAL_NOVO}
+            data={rows}
+            loading={loading}
+            getRowKey={(u) => u.id}
+            toolbar={<div className="grid grid-cols-1 md:grid-cols-5 gap-3">{camposDeFiltro}</div>}
+            emptyState={{ title: "Nenhum usuário encontrado", hint: "Ajuste os filtros ou crie um novo." }}
+            situacao={(u) => ({ rotulo: u.ativo ? "Ativo" : "Inativo" })}
+            columns={[
+              {
+                key: "nome",
+                header: "Nome",
+                render: (u) => (
+                  <span className="flex flex-col" style={{ minWidth: 0 }}>
+                    <Link href={`/admin/usuarios/${u.id}`} className="underline" style={{ color: "var(--cor-acao)" }}>
+                      {u.nome_completo || "-"}
+                    </Link>
+                    <span style={{ font: "var(--texto-legenda)", color: "var(--cor-texto-secundario)" }}>
+                      {u.email || "-"}
+                    </span>
+                  </span>
+                ),
+              },
+              { key: "cargo", header: "Cargo", render: (u) => u.cargo || "-" },
+              { key: "setor", header: "Setor", render: (u) => u.setor || "-" },
+              {
+                key: "perfil",
+                header: "Acesso",
+                align: "center",
+                render: (u) => (
+                  <span className="inline-flex flex-wrap justify-center" style={{ gap: "var(--espaco-1)" }}>
+                    <Etiqueta tom={ETIQUETA_DO_ACESSO[acessoDe(u)].tom}>
+                      {ETIQUETA_DO_ACESSO[acessoDe(u)].rotulo}
+                    </Etiqueta>
+                    {u.is_externo ? <Etiqueta tom="atencao">Externo</Etiqueta> : null}
+                  </span>
+                ),
+              },
+            ]}
+            rowActions={(u) => (
+              <>
+                <Botao variante="contorno" tamanho="linha" onClick={() => setEditTarget(u)}>
+                  Editar
+                </Botao>
+                {u.is_externo && (
+                  <AcaoDeIcone titulo="Resolver externo (mesclar ou promover)" onClick={() => setResolverTarget(u)}>
+                    <GitMerge aria-hidden size={16} />
+                  </AcaoDeIcone>
+                )}
+                <AcaoDeIcone titulo="Resetar senha" onClick={() => setResetTarget(u)}>
+                  <KeyRound aria-hidden size={16} />
+                </AcaoDeIcone>
+                {u.is_super_admin ? (
+                  <AcaoDeIcone titulo="Revogar super admin" destrutiva onClick={() => setRevokeSuperTarget(u)}>
+                    <ShieldOff aria-hidden size={16} />
+                  </AcaoDeIcone>
+                ) : (
+                  <AcaoDeIcone titulo="Tornar super admin" onClick={() => setGrantSuperTarget(u)}>
+                    <ShieldCheck aria-hidden size={16} />
+                  </AcaoDeIcone>
+                )}
+                <AcaoDeIcone titulo="Deletar" destrutiva onClick={() => setDeleteTarget(u)}>
+                  <Trash2 aria-hidden size={16} />
+                </AcaoDeIcone>
+              </>
+            )}
+            pagination={{
+              page: Math.floor(offset / limit) + 1,
+              pageSize: limit,
+              onPageChange: (pagina) => setOffset(Math.max(0, (pagina - 1) * limit)),
+            }}
+          />
+        )}
+        {modais}
+      </div>
+    );
+  }
+
   return (
     <div className="animate-fade-in-up space-y-6">
       {/* Header */}
@@ -458,64 +727,7 @@ export default function AdminUsuariosPage() {
 
       {/* Filters */}
       <div className="bg-white rounded-2xl border border-border shadow-premium p-4 grid grid-cols-1 md:grid-cols-5 gap-3">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Buscar por nome ou email…"
-            value={q}
-            onChange={(e) => {
-              setOffset(0);
-              setQ(e.target.value);
-            }}
-            className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-          />
-        </div>
-        <MultiSelectFilter
-          allLabel="Todos os setores"
-          value={setor}
-          onChange={(next) => {
-            setOffset(0);
-            setSetor(next);
-          }}
-          options={setoresDisponiveis.map((s) => ({ value: s, label: s }))}
-        />
-        <Select
-          value={tipoFilter}
-          onChange={(v) => {
-            setOffset(0);
-            setTipoFilter(v as "" | "internos" | "externos");
-          }}
-          options={[
-            { value: "", label: "Tipo: todos" },
-            { value: "internos", label: "Apenas internos" },
-            { value: "externos", label: "Apenas externos" },
-          ]}
-        />
-        <Select
-          value={ativo}
-          onChange={(v) => {
-            setOffset(0);
-            setAtivo(v as "" | "true" | "false");
-          }}
-          options={[
-            { value: "", label: "Ativo: todos" },
-            { value: "true", label: "Apenas ativos" },
-            { value: "false", label: "Apenas inativos" },
-          ]}
-        />
-        <Select
-          value={onlySuperAdmin}
-          onChange={(v) => {
-            setOffset(0);
-            setOnlySuperAdmin(v as "" | "true" | "false");
-          }}
-          options={[
-            { value: "", label: "Super Admin: todos" },
-            { value: "true", label: "Apenas super admins" },
-            { value: "false", label: "Sem super admins" },
-          ]}
-        />
+        {camposDeFiltro}
       </div>
 
       {/* Table */}
@@ -723,86 +935,7 @@ export default function AdminUsuariosPage() {
       </div>
 
       {/* Modals */}
-      {showCreate && (
-        <UsuarioFormModal
-          mode="create"
-          roleOptions={ROLE_OPTIONS}
-          setoresDisponiveis={setoresDisponiveis}
-          cargosDisponiveis={cargosDisponiveis}
-          onClose={() => setShowCreate(false)}
-          onSubmit={handleCreate}
-        />
-      )}
-      {editTarget && (
-        <UsuarioFormModal
-          mode="edit"
-          initial={editTarget}
-          roleOptions={ROLE_OPTIONS}
-          setoresDisponiveis={setoresDisponiveis}
-          cargosDisponiveis={cargosDisponiveis}
-          onClose={() => setEditTarget(null)}
-          onSubmit={handleEdit}
-        />
-      )}
-      {deleteTarget && (
-        <ReasonModal
-          title="Deletar usuário"
-          description={`Esta ação é irreversível. Informe o motivo para excluir ${deleteTarget.nome_completo}.`}
-          confirmLabel="Deletar"
-          confirmVariant="danger"
-          onClose={() => setDeleteTarget(null)}
-          onConfirm={handleDelete}
-        />
-      )}
-      {resetTarget && (
-        <ReasonModal
-          title="Resetar senha"
-          description={`Uma nova senha aleatória será gerada para ${resetTarget.email}. Informe o motivo.`}
-          confirmLabel="Resetar senha"
-          confirmVariant="warning"
-          onClose={() => setResetTarget(null)}
-          onConfirm={handleResetPassword}
-        />
-      )}
-      {resolverTarget && (
-        <ResolverExternoModal
-          externo={resolverTarget}
-          setoresDisponiveis={setoresDisponiveis}
-          cargosDisponiveis={cargosDisponiveis}
-          onClose={() => setResolverTarget(null)}
-          onResolved={() => {
-            setResolverTarget(null);
-            fetchRows();
-          }}
-        />
-      )}
-      {grantSuperTarget && (
-        <ReasonModal
-          title="Tornar super admin"
-          description={`Conceder permissões de super admin a ${grantSuperTarget.nome_completo}? Informe o motivo.`}
-          confirmLabel="Conceder"
-          confirmVariant="primary"
-          onClose={() => setGrantSuperTarget(null)}
-          onConfirm={handleGrantSuper}
-        />
-      )}
-      {revokeSuperTarget && (
-        <ReasonModal
-          title="Revogar super admin"
-          description={`Revogar permissões de super admin de ${revokeSuperTarget.nome_completo}? Informe o motivo.`}
-          confirmLabel="Revogar"
-          confirmVariant="danger"
-          onClose={() => setRevokeSuperTarget(null)}
-          onConfirm={handleRevokeSuper}
-        />
-      )}
-      {generatedPwd && (
-        <NewPasswordModal
-          email={generatedPwd.email}
-          password={generatedPwd.password}
-          onClose={() => setGeneratedPwd(null)}
-        />
-      )}
+      {modais}
     </div>
   );
 }

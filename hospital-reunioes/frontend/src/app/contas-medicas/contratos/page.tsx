@@ -11,11 +11,16 @@
  * recusa o envio dele de novo, para quem chamar a API direto.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, Download, Loader2, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { Botao } from "@/components/ui/Botao";
 import { Legenda } from "@/components/ui/Legenda";
+import { useLarguraEnxuta } from "@/components/ui/ListaDeLinhas";
+import { SeloDeSituacao, type NivelDoPrazo } from "@/components/ui/SeloDeSituacao";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { nivelDoServidor } from "@/lib/contas-medicas/selo";
 
 type Situacao = "EM_DIA" | "NEGOCIAR" | "VENCIDO" | "SEM_CONTRATO";
 
@@ -37,6 +42,9 @@ interface LinhaDoContrato {
   dias: number | null;
   situacao: Situacao;
   data_aviso: string | null;
+  /** O Nível do prazo do selo, pelos dias úteis até o vencimento (issue #2390). */
+  nivel_do_prazo?: number;
+  rotulo_do_selo?: string;
 }
 
 /** Os campos que a pessoa confirma: os quatro da spec, com o aditivo em número e data. */
@@ -79,12 +87,26 @@ const COR_DA_ETIQUETA: Record<Situacao, string> = {
 };
 
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium p-6";
+/** No visual novo a cor da linha é só a do selo: a borda é a neutra. */
+const CARTAO_DO_VISUAL_NOVO = "rounded-(--raio) border border-(--cor-borda) bg-(--cor-superficie) p-4 md:p-6";
+const LINHA_DO_VISUAL_NOVO = "rounded-(--raio) border border-(--cor-borda) p-4";
 const CAMPO =
   "w-full min-h-[38px] px-3 py-1.5 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary";
 const BOTAO =
   "inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium disabled:opacity-50";
 const BOTAO_CLARO =
   "inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 hover:border-slate-300 disabled:opacity-50";
+
+/**
+ * O selo da linha (issue #2411): o nível e o rótulo que o servidor calculou.
+ * Sem eles (servidor antigo), o selo fica cinza com o nome da situação.
+ */
+function seloDoContrato(linha: LinhaDoContrato): { nivel: NivelDoPrazo; rotulo: string } {
+  return {
+    nivel: nivelDoServidor(linha.nivel_do_prazo),
+    rotulo: linha.rotulo_do_selo || LABEL_SITUACAO[linha.situacao],
+  };
+}
 
 /** "2027-05-01" vira "01/05/2027". */
 function dataBr(iso: string | null): string {
@@ -117,6 +139,13 @@ export default function ContratosPage() {
   const [carregando, setCarregando] = useState(true);
   const [semPermissao, setSemPermissao] = useState(false);
   const [erroGeral, setErroGeral] = useState<string | null>(null);
+  const visualNovo = useVisualNovo();
+  const raizDaLista = useRef<HTMLElement>(null);
+  // Todos os selos da tela com a mesma largura, a do rótulo mais longo.
+  const larguraDoSelo = useLarguraEnxuta(
+    linhas.map((linha) => seloDoContrato(linha).rotulo),
+    raizDaLista,
+  );
 
   const carregar = useCallback(async (sessao: string) => {
     try {
@@ -191,7 +220,7 @@ export default function ContratosPage() {
         </p>
       )}
 
-      <section aria-label="Contratos" className={CARTAO}>
+      <section ref={raizDaLista} aria-label="Contratos" className={visualNovo ? CARTAO_DO_VISUAL_NOVO : CARTAO}>
         {linhas.length === 0 ? (
           <p className="text-slate-500 text-sm">
             Nenhuma operadora ainda. O contrato nasce com a memória da operadora, na tela Operadoras.
@@ -204,6 +233,7 @@ export default function ContratosPage() {
                 linha={linha}
                 token={token}
                 podeEditar={podeEditar}
+                larguraDoSelo={visualNovo ? larguraDoSelo : null}
                 aoConfirmar={() => (token ? carregar(token) : Promise.resolve())}
               />
             ))}
@@ -211,6 +241,33 @@ export default function ContratosPage() {
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * O botão secundário da linha: no visual novo, o de contorno do design system,
+ * com 32 px (`PLATAFORMA.md` 4.7); no de hoje, o claro de sempre.
+ */
+function BotaoClaro({
+  visualNovo,
+  onClick,
+  children,
+}: {
+  visualNovo: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  if (visualNovo) {
+    return (
+      <Botao variante="contorno" tamanho="linha" onClick={onClick}>
+        {children}
+      </Botao>
+    );
+  }
+  return (
+    <button type="button" className={BOTAO_CLARO} onClick={onClick}>
+      {children}
+    </button>
   );
 }
 
@@ -227,11 +284,14 @@ function CartaoDoContrato({
   linha,
   token,
   podeEditar,
+  larguraDoSelo,
   aoConfirmar,
 }: {
   linha: LinhaDoContrato;
   token: string | null;
   podeEditar: boolean;
+  /** A largura do selo da tela, no visual novo; `null` no visual de hoje. */
+  larguraDoSelo: number | null;
   aoConfirmar: () => Promise<void>;
 }) {
   const [editando, setEditando] = useState(false);
@@ -261,17 +321,34 @@ function CartaoDoContrato({
     ? [`nº ${contrato.aditivo_numero}`, dataBr(contrato.aditivo_data)].filter(Boolean).join(", ")
     : dataBr(contrato?.aditivo_data ?? null);
 
+  const selo = seloDoContrato(linha);
+  const visualNovo = larguraDoSelo !== null;
+
   return (
-    <li aria-label={linha.sigla} className={`rounded-xl border border-l-4 p-4 ${COR_DO_CARTAO[linha.situacao]}`}>
+    <li
+      aria-label={linha.sigla}
+      data-nivel={selo.nivel}
+      className={visualNovo ? LINHA_DO_VISUAL_NOVO : `rounded-xl border border-l-4 p-4 ${COR_DO_CARTAO[linha.situacao]}`}
+    >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {visualNovo && <SeloDeSituacao nivel={selo.nivel} rotulo={selo.rotulo} largura={larguraDoSelo} />}
         <div className="min-w-[10rem] flex-1">
           <p className="text-sm font-semibold text-slate-900">{linha.sigla}</p>
           <p className="text-xs text-slate-500">{linha.nome}</p>
         </div>
-        {linha.dias !== null && <span className="text-sm text-slate-700">{quantoFalta(linha.dias)}</span>}
-        <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${COR_DA_ETIQUETA[linha.situacao]}`}>
-          {LABEL_SITUACAO[linha.situacao]}
-        </span>
+        {visualNovo ? (
+          // Um selo por linha: a situação vira texto ao lado do prazo.
+          <span className="text-sm text-(--cor-texto-secundario)">
+            {[LABEL_SITUACAO[linha.situacao], quantoFalta(linha.dias)].filter(Boolean).join(" · ")}
+          </span>
+        ) : (
+          <>
+            {linha.dias !== null && <span className="text-sm text-slate-700">{quantoFalta(linha.dias)}</span>}
+            <span className={`text-xs font-medium px-2 py-0.5 rounded-pilula ${COR_DA_ETIQUETA[linha.situacao]}`}>
+              {LABEL_SITUACAO[linha.situacao]}
+            </span>
+          </>
+        )}
       </div>
 
       {contrato && (
@@ -305,14 +382,14 @@ function CartaoDoContrato({
       {(podeEditar || contrato?.arquivo) && !editando && (
         <div className="mt-3 flex flex-wrap gap-2">
           {contrato?.arquivo && (
-            <button type="button" className={BOTAO_CLARO} onClick={baixar}>
+            <BotaoClaro visualNovo={visualNovo} onClick={baixar}>
               <Download className="w-4 h-4" aria-hidden="true" /> Baixar contrato
-            </button>
+            </BotaoClaro>
           )}
           {podeEditar && (
-            <button type="button" className={BOTAO_CLARO} onClick={() => setEditando(true)}>
+            <BotaoClaro visualNovo={visualNovo} onClick={() => setEditando(true)}>
               <Upload className="w-4 h-4" aria-hidden="true" /> Enviar contrato ou aditivo
-            </button>
+            </BotaoClaro>
           )}
         </div>
       )}

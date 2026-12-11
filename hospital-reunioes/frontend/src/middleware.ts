@@ -66,9 +66,12 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Dados fictícios (issue #2485): há sempre uma pessoa inventada logada, e o
+  // Supabase não é chamado. Sem a chave, o ramo some no build.
+  const user =
+    process.env.NEXT_PUBLIC_DADOS_FICTICIOS === "1"
+      ? { id: "ficticio" }
+      : (await supabase.auth.getUser()).data.user;
 
   // Se há cookies de sessão mas o user é null (token expirado/inválido),
   // limpa os cookies para evitar erros de "Refresh Token Not Found" em loop

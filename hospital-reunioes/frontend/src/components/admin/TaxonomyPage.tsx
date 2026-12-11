@@ -12,7 +12,12 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/Toast";
 import { Select } from "@/components/ui/Select";
-import { DataTable, type Column } from "@/components/admin/DataTable";
+import { type Column } from "@/components/admin/DataTable";
+import { AcaoDeIcone, TabelaDoAdmin } from "@/components/admin/TabelaDoAdmin";
+import { NaBordaDaTela } from "@/components/layout/NaBordaDaTela";
+import { Botao } from "@/components/ui/Botao";
+import { FaixaDoTopo } from "@/components/ui/FaixaDoTopo";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import {
   TaxonomyFormModal,
   type TaxonomyItem,
@@ -53,6 +58,7 @@ export function TaxonomyPage({
 }: Props) {
   const { token, loading: authLoading } = useAuth();
   const { toast } = useToast();
+  const visualNovo = useVisualNovo();
 
   const [rows, setRows] = useState<TaxonomyItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -212,35 +218,59 @@ export function TaxonomyPage({
     },
   ];
 
-  return (
-    <div className="animate-fade-in-up space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          {(Icon || iconComponent) && (
-            <div className="p-2 rounded-xl bg-primary/10 text-primary">
-              {Icon ? <Icon className="w-6 h-6" /> : iconComponent}
-            </div>
-          )}
-          <div>
-            <h1 className="text-2xl font-bold text-text">{title}</h1>
-            {subtitle && (
-              <p className="text-sm text-text-secondary">{subtitle}</p>
-            )}
-          </div>
-        </div>
-        <button
-          onClick={() => setShowCreate(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-light text-white text-sm font-semibold shadow-md hover:shadow-lg transition-all"
-        >
-          <Plus className="w-4 h-4" />
-          {itemNounArticle === "a" ? "Nova" : "Novo"} {itemNoun}
-        </button>
-      </div>
+  const novoRotulo = `${itemNounArticle === "a" ? "Nova" : "Novo"} ${itemNoun}`;
 
-      <DataTable
+  // Com a chave do visual novo, o selo da linha diz a situação e a coluna
+  // Status sai (issue #2415).
+  const colunas = visualNovo ? columns.filter((c) => c.key !== "ativo") : columns;
+
+  return (
+    <div className={visualNovo ? "flex flex-col gap-6" : "animate-fade-in-up space-y-6"}>
+      {visualNovo ? (
+        <NaBordaDaTela>
+          <FaixaDoTopo
+            modulo="admin"
+            titulo={title}
+            situacao={subtitle ?? ""}
+            acao={
+              <Botao onClick={() => setShowCreate(true)} className="max-md:w-full">
+                <Plus aria-hidden size={18} />
+                {novoRotulo}
+              </Botao>
+            }
+          />
+        </NaBordaDaTela>
+      ) : (
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            {(Icon || iconComponent) && (
+              <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                {Icon ? <Icon className="w-6 h-6" /> : iconComponent}
+              </div>
+            )}
+            <div>
+              <h1 className="text-2xl font-bold text-text">{title}</h1>
+              {subtitle && (
+                <p className="text-sm text-text-secondary">{subtitle}</p>
+              )}
+            </div>
+          </div>
+          <button
+            onClick={() => setShowCreate(true)}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-light text-white text-sm font-semibold shadow-md hover:shadow-lg transition-all"
+          >
+            <Plus className="w-4 h-4" />
+            {itemNounArticle === "a" ? "Nova" : "Novo"} {itemNoun}
+          </button>
+        </div>
+      )}
+
+      <TabelaDoAdmin<TaxonomyItem>
+        legenda={title}
         data={rows}
         loading={loading}
-        columns={columns}
+        columns={colunas}
+        situacao={(r) => ({ rotulo: r.ativo ? "Ativo" : "Arquivado" })}
         getRowKey={(r) => r.id}
         emptyState={{
           title: `Nenhum ${itemNoun} encontrado`,
@@ -281,7 +311,21 @@ export function TaxonomyPage({
             />
           </div>
         }
-        rowActions={(r) => (
+        rowActions={(r) =>
+          visualNovo ? (
+            <>
+              <Botao variante="contorno" tamanho="linha" onClick={() => setEditTarget(r)}>
+                Editar
+              </Botao>
+              <AcaoDeIcone
+                titulo={r.ativo ? "Arquivar" : "Reativar"}
+                destrutiva={r.ativo}
+                onClick={() => handleArchive(r)}
+              >
+                {r.ativo ? <Archive aria-hidden size={16} /> : <ArchiveRestore aria-hidden size={16} />}
+              </AcaoDeIcone>
+            </>
+          ) : (
           <>
             <button
               onClick={() => setEditTarget(r)}
@@ -306,12 +350,13 @@ export function TaxonomyPage({
               )}
             </button>
           </>
-        )}
+          )
+        }
       />
 
       {showCreate && (
         <TaxonomyFormModal
-          title={`${itemNounArticle === "a" ? "Nova" : "Novo"} ${itemNoun}`}
+          title={novoRotulo}
           onClose={() => setShowCreate(false)}
           onSubmit={handleCreate}
         />

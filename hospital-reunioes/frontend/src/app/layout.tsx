@@ -57,6 +57,15 @@ export default function RootLayout({
     >
       <body className="antialiased">
         <ToastProvider>{children}</ToastProvider>
+        {/* O "Ver como" dos dados fictícios (issue #2485): sem a chave, o
+            ramo some no build e o seletor fica fora do bundle. */}
+        {process.env.NEXT_PUBLIC_DADOS_FICTICIOS === "1"
+          ? (() => {
+              // eslint-disable-next-line @typescript-eslint/no-require-imports
+              const { VerComo } = require("@/lib/dados-ficticios/VerComo") as typeof import("@/lib/dados-ficticios/VerComo");
+              return <VerComo />;
+            })()
+          : null}
       </body>
     </html>
   );

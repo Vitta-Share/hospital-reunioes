@@ -1,8 +1,9 @@
 {
-  "_sobre": "Cada tela do site de referência (pacote do diretor, 3-auditoria/capturas) e a rota do app que equivale a ela (issue #2461). {registro} é o id de um caso, uma Reunião ou um usuário, passado na hora com --registro <tela>=<id>. sem_login abre a tela numa janela sem a sessão, como o público a vê.",
+  "_sobre": "Cada tela do site de referência (pacote do diretor, 3-auditoria/capturas) e a rota do app que equivale a ela (issue #2461). {registro} é o id de um caso, uma Reunião ou um usuário, passado na hora com --registro <tela>=<id>. sem_login abre a tela numa janela sem a sessão, como o público a vê. acesso é o do Ver como da camada de dados fictícios (issue #2485), usado com --dados-ficticios.",
   "telas": {
     "inicio": {
       "rota": "/inicio",
+      "acesso": "colaborador",
       "capturas": ["desktop/facilitadora_inicio.png", "desktop/superadmin_inicio.png", "celular/inicio.png"]
     },
     "pendencias": {
@@ -35,14 +36,17 @@
     },
     "pops": {
       "rota": "/pops",
+      "acesso": "super_admin",
       "capturas": ["desktop/facilitadora_pops.png", "desktop/superadmin_pops.png", "celular/pops.png"]
     },
     "popsbiblioteca": {
       "rota": "/pops/biblioteca",
+      "acesso": "super_admin",
       "capturas": ["desktop/superadmin_popsbiblioteca.png", "celular/popsbiblioteca.png"]
     },
     "ouvidoria": {
       "rota": "/ouvidoria",
+      "acesso": "ouvidoria",
       "capturas": ["desktop/facilitadora_ouvidoria.png", "desktop/superadmin_ouvidoria.png", "celular/ouvidoria.png"]
     },
     "ouvpainel": {
@@ -59,10 +63,12 @@
     },
     "nsp": {
       "rota": "/seguranca-do-paciente",
+      "acesso": "nucleo_nsp",
       "capturas": ["desktop/superadmin_nsp.png"]
     },
     "nspnotificacoes": {
       "rota": "/seguranca-do-paciente/notificacoes",
+      "acesso": "nucleo_nsp",
       "capturas": ["desktop/superadmin_nspnotificacoes.png", "celular/nspnotificacoes.png"]
     },
     "nspcaso": {
@@ -79,6 +85,7 @@
     },
     "contasvalidacao": {
       "rota": "/contas-medicas/validacao",
+      "acesso": "super_admin",
       "capturas": ["desktop/superadmin_contasvalidacao.png", "celular/contasvalidacao.png"]
     },
     "contascontratos": {
@@ -87,6 +94,7 @@
     },
     "comite": {
       "rota": "/comite-de-conduta",
+      "acesso": "membro_comite",
       "capturas": ["desktop/superadmin_comite.png", "celular/comite.png"]
     },
     "comitecasos": {

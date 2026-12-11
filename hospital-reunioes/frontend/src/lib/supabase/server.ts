@@ -1,9 +1,9 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
-export async function createClient() {
-  const cookieStore = await cookies();
+type LojaDeCookies = Awaited<ReturnType<typeof cookies>>;
 
+function clienteDeVerdade(cookieStore: LojaDeCookies) {
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -24,4 +24,20 @@ export async function createClient() {
       },
     }
   );
+}
+
+export async function createClient() {
+  const cookieStore = await cookies();
+
+  // Dados fictícios (issue #2485): o login é o do acesso do "Ver como". Sem a
+  // chave, o Next apaga este ramo e a camada fica fora do bundle.
+  if (process.env.NEXT_PUBLIC_DADOS_FICTICIOS === "1") {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const camada = require("@/lib/dados-ficticios/servidor") as typeof import("@/lib/dados-ficticios/servidor");
+    return camada.supabaseDoServidor((nome) => cookieStore.get(nome)?.value) as unknown as ReturnType<
+      typeof clienteDeVerdade
+    >;
+  }
+
+  return clienteDeVerdade(cookieStore);
 }

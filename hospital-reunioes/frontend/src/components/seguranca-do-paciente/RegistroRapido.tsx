@@ -19,7 +19,7 @@ import {
   type OrigemDoRegistroRapido,
 } from "@/lib/seguranca-do-paciente/notificacao";
 
-interface Setor {
+export interface Setor {
   id: string;
   nome: string;
 }

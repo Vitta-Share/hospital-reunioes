@@ -441,6 +441,23 @@ describe("o Item da vez", () => {
     expect(within(oItem()).getByText("conferir evidência")).toBeTruthy();
   });
 
+  it("no visual novo a etiqueta se necessário é a Etiqueta do design system, no tom de atenção (issue #2411)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    try {
+      respostaDoGuia = guia();
+      respostaDoGuia.grupos[0].linhas.unshift(
+        linha({ id: "l-dipirona", codigo: "91000002", nivel_evidencia: "PRESCRITO_SN" }),
+      );
+      await abrir();
+
+      const etiqueta = within(oItem()).getByText("SE NECESSÁRIO · SEM REGISTRO NO MV");
+      expect(etiqueta.getAttribute("data-tom")).toBe("atencao");
+      expect(etiqueta.style.background).toBe("var(--cor-atencao-fundo)");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("a linha se necessário sem registro tem a etiqueta âmbar e já abre o Não procede com o motivo", async () => {
     respostaDoGuia = guia();
     respostaDoGuia.grupos[0].linhas.unshift(
@@ -457,8 +474,7 @@ describe("o Item da vez", () => {
     );
     await abrir();
 
-    const etiqueta = within(oItem()).getByText("SE NECESSÁRIO · SEM REGISTRO NO MV");
-    expect(etiqueta.className).toContain("bg-aviso-fundo");
+    expect(within(oItem()).getByText("SE NECESSÁRIO · SEM REGISTRO NO MV")).toBeTruthy();
     fireEvent.click(within(oItem()).getByRole("button", { name: "Não procede" }));
     expect((within(oItem()).getByLabelText("Sem evidência no prontuário") as HTMLInputElement).checked).toBe(true);
     fireEvent.click(within(oItem()).getByRole("button", { name: "Confirmar Não procede" }));
