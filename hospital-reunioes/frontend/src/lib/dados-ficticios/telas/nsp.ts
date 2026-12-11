@@ -43,7 +43,7 @@ const NOTIFICACOES: Caso[] = RELATOS.map((relato, i) => ({
   criado_em: momento(-i - 1),
   anonimo: i % 3 === 0,
   notificante: i % 3 === 0 ? null : { nome: "Pessoa Notificante Fictícia", contato: null },
-  ...(ORIGENS[i] === "ouvidoria" ? { ouvidoria: { estado: "em_andamento" } } : {}),
+  ...(ORIGENS[i] === "ouvidoria" ? { ouvidoria: { estado: "aguardando_area" } } : {}),
   anexos: [],
   encaminhamento_externo: null,
 }));
@@ -81,5 +81,5 @@ export const ROTAS_DO_NSP: RotaFicticia[] = [
   { caminho: "/nsp/acao-de-hoje", acessos: DO_NUCLEO, responder: () => ({ grupos: ACAO_DE_HOJE }) },
   { caminho: "/nsp/notificacoes", acessos: DO_NUCLEO, responder: () => ({ notificacoes: NOTIFICACOES }) },
   { caminho: "/nsp/meu-termo", responder: () => ({ pendente: false, documento_url: null }) },
-  { caminho: "/nsp/publico/setores", responder: () => SETORES },
+  { caminho: "/nsp/publico/setores", responder: () => ({ setores: SETORES }) },
 ];

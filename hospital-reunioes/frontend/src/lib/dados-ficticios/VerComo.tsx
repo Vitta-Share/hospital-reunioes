@@ -35,7 +35,7 @@ export function VerComo({ recarregar = recarregarAPagina }: { recarregar?: () =>
   return (
     <div
       data-dados-ficticios
-      className="fixed bottom-3 right-3 z-[9999] flex w-72 items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-xs shadow-premium print:hidden"
+      className="fixed bottom-16 md:bottom-3 left-1/2 -translate-x-1/2 z-[9999] flex w-72 items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-xs shadow-premium print:hidden"
     >
       <span className="shrink-0 text-slate-600">Ver como</span>
       <Select
