@@ -338,5 +338,6 @@ def _texto_visivel(html: str) -> str:
 def test_texto_visivel_e_o_mesmo_com_a_chave_ligada_e_desligada(modelo, contexto, monkeypatch):
     desligada = _renderizar(modelo, _contexto(modelo, contexto), novo=False, monkeypatch=monkeypatch)
     ligada = _renderizar(modelo, _contexto(modelo, contexto), novo=True, monkeypatch=monkeypatch)
-    assert _texto_visivel(ligada) == _texto_visivel(desligada)
+    # Só a caixa muda: o botão de chamada sai em maiúsculas com a chave (#2646).
+    assert _texto_visivel(ligada).casefold() == _texto_visivel(desligada).casefold()
     assert _texto_visivel(ligada)
