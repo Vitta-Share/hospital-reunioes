@@ -146,7 +146,7 @@ class TestValidarOElogio:
 
         assert [e["destinatario"] for e in emails] == ["carlos@hsm.br"]
         email = emails[0]
-        assert "Elogio recebido" in email["html"]
+        assert "ELOGIO RECEBIDO" in email["html"]  # botão em maiúsculas (#2646)
         assert NOTA_DO_OUVIDOR in email["html"] and NOTA_DO_OUVIDOR in email["texto"]
         assert re.search(r"/ouvidoria-setor/elogio/[A-Za-z0-9_-]{20,}", email["html"])
         assert "Prazo" not in email["texto"], "o elogio não cobra prazo de ninguém"

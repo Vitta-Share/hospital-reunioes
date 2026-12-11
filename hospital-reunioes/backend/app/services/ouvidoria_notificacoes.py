@@ -313,18 +313,15 @@ ELOGIO_JA_CONFIRMADO = (
 # não espera o Recebido (issue #1621).
 NUCLEO_JA_RECEBEU = "O Núcleo de Segurança do Paciente já confirmou o recebimento; email não enviado"
 
-# Paleta da estratificação visual (RN-34). Os hex são os da spec da Diretoria,
-# como default trocável: a paleta da casa ainda aguarda confirmação do DP, e
-# quando ela vier a troca é aqui, num lugar só.
-#
-# O `estado` é o dos cinco do núcleo da marca que a faixa usa com a chave
-# VISUAL_NOVO_DOCUMENTOS ligada (issue #2548, ADR 0124): a gravidade desce a
-# escala do mais urgente para o mais calmo.
+# Estratificação visual (RN-34). O `estado` é o dos cinco do núcleo da marca
+# que a faixa usa (issue #2548, ADR 0124): a gravidade desce a escala do mais
+# urgente para o mais calmo. Os hex da spec da Diretoria saíram na virada dos
+# documentos (issue #2555).
 FAIXAS_GRAVIDADE = {
-    "critico": {"cor": "#B3261E", "rotulo": "CRÍTICO", "estado": "critico"},
-    "alto": {"cor": "#C77700", "rotulo": "ALTO", "estado": "alerta"},
-    "medio": {"cor": "#1F3864", "rotulo": "MÉDIO", "estado": "atencao"},
-    "baixo": {"cor": "#5F5E5A", "rotulo": "BAIXO", "estado": "informacao"},
+    "critico": {"rotulo": "CRÍTICO", "estado": "critico"},
+    "alto": {"rotulo": "ALTO", "estado": "alerta"},
+    "medio": {"rotulo": "MÉDIO", "estado": "atencao"},
+    "baixo": {"rotulo": "BAIXO", "estado": "informacao"},
 }
 
 
@@ -332,8 +329,8 @@ FAIXAS_GRAVIDADE = {
 # cabeçalho continua sendo a da GRAVIDADE (RN-34); estes dois tons dizem outra
 # coisa, o quanto a cobrança já subiu. Âmbar é o lembrete antes de vencer;
 # vermelho é o caso que já estourou e não foi respondido.
-AVISO_ATENCAO = {"fundo": "#fffbeb", "borda": "#fde68a", "texto": "#92400e", "estado": "atencao"}
-AVISO_URGENTE = {"fundo": "#fef2f2", "borda": "#fecaca", "texto": "#991b1b", "estado": "critico"}
+AVISO_ATENCAO = {"estado": "atencao"}
+AVISO_URGENTE = {"estado": "critico"}
 
 
 def faixa_da_gravidade(gravidade: str | None) -> dict | None:

@@ -10,29 +10,29 @@
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
     <tr>
       <td align="center">
-        <span style="display:inline-block;background:{{ e.estado('#dbeafe', 'informacao', 'fundo') }};color:{{ e.estado('#1e40af', 'informacao', 'texto') }};font-size:11px;font-weight:{{ e.peso(700) }};letter-spacing:.5px;text-transform:uppercase;padding:5px 16px;border-radius:{{ e.raio('999px', 'raio_pequeno') }};">
+        <span style="display:inline-block;background:{{ visual.estados.informacao.fundo }};color:{{ visual.estados.informacao.texto }};font-size:11px;font-weight:{{ visual.peso_forte }};letter-spacing:.5px;text-transform:uppercase;padding:5px 16px;border-radius:{{ visual.raio_pequeno }};">
           Nova reunião agendada
         </span>
       </td>
     </tr>
   </table>
 
-  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:15px;margin:0 0 16px;">
-    Olá, <strong style="color:{{ e.cor('#1e293b', 'cor_texto') }};{{ e.forte() }}">{{ facilitador_nome }}</strong>!
+  <p style="color:{{ visual.cor_texto_secundario }};font-size:15px;margin:0 0 16px;">
+    Olá, <strong style="color:{{ visual.cor_texto }};font-weight:{{ visual.peso_forte }};">{{ facilitador_nome }}</strong>!
   </p>
 
-  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:14px;line-height:1.6;margin:0 0 20px;">
-    <strong style="color:{{ e.cor('#1e293b', 'cor_texto') }};{{ e.forte() }}">{{ criador_nome }}</strong> agendou uma nova reunião e você foi alocado como facilitador.
+  <p style="color:{{ visual.cor_texto_secundario }};font-size:14px;line-height:1.6;margin:0 0 20px;">
+    <strong style="color:{{ visual.cor_texto }};font-weight:{{ visual.peso_forte }};">{{ criador_nome }}</strong> agendou uma nova reunião e você foi alocado como facilitador.
   </p>
 
   <!-- Caixa título -->
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
     <tr>
-      <td style="background:{{ e.cor('#f8fafc', 'cor_superficie_rebaixada') }};border:1px solid {{ e.cor('#e2e8f0', 'cor_borda_sutil') }};border-radius:{{ e.raio('10px') }};padding:20px 24px;">
-        <p style="font-size:10px;font-weight:{{ e.peso(700) }};text-transform:uppercase;letter-spacing:.8px;color:{{ e.cor('#94a3b8', 'cor_texto_secundario') }};margin:0 0 6px;">
+      <td style="background:{{ visual.cor_superficie_rebaixada }};border:1px solid {{ visual.cor_borda_sutil }};border-radius:{{ visual.raio }};padding:20px 24px;">
+        <p style="font-size:10px;font-weight:{{ visual.peso_forte }};text-transform:uppercase;letter-spacing:.8px;color:{{ visual.cor_texto_secundario }};margin:0 0 6px;">
           Reunião
         </p>
-        <p style="font-size:16px;font-weight:{{ e.peso(600) }};color:{{ e.cor('#1e293b', 'cor_texto') }};line-height:1.5;margin:0;">
+        <p style="font-size:16px;font-weight:{{ visual.peso_forte }};color:{{ visual.cor_texto }};line-height:1.5;margin:0;">
           {{ titulo }}
         </p>
       </td>
@@ -45,11 +45,11 @@
       <td width="50%" style="padding-right:8px;">
         <table width="100%" cellpadding="0" cellspacing="0">
           <tr>
-            <td style="background:{{ e.cor('#f8fafc', 'cor_superficie_rebaixada') }};border:1px solid {{ e.cor('#e2e8f0', 'cor_borda_sutil') }};border-radius:{{ e.raio('8px') }};padding:12px 16px;">
-              <p style="font-size:10px;font-weight:{{ e.peso(700) }};text-transform:uppercase;letter-spacing:.8px;color:{{ e.cor('#94a3b8', 'cor_texto_secundario') }};margin:0 0 4px;">
+            <td style="background:{{ visual.cor_superficie_rebaixada }};border:1px solid {{ visual.cor_borda_sutil }};border-radius:{{ visual.raio }};padding:12px 16px;">
+              <p style="font-size:10px;font-weight:{{ visual.peso_forte }};text-transform:uppercase;letter-spacing:.8px;color:{{ visual.cor_texto_secundario }};margin:0 0 4px;">
                 Data
               </p>
-              <p style="font-size:14px;font-weight:{{ e.peso(600) }};color:{{ e.cor('#334155', 'cor_texto') }};margin:0;">
+              <p style="font-size:14px;font-weight:{{ visual.peso_forte }};color:{{ visual.cor_texto }};margin:0;">
                 {{ data }}
               </p>
             </td>
@@ -59,11 +59,11 @@
       <td width="50%" style="padding-left:8px;">
         <table width="100%" cellpadding="0" cellspacing="0">
           <tr>
-            <td style="background:{{ e.cor('#f8fafc', 'cor_superficie_rebaixada') }};border:1px solid {{ e.cor('#e2e8f0', 'cor_borda_sutil') }};border-radius:{{ e.raio('8px') }};padding:12px 16px;">
-              <p style="font-size:10px;font-weight:{{ e.peso(700) }};text-transform:uppercase;letter-spacing:.8px;color:{{ e.cor('#94a3b8', 'cor_texto_secundario') }};margin:0 0 4px;">
+            <td style="background:{{ visual.cor_superficie_rebaixada }};border:1px solid {{ visual.cor_borda_sutil }};border-radius:{{ visual.raio }};padding:12px 16px;">
+              <p style="font-size:10px;font-weight:{{ visual.peso_forte }};text-transform:uppercase;letter-spacing:.8px;color:{{ visual.cor_texto_secundario }};margin:0 0 4px;">
                 Horário
               </p>
-              <p style="font-size:14px;font-weight:{{ e.peso(600) }};color:{{ e.cor('#334155', 'cor_texto') }};margin:0;">
+              <p style="font-size:14px;font-weight:{{ visual.peso_forte }};color:{{ visual.cor_texto }};margin:0;">
                 {% if hora_inicio %}{{ hora_inicio }}{% if hora_fim %} até {{ hora_fim }}{% endif %}{% else %}A definir{% endif %}
               </p>
             </td>
@@ -76,11 +76,11 @@
   {% if local %}<!-- Local -->
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
     <tr>
-      <td style="background:{{ e.cor('#f8fafc', 'cor_superficie_rebaixada') }};border:1px solid {{ e.cor('#e2e8f0', 'cor_borda_sutil') }};border-radius:{{ e.raio('8px') }};padding:12px 16px;">
-        <p style="font-size:10px;font-weight:{{ e.peso(700) }};text-transform:uppercase;letter-spacing:.8px;color:{{ e.cor('#94a3b8', 'cor_texto_secundario') }};margin:0 0 4px;">
+      <td style="background:{{ visual.cor_superficie_rebaixada }};border:1px solid {{ visual.cor_borda_sutil }};border-radius:{{ visual.raio }};padding:12px 16px;">
+        <p style="font-size:10px;font-weight:{{ visual.peso_forte }};text-transform:uppercase;letter-spacing:.8px;color:{{ visual.cor_texto_secundario }};margin:0 0 4px;">
           Local
         </p>
-        <p style="font-size:14px;font-weight:{{ e.peso(600) }};color:{{ e.cor('#334155', 'cor_texto') }};margin:0;">{{ local }}</p>
+        <p style="font-size:14px;font-weight:{{ visual.peso_forte }};color:{{ visual.cor_texto }};margin:0;">{{ local }}</p>
       </td>
     </tr>
   </table>
@@ -88,11 +88,11 @@
   <!-- Objetivo / pauta -->
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
     <tr>
-      <td style="background:{{ e.cor('#f8fafc', 'cor_superficie_rebaixada') }};border:1px solid {{ e.cor('#e2e8f0', 'cor_borda_sutil') }};border-radius:{{ e.raio('8px') }};padding:14px 18px;">
-        <p style="font-size:10px;font-weight:{{ e.peso(700) }};text-transform:uppercase;letter-spacing:.8px;color:{{ e.cor('#94a3b8', 'cor_texto_secundario') }};margin:0 0 6px;">
+      <td style="background:{{ visual.cor_superficie_rebaixada }};border:1px solid {{ visual.cor_borda_sutil }};border-radius:{{ visual.raio }};padding:14px 18px;">
+        <p style="font-size:10px;font-weight:{{ visual.peso_forte }};text-transform:uppercase;letter-spacing:.8px;color:{{ visual.cor_texto_secundario }};margin:0 0 6px;">
           Objetivo / Pauta
         </p>
-        <p style="font-size:14px;color:{{ e.cor('#334155', 'cor_texto') }};line-height:1.6;margin:0;">{{ objetivo }}</p>
+        <p style="font-size:14px;color:{{ visual.cor_texto }};line-height:1.6;margin:0;">{{ objetivo }}</p>
       </td>
     </tr>
   </table>
@@ -103,7 +103,7 @@
     <tr>
       <td align="center">
         <a href="{{ frontend_url }}/reunioes"
-           style="display:inline-block;{{ e.fundo_do_botao('background:linear-gradient(135deg,#2B2E7E,#2558A0)') }};color:{{ e.cor('#ffffff', 'cor_texto_sobre_cor') }};font-size:14px;font-weight:{{ e.peso(700) }};text-decoration:none;padding:13px 36px;border-radius:{{ e.raio('10px') }};">
+           style="display:inline-block;background-color:{{ visual.cor_acao }};color:{{ visual.cor_texto_sobre_cor }};font-size:14px;font-weight:{{ visual.peso_forte }};text-decoration:none;padding:13px 36px;border-radius:{{ visual.raio }};">
           {% call e.rotulo_do_botao() %}Ver no sistema{% endcall %}
         </a>
       </td>

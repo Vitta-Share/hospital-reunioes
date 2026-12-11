@@ -20,7 +20,6 @@ from zoneinfo import ZoneInfo
 import pytest
 from jinja2 import ChainableUndefined
 
-from app.config import settings
 from app.services.email_service import jinja_env
 from app.services.ouvidoria_notificacoes import montar_nova_demanda
 
@@ -60,21 +59,18 @@ def _cor_solida_do_botao(html: str, link: str) -> tuple[str, str]:
     return cor_da_celula.group(1), cor_do_link.group(1)
 
 
-# A cor do botão em cada estado da chave VISUAL_NOVO_DOCUMENTOS (issue #2548,
-# ADR 0124): o azul de hoje desligada, a cor de ação do núcleo ligada.
-COR_DO_BOTAO = {False: "#2b2e7e", True: "#1e4694"}
+# A cor do botão: a cor de ação do núcleo (issues #2548 e #2555, ADR 0124).
+COR_DO_BOTAO = "#1e4694"
 
 
-@pytest.mark.parametrize("novo", COR_DO_BOTAO)
 @pytest.mark.parametrize("template", TEMPLATES_COM_BOTAO)
-def test_botao_do_email_da_ouvidoria_tem_o_link_do_caso_e_cor_solida(template, novo, monkeypatch):
-    monkeypatch.setattr(settings, "visual_novo_documentos", novo)
+def test_botao_do_email_da_ouvidoria_tem_o_link_do_caso_e_cor_solida(template):
     ambiente = jinja_env.overlay(undefined=ChainableUndefined)
     html = ambiente.get_template(template).render(link=LINK)
 
     cor_da_celula, cor_do_link = _cor_solida_do_botao(html, LINK)
 
-    assert cor_da_celula.lower() == cor_do_link.lower() == COR_DO_BOTAO[novo]
+    assert cor_da_celula.lower() == cor_do_link.lower() == COR_DO_BOTAO
 
 
 def test_responsavel_da_area_recebe_a_nova_demanda_com_botao_que_abre_o_caso():

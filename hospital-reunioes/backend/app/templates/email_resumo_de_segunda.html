@@ -7,17 +7,17 @@
 
 {% macro lista(titulo, itens, com_anotacao=False) %}
   {% if itens %}
-  <p style="font-size:13px;font-weight:{{ e.peso(700) }};color:{{ e.cor('#1e293b', 'cor_texto') }};margin:20px 0 8px;">{{ titulo }} ({{ itens|length }})</p>
+  <p style="font-size:13px;font-weight:{{ visual.peso_forte }};color:{{ visual.cor_texto }};margin:20px 0 8px;">{{ titulo }} ({{ itens|length }})</p>
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:8px;">
     {% for item in itens %}
     <tr>
-      <td style="background:{{ e.cor('#f8fafc', 'cor_superficie_rebaixada') }};border:1px solid {{ e.cor('#e2e8f0', 'cor_borda_sutil') }};border-radius:{{ e.raio('8px') }};padding:12px 16px;">
-        <p style="font-size:14px;font-weight:{{ e.peso(600) }};color:{{ e.cor('#1e293b', 'cor_texto') }};line-height:1.5;margin:0 0 4px;">{{ item.descricao }}</p>
-        <p style="font-size:12px;color:{{ e.cor('#64748b', 'cor_texto_secundario') }};line-height:1.5;margin:0;">
+      <td style="background:{{ visual.cor_superficie_rebaixada }};border:1px solid {{ visual.cor_borda_sutil }};border-radius:{{ visual.raio }};padding:12px 16px;">
+        <p style="font-size:14px;font-weight:{{ visual.peso_forte }};color:{{ visual.cor_texto }};line-height:1.5;margin:0 0 4px;">{{ item.descricao }}</p>
+        <p style="font-size:12px;color:{{ visual.cor_texto_secundario }};line-height:1.5;margin:0;">
           {{ item.reuniao }}. Responsável: {{ item.responsavel or "não informado" }}. Prazo: {{ item.prazo_formatado }}{% if item.atrasada %} (atrasada){% endif %}.
         </p>
         {% if com_anotacao and item.anotacao %}
-        <p style="font-size:12px;color:{{ e.cor('#475569', 'cor_texto_secundario') }};line-height:1.5;margin:6px 0 0;white-space:pre-wrap;">Anotação: {{ item.anotacao }}</p>
+        <p style="font-size:12px;color:{{ visual.cor_texto_secundario }};line-height:1.5;margin:6px 0 0;white-space:pre-wrap;">Anotação: {{ item.anotacao }}</p>
         {% endif %}
       </td>
     </tr>
@@ -29,17 +29,17 @@
 
 {% macro rotinas(titulo, itens) %}
   {% if itens %}
-  <p style="font-size:13px;font-weight:{{ e.peso(700) }};color:{{ e.cor('#1e293b', 'cor_texto') }};margin:20px 0 8px;">{{ titulo }} ({{ itens|length }})</p>
+  <p style="font-size:13px;font-weight:{{ visual.peso_forte }};color:{{ visual.cor_texto }};margin:20px 0 8px;">{{ titulo }} ({{ itens|length }})</p>
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:8px;">
     {% for item in itens %}
     <tr>
-      <td style="background:{{ e.cor('#f8fafc', 'cor_superficie_rebaixada') }};border:1px solid {{ e.cor('#e2e8f0', 'cor_borda_sutil') }};border-radius:{{ e.raio('8px') }};padding:12px 16px;">
-        <p style="font-size:14px;font-weight:{{ e.peso(600) }};color:{{ e.cor('#1e293b', 'cor_texto') }};line-height:1.5;margin:0 0 4px;">{{ item.descricao }}</p>
-        <p style="font-size:12px;color:{{ e.cor('#64748b', 'cor_texto_secundario') }};line-height:1.5;margin:0;">
+      <td style="background:{{ visual.cor_superficie_rebaixada }};border:1px solid {{ visual.cor_borda_sutil }};border-radius:{{ visual.raio }};padding:12px 16px;">
+        <p style="font-size:14px;font-weight:{{ visual.peso_forte }};color:{{ visual.cor_texto }};line-height:1.5;margin:0 0 4px;">{{ item.descricao }}</p>
+        <p style="font-size:12px;color:{{ visual.cor_texto_secundario }};line-height:1.5;margin:0;">
           {{ item.reuniao }}. Responsável: {{ item.responsavel or "não informado" }}. Ciclo {{ item.ciclo_formatado }}. {{ item.situacao }}.
         </p>
         {% if item.anotacao %}
-        <p style="font-size:12px;color:{{ e.cor('#475569', 'cor_texto_secundario') }};line-height:1.5;margin:6px 0 0;white-space:pre-wrap;">Anotação: {{ item.anotacao }}</p>
+        <p style="font-size:12px;color:{{ visual.cor_texto_secundario }};line-height:1.5;margin:6px 0 0;white-space:pre-wrap;">Anotação: {{ item.anotacao }}</p>
         {% endif %}
       </td>
     </tr>
@@ -50,15 +50,15 @@
 {% endmacro %}
 
 {% block body %}
-  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:15px;margin:0 0 16px;">
-    Olá, <strong style="color:{{ e.cor('#1e293b', 'cor_texto') }};{{ e.forte() }}">{{ nome }}</strong>!
+  <p style="color:{{ visual.cor_texto_secundario }};font-size:15px;margin:0 0 16px;">
+    Olá, <strong style="color:{{ visual.cor_texto }};font-weight:{{ visual.peso_forte }};">{{ nome }}</strong>!
   </p>
 
   {% if email.do_facilitador %}
-  <p style="font-size:11px;font-weight:{{ e.peso(700) }};text-transform:uppercase;letter-spacing:.8px;color:{{ e.cor('#2B2E7E', 'cor_texto_titulo') }};margin:24px 0 4px;">
+  <p style="font-size:11px;font-weight:{{ visual.peso_forte }};text-transform:uppercase;letter-spacing:.8px;color:{{ visual.cor_texto_titulo }};margin:24px 0 4px;">
     Das reuniões que você facilita
   </p>
-  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:14px;line-height:1.6;margin:0 0 4px;">
+  <p style="color:{{ visual.cor_texto_secundario }};font-size:14px;line-height:1.6;margin:0 0 4px;">
     O que aconteceu na semana que passou nas pendências e nas rotinas das suas reuniões, e o que segue atrasado.
   </p>
   {{ lista("Concluídas na semana", email.concluidas, True) }}
@@ -70,10 +70,10 @@
   {% endif %}
 
   {% if email.do_responsavel %}
-  <p style="font-size:11px;font-weight:{{ e.peso(700) }};text-transform:uppercase;letter-spacing:.8px;color:{{ e.cor('#2B2E7E', 'cor_texto_titulo') }};margin:24px 0 4px;">
+  <p style="font-size:11px;font-weight:{{ visual.peso_forte }};text-transform:uppercase;letter-spacing:.8px;color:{{ visual.cor_texto_titulo }};margin:24px 0 4px;">
     Suas pendências em aberto
   </p>
-  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:14px;line-height:1.6;margin:0 0 4px;">
+  <p style="color:{{ visual.cor_texto_secundario }};font-size:14px;line-height:1.6;margin:0 0 4px;">
     As pendências em que você é responsável e que ainda não foram concluídas, e os ciclos das suas rotinas que ainda não foram marcados.
   </p>
   {{ lista("Em aberto", email.abertas) }}
@@ -84,14 +84,14 @@
     <tr>
       <td align="center">
         <a href="{{ link }}"
-           style="display:inline-block;{{ e.fundo_do_botao('background:#2B2E7E') }};color:{{ e.cor('#ffffff', 'cor_texto_sobre_cor') }};font-size:14px;font-weight:{{ e.peso(700) }};text-decoration:none;padding:13px 36px;border-radius:{{ e.raio('10px') }};">
+           style="display:inline-block;background-color:{{ visual.cor_acao }};color:{{ visual.cor_texto_sobre_cor }};font-size:14px;font-weight:{{ visual.peso_forte }};text-decoration:none;padding:13px 36px;border-radius:{{ visual.raio }};">
           {% call e.rotulo_do_botao() %}{% if pessoal %}Atualizar minhas pendências{% else %}Abrir o aplicativo{% endif %}{% endcall %}
         </a>
       </td>
     </tr>
   </table>
   {% if pessoal %}
-  <p style="color:{{ e.cor('#64748b', 'cor_texto_secundario') }};font-size:12px;line-height:1.6;margin:16px 0 0;text-align:center;">
+  <p style="color:{{ visual.cor_texto_secundario }};font-size:12px;line-height:1.6;margin:16px 0 0;text-align:center;">
     {{ aviso_do_link_pessoal }}
   </p>
   {% endif %}

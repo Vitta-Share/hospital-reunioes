@@ -12,7 +12,6 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app.config import settings
 from app.services.ouvidoria_notificacoes import (
     montar_alerta_sem_titular,
     montar_nova_demanda,
@@ -24,14 +23,6 @@ FUSO = ZoneInfo("America/Sao_Paulo")
 # Terça-feira útil, meio do expediente.
 AGORA = dt.datetime(2026, 8, 25, 14, 0, tzinfo=FUSO)
 SEM_FERIADOS: frozenset[dt.date] = frozenset()
-
-# Com a chave VISUAL_NOVO_DOCUMENTOS ligada (issue #2548, ADR 0124), a faixa sai
-# no fundo do estado do núcleo que a gravidade significa.
-FUNDO_NO_NUCLEO = {"#B3261E": "#FFE6E3", "#C77700": "#FFE8DA", "#1F3864": "#FCECBC", "#5F5E5A": "#E3EDFF"}
-
-
-def _cor_da_faixa(cor_de_hoje: str) -> str:
-    return FUNDO_NO_NUCLEO[cor_de_hoje] if settings.visual_novo_documentos else cor_de_hoje
 
 
 def _manifestacao(**mudancas) -> dict:
@@ -57,41 +48,37 @@ class TestFaixaDeGravidade:
     def test_caso_critico_rende_faixa_vermelha_com_rotulo_critico(self):
         _, html, _ = montar_nova_demanda(_manifestacao(gravidade="critico"), "Maria", AGORA, SEM_FERIADOS)
 
-        assert _cor_da_faixa("#B3261E") in html
+        assert "#FFE6E3" in html  # o fundo do Crítico no núcleo
         assert "CRÍTICO" in html
 
     @pytest.mark.parametrize(
         ("gravidade", "cor", "rotulo"),
         [
-            ("critico", "#B3261E", "CRÍTICO"),
-            ("alto", "#C77700", "ALTO"),
-            ("medio", "#1F3864", "MÉDIO"),
-            ("baixo", "#5F5E5A", "BAIXO"),
+            ("critico", "#FFE6E3", "CRÍTICO"),
+            ("alto", "#FFE8DA", "ALTO"),
+            ("medio", "#FCECBC", "MÉDIO"),
+            ("baixo", "#E3EDFF", "BAIXO"),
         ],
     )
-    def test_cada_gravidade_rende_faixa_e_rotulo_na_cor_da_spec(self, gravidade, cor, rotulo):
-        """RN-34: os hex vêm da spec da Diretoria (tabela 8.2)."""
+    def test_cada_gravidade_rende_faixa_e_rotulo_no_estado_do_nucleo(self, gravidade, cor, rotulo):
+        """RN-34: a gravidade desce a escala dos estados do núcleo, do mais
+        urgente ao mais calmo (issue #2548, ADR 0124)."""
         _, html, _ = montar_nova_demanda(_manifestacao(gravidade=gravidade), "Maria", AGORA, SEM_FERIADOS)
 
-        assert _cor_da_faixa(cor) in html
+        assert cor in html
         assert rotulo in html
 
-    def test_hex_e_default_trocavel_num_lugar_so(self, monkeypatch):
-        """Quando o DP confirmar a paleta da casa, trocar FAIXAS_GRAVIDADE
-        troca o email inteiro, sem mexer em template."""
+    def test_estado_da_faixa_e_trocavel_num_lugar_so(self, monkeypatch):
+        """Trocar o estado em FAIXAS_GRAVIDADE troca o email inteiro, sem
+        mexer em template."""
         from app.services import ouvidoria_notificacoes as catalogo
 
-        # O hex de hoje só vale com a chave VISUAL_NOVO_DOCUMENTOS desligada;
-        # ligada, a faixa sai no estado do núcleo (issue #2548).
-        monkeypatch.setattr(settings, "visual_novo_documentos", False)
-        monkeypatch.setitem(
-            catalogo.FAIXAS_GRAVIDADE, "critico", {"cor": "#AA0000", "rotulo": "CRÍTICO", "estado": "critico"}
-        )
+        monkeypatch.setitem(catalogo.FAIXAS_GRAVIDADE, "critico", {"rotulo": "CRÍTICO", "estado": "sucesso"})
 
         _, html, _ = montar_nova_demanda(_manifestacao(gravidade="critico"), "Maria", AGORA, SEM_FERIADOS)
 
-        assert "#AA0000" in html
-        assert "#B3261E" not in html
+        assert "#E1F2E4" in html  # o fundo do Sucesso no núcleo
+        assert "#FFE6E3" not in html
 
     def test_gravidade_fora_do_catalogo_perde_a_faixa_mas_nao_o_essencial(self):
         """Drift de dado no banco não pode sumir com protocolo, setor e prazo:
@@ -140,7 +127,7 @@ class TestCatalogoNoTemplateNovo:
             _manifestacao(gravidade="alto"), "Diretora", "Carlos Gestor", AGORA, SEM_FERIADOS
         )
 
-        assert _cor_da_faixa("#C77700") in html
+        assert "#FFE8DA" in html  # o fundo do Alerta no núcleo
         assert "ALTO" in html
         assert "2026-0007" in html
 

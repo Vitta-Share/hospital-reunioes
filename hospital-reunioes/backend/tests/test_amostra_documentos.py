@@ -47,8 +47,8 @@ def envios(monkeypatch) -> list[tuple[str, str]]:
 
 
 @pytest.fixture(scope="module")
-def amostra_desligada(tmp_path_factory) -> Path:
-    """Uma rodada do script com a chave desligada, compartilhada pelos testes
+def amostra(tmp_path_factory) -> Path:
+    """Uma rodada do script, compartilhada pelos testes
     que só leem o que saiu (o WeasyPrint é lento para 15 PDFs por teste)."""
     import app.dependencies
 
@@ -60,7 +60,7 @@ def amostra_desligada(tmp_path_factory) -> Path:
     app.dependencies.create_client = _proibido
     try:
         saida = tmp_path_factory.mktemp("amostra")
-        _script().main(["--saida", str(saida), "--chave", "desligada"])
+        _script().main(["--saida", str(saida)])
     finally:
         app.dependencies.create_client = original
     return saida
@@ -76,25 +76,25 @@ def _modelos_de_email() -> set[str]:
     return da_plataforma | de_acesso
 
 
-def test_amostra_com_a_chave_desligada_gera_os_15_pdfs_e_os_36_emails(amostra_desligada):
-    pdfs = {f.stem for f in (amostra_desligada / "pdf").glob("*.pdf")}
-    emails = {f.stem for f in (amostra_desligada / "email").glob("*.html")}
+def test_amostra_gera_os_15_pdfs_e_os_36_emails(amostra):
+    pdfs = {f.stem for f in (amostra / "pdf").glob("*.pdf")}
+    emails = {f.stem for f in (amostra / "email").glob("*.html")}
 
     assert len(_modelos_de_pdf()) == 15
     assert len(_modelos_de_email()) == 36
     assert pdfs == _modelos_de_pdf()
     assert emails == _modelos_de_email()
-    for pdf in (amostra_desligada / "pdf").glob("*.pdf"):
+    for pdf in (amostra / "pdf").glob("*.pdf"):
         assert pdf.read_bytes().startswith(b"%PDF"), pdf.name
 
 
-def test_pagina_lista_cada_modelo_pelo_nome_com_o_documento_aberto(amostra_desligada):
-    pagina = (amostra_desligada / "index.html").read_text(encoding="utf-8")
+def test_pagina_lista_cada_modelo_pelo_nome_com_o_documento_aberto(amostra):
+    pagina = (amostra / "index.html").read_text(encoding="utf-8")
     secoes = re.findall(r"<section><h3>(.+?)</h3>.*?<iframe src=\"(.+?)\"", pagina)
 
     abertos = {caminho for _nome, caminho in secoes}
-    arquivos = {f"pdf/{f.name}" for f in (amostra_desligada / "pdf").glob("*.pdf")}
-    arquivos |= {f"email/{f.name}" for f in (amostra_desligada / "email").glob("*.html")}
+    arquivos = {f"pdf/{f.name}" for f in (amostra / "pdf").glob("*.pdf")}
+    arquivos |= {f"email/{f.name}" for f in (amostra / "email").glob("*.html")}
     assert len(secoes) == 51
     assert abertos == arquivos
     nomes = {caminho: nome for nome, caminho in secoes}
@@ -104,13 +104,13 @@ def test_pagina_lista_cada_modelo_pelo_nome_com_o_documento_aberto(amostra_desli
 
 
 def test_sem_a_opcao_de_envio_nenhum_email_sai(tmp_path, envios):
-    _script().main(["--saida", str(tmp_path), "--chave", "desligada"])
+    _script().main(["--saida", str(tmp_path)])
 
     assert envios == []
 
 
 def test_com_a_opcao_e_um_endereco_sai_um_email_de_cada_um_dos_36_modelos(tmp_path, envios):
-    _script().main(["--saida", str(tmp_path), "--chave", "desligada", "--enviar-para", "diretor@exemplo.com.br"])
+    _script().main(["--saida", str(tmp_path), "--enviar-para", "diretor@exemplo.com.br"])
 
     assert len(envios) == 36
     assert {destinatario for destinatario, _ in envios} == {"diretor@exemplo.com.br"}
@@ -126,16 +126,19 @@ def test_opcao_de_envio_sem_endereco_e_recusada(tmp_path, envios):
     assert envios == []
 
 
-def test_nenhum_dado_real_entra_nos_exemplos(amostra_desligada):
+def test_nenhum_dado_real_entra_nos_exemplos(amostra):
     """Endereço de e-mail e link só saem fictícios: o que não é do domínio de
     exemplo tem que vir escrito no próprio modelo."""
+    from app.services.visual_documentos import VISUAL
+
     modelos = "".join(f.read_text(encoding="utf-8") for f in TEMPLATES.glob("*.html"))
     modelos += "".join(f.read_text(encoding="utf-8") for f in TEMPLATES_DE_ACESSO.glob("*.html"))
-    saidas = [f.read_text(encoding="utf-8") for f in (amostra_desligada / "email").glob("*.html")]
-    saidas.append((amostra_desligada / "index.html").read_text(encoding="utf-8"))
+    saidas = [f.read_text(encoding="utf-8") for f in (amostra / "email").glob("*.html")]
+    saidas.append((amostra / "index.html").read_text(encoding="utf-8"))
 
     for saida in saidas:
         for endereco in re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", saida):
             assert endereco.endswith("exemplo.com.br") or endereco in modelos, endereco
         for link in re.findall(r"https?://[^\s\"'<>)]+", saida):
-            assert "exemplo.com.br" in link or link in modelos, link
+            # A fonte da marca vem do endereço do próprio app (ADR 0124, decisão 4).
+            assert "exemplo.com.br" in link or link in modelos or link == VISUAL.url_fonte, link

@@ -7,8 +7,8 @@ grava os PDFs e o HTML dos e-mails e monta uma página estática com todos, pron
 para publicar na Vercel. Não abre o banco: todo dado sai das constantes deste
 arquivo, e o repositório é público, então nenhum dado real entra aqui.
 
-A chave `VISUAL_NOVO_DOCUMENTOS` escolhe o visual (`--chave ligada`, o padrão,
-ou `--chave desligada`). Com `--enviar-para <endereço>`, manda também um e-mail
+Desde a virada (issue #2555) o visual é só o do núcleo da marca. Com
+`--enviar-para <endereço>`, manda também um e-mail
 de cada um dos 36 modelos para esse endereço pela Resend (36 da cota diária de
 100, ADR 0117). Sem a opção, nada é enviado.
 
@@ -16,7 +16,7 @@ Uso, da pasta do backend (o WeasyPrint no macOS pede o Homebrew no caminho):
 
     cd hospital-reunioes/backend
     DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run python ../../tools/amostra_documentos.py \\
-        [--saida ../../local/amostra-documentos] [--chave ligada|desligada] [--enviar-para <endereço>]
+        [--saida ../../local/amostra-documentos] [--enviar-para <endereço>]
 
 Saída: `<saida>/index.html`, `<saida>/pdf/<modelo>.pdf` e `<saida>/email/<modelo>.html`.
 Para publicar, rode `vercel deploy` dentro de `<saida>`.
@@ -676,7 +676,7 @@ def _email_da_plataforma(modelo: str, contexto: dict) -> str:
 # ─────────────────────────── a página ───────────────────────────
 
 
-def _pagina(pdfs: list[tuple[str, str]], emails: list[tuple[str, str]], chave: str) -> str:
+def _pagina(pdfs: list[tuple[str, str]], emails: list[tuple[str, str]]) -> str:
     def secao(titulo: str, itens: list[tuple[str, str]], altura: int) -> str:
         blocos = "\n".join(
             f'<section><h3>{html.escape(nome)}</h3><p><a href="{caminho}">Abrir em outra aba</a></p>'
@@ -701,8 +701,7 @@ def _pagina(pdfs: list[tuple[str, str]], emails: list[tuple[str, str]], chave: s
 </head>
 <body>
 <h1>Amostra dos documentos</h1>
-<p>Um exemplo de cada modelo de PDF e de e-mail da plataforma, com dados fictícios.
-Visual novo: {chave}.</p>
+<p>Um exemplo de cada modelo de PDF e de e-mail da plataforma, com dados fictícios.</p>
 {secao("PDFs", pdfs, 900)}
 {secao("E-mails", emails, 700)}
 </body>
@@ -713,36 +712,28 @@ Visual novo: {chave}.</p>
 # ─────────────────────────── o comando ───────────────────────────
 
 
-def gerar(saida: Path, chave_ligada: bool) -> list[tuple[str, str, str]]:
+def gerar(saida: Path) -> list[tuple[str, str, str]]:
     """Grava os 51 arquivos e a página. Devolve (nome, caminho relativo, HTML)
     de cada e-mail, na ordem da página, para o envio."""
-    from app.config import settings
-
     (saida / "pdf").mkdir(parents=True, exist_ok=True)
     (saida / "email").mkdir(parents=True, exist_ok=True)
 
-    antes = settings.visual_novo_documentos
-    settings.visual_novo_documentos = chave_ligada
-    try:
-        pdfs = []
-        for modelo, (nome, gerar_pdf) in PDFS.items():
-            caminho = f"pdf/{modelo}.pdf"
-            (saida / caminho).write_bytes(gerar_pdf())
-            pdfs.append((nome, caminho))
+    pdfs = []
+    for modelo, (nome, gerar_pdf) in PDFS.items():
+        caminho = f"pdf/{modelo}.pdf"
+        (saida / caminho).write_bytes(gerar_pdf())
+        pdfs.append((nome, caminho))
 
-        emails = []
-        for modelo, (nome, contexto) in EMAILS.items():
-            emails.append((nome, f"email/{modelo}.html", _email_da_plataforma(modelo, contexto())))
-        for modelo, nome in ACESSO.items():
-            emails.append((nome, f"email/acesso_{modelo}.html", _email_de_acesso(modelo)))
-    finally:
-        settings.visual_novo_documentos = antes
+    emails = []
+    for modelo, (nome, contexto) in EMAILS.items():
+        emails.append((nome, f"email/{modelo}.html", _email_da_plataforma(modelo, contexto())))
+    for modelo, nome in ACESSO.items():
+        emails.append((nome, f"email/acesso_{modelo}.html", _email_de_acesso(modelo)))
 
     for _nome, caminho, conteudo in emails:
         (saida / caminho).write_text(conteudo, encoding="utf-8")
 
-    chave = "ligado" if chave_ligada else "desligado"
-    pagina = _pagina(pdfs, [(nome, caminho) for nome, caminho, _ in emails], chave)
+    pagina = _pagina(pdfs, [(nome, caminho) for nome, caminho, _ in emails])
     (saida / "index.html").write_text(pagina, encoding="utf-8")
     return emails
 
@@ -763,7 +754,6 @@ def enviar(emails: list[tuple[str, str, str]], endereco: str) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Amostra dos documentos (issue #2545).")
     parser.add_argument("--saida", type=Path, default=RAIZ / "local" / "amostra-documentos")
-    parser.add_argument("--chave", choices=("ligada", "desligada"), default="ligada")
     parser.add_argument(
         "--enviar-para",
         metavar="ENDERECO",
@@ -771,7 +761,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    emails = gerar(args.saida, args.chave == "ligada")
+    emails = gerar(args.saida)
     print(f"amostra: {len(PDFS)} PDFs e {len(emails)} e-mails em {args.saida}")
     if args.enviar_para:
         enviados = enviar(emails, args.enviar_para)

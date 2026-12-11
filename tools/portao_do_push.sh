@@ -44,12 +44,12 @@ for head in "${heads[@]}"; do
     conferir "migration com recibo" py tools/checar_recibo_da_migration.py --base "$base" --head "$head"
   fi
 
-  if grep -q '^hospital-reunioes/backend/' <<<"$arquivos"; then
+  if grep -qE '^hospital-reunioes/(backend|supabase/templates|frontend/public/email-templates)/' <<<"$arquivos"; then
     (
       cd hospital-reunioes/backend || exit 1
       ok=0
       # Mesmo lint do CI: os bytes do UTF-8 do travessão e da meia-risca (ADR 0013).
-      if LC_ALL=C grep -rlE "$(printf '\342\200\224|\342\200\223')" app/templates/; then
+      if LC_ALL=C grep -rlE "$(printf '\342\200\224|\342\200\223')" app/templates/ ../supabase/templates/ ../frontend/public/email-templates/; then
         echo "Travessão ou meia-risca nos templates acima. Use vírgula, ou hífen entre números (ADR 0013)."
         ok=1
       fi

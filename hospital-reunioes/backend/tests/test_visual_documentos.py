@@ -1,17 +1,16 @@
 """Valores visuais dos documentos num lugar só (issue #2544, ADR 0124).
 
 Os PDFs e os e-mails leem cor, peso, raio, fundo e fonte de um módulo do
-backend. A chave `VISUAL_NOVO_DOCUMENTOS` escolhe entre o conjunto de hoje e o
-do núcleo da marca; desligada, nada muda no que sai.
+backend. Desde a virada (issue #2555) o conjunto do núcleo da marca é o único:
+sem a chave `VISUAL_NOVO_DOCUMENTOS` e sem o conjunto de valores de antes.
 """
 
 import json
+import re
 from pathlib import Path
 
 import pytest
-import yaml
 
-from app.config import settings
 from app.services import email_service, ouvidoria_relatorio, pdf_generator, reuniao_email_service, visual_documentos
 
 AMBIENTES_DOS_MODELOS = {
@@ -23,17 +22,7 @@ AMBIENTES_DOS_MODELOS = {
 
 
 @pytest.mark.parametrize("nome", AMBIENTES_DOS_MODELOS)
-def test_modelo_usa_o_visual_de_hoje_com_a_chave_desligada(nome, monkeypatch):
-    monkeypatch.setattr(settings, "visual_novo_documentos", False)
-    modelo = AMBIENTES_DOS_MODELOS[nome].from_string(
-        "{{ visual.cor_acao }} {{ visual.peso_forte }} {{ visual.estados.critico.texto }}"
-    )
-    assert modelo.render() == "#2558A0 700 #991B1B"
-
-
-@pytest.mark.parametrize("nome", AMBIENTES_DOS_MODELOS)
-def test_modelo_usa_o_nucleo_da_marca_com_a_chave_ligada(nome, monkeypatch):
-    monkeypatch.setattr(settings, "visual_novo_documentos", True)
+def test_modelo_usa_o_nucleo_da_marca(nome):
     modelo = AMBIENTES_DOS_MODELOS[nome].from_string(
         "{{ visual.cor_acao }} {{ visual.peso_forte }} {{ visual.estados.critico.texto }}"
     )
@@ -73,19 +62,31 @@ def test_conjunto_do_nucleo_bate_com_o_tokens_json():
         assert visual_documentos.NUCLEO[chave] == valor, f"{chave} diverge do tokens.json"
 
 
-def test_chave_nasce_desligada_sem_a_variavel():
+# --- A virada (issue #2555): o conjunto do núcleo é o único ----------------------
+
+RAIZ = Path(__file__).resolve().parents[3]
+MODELOS = Path(__file__).resolve().parents[1] / "app" / "templates"
+# As macros que recebiam o valor de antes e escolhiam pela chave.
+_MACRO_DE_ESCOLHA = re.compile(r"\.(cor|estado|peso|raio|fundo_do_botao|forte|estilo_forte)\(")
+
+
+def test_nao_existe_mais_a_chave_do_visual_novo_dos_documentos():
     from app.config import Settings
 
-    assert Settings.model_fields["visual_novo_documentos"].default is False
+    assert "visual_novo_documentos" not in Settings.model_fields
+    compose = (RAIZ / "hospital-reunioes" / "docker-compose.yml").read_text(encoding="utf-8")
+    assert "VISUAL_NOVO_DOCUMENTOS" not in compose
+    contrato = (RAIZ / "docs" / "spec" / "deploy" / "project.json").read_text(encoding="utf-8")
+    assert "VISUAL_NOVO_DOCUMENTOS" not in contrato
 
 
-def test_docker_compose_local_liga_a_chave():
-    compose = yaml.safe_load((Path(__file__).resolve().parents[2] / "docker-compose.yml").read_text(encoding="utf-8"))
-    ambiente = compose["services"]["backend"]["environment"]
-    assert "VISUAL_NOVO_DOCUMENTOS=${VISUAL_NOVO_DOCUMENTOS:-1}" in ambiente
+def test_nao_existe_mais_o_conjunto_de_valores_de_antes():
+    assert not hasattr(visual_documentos, "ATUAL")
+    assert not hasattr(visual_documentos.VISUAL, "novo")
 
 
-def test_conjunto_de_hoje_tem_as_mesmas_chaves_do_nucleo():
-    assert set(visual_documentos.ATUAL) == set(visual_documentos.NUCLEO)
-    for nome, estado in visual_documentos.NUCLEO["estados"].items():
-        assert set(visual_documentos.ATUAL["estados"][nome]) == set(estado)
+@pytest.mark.parametrize("modelo", sorted(p.name for p in MODELOS.glob("*.html")))
+def test_modelo_nao_escolhe_mais_entre_o_visual_de_antes_e_o_novo(modelo):
+    texto = (MODELOS / modelo).read_text(encoding="utf-8")
+    assert "visual.novo" not in texto
+    assert not _MACRO_DE_ESCOLHA.search(texto)

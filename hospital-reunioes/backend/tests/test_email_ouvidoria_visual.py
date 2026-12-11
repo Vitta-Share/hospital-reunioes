@@ -1,9 +1,9 @@
 """E-mails da Ouvidoria no design system (issue #2548, ADR 0124).
 
-Os 17 `email_ouvidoria_*` leem cor, peso e raio da variável `visual`. Com a
-chave `VISUAL_NOVO_DOCUMENTOS` desligada, o HTML sai igual ao de antes, byte a
-byte; ligada, sai nos azuis por papel, botão sólido, avisos nos cinco estados
-do núcleo, raio do núcleo e nenhum peso acima de 400. O texto não muda.
+Os 17 `email_ouvidoria_*` leem cor, peso e raio da variável `visual`, o
+conjunto do núcleo (desde a virada, issue #2555, o único): azuis por papel,
+botão sólido, avisos nos cinco estados do núcleo, raio do núcleo e nenhum peso
+acima de 400.
 
 A moldura (`email_base.html`) é de outra fatia (#2546): aqui ela vira um molde
 mínimo, e o teste olha só o que estes modelos escrevem.
@@ -11,14 +11,12 @@ mínimo, e o teste olha só o que estes modelos escrevem.
 
 from __future__ import annotations
 
-import hashlib
 import re
 from html.parser import HTMLParser
 
 import pytest
 from jinja2 import ChoiceLoader, DictLoader
 
-from app.config import settings
 from app.services import email_service, visual_documentos
 from app.services.ouvidoria_notificacoes import AVISO_ATENCAO, AVISO_URGENTE, faixa_da_gravidade
 
@@ -135,83 +133,18 @@ def _contexto(modelo: str, nome: str) -> dict:
     return contexto
 
 
-# sha256 do HTML que cada modelo escrevia antes desta fatia (main em 251ea8b2),
-# no molde mínimo da moldura. Com a chave desligada, nada pode mudar.
-ANTES = {
-    "acuse:cheio": "cb47bd5bf4e05ff203bed29573bc9c3d38a9c141c18d21d69ecf5f68c0c8b056",
-    "acuse:outro": "cb47bd5bf4e05ff203bed29573bc9c3d38a9c141c18d21d69ecf5f68c0c8b056",
-    "acuse:vazio": "cb47bd5bf4e05ff203bed29573bc9c3d38a9c141c18d21d69ecf5f68c0c8b056",
-    "aviso_admin:cheio": "e51935a946d72dc60530355a9b4ba0a63ab12d6e04db93ffc6a0a6209a90d6de",
-    "aviso_admin:outro": "e51935a946d72dc60530355a9b4ba0a63ab12d6e04db93ffc6a0a6209a90d6de",
-    "aviso_admin:vazio": "e51935a946d72dc60530355a9b4ba0a63ab12d6e04db93ffc6a0a6209a90d6de",
-    "caso_base:cheio": "79aae515e557ec0beb8550ac9f0a8995fee9fdea0632cb639b18d23fba510b04",
-    "caso_base:outro": "d7cd2373f97a0f34adfd7c3997ea88880ce4d9608927e05e976a1c7113350e5b",
-    "caso_base:vazio": "0fc9a530f9cb900134102a15d54515fff67dd5e7544e1a0e84ce237b46862d2b",
-    "ciencia_elogio:cheio": "8e9bc32068a9a86a0e1a18ed267608418cc33c9f8ced2d4d81a8eee6f9985e5f",
-    "ciencia_elogio:outro": "8e9bc32068a9a86a0e1a18ed267608418cc33c9f8ced2d4d81a8eee6f9985e5f",
-    "ciencia_elogio:vazio": "639b17ac02b78463033304743fddda5bdc0cbf062cde2ef87286c3fce008c102",
-    "ciencia_nsp:cheio": "76c4bd5b83dea8745e0114f3dc274480430507d22fd4e04b8b9d0429053a5fcf",
-    "ciencia_nsp:outro": "3d65b8fb48b73f880493476714f2e83d9bdb302aa1d06328dc11a76729ea33af",
-    "ciencia_nsp:vazio": "04b2b1bc56e3ee5aa7e32f12cb67015d219d3ccd9dfbc35e9f8d285a836c2a9c",
-    "cobranca_nsp:cheio": "f40e647795b7e31e7a64fad66abb1a27e6a0dc08d34181490af3cd217b6c406e",
-    "cobranca_nsp:outro": "f40e647795b7e31e7a64fad66abb1a27e6a0dc08d34181490af3cd217b6c406e",
-    "cobranca_nsp:vazio": "f5492111c9f9ce0112ec2ab0d67a056d6f47fe520c3dcacb1d966a2bcc1f2623",
-    "degrau:cheio": "d48a052791e82ced6d051e8dab8f0aa895733eba0d09d88703003fb436b3c473",
-    "degrau:outro": "39ec7b7f0b15011176f25c188ddd7e832669e3917bea1e179906dc6cea942627",
-    "degrau:vazio": "f629f8864fa19da69abbfbf6a19e03def3449338af26d6c00134b43ec53f1784",
-    "devolvido:cheio": "f9e184ca3ab58f98aa6964f638a670d7eaf4b29b03dab830e4a8c1587fa00e33",
-    "devolvido:outro": "ce4c004b8adc026b294839fe3aac65e875dc35952eb613716603ae2ac62bfac2",
-    "devolvido:vazio": "28444f128a51902d349faac88fd11543223c438286ccc5a6a63716cd9fafd942",
-    "elogio_entregue:cheio": "f11be858c1ae16637743d75c67227c3b112b059fb43053c57ad1549416527668",
-    "elogio_entregue:outro": "f11be858c1ae16637743d75c67227c3b112b059fb43053c57ad1549416527668",
-    "elogio_entregue:vazio": "f11be858c1ae16637743d75c67227c3b112b059fb43053c57ad1549416527668",
-    "encerramento:cheio": "3c97e7257ee59e58adaca7cf815da106e2dcaaa919eed6441f870796fb4e0361",
-    "encerramento:outro": "3c97e7257ee59e58adaca7cf815da106e2dcaaa919eed6441f870796fb4e0361",
-    "encerramento:vazio": "cf587609d4de7d24a4a16de9b31b6fc66cc926306de965ec8953b00aabd415ba",
-    "nova_demanda:cheio": "2492a700227a3af9e40b33bdddb015a4fb22a616ab08780f1cb09f5442d87c57",
-    "nova_demanda:outro": "82dee5ba8e4127cd3ed19a51236c2a0dd7e0a5f6db988751a02e2616b9b9f454",
-    "nova_demanda:vazio": "64de2f5e5556b8f5a80c2ef4e123e0d312907bddab117bd20e31bd0330f1c7ba",
-    "prazo_rompido:cheio": "c8cf77a757d06566775a430fcba5b828b6150726701509e1697f218c66e77635",
-    "prazo_rompido:outro": "8985cf7c5ebbfd5f0dd6a4d290c43c9cc780a94f4ccc18656957d762053231d9",
-    "prazo_rompido:vazio": "61994fc0c307c37c7c4567e0da302dd67f5261bce122f3e3f9204354080f5e49",
-    "prorrogacao_decidida:cheio": "aaab74ac971112837bc3d0aa99af9af3ec1a9024e3cd23a9826913bb8cbc5e95",
-    "prorrogacao_decidida:outro": "7effbb19a734b38064fc2717af3f491bf03e5bda620a5dd4671656560a0e45d9",
-    "prorrogacao_decidida:vazio": "f0529833c516967a75f73278994db8bc239aa0ea2883c250932f8a4dc6856081",
-    "prorrogacao_solicitada:cheio": "5ee66b1f5a0eb16c637d1645faade7415d14fe36f1433b4b023ba80ba28a83ce",
-    "prorrogacao_solicitada:outro": "ca4ca0096c567f0ef0670ba083e33ce4e06ede3a50470e4d92a756503120f88b",
-    "prorrogacao_solicitada:vazio": "30a07b09991eaed8bbd39ecba02812e3ce28dcc626d4812506d3f46416370d39",
-    "redirecionamento_area:cheio": "9ab9cb91811690d59f5421ecf94ccc371a0abbf81c3291756a89ff1a2cfca982",
-    "redirecionamento_area:outro": "9ab9cb91811690d59f5421ecf94ccc371a0abbf81c3291756a89ff1a2cfca982",
-    "redirecionamento_area:vazio": "9ab9cb91811690d59f5421ecf94ccc371a0abbf81c3291756a89ff1a2cfca982",
-    "relatorio:cheio": "c9fc2468f194988415cb77169ff36d4ec8b92b23f4900ac38b376777b55f8f8c",
-    "relatorio:outro": "c9fc2468f194988415cb77169ff36d4ec8b92b23f4900ac38b376777b55f8f8c",
-    "relatorio:vazio": "2fbc253000d889bca378b780b19540f2367d07904b364862c8cc03c8a99508fe",
-    "sem_titular:cheio": "148473634adef88216240dd380cbf89ce9669a360beb47af5799b8a7380d67f8",
-    "sem_titular:outro": "3683734ef6d18145a1623d6e19e0c8d48f6ca36b2fe210eaacc92e0990561728",
-    "sem_titular:vazio": "a0a987e82f5f5d60f816beb49cd40fcd1556e22cbd680dc8281e25a9be532ba2",
-}
-
-
 def _curto(modelo: str) -> str:
     return modelo.removeprefix("email_ouvidoria_").removesuffix(".html")
 
 
-def _renderizar(modelo: str, contexto: dict, *, novo: bool, monkeypatch) -> str:
-    monkeypatch.setattr(settings, "visual_novo_documentos", novo)
+def _renderizar(modelo: str, contexto: dict) -> str:
     ambiente = email_service.jinja_env.overlay(
         loader=ChoiceLoader([DictLoader({"email_base.html": MOLDE_DA_MOLDURA}), email_service.jinja_env.loader])
     )
     return ambiente.get_template(modelo).render(**contexto)
 
 
-@pytest.mark.parametrize("contexto", CONTEXTOS)
-@pytest.mark.parametrize("modelo", MODELOS)
-def test_chave_desligada_escreve_o_html_de_antes(modelo, contexto, monkeypatch):
-    html = _renderizar(modelo, _contexto(modelo, contexto), novo=False, monkeypatch=monkeypatch)
-    assert hashlib.sha256(html.encode()).hexdigest() == ANTES[f"{_curto(modelo)}:{contexto}"]
-
-
-# --- Chave ligada: só valores do núcleo -------------------------------------
+# --- Só valores do núcleo -----------------------------------------------------
 
 
 def _cores_do_nucleo() -> set[str]:
@@ -223,8 +156,8 @@ def _cores_do_nucleo() -> set[str]:
 
 @pytest.mark.parametrize("contexto", CONTEXTOS)
 @pytest.mark.parametrize("modelo", MODELOS)
-def test_chave_ligada_nao_tem_negrito_nem_azul_antigo_nem_cinza_do_tailwind(modelo, contexto, monkeypatch):
-    html = _renderizar(modelo, _contexto(modelo, contexto), novo=True, monkeypatch=monkeypatch)
+def test_nao_tem_negrito_nem_azul_antigo_nem_cinza_do_tailwind(modelo, contexto):
+    html = _renderizar(modelo, _contexto(modelo, contexto))
 
     pesos = [int(p) for p in re.findall(r"font-weight:\s*(\d+)", html)]
     assert all(p <= 400 for p in pesos), pesos
@@ -287,8 +220,8 @@ def _avisos(html: str) -> list[dict]:
 
 @pytest.mark.parametrize("contexto", CONTEXTOS)
 @pytest.mark.parametrize("modelo", MODELOS)
-def test_chave_ligada_cada_aviso_usa_um_estado_do_nucleo_com_texto_junto(modelo, contexto, monkeypatch):
-    html = _renderizar(modelo, _contexto(modelo, contexto), novo=True, monkeypatch=monkeypatch)
+def test_cada_aviso_usa_um_estado_do_nucleo_com_texto_junto(modelo, contexto):
+    html = _renderizar(modelo, _contexto(modelo, contexto))
     nucleo = visual_documentos.NUCLEO
 
     avisos = _avisos(html)
@@ -300,44 +233,16 @@ def test_chave_ligada_cada_aviso_usa_um_estado_do_nucleo_com_texto_junto(modelo,
         assert {aviso["estado"] for aviso in avisos} == ESTADOS_NO_CHEIO[modelo]
 
 
-def test_chave_ligada_faixa_da_gravidade_e_degrau_seguem_o_estado_pelo_significado(monkeypatch):
+def test_faixa_da_gravidade_e_degrau_seguem_o_estado_pelo_significado():
     """Crítico, alto, médio e baixo descem a escala dos estados; o aviso do
     degrau é Atenção antes de vencer e Crítico depois."""
     esperado = {"critico": "critico", "alto": "alerta", "medio": "atencao", "baixo": "informacao"}
     for gravidade, estado in esperado.items():
         contexto = {**VAZIO, "faixa": faixa_da_gravidade(gravidade)}
-        html = _renderizar("email_ouvidoria_caso_base.html", contexto, novo=True, monkeypatch=monkeypatch)
+        html = _renderizar("email_ouvidoria_caso_base.html", contexto)
         assert [a["estado"] for a in _avisos(html)] == [estado], gravidade
 
     for aviso, estado in ((AVISO_ATENCAO, "atencao"), (AVISO_URGENTE, "critico")):
         contexto = {**VAZIO, "aviso": aviso}
-        html = _renderizar("email_ouvidoria_degrau.html", contexto, novo=True, monkeypatch=monkeypatch)
+        html = _renderizar("email_ouvidoria_degrau.html", contexto)
         assert [a["estado"] for a in _avisos(html)] == [estado]
-
-
-# --- O texto não muda --------------------------------------------------------
-
-
-class _Texto(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.partes: list[str] = []
-
-    def handle_data(self, data):
-        self.partes.append(data)
-
-
-def _texto_visivel(html: str) -> str:
-    leitor = _Texto()
-    leitor.feed(html)
-    return " ".join(" ".join(leitor.partes).split())
-
-
-@pytest.mark.parametrize("contexto", CONTEXTOS)
-@pytest.mark.parametrize("modelo", MODELOS)
-def test_texto_visivel_e_o_mesmo_com_a_chave_ligada_e_desligada(modelo, contexto, monkeypatch):
-    desligada = _renderizar(modelo, _contexto(modelo, contexto), novo=False, monkeypatch=monkeypatch)
-    ligada = _renderizar(modelo, _contexto(modelo, contexto), novo=True, monkeypatch=monkeypatch)
-    # Só a caixa muda: o botão de chamada sai em maiúsculas com a chave (#2646).
-    assert _texto_visivel(ligada).casefold() == _texto_visivel(desligada).casefold()
-    assert _texto_visivel(ligada)
