@@ -7,9 +7,9 @@ import { AlertCircle, FileText, Image as IconeDeFoto, Inbox, Loader2 } from "luc
 import { tamanhoLegivel } from "@/lib/seguranca-do-paciente/anexos";
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
 import { createClient } from "@/lib/supabase/client";
-import { Etiqueta } from "@/components/ui/Etiqueta";
+import { Etiqueta, type TomDaEtiqueta } from "@/components/ui/Etiqueta";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
-import { CHEGOU_AO_PACIENTE, TURNOS } from "@/lib/seguranca-do-paciente/notificacao";
+import { CHEGOU_AO_PACIENTE, rotuloDoTurno } from "@/lib/seguranca-do-paciente/notificacao";
 import { ListaDasNotificacoes } from "./ListaDasNotificacoes";
 import { SeloDaOuvidoria } from "./SeloDaOuvidoria";
 
@@ -46,7 +46,7 @@ export interface Caso {
   relato: string;
   leito_ou_atendimento: string | null;
   setor: string | null;
-  data_ocorrencia: string;
+  data_ocorrencia: string | null;
   turno: string | null;
   chegou_ao_paciente: string | null;
   grave_ou_morte: boolean | null;
@@ -64,6 +64,51 @@ export interface Caso {
   rotulo_do_selo?: string | null;
   /** O prazo mais próximo do caso, nulo antes da triagem: dá a ordem da fila. */
   prazo_mais_proximo?: { marco: string; rotulo: string; vence_em: string } | null;
+  /** O encaminhamento da notificação externa (issue #2533), quando há. */
+  encaminhamento_externo?: EncaminhamentoExterno | null;
+}
+
+export interface EncaminhamentoExterno {
+  id: string;
+  rotulo: string;
+  sistema: string;
+  status: "enviado" | "ok" | "atrasado";
+  numero: string | null;
+}
+
+const COR_DO_STATUS: Record<EncaminhamentoExterno["status"], string> = {
+  enviado: "bg-slate-100 text-slate-700",
+  ok: "bg-emerald-100 text-emerald-800",
+  atrasado: "bg-red-100 text-red-700",
+};
+
+/** O tom da etiqueta do status no visual novo (issue #2409). */
+const TOM_DO_STATUS: Record<EncaminhamentoExterno["status"], TomDaEtiqueta> = {
+  enviado: "neutro",
+  ok: "sucesso",
+  atrasado: "critico",
+};
+
+/** O status do encaminhamento da notificação externa, para a Presidência. */
+export function StatusDaNotificacaoExterna({ externo }: { externo: EncaminhamentoExterno }) {
+  const visualNovo = useVisualNovo();
+  const status = externo.status === "ok" ? `ok, nº ${externo.numero ?? ""}` : externo.status;
+  const texto = `${externo.rotulo} (${externo.sistema}): ${status}`;
+  if (visualNovo) {
+    return (
+      <span data-testid="status-da-notificacao-externa">
+        <Etiqueta tom={TOM_DO_STATUS[externo.status] ?? "neutro"}>{texto}</Etiqueta>
+      </span>
+    );
+  }
+  return (
+    <span
+      data-testid="status-da-notificacao-externa"
+      className={`${PILULA} ${COR_DO_STATUS[externo.status] ?? COR_DO_STATUS.enviado}`}
+    >
+      {texto}
+    </span>
+  );
 }
 
 interface Anexo {
@@ -93,7 +138,9 @@ export const ORIGENS: Record<string, string> = {
   outra: "Outra",
 };
 
-export function formatarData(iso: string): string {
+export function formatarData(iso: string | null): string {
+  // A Ouvidoria pode mandar o caso sem a data do ocorrido (issue #2531).
+  if (!iso) return "data não informada";
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
@@ -231,7 +278,7 @@ export function NotificacoesDoNucleo() {
       {casos.map((caso) => {
         const idDoTitulo = `caso-${caso.id}`;
         const chegou = CHEGOU_AO_PACIENTE.find((c) => c.valor === caso.chegou_ao_paciente)?.rotulo;
-        const turno = TURNOS.find((t) => t.valor === caso.turno)?.rotulo;
+        const turno = rotuloDoTurno(caso.turno);
         return (
           <li key={caso.id}>
             <article aria-labelledby={idDoTitulo} className={`${CARTAO} px-4 py-4 space-y-2`}>
@@ -247,6 +294,7 @@ export function NotificacoesDoNucleo() {
                 ) : (
                   <span className="text-xs text-slate-500">{ORIGENS[caso.origem] ?? caso.origem}</span>
                 )}
+                {caso.encaminhamento_externo && <StatusDaNotificacaoExterna externo={caso.encaminhamento_externo} />}
                 {caso.grave_ou_morte && <GraveOuMorte />}
               </div>
               <p className="text-sm text-slate-600">

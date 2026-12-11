@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Literal
 from uuid import UUID
 
@@ -43,18 +43,23 @@ from app.dependencies import (
     require_recurso_nsp,
 )
 from app.limiter import limiter
-from app.services import limite_sem_ip, ouvidoria_nucleo
+from app.services import limite_sem_ip, ouvidoria_nucleo, relogio
 from app.services.ouvidoria_anexos import AnexoGrandeDemaisError, AnexoRecusadoError, TipoNaoPermitidoError
 from app.services.seguranca_do_paciente import (
     agente_de_triagem,
     anexos,
     caso_grave,
+    dados_minimos,
+    encaminhamento_externo,
     esclarecimentos,
+    formulario_do_notivisa,
+    mesmo_incidente,
     notificacoes,
     prazos,
     triagem,
+    trilha_do_qr,
 )
-from app.services.seguranca_do_paciente.permissao import FAIXAS_DA_DIRETORIA, hoje_em_sao_paulo
+from app.services.seguranca_do_paciente.permissao import FAIXAS_DA_DIRETORIA, ve_o_paciente
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +103,7 @@ class RelatoDoIncidente(BaseModel):
     @field_validator("data_ocorrencia")
     @classmethod
     def _nao_e_futura(cls, valor: date) -> date:
-        if valor > hoje_em_sao_paulo():
+        if valor > relogio.hoje():
             raise ValueError("A data do incidente não pode ser depois de hoje.")
         return valor
 
@@ -114,10 +119,48 @@ class RelatoDoIncidente(BaseModel):
         return self
 
 
+class PacienteDoEnvio(BaseModel):
+    """Quem é o paciente, no campo próprio: pelo menos um entre nome, leito e
+    atendimento (ADR 0119, decisão 2)."""
+
+    nome: str | None = Field(default=None, max_length=200)
+    leito: str | None = Field(default=None, max_length=60)
+    atendimento: str | None = Field(default=None, max_length=60)
+
+    @field_validator("nome", "leito", "atendimento")
+    @classmethod
+    def _sem_espaco_sobrando(cls, valor: str | None) -> str | None:
+        return (valor or "").strip() or None
+
+
 class EnvioPublico(RelatoDoIncidente):
+    """A trilha do QR (issue #2530): o botão e as respostas dão o tipo e a
+    sublista do Notivisa, o paciente vai ao campo próprio, e o envio passa
+    pela regra dos Dados mínimos na origem QR."""
+
     origem: Literal["qr", "endereco"]
     nome: str | None = Field(default=None, max_length=200)
     contato: str | None = Field(default=None, max_length=200)
+    botao: str = Field(..., max_length=40)
+    respostas: dict[str, list[str]] = Field(default_factory=dict)
+    envolveu_paciente: bool | None = None
+    paciente: PacienteDoEnvio | None = None
+    feito_na_hora: str | None = Field(default=None, max_length=formulario_do_notivisa.LIMITE_DO_RELATO)
+    # Saem do botão e das respostas, nunca do que a tela mandar.
+    notivisa_tipo: str | None = None
+    notivisa_sublista: dict | None = None
+
+    @field_validator("relato")
+    @classmethod
+    def _relato_no_limite_do_notivisa(cls, valor: str | None) -> str | None:
+        if valor and len(valor) > formulario_do_notivisa.LIMITE_DO_RELATO:
+            raise ValueError(f"O relato vai até {formulario_do_notivisa.LIMITE_DO_RELATO} caracteres.")
+        return valor
+
+    @field_validator("feito_na_hora")
+    @classmethod
+    def _feito_na_hora_sem_espaco(cls, valor: str | None) -> str | None:
+        return (valor or "").strip() or None
 
     @model_validator(mode="after")
     def _identificado_deixa_nome_e_contato(self):
@@ -127,6 +170,30 @@ class EnvioPublico(RelatoDoIncidente):
             self.nome = self.contato = None
         elif not self.nome or not self.contato:
             raise ValueError("Para notificar com o seu nome, deixe o nome e um e-mail ou telefone.")
+        return self
+
+    @model_validator(mode="after")
+    def _classificar_pela_trilha(self):
+        self.notivisa_tipo, self.notivisa_sublista = trilha_do_qr.classificar(self.botao, self.respostas)
+        return self
+
+    @model_validator(mode="after")
+    def _dados_minimos_da_origem_qr(self):
+        # Na trilha o paciente só vai ao campo próprio: o leito solto na linha
+        # da notificação não responde "O incidente envolveu um paciente?".
+        if self.leito_ou_atendimento:
+            raise ValueError("Na trilha, o leito ou o atendimento vão nos dados do paciente.")
+        if self.envolveu_paciente is None:
+            raise ValueError("Diga se o incidente envolveu um paciente.")
+        if self.envolveu_paciente is False:
+            self.paciente = None
+        paciente = self.paciente.model_dump() if self.paciente else None
+        avaliacao = dados_minimos.avaliar(
+            self.model_dump(mode="json", exclude={"paciente"}), dados_minimos.ORIGEM_QR, paciente=paciente
+        )
+        if not avaliacao.aceita:
+            faltam = ", ".join(dados_minimos.ROTULOS[campo] for campo in avaliacao.faltam)
+            raise ValueError(f"Faltam os dados mínimos: {faltam}.")
         return self
 
 
@@ -226,6 +293,14 @@ def _gravar_notificacao(
         logger.error("Falha ao registrar a notificação de incidente: %s", type(erro).__name__)
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=FALHA_AO_REGISTRAR) from erro
     notificacao_id = recibo.pop("id")
+    paciente = getattr(envio, "paciente", None)
+    if paciente is not None:
+        try:
+            notificacoes.gravar_paciente(supabase, notificacao_id, paciente.model_dump())
+        except (APIError, httpx.HTTPError) as erro:
+            # O protocolo já existe: o envio segue, e o caso fica com
+            # "envolveu paciente" e sem o paciente, à vista da Presidência.
+            logger.error("Falha ao gravar o paciente da notificação %s: %s", recibo["protocolo"], type(erro).__name__)
     _avisar_a_chegada(supabase, tarefas, notificacao_id)
     agente_de_triagem.agendar_triagem_do_nucleo(tarefas, supabase, notificacao_id)
     if caminhos:
@@ -324,7 +399,7 @@ class RegistroRapido(BaseModel):
     @field_validator("data_ocorrencia")
     @classmethod
     def _data_ate_hoje(cls, valor: date) -> date:
-        if valor > hoje_em_sao_paulo():
+        if valor > relogio.hoje():
             raise ValueError("A data do incidente não pode ser depois de hoje.")
         return valor
 
@@ -361,6 +436,14 @@ async def registro_rapido_do_nucleo(
         contato=me.get("email"),
         notificante_id=me["id"],
     )
+
+
+@router.get("/publico/trilha")
+@limite_sem_ip.limitar("60/minute")
+async def trilha_do_formulario(request: Request) -> dict:
+    """Os botões da trilha do QR e as perguntas de cada um, com o texto do
+    Notivisa (issue #2530)."""
+    return trilha_do_qr.como_json()
 
 
 @router.get("/publico/setores")
@@ -514,14 +597,19 @@ async def lista_de_casos(
         casos = notificacoes.listar(supabase, com_identidade=False)
         faixas = triagem.faixas_vigentes(supabase, [caso["id"] for caso in casos])
         casos = [{**caso, "anexos": []} for caso in casos if faixas.get(caso["id"]) in FAIXAS_DA_DIRETORIA]
-        prazos.com_o_nivel_do_prazo(supabase, casos, agora_utc())
+        prazos.com_o_nivel_do_prazo(supabase, casos, relogio.agora())
         return {"notificacoes": casos}
     com_identidade = "identidade_notificante" in me["recursos_nsp"]
-    casos = notificacoes.listar(supabase, com_identidade=com_identidade)
+    com_paciente = ve_o_paciente(me["recursos_nsp"], investiga_o_caso=False)
+    casos = notificacoes.listar(supabase, com_identidade=com_identidade, com_paciente=com_paciente)
     por_caso = anexos.anexos_dos_casos(supabase, [caso["id"] for caso in casos])
+    agora = relogio.agora()
+    # O status do encaminhamento da notificação externa (issue #2533).
+    externos = encaminhamento_externo.dos_casos(supabase, [caso["id"] for caso in casos], agora)
     for caso in casos:
         caso["anexos"] = por_caso.get(caso["id"], [])
-    prazos.com_o_nivel_do_prazo(supabase, casos, agora_utc())
+        caso["encaminhamento_externo"] = externos.get(caso["id"])
+    prazos.com_o_nivel_do_prazo(supabase, casos, agora)
     return {"notificacoes": casos}
 
 
@@ -558,10 +646,6 @@ async def abrir_anexo_do_caso(
     )
 
 
-def agora_utc() -> datetime:
-    return datetime.now(UTC)
-
-
 @router.get("/notificacoes/{caso_id}")
 @limite_sem_ip.limitar("60/minute")
 async def caso_do_nucleo(
@@ -582,7 +666,9 @@ async def caso_do_nucleo(
     try:
         if not todos and triagem.faixas_vigentes(supabase, [str(caso_id)]).get(str(caso_id)) not in FAIXAS_DA_DIRETORIA:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=RECUSA_DO_NSP)
-        caso = notificacoes.abrir(supabase, str(caso_id), com_identidade=com_identidade)
+        # Quem investiga entra pela designação, que nasce na fatia da investigação.
+        com_paciente = ve_o_paciente(me["recursos_nsp"], investiga_o_caso=False)
+        caso = notificacoes.abrir(supabase, str(caso_id), com_identidade=com_identidade, com_paciente=com_paciente)
         if caso is not None:
             # Os vencimentos congelados na confirmação da triagem (issue #1993).
             caso["prazos"] = prazos.do_caso(supabase, str(caso_id))
@@ -590,6 +676,10 @@ async def caso_do_nucleo(
             # Os anexos, sem o caminho no bucket: com o visual novo, saem da
             # lista e ficam na tela do caso (issue #2409). A Diretoria não os vê.
             caso["anexos"] = anexos.anexos_dos_casos(supabase, [str(caso_id)]).get(str(caso_id), []) if todos else []
+            # O mesmo incidente (issue #2534): o principal do vinculado e os
+            # relatos dos vinculados no principal. Só a Presidência vincula.
+            caso.update(mesmo_incidente.do_caso(supabase, str(caso_id)))
+            caso["pode_vincular"] = "triagem" in me["recursos_nsp"]
     except (APIError, httpx.HTTPError) as erro:
         logger.error("Falha ao abrir o caso do Núcleo: %s", type(erro).__name__)
         raise HTTPException(
@@ -615,6 +705,6 @@ def _marcar_o_recebido_na_ouvidoria(supabase, caso_id: str, me: dict) -> None:
     try:
         manifestacao_id = notificacoes.manifestacao_do_caso(supabase, caso_id)
         if manifestacao_id:
-            ouvidoria_nucleo.receber_pelo_modulo(supabase, manifestacao_id, me, agora_utc())
+            ouvidoria_nucleo.receber_pelo_modulo(supabase, manifestacao_id, me, relogio.agora())
     except (APIError, httpx.HTTPError) as erro:
         logger.error("Falha ao marcar o Recebido do Núcleo na Ouvidoria: %s", type(erro).__name__)

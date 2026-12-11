@@ -3,6 +3,8 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 
+import { Botao } from "@/components/ui/Botao";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import type { Frescor } from "@/lib/central-de-comando/api";
 import { formatarQuando } from "@/lib/central-de-comando/formato";
 import { tempoRelativo } from "@/lib/central-de-comando/tempo-relativo";
@@ -55,6 +57,7 @@ export function BarraDeFrescor({
   aviso?: string | null;
   onAtualizar: () => void;
 }) {
+  const visualNovo = useVisualNovo();
   const desde = frescor.atualizado_em === null ? null : Date.parse(frescor.atualizado_em);
   const agoraNoMinuto = useCallback(() => {
     if (desde === null) return null;
@@ -76,12 +79,12 @@ export function BarraDeFrescor({
           </p>
         ) : desde === null ? (
           <p className="flex items-center gap-2 font-medium text-text-secondary">
-            <span className="h-2 w-2 shrink-0 rounded-full bg-slate-300" aria-hidden="true" />
+            <span data-frescor="sem-numero" className="h-2 w-2 shrink-0 rounded-full bg-slate-300" aria-hidden="true" />
             {SEM_NUMERO}
           </p>
         ) : (
           <p className="flex items-center gap-2 font-medium text-text-secondary">
-            <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
+            <span data-frescor="atualizado" className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
             {agora === null ? "Atualizado" : `Atualizado ${tempoRelativo(desde, agora)}`}
           </p>
         )}
@@ -91,16 +94,25 @@ export function BarraDeFrescor({
           </p>
         )}
       </div>
-      <button
-        type="button"
-        onClick={onAtualizar}
-        disabled={atualizando}
-        aria-busy={atualizando}
-        className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-border bg-white px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-primary/5 disabled:cursor-default disabled:text-text-secondary disabled:hover:bg-white"
-      >
-        <RefreshCw className={`h-4 w-4 ${atualizando ? "animate-spin" : ""}`} aria-hidden="true" />
-        {atualizando ? "Atualizando…" : "Atualizar agora"}
-      </button>
+      {visualNovo ? (
+        // O botão de contorno do design system (issue #2414): enquanto
+        // atualiza, gira no lugar do ícone e não aceita segundo clique.
+        <Botao variante="contorno" carregando={atualizando} onClick={onAtualizar} className="shrink-0">
+          {!atualizando && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
+          {atualizando ? "Atualizando…" : "Atualizar agora"}
+        </Botao>
+      ) : (
+        <button
+          type="button"
+          onClick={onAtualizar}
+          disabled={atualizando}
+          aria-busy={atualizando}
+          className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-border bg-white px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-primary/5 disabled:cursor-default disabled:text-text-secondary disabled:hover:bg-white"
+        >
+          <RefreshCw className={`h-4 w-4 ${atualizando ? "animate-spin" : ""}`} aria-hidden="true" />
+          {atualizando ? "Atualizando…" : "Atualizar agora"}
+        </button>
+      )}
     </div>
   );
 }

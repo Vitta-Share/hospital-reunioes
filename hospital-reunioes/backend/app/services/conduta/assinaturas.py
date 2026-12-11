@@ -28,10 +28,11 @@ A linha aponta para a versão da ata, e a assinatura entra na trilha.
 from __future__ import annotations
 
 import logging
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Any
 
-from app.services import clicksign_service, storage
+from app.config import settings
+from app.services import clicksign_service, relogio, storage
 from app.services.conduta import cifra, trilha
 from app.services.conduta.membros import CADEIRAS
 from app.services.seguranca_do_paciente.termo import gerar_pdf_do_termo
@@ -73,6 +74,9 @@ EVENTOS_DE_FECHAMENTO = frozenset({"auto_close", "close", "AutoClose", "Close"})
 EVENTO_DOCUMENTO_PRONTO = "document_closed"
 
 FALHA_DO_ENVIO = "A assinatura eletrônica não respondeu. Use Reenviar o Termo em instantes."
+SEM_PASTA_DO_COMITE = (
+    "A pasta do Comitê na ClickSign ainda não foi configurada, e o documento não sai sem ela. Avise a Tecnologia."
+)
 
 
 class TermoNaoGeradoError(Exception):
@@ -81,10 +85,6 @@ class TermoNaoGeradoError(Exception):
 
 class AssinaturaIndisponivelError(Exception):
     """A ClickSign não respondeu à reconsulta."""
-
-
-def _agora() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 def _dia(valor: Any) -> str:
@@ -99,8 +99,15 @@ def _dia(valor: Any) -> str:
 
 def enviar_a_clicksign(pdf: bytes, nome: str, arquivo: str, signatarios: list[dict]) -> tuple[str, str] | str:
     """Um envelope com o documento e cada signatário (nome e e-mail). Devolve
-    (envelope, chave do documento) ou, em falha, a mensagem para a tela."""
-    envelope_id = clicksign_service.create_envelope(nome)
+    (envelope, chave do documento) ou, em falha, a mensagem para a tela.
+
+    O envelope nasce na pasta restrita do Comitê (issue #2319): o PDF vai em
+    claro, e a pasta é o que o esconde dos outros usuários da conta. Sem a
+    pasta configurada, nada sai."""
+    pasta = settings.clicksign_pasta_conduta
+    if not pasta:
+        return SEM_PASTA_DO_COMITE
+    envelope_id = clicksign_service.create_envelope(nome, pasta=pasta)
     if not envelope_id:
         return FALHA_DO_ENVIO
     documento_id = clicksign_service.add_document(envelope_id, pdf, arquivo)
@@ -132,7 +139,7 @@ def _registrar_envio(supabase, assinatura: dict, resultado: tuple[str, str] | st
             "situacao": "enviado",
             "envelope_id": envelope_id,
             "documento_key": documento_key,
-            "enviado_em": _agora(),
+            "enviado_em": relogio.agora().isoformat(),
         }
     supabase.table(TABELA).update(campos).eq("id", assinatura["id"]).execute()
     return {**assinatura, **campos}
@@ -241,7 +248,7 @@ def reenviar_termo_de_posse(supabase, participacao: dict) -> dict:
     for aberta in abertas_do_membro(supabase, participacao["id"]):
         if aberta.get("envelope_id"):
             clicksign_service.cancel_envelope(aberta["envelope_id"])
-        supabase.table(TABELA).update({"situacao": "cancelado", "cancelado_em": _agora()}).eq(
+        supabase.table(TABELA).update({"situacao": "cancelado", "cancelado_em": relogio.agora().isoformat()}).eq(
             "id", aberta["id"]
         ).execute()
     return enviar_termo_de_posse(supabase, participacao)
@@ -296,7 +303,7 @@ def enviar_termo_do_convidado(supabase, caso_id: str, pessoa: dict, papel: str) 
     for aberta in _abertas_do_convidado(supabase, caso_id, pessoa["id"]):
         if aberta.get("envelope_id"):
             clicksign_service.cancel_envelope(aberta["envelope_id"])
-        supabase.table(TABELA).update({"situacao": "cancelado", "cancelado_em": _agora()}).eq(
+        supabase.table(TABELA).update({"situacao": "cancelado", "cancelado_em": relogio.agora().isoformat()}).eq(
             "id", aberta["id"]
         ).execute()
     assinatura = (
@@ -357,7 +364,7 @@ def enviar_relatorio_de_apuracao(supabase, caso_id: str, relatorio: dict, texto:
     for aberta in abertas:
         if aberta.get("envelope_id"):
             clicksign_service.cancel_envelope(aberta["envelope_id"])
-        supabase.table(TABELA).update({"situacao": "cancelado", "cancelado_em": _agora()}).eq(
+        supabase.table(TABELA).update({"situacao": "cancelado", "cancelado_em": relogio.agora().isoformat()}).eq(
             "id", aberta["id"]
         ).execute()
     assinatura = (
@@ -432,7 +439,7 @@ def cancelar_atas_abertas(supabase, caso_id: str) -> None:
     for aberta in abertas:
         if aberta.get("envelope_id"):
             clicksign_service.cancel_envelope(aberta["envelope_id"])
-        supabase.table(TABELA).update({"situacao": "cancelado", "cancelado_em": _agora()}).eq(
+        supabase.table(TABELA).update({"situacao": "cancelado", "cancelado_em": relogio.agora().isoformat()}).eq(
             "id", aberta["id"]
         ).execute()
 
@@ -522,7 +529,7 @@ def enviar_certidao_de_recusa(supabase, caso_id: str, depoimento_id: str, pessoa
             continue
         if aberta.get("envelope_id"):
             clicksign_service.cancel_envelope(aberta["envelope_id"])
-        supabase.table(TABELA).update({"situacao": "cancelado", "cancelado_em": _agora()}).eq(
+        supabase.table(TABELA).update({"situacao": "cancelado", "cancelado_em": relogio.agora().isoformat()}).eq(
             "id", aberta["id"]
         ).execute()
     assinatura = (
@@ -661,7 +668,7 @@ def _guardar_copia(supabase, assinatura: dict) -> None:
 def processar_evento(supabase, assinatura: dict, evento: str) -> None:
     """O mesmo tratamento para o webhook e para a reconsulta."""
     if assinatura.get("situacao") == "enviado" and evento in EVENTOS_DE_FECHAMENTO:
-        agora = _agora()
+        agora = relogio.agora().isoformat()
         trocadas = (
             supabase.table(TABELA)
             .update({"situacao": "assinado", "assinado_em": agora})
@@ -679,7 +686,7 @@ def processar_evento(supabase, assinatura: dict, evento: str) -> None:
     ):
         logger.info("Evento %r da assinatura %s do Canal sem efeito", evento, assinatura.get("id"))
         return
-    _efeito_da_assinatura(supabase, assinatura, assinatura.get("assinado_em") or _agora())
+    _efeito_da_assinatura(supabase, assinatura, assinatura.get("assinado_em") or relogio.agora().isoformat())
     _guardar_copia(supabase, assinatura)
 
 

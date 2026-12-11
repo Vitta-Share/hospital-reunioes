@@ -24,6 +24,8 @@ import DocumentosPage from "./documentos/page";
 import MembrosPage from "./membros/page";
 import NotasDoComitePage from "./notas-do-comite/page";
 import NotificacoesPage from "./notificacoes/page";
+import FilaDoNotivisaPage from "./notivisa/page";
+import FichaDoNotivisaPage from "./notivisa/[id]/page";
 import CasoPage from "./notificacoes/[id]/page";
 import TriagemDoCasoPage from "./notificacoes/[id]/triagem/page";
 import RecalibracaoPage from "./recalibracao/page";
@@ -53,6 +55,8 @@ vi.mock("@/components/seguranca-do-paciente/CasoDoNucleo", () => ({ CasoDoNucleo
 vi.mock("@/components/seguranca-do-paciente/TriagemDoCaso", () => ({ TriagemDoCaso: () => null }));
 vi.mock("@/components/seguranca-do-paciente/RecalibracaoDoAgente", () => ({ RecalibracaoDoAgente: () => null }));
 vi.mock("@/components/seguranca-do-paciente/ReunioesDoNucleo", () => ({ ReunioesDoNucleo: () => null }));
+vi.mock("@/components/seguranca-do-paciente/FilaDoNotivisa", () => ({ FilaDoNotivisa: () => null }));
+vi.mock("@/components/seguranca-do-paciente/FichaDoNotivisa", () => ({ FichaDoNotivisa: () => null }));
 
 afterEach(() => {
   cleanup();
@@ -95,6 +99,7 @@ const TELAS_QUE_VOLTAM_A_VISAO_GERAL: [string, ComponentType][] = [
   ["Configuração", ConfiguracaoPage],
   ["Recalibração", RecalibracaoPage],
   ["Notas do comitê", NotasDoComitePage],
+  ["A notificar na Anvisa", FilaDoNotivisaPage],
 ];
 
 describe("o link de voltar nas telas do Núcleo", () => {
@@ -113,6 +118,15 @@ describe("o link de voltar nas telas do Núcleo", () => {
       "/seguranca-do-paciente/notificacoes"
     );
     expect(screen.queryByRole("link", { name: VISAO_GERAL })).toBeNull();
+  });
+
+  it("a Ficha do Notivisa mostra o link para a fila A notificar na Anvisa", () => {
+    entrarComTudo();
+    render(<FichaDoNotivisaPage />);
+
+    expect(screen.getByRole("link", { name: "A notificar na Anvisa" }).getAttribute("href")).toBe(
+      "/seguranca-do-paciente/notivisa"
+    );
   });
 
   it("a Visão geral não mostra o link", () => {

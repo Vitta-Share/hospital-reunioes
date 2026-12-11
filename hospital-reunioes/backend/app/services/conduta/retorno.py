@@ -23,7 +23,6 @@ responsável e prazo. O banco tem as mesmas travas (migration 223).
 from __future__ import annotations
 
 import json
-import logging
 import re
 import unicodedata
 from datetime import date
@@ -32,16 +31,14 @@ from typing import Any
 from postgrest.exceptions import APIError
 
 from app.config import settings
+from app.services import agente_de_texto, relogio
+from app.services.agente_de_texto import AgenteDeTextoError
 from app.services.conduta import afastamento, cifra, depoimentos, direcao, membros, relatorio, trilha
 from app.services.conduta.acesso import RESULTADOS_QUE_VAO_A_DIRECAO
 from app.services.conduta.marcadores import Marcacao
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import CATEGORIAS, agora_utc, votante
-from app.services.ia_chaves import ClienteDaAnthropic
-from app.services.prompt_loader import load_prompt
+from app.services.conduta.ritos import CATEGORIAS, votante
 from app.utils.text_sanitizer import sanitizar_estrutura
-
-logger = logging.getLogger(__name__)
 
 RETORNOS = "conduta_retornos"
 SUGERIDAS = "conduta_correcoes_sugeridas"
@@ -55,6 +52,8 @@ MAX_CORRECOES = 3
 _TAMANHO_DO_MATERIAL = 20000
 MAX_TOKENS = 2048
 TEMPO_LIMITE_S = 90.0
+NAO_DEVOLVEU_O_RETORNO = "O agente não devolveu o retorno. Gere de novo."
+NAO_DEVOLVEU_AS_CORRECOES = "O agente não devolveu as correções. Peça de novo."
 ALGUEM = "uma pessoa"
 SEM_MEDIDA = ("improcedente", "inconclusivo")
 
@@ -328,7 +327,7 @@ def _gravar_versao(supabase, aberto: CasoAberto, denunciante: str, acusado: str,
                     "acusado_cifrado": cifra.cifrar_texto(acusado),
                     "origem": origem,
                     "autor_id": aberto.autor_id,
-                    "criado_em": agora_utc().isoformat(),
+                    "criado_em": relogio.agora().isoformat(),
                 }
             )
             .execute()
@@ -369,29 +368,18 @@ def _mensagem_do_retorno(supabase, caso: dict, marcacao: Marcacao, acusado: str 
     return "\n\n".join(partes)
 
 
-def _cliente_do_agente_do_retorno() -> ClienteDaAnthropic:
-    return ClienteDaAnthropic(max_retries=0, timeout=TEMPO_LIMITE_S)
-
-
-def _pedir_ao_agente_do_retorno(cliente, sistema: str, mensagem: str) -> str | None:
-    """Uma chamada ao modelo. None quando ele recusa ou corta no teto."""
-    resposta = cliente.messages.create(
-        model=settings.conduta_agente_modelo,
-        max_tokens=MAX_TOKENS,
-        system=sistema,
-        messages=[{"role": "user", "content": mensagem}],
-    )
-    if resposta.stop_reason in ("refusal", "max_tokens"):
-        return None
-    return "".join(bloco.text for bloco in resposta.content if bloco.type == "text").strip()
-
-
-def _objeto(bruto: str) -> dict:
-    inicio, fim = bruto.find("{"), bruto.rfind("}")
-    objeto = json.loads(bruto[inicio : fim + 1] if 0 <= inicio < fim else bruto)
-    if not isinstance(objeto, dict):
-        raise ValueError("a resposta não é um objeto")
-    return objeto
+def _objeto_do_agente(prompt: str, mensagem: str, nao_devolveu: str) -> dict:
+    """O objeto que o agente devolve. A falha vira a recusa da tela."""
+    try:
+        return agente_de_texto.pedir_json(
+            prompt,
+            mensagem,
+            modelo=settings.conduta_agente_modelo,
+            max_tokens=MAX_TOKENS,
+            tempo_limite=TEMPO_LIMITE_S,
+        )
+    except AgenteDeTextoError as erro:
+        raise RetornoRecusadoError(*relatorio.recusa_do_agente(erro, nao_devolveu)) from erro
 
 
 def _limpo(valor: Any) -> str:
@@ -416,23 +404,16 @@ def redigir_retorno_do_caso(supabase, aberto: CasoAberto) -> dict:
     ao acusado, e a versão nova entra para a coordenação revisar. Roda no
     executor da IA."""
     _exigir_retorno(aberto, "gera o retorno")
-    if not settings.anthropic_api_key:
-        raise RetornoRecusadoError(503, "O agente está fora do ar agora. Tente de novo em instantes.")
     caso = aberto.caso
     acusado = _acusado(supabase, caso["id"])
     marcacao = Marcacao()
     mensagem = _mensagem_do_retorno(supabase, caso, marcacao, acusado)
+    objeto = _objeto_do_agente(PROMPT_DO_RETORNO, mensagem, NAO_DEVOLVEU_O_RETORNO)
     try:
-        bruto = _pedir_ao_agente_do_retorno(_cliente_do_agente_do_retorno(), load_prompt(PROMPT_DO_RETORNO), mensagem)
-    except Exception as exc:  # noqa: BLE001 (o erro da API vira a recusa da tela)
-        logger.warning("[Conduta] Agente do retorno não respondeu (%s)", type(exc).__name__)
-        raise RetornoRecusadoError(503, "O agente não respondeu. Tente de novo em instantes.") from exc
-    try:
-        objeto = _objeto(bruto or "")
         denunciante = _MARCADOR.sub(ALGUEM, _limpo(objeto.get("resposta_ao_denunciante")))
         comunicacao = _so_o_acusado_volta(_limpo(objeto.get("comunicacao_ao_acusado")), marcacao, acusado)
     except (ValueError, KeyError, TypeError) as exc:
-        raise RetornoRecusadoError(502, "O agente não devolveu o retorno. Gere de novo.") from exc
+        raise RetornoRecusadoError(502, NAO_DEVOLVEU_O_RETORNO) from exc
     denunciante, comunicacao = sanitizar_estrutura([denunciante, comunicacao])
     problema = _conferir(supabase, caso, denunciante, comunicacao)
     if problema:
@@ -473,7 +454,7 @@ def aprovar_retorno(supabase, aberto: CasoAberto) -> dict:
         "aprovou_retorno",
         f"aprovou o retorno, versão {ultima['versao']}, e concluiu o caso",
     )
-    agora = agora_utc().isoformat()
+    agora = relogio.agora().isoformat()
     linhas = (
         supabase.table("conduta_casos")
         .update(
@@ -516,29 +497,10 @@ def _exigir_correcao(aberto: CasoAberto) -> None:
         raise RetornoRecusadoError(403, "Só os membros votantes do caso cuidam da correção de processo.")
 
 
-def _cliente_do_agente_da_correcao() -> ClienteDaAnthropic:
-    return ClienteDaAnthropic(max_retries=0, timeout=TEMPO_LIMITE_S)
-
-
-def _pedir_ao_agente_da_correcao(cliente, sistema: str, mensagem: str) -> str | None:
-    """Uma chamada ao modelo. None quando ele recusa ou corta no teto."""
-    resposta = cliente.messages.create(
-        model=settings.conduta_agente_modelo,
-        max_tokens=MAX_TOKENS,
-        system=sistema,
-        messages=[{"role": "user", "content": mensagem}],
-    )
-    if resposta.stop_reason in ("refusal", "max_tokens"):
-        return None
-    return "".join(bloco.text for bloco in resposta.content if bloco.type == "text").strip()
-
-
 def sugerir_correcoes_de_processo(supabase, aberto: CasoAberto) -> list[str]:
     """SUGERIR CORREÇÕES: o agente sugere de uma a três, e a sugestão fica
     guardada como versão nova. Roda no executor da IA."""
     _exigir_correcao(aberto)
-    if not settings.anthropic_api_key:
-        raise RetornoRecusadoError(503, "O agente está fora do ar agora. Tente de novo em instantes.")
     caso = aberto.caso
     marcacao = Marcacao()
     nomes = [*_nomes_do_caso(supabase, caso), *_quem_relatou(supabase, caso)]
@@ -546,24 +508,17 @@ def sugerir_correcoes_de_processo(supabase, aberto: CasoAberto) -> list[str]:
     texto = _relatorio_marcado(supabase, caso, marcacao, nomes)
     if texto:
         partes.append(f"<relatorio_de_apuracao>\n{texto}\n</relatorio_de_apuracao>")
+    lista = _objeto_do_agente(PROMPT_DA_CORRECAO, "\n\n".join(partes), NAO_DEVOLVEU_AS_CORRECOES).get("correcoes")
     try:
-        bruto = _pedir_ao_agente_da_correcao(
-            _cliente_do_agente_da_correcao(), load_prompt(PROMPT_DA_CORRECAO), "\n\n".join(partes)
-        )
-    except Exception as exc:  # noqa: BLE001 (o erro da API vira a recusa da tela)
-        logger.warning("[Conduta] Agente da correção de processo não respondeu (%s)", type(exc).__name__)
-        raise RetornoRecusadoError(503, "O agente não respondeu. Tente de novo em instantes.") from exc
-    try:
-        lista = _objeto(bruto or "").get("correcoes")
         itens = [
             _MARCADOR.sub(ALGUEM, _limpo(item))
             for item in (lista if isinstance(lista, list) else [])
             if str(item).strip()
         ][:MAX_CORRECOES]
     except (ValueError, KeyError, TypeError) as exc:
-        raise RetornoRecusadoError(502, "O agente não devolveu as correções. Peça de novo.") from exc
+        raise RetornoRecusadoError(502, NAO_DEVOLVEU_AS_CORRECOES) from exc
     if not itens:
-        raise RetornoRecusadoError(502, "O agente não devolveu as correções. Peça de novo.")
+        raise RetornoRecusadoError(502, NAO_DEVOLVEU_AS_CORRECOES)
     itens = sanitizar_estrutura(itens)
     versao = max((s["versao"] for s in _sugeridas(supabase, caso["id"])), default=0) + 1
     trilha.registrar(
@@ -575,7 +530,7 @@ def sugerir_correcoes_de_processo(supabase, aberto: CasoAberto) -> list[str]:
             "versao": versao,
             "itens_cifrado": cifra.cifrar_texto(json.dumps(itens, ensure_ascii=False)),
             "autor_id": aberto.autor_id,
-            "criado_em": agora_utc().isoformat(),
+            "criado_em": relogio.agora().isoformat(),
         }
     ).execute()
     return itens
@@ -612,7 +567,7 @@ def escolher_correcao(
                 "responsavel_cifrado": cifra.cifrar_texto(responsavel),
                 "prazo_em": prazo_em.isoformat(),
                 "escolhida_por": aberto.autor_id,
-                "escolhida_em": agora_utc().isoformat(),
+                "escolhida_em": relogio.agora().isoformat(),
             }
         )
         .execute()

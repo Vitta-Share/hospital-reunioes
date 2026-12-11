@@ -31,6 +31,10 @@ export interface AdminUsuario {
   perfil_conduta?: PerfilConduta | null;
   /** O Responsável técnico do hospital, uma pessoa só (ADR 0112; issue #2248). */
   responsavel_tecnico?: boolean;
+  /** A diretora médica, uma pessoa só; a designação dos casos graves a oferece (issue #2528). */
+  diretora_medica?: boolean;
+  /** O DP/RH preenche o Setor das pessoas (ADR 0126, decisão 9; issue #2612). */
+  perfil_cadastro?: "dp_rh" | null;
   /** O registro profissional (issue #1765). */
   conselho_profissional?: string | null;
   registro_profissional?: string | null;
@@ -81,6 +85,10 @@ export interface AdminUsuarioPayload {
   perfil_conduta?: PerfilConduta | null;
   /** Marcar desmarca quem estava; `false` desmarca. */
   responsavel_tecnico?: boolean;
+  /** Marcar desmarca quem estava; `false` desmarca. */
+  diretora_medica?: boolean;
+  /** `null` explícito tira o perfil do DP/RH. */
+  perfil_cadastro?: "dp_rh" | null;
   reason?: string;
 }
 

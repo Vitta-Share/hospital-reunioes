@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bot, Send, X } from "lucide-react";
 
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { FALHA_DA_CONVERSA, perguntarAoAssistente, type FalaDoAssistente } from "@/lib/assistente-do-app/conversa";
 
 import { RoteiroDoBug } from "./RoteiroDoBug";
@@ -17,8 +18,19 @@ import { RoteiroDoBug } from "./RoteiroDoBug";
  * #2275), que vira Demanda. Cancelar o relato, terminar o envio ou fechar o
  * painel devolvem as sugestões e o campo livre.
  *
- * No celular, sobe acima da barra inferior (`BottomNav`).
+ * No celular, sobe acima da barra inferior (`BottomNav`). Com o visual novo,
+ * nada flutua sobre a barra (PLATAFORMA.md 3.3, issue #2462): no celular o
+ * robô sai e o Assistente abre pelo item do rodapé do menu.
  */
+
+/** O evento que o item "Assistente" do menu do celular dispara. */
+const EVENTO_DE_ABRIR = "abrir-assistente-do-app";
+
+/** Abre o painel do Assistente de fora dele (o rodapé do menu do celular). */
+export function abrirAssistenteDoApp(): void {
+  window.dispatchEvent(new Event(EVENTO_DE_ABRIR));
+}
+
 export function AssistenteDoApp() {
   const { participante } = useCurrentParticipante();
   const [aberto, setAberto] = useState(false);
@@ -28,6 +40,13 @@ export function AssistenteDoApp() {
   const [erro, setErro] = useState<string | null>(null);
   const [relatando, setRelatando] = useState(false);
   const campo = useRef<HTMLTextAreaElement>(null);
+  const visualNovo = useVisualNovo();
+
+  useEffect(() => {
+    const abrir = () => setAberto(true);
+    window.addEventListener(EVENTO_DE_ABRIR, abrir);
+    return () => window.removeEventListener(EVENTO_DE_ABRIR, abrir);
+  }, []);
 
   function fecharOPainel() {
     setAberto(false);
@@ -156,7 +175,9 @@ export function AssistenteDoApp() {
         onClick={() => (aberto ? fecharOPainel() : setAberto(true))}
         aria-label="Assistente do app"
         aria-expanded={aberto}
-        className="w-12 h-12 rounded-full bg-primary text-white shadow-premium-strong flex items-center justify-center hover:bg-primary/90 transition-colors"
+        className={`w-12 h-12 rounded-full bg-primary text-white shadow-premium-strong flex items-center justify-center hover:bg-primary/90 transition-colors ${
+          visualNovo ? "max-md:hidden" : ""
+        }`}
       >
         <Bot className="w-6 h-6" strokeWidth={1.75} />
       </button>

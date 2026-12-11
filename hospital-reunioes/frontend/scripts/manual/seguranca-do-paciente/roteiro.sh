@@ -51,6 +51,10 @@ esperar() {
 
 clicar() { pw run-code "async page => { await page.$1.click(); await page.waitForTimeout(500) }"; }
 
+# Escolhe pelo rótulo numa lista, dentro de um `pw run-code`: o Select do design
+# system é um combobox (abre e clica na opção); o select nativo vai pelo selectOption.
+ESCOLHER="const escolher = async (alvo, rotulo) => { if (await alvo.evaluate(e => e.tagName) === 'SELECT') { await alvo.selectOption({ label: rotulo }); return; } await alvo.click(); await page.getByRole('option', { name: rotulo, exact: true }).click(); await page.waitForTimeout(200); };"
+
 # Fotografa a tela, a página inteira ou um pedaço dela (um localizador do
 # Playwright, a partir de `page.`), e salva o PNG ao lado do Markdown.
 print_tela() { pw screenshot --filename="$SAIDA/$1"; echo "  $1"; }
@@ -125,7 +129,8 @@ pw run-code "async page => { await page.getByRole('navigation').getByRole('link'
 print_tela "membros.png"
 clicar "getByRole('button', { name: 'Cadastrar membro' })"
 pw run-code "async page => {
-  await page.locator('#nsp-novo-pessoa').selectOption({ label: '$(seed "['cadastro']['pessoa']")' });
+  $ESCOLHER
+  await escolher(page.locator('#nsp-novo-pessoa'), '$(seed "['cadastro']['pessoa']")');
   await page.locator('#nsp-novo-area').fill('$(seed "['cadastro']['area']")');
   await page.locator('#nsp-novo-conselho_profissional').fill('$(seed "['cadastro']['conselho']")');
   await page.locator('#nsp-novo-registro_profissional').fill('$(seed "['cadastro']['registro']")');
@@ -155,7 +160,8 @@ esperar "Aguardando assinatura"
 print_pagina "documentos.png"
 clicar "getByRole('button', { name: 'Publicar versão nova' })"
 pw run-code "async page => {
-  await page.locator('#documento-tipo').selectOption('regimento');
+  $ESCOLHER
+  await escolher(page.locator('#documento-tipo'), 'Regimento');
   await page.locator('#documento-titulo').fill('$(seed "['regimento']['titulo']")');
   await page.locator('#documento-texto').fill($(python3 -c "import json,sys; print(json.dumps(json.load(open(sys.argv[1]))['regimento']['texto'], ensure_ascii=False))" "$SEED"));
   await page.getByLabel('Material (pede nova assinatura do Termo)').check();
@@ -207,19 +213,32 @@ pw goto "$BASE/reunioes/exemplo-reuniao-assinada"
 esperar "Baixar a ata assinada"
 print_topo "getByRole('region', { name: 'Ata do Núcleo' })" 330 "ata-assinada.png"
 
-# Notificar um incidente (#2003): o formulário sem login, da primeira tela ao
-# protocolo. O envio recebe o protocolo de exemplo da tabela, e nada se grava.
+# Notificar um incidente (#2003, #2539): a trilha do QR sem login, do botão do
+# dia a dia ao protocolo. O envio recebe o protocolo de exemplo da tabela, e
+# nada se grava.
 pw goto "$BASE/notificar"
-esperar "O que aconteceu"
+esperar "O que mais parece com o que aconteceu?"
 pw run-code "async page => {
-  await page.locator('#nsp-relato').fill('$(seed "['notificacao']['relato']")');
-  await page.locator('#nsp-leito').fill('$(seed "['notificacao']['leito']")');
+  const form = page.getByRole('form', { name: 'Notificação de incidente' });
+  await form.getByRole('button', { name: '$(roteiro trilha_botao)', exact: true }).click();
+  await form.getByRole('button', { name: '$(roteiro trilha_processo)', exact: true }).click();
+  await form.getByRole('button', { name: '$(roteiro trilha_problema)', exact: true }).click();
 }"
-print "getByRole('form', { name: 'Notificação de incidente' })" "notificar-o-que-aconteceu.png"
+print "getByRole('form', { name: 'Notificação de incidente' })" "notificar-trilha.png"
 pw run-code "async page => {
   const form = page.getByRole('form', { name: 'Notificação de incidente' });
   await form.getByRole('button', { name: 'Continuar' }).click();
-  await page.locator('#nsp-setor').selectOption({ label: 'Nutrição' });
+  await page.locator('#nsp-relato').fill('$(seed "['notificacao']['relato']")');
+  await form.getByRole('button', { name: 'Sim', exact: true }).click();
+  await page.locator('#nsp-paciente-nome').fill('$(seed "['notificacao']['paciente']")');
+  await page.locator('#nsp-paciente-leito').fill('$(seed "['notificacao']['leito']")');
+}"
+print "getByRole('form', { name: 'Notificação de incidente' })" "notificar-relato-e-paciente.png"
+pw run-code "async page => {
+  $ESCOLHER
+  const form = page.getByRole('form', { name: 'Notificação de incidente' });
+  await form.getByRole('button', { name: 'Continuar' }).click();
+  await escolher(page.locator('#nsp-setor'), 'Nutrição');
   await form.getByRole('button', { name: 'Manhã' }).click();
   await form.getByRole('button', { name: 'Continuar' }).click();
   await form.getByRole('button', { name: 'Não chegou' }).click();
@@ -248,7 +267,8 @@ esperar "Registro rápido"
 pw run-code "async page => {
   const registro = page.getByRole('region', { name: 'Registro rápido' });
   await registro.locator('#nsp-rr-relato').fill('$(seed "['registro_rapido']['relato']")');
-  await registro.locator('#nsp-rr-setor').selectOption({ label: 'CTI Adulto' });
+  $ESCOLHER
+  await escolher(registro.locator('#nsp-rr-setor'), 'CTI Adulto');
   await registro.getByRole('button', { name: 'Ronda' }).click();
 }"
 print "getByRole('region', { name: 'Registro rápido' })" "registro-rapido.png"
@@ -264,20 +284,33 @@ print_tela "fila-de-triagem.png"
 pw goto "$MODULO/notificacoes/$(roteiro caso_da_triagem)/triagem"
 esperar "Classificar manualmente"
 pw run-code "async page => {
+  $ESCOLHER
   await page.locator('#triagem-assunto').fill('$(seed "['triagem']['assunto']")');
-  await page.locator('#triagem-natureza').selectOption('evento_adverso');
-  await page.locator('#triagem-dano').selectOption('leve');
-  await page.locator('#triagem-categoria').selectOption('QUE');
+  await escolher(page.locator('#triagem-natureza'), 'Evento adverso');
+  await escolher(page.locator('#triagem-dano'), 'Leve');
+  await escolher(page.locator('#triagem-destino'), 'Notivisa, formulário do Núcleo');
+  await escolher(page.locator('#triagem-tipo'), '$(roteiro tipo_da_queda)');
+  // A pergunta de uma opção é lista; a de várias, caixas de marcar.
+  const sublista = $(python3 "$AQUI/respostas.py" --roteiro | python3 -c "import json,sys; print(json.dumps(list(json.load(sys.stdin)['sublista_da_queda'].values()), ensure_ascii=False))");
+  for (const [i, valor] of sublista.entries()) {
+    if (Array.isArray(valor)) for (const opcao of valor) await page.getByLabel(opcao, { exact: true }).check();
+    else await escolher(page.locator('#triagem-sublista-' + i), valor);
+  }
   await page.locator('#triagem-incidente').fill('$(seed "['triagem']['incidente']")');
-  await page.locator('#triagem-evento').selectOption('nao');
-  await page.locator('#triagem-protocolo').selectOption('quedas');
-  await page.getByText('3ª ocorrência desta categoria neste setor em 60 dias').waitFor();
+  await escolher(page.locator('#triagem-evento'), 'Não');
+  await escolher(page.locator('#triagem-protocolo'), 'Quedas');
+  await page.getByText('3ª ocorrência deste tipo neste setor em 60 dias').waitFor();
   await page.evaluate(() => window.scrollTo(0, 0));
 }"
 print_topo "locator('div.grid').filter({ has: page.getByRole('region', { name: 'Classificar manualmente' }) }).last()" 1150 "triagem-manual.png"
 pw goto "$MODULO/notificacoes/$(roteiro caso_classificado)"
 esperar "Prazos"
 print "locator('article')" "prazos-do-caso.png"
+esperar "Quem investiga"
+print "getByTestId('designacao-do-caso')" "quem-investiga.png"
+pw goto "$MODULO/notificacoes/$(roteiro caso_da_queda)"
+esperar "Notificações parecidas"
+print "getByTestId('notificacoes-parecidas')" "mesmo-incidente.png"
 
 # Encaminhar uma notificação: o formulário e o Recebido do setor.
 pw goto "$MODULO/notificacoes/$(roteiro caso_encaminhado)/triagem"
@@ -287,10 +320,41 @@ clicar "getByRole('button', { name: 'Encaminhar', exact: true })"
 pw run-code "async page => {
   const secao = page.getByRole('region', { name: 'Encaminhar' });
   await secao.getByLabel('Segurança do Trabalho', { exact: true }).check();
-  await secao.locator('#setor-do-seguranca_do_trabalho').selectOption({ label: 'Segurança do Trabalho' });
+  $ESCOLHER
+  await escolher(secao.locator('#setor-do-seguranca_do_trabalho'), 'Segurança do Trabalho');
   await secao.locator('#motivo-do-encaminhamento').fill('$(seed "['encaminhamento']['motivo']")');
 }"
 print "getByRole('region', { name: 'Encaminhar' })" "encaminhar.png"
+
+# O ok da Farmácia (#2533): a tela do link do e-mail, com o número do VigiMed digitado.
+pw goto "$BASE/notificacao-externa/$(roteiro encaminhamento_externo)"
+esperar "Dar o ok"
+pw run-code "async page => { await page.locator('#numero-no-destino').fill('$(seed "['notivisa']['numero_no_vigimed']")') }"
+print "locator('article')" "ok-da-notificacao-externa.png"
+
+# Notificar na Anvisa (#2535): a fila e a Ficha do Notivisa da queda.
+pw goto "$MODULO/notivisa"
+esperar "Seções 5 a 10"
+print "locator('ul').filter({ has: page.getByText('Seções 5 a 10') })" "fila-do-notivisa.png"
+pw goto "$MODULO/notivisa/$(roteiro caso_da_queda)"
+esperar "Número do Notivisa"
+print_topo "locator('div.space-y-4').filter({ has: page.getByRole('heading', { name: 'Número do Notivisa' }) }).last()" 1100 "ficha-do-notivisa.png"
+
+# Investigar um caso (#2537, #2538): o roteiro do agente, o retorno em camadas e
+# a revisão de exemplo, que acha o retorno insuficiente. Nada se grava.
+pw goto "$BASE/investigacoes/$(roteiro caso_da_queda)"
+esperar "Roteiro do agente"
+print "getByRole('region', { name: 'Roteiro' })" "investigacao-roteiro.png"
+print_topo "getByRole('region', { name: 'Retorno' })" 1100 "investigacao-retorno.png"
+clicar "getByRole('button', { name: 'Concluir a investigação' })"
+esperar "Quer corrigir antes de concluir?"
+print "getByRole('region', { name: 'Revisão do agente' })" "revisao-do-agente.png"
+
+# A Presidência devolve a investigação concluída depois do aviso (#2538).
+pw goto "$MODULO/notificacoes/$(roteiro caso_da_queda)"
+esperar "Concluída depois de aviso"
+pw run-code "async page => { await page.getByLabel('Motivo da devolução').fill('$(seed "['notivisa']['motivo_da_devolucao']")') }"
+print "getByTestId('designacao-do-caso')" "devolver-investigacao.png"
 
 # Registrar a ausência da Presidência: a ficha do suplente.
 pw goto "$MODULO/membros"

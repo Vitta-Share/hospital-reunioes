@@ -38,10 +38,10 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
-from app.services import github_client, tecnologia_avisos, tecnologia_envio_aos_desenvolvedores
+from app.services import github_client, relogio, tecnologia_avisos, tecnologia_envio_aos_desenvolvedores
 from app.services.github_client import PROJETO_HOSPITAL
 from app.services.registro_do_deploy import subida_de_cada_issue
 from app.services.tecnologia import (
@@ -140,7 +140,7 @@ def mudanca_da_foto(foto: dict[str, Any], *, versao_em_producao: str | None = No
         # derivado da label da raiz, volta a falso quando a label sai.
         "plano_validado": LABEL_PLANO_VALIDADO in (foto.get("labels") or []),
         "github_foto": foto,
-        "github_sincronizado_em": datetime.now(UTC).isoformat(),
+        "github_sincronizado_em": relogio.agora().isoformat(),
     }
 
 
@@ -178,7 +178,7 @@ def demonstracao_nova(foto: dict[str, Any], demanda: dict[str, Any]) -> dict[str
     url = foto.get(github_client.FATO_DEMONSTRACAO)
     if not url or url == demanda.get("demonstracao_url"):
         return {}
-    return {"demonstracao_url": url, "demonstracao_em": datetime.now(UTC).isoformat()}
+    return {"demonstracao_url": url, "demonstracao_em": relogio.agora().isoformat()}
 
 
 def apresentacao_nova(foto: dict[str, Any], demanda: dict[str, Any]) -> dict[str, Any]:

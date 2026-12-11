@@ -24,8 +24,9 @@ from supabase import Client
 from app.dependencies import get_supabase_client, require_recurso_nsp
 from app.limiter import limiter
 from app.routers.seguranca_do_paciente_membros import _aberta, _nucleo_id, _participacao, _responder
+from app.services import relogio
 from app.services.seguranca_do_paciente import termo
-from app.services.seguranca_do_paciente.permissao import hoje_em_sao_paulo, id_do_nucleo, participacoes_vigentes
+from app.services.seguranca_do_paciente.permissao import id_do_nucleo, participacoes_vigentes
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +50,7 @@ class Liberacao(BaseModel):
 def _pendente(supabase, participacao: dict) -> None:
     """Sem assinatura, ou com um Termo novo pedido depois dela (issue #1769)."""
     _aberta(participacao)
-    if not termo.novo_termo_pendente(participacao, termo.revisao_material_em(supabase), hoje_em_sao_paulo()):
+    if not termo.novo_termo_pendente(participacao, termo.revisao_material_em(supabase), relogio.hoje()):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_JA_ASSINADO)
 
 
@@ -149,12 +150,7 @@ async def meu_termo(
     Participação vigente, e o link do documento, quando ele já foi gerado."""
     nucleo_id = id_do_nucleo(supabase)
     linhas = (
-        (
-            participacoes_vigentes(supabase, nucleo_id, hoje_em_sao_paulo())
-            .eq("participante_id", me["id"])
-            .execute()
-            .data
-        )
+        (participacoes_vigentes(supabase, nucleo_id, relogio.hoje()).eq("participante_id", me["id"]).execute().data)
         if nucleo_id
         else []
     ) or []

@@ -1,9 +1,15 @@
 "use client";
 
-import { useId, type InputHTMLAttributes } from "react";
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type TextareaHTMLAttributes,
+} from "react";
 import { Check, CircleX } from "lucide-react";
 
 import { ANEL_MOSTRADO, ANEL_NO_FOCO } from "./anelDeFoco";
+import { Select } from "./Select";
 
 /**
  * O campo de formulário do design system do hospital (issue #2391, ADR 0118),
@@ -28,6 +34,8 @@ export interface CampoProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   ajuda?: string;
   estado?: EstadoDoCampo;
   mostrarEstado?: EstadoMostradoDoCampo;
+  /** O botão que fica na mesma linha do campo, à direita (o "Mostrar" da senha). */
+  aoLado?: ReactNode;
 }
 
 const INATIVO = "bg-[var(--cor-superficie-rebaixada)] border-[color:var(--cor-borda-controle)]";
@@ -67,6 +75,7 @@ export function Campo({
   id,
   className = "",
   readOnly,
+  aoLado,
   ...resto
 }: CampoProps) {
   const gerado = useId();
@@ -93,7 +102,7 @@ export function Campo({
       >
         {rotulo}
       </label>
-      <div className="relative flex">
+      <div className={aoLado ? "relative flex gap-[var(--espaco-2)]" : "relative flex"}>
         <input
           id={idDoCampo}
           className={classe}
@@ -112,6 +121,7 @@ export function Campo({
             className="pointer-events-none absolute right-[var(--espaco-3)] top-1/2 -translate-y-1/2 text-[color:var(--cor-sucesso-solido)]"
           />
         )}
+        {aoLado}
       </div>
       {ajuda && (
         <span
@@ -124,6 +134,88 @@ export function Campo({
           {ajuda}
         </span>
       )}
+    </div>
+  );
+}
+
+const ROTULO_DO_CAMPO =
+  "[font:var(--texto-rotulo)] uppercase tracking-[var(--entreletra-caixa-alta)] text-[color:var(--cor-texto-titulo)]";
+const AJUDA_DO_CAMPO = "-mt-[var(--espaco-1)] [font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]";
+const CAIXA_DO_CAMPO =
+  "w-full min-w-0 px-[var(--espaco-3)] rounded-[var(--raio)] border-[length:var(--espessura-borda)] border-solid " +
+  "[font:var(--texto-corpo)] normal-case tracking-normal placeholder:text-[color:var(--cor-texto-secundario)] " +
+  `${INATIVO} ${AO_PASSAR} text-[color:var(--cor-texto)] ${ANEL_NO_FOCO} ` +
+  "disabled:bg-[var(--cor-acao-desabilitado)] disabled:text-[color:var(--cor-texto-sobre-desabilitado)] disabled:cursor-not-allowed";
+
+/**
+ * A área de texto do design system (issue #2463): a mesma pintura do `Campo`,
+ * com o rótulo fixo acima e a ajuda abaixo, para o relato das telas públicas.
+ */
+export function AreaDeTexto({
+  rotulo,
+  ajuda,
+  id,
+  className = "",
+  ...resto
+}: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "children"> & { rotulo: ReactNode; ajuda?: ReactNode }) {
+  const gerado = useId();
+  const idDoCampo = id ?? `area-${gerado}`;
+  return (
+    <div className="flex min-w-0 flex-col gap-[var(--espaco-2)]">
+      <label htmlFor={idDoCampo} className={ROTULO_DO_CAMPO}>
+        {rotulo}
+      </label>
+      <textarea
+        id={idDoCampo}
+        aria-describedby={ajuda ? `${idDoCampo}-ajuda` : undefined}
+        className={`${CAIXA_DO_CAMPO} min-h-[144px] resize-y py-[var(--espaco-3)] ${className}`}
+        {...resto}
+      />
+      {ajuda && (
+        <span id={`${idDoCampo}-ajuda`} className={AJUDA_DO_CAMPO}>
+          {ajuda}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A escolha numa lista com o rótulo do `Campo` (issue #2463): o `Select` da
+ * casa (ADR 0012), com o rótulo fixo acima e a ajuda abaixo.
+ */
+export function CampoDeEscolha({
+  rotulo,
+  ajuda,
+  id,
+  opcoes,
+  vazio = "Escolha",
+  value,
+  onChange,
+}: {
+  rotulo: ReactNode;
+  ajuda?: ReactNode;
+  id?: string;
+  opcoes: readonly { valor: string; rotulo: string }[];
+  vazio?: string;
+  value: string;
+  onChange: (valor: string) => void;
+}) {
+  const gerado = useId();
+  const idDoCampo = id ?? `escolha-${gerado}`;
+  return (
+    <div className="flex min-w-0 flex-col gap-[var(--espaco-2)]">
+      <label htmlFor={idDoCampo} className={ROTULO_DO_CAMPO}>
+        {rotulo}
+      </label>
+      <Select
+        id={idDoCampo}
+        size="lg"
+        value={value}
+        onChange={onChange}
+        options={[{ value: "", label: vazio }, ...opcoes.map((o) => ({ value: o.valor, label: o.rotulo }))]}
+      />
+      {ajuda && <span className={AJUDA_DO_CAMPO}>{ajuda}</span>}
     </div>
   );
 }

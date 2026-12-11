@@ -182,3 +182,60 @@ describe("as abas por teclado", () => {
     expect(aoTrocar).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * A variante `link` (issue #2464): as abas do módulo, cada uma uma tela com
+ * endereço próprio (`abas-modulo` do site do diretor). São links numa
+ * navegação, com `aria-current="page"` na tela aberta, o contador ao lado do
+ * nome e o contador vermelho quando a aba tem algo vencido. No celular a
+ * fileira rola de lado dentro da própria caixa.
+ */
+describe("as abas de link", () => {
+  const DO_MODULO = [
+    { id: "painel", rotulo: "Painel", href: "/nsp" },
+    { id: "notificacoes", rotulo: "Notificações", href: "/nsp/notificacoes", contador: 12 },
+    { id: "triagem", rotulo: "Triagem", href: "/nsp/triagem", contador: 3, vencido: true },
+  ];
+
+  it("são links numa navegação com nome, e só a tela aberta tem aria-current", () => {
+    render(<Abas variante="link" rotulo="Telas do módulo" abas={DO_MODULO} atual="notificacoes" />);
+
+    const nav = screen.getByRole("navigation", { name: "Telas do módulo" });
+    const links = Array.from(nav.querySelectorAll("a"));
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/nsp", "/nsp/notificacoes", "/nsp/triagem"]);
+    expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "page", null]);
+    expect(screen.queryByRole("tab")).toBeNull();
+  });
+
+  it("mostra o contador ao lado do nome, e vermelho só na aba com algo vencido", () => {
+    render(<Abas variante="link" rotulo="Telas do módulo" abas={DO_MODULO} atual="painel" />);
+
+    const notificacoes = screen.getByRole("link", { name: /notificações/i });
+    const triagem = screen.getByRole("link", { name: /triagem/i });
+    expect(notificacoes.querySelector("[data-contador]")?.textContent).toBe("12");
+    expect(screen.getByRole("link", { name: "Painel" }).querySelector("[data-contador]")).toBeNull();
+
+    const vermelho = triagem.querySelector("[data-contador]") as HTMLElement;
+    expect(vermelho.getAttribute("data-vencido")).toBe("");
+    expect(vermelho.style.background).toBe("var(--cor-critico-solido)");
+    expect((notificacoes.querySelector("[data-contador]") as HTMLElement).style.background).not.toBe(
+      "var(--cor-critico-solido)",
+    );
+  });
+
+  it("a tela aberta fica cheia na cor de ação", () => {
+    render(<Abas variante="link" rotulo="Telas do módulo" abas={DO_MODULO} atual="painel" />);
+
+    expect(screen.getByRole("link", { name: "Painel" }).style.background).toBe("var(--cor-acao)");
+    expect(screen.getByRole("link", { name: /notificações/i }).style.background).toBe("transparent");
+  });
+
+  it("no celular, a fileira não quebra e rola dentro da caixa", () => {
+    render(<Abas variante="link" rotulo="Telas do módulo" abas={DO_MODULO} atual="painel" />);
+
+    const nav = screen.getByRole("navigation", { name: "Telas do módulo" });
+    expect(nav.style.overflowX).toBe("auto");
+    expect(nav.style.maxWidth).toBe("100%");
+    expect(nav.style.flexWrap).toBe("nowrap");
+  });
+});

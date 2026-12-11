@@ -29,6 +29,8 @@ EXCECOES = {
     # O formulário público: o QR e o endereço, sem login.
     "POST /nsp/publico/notificacoes",
     "GET /nsp/publico/setores",
+    # Os botões e as perguntas da trilha do QR (issue #2530).
+    "GET /nsp/publico/trilha",
     # O botão "Notificar incidente", que todo usuário logado vê.
     "POST /nsp/notificacoes",
     # O acompanhamento público, pelo protocolo e pelo código ou contato.
@@ -42,6 +44,18 @@ EXCECOES = {
     # Recebido sem login. O token é a credencial, e o banco guarda só o hash.
     "GET /nsp/recebimento/{token}",
     "POST /nsp/recebimento/{token}/recebido",
+    # O ok da notificação externa (issue #2533): o titular da Farmácia e o da
+    # CCIH não são do Núcleo. Pede login, e o serviço confere quem responde
+    # pelo setor (ou a Presidência, na transfusão).
+    "GET /nsp/notificacao-externa/{encaminhamento_id}",
+    "POST /nsp/notificacao-externa/{encaminhamento_id}/ok",
+    # A investigação (issue #2536): abre com login, para quem a designação
+    # aponta (investigador ou colaborador), mesmo de fora do Núcleo.
+    "GET /nsp/investigacoes/{caso_id}",
+    # O retorno e a conclusão (issue #2537): a mesma regra da designação, e
+    # só quem investiga conclui.
+    "PUT /nsp/investigacoes/{caso_id}/retorno",
+    "POST /nsp/investigacoes/{caso_id}/conclusao",
 }
 
 # As rotas com "nsp" no caminho que moram noutro módulo, com o gate dele: a

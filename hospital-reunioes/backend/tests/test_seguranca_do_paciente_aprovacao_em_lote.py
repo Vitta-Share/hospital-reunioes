@@ -32,6 +32,7 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_seguranca_do_paciente_notificacoes import (  # noqa: E402
     DIRETOR_EXECUTIVO,
     PRESIDENTE,
@@ -165,7 +166,7 @@ def _com_leves_confirmados(sem_ajuste: int, com_ajuste: int) -> _BancoDaRecalibr
 
 
 def _ligar(banco, monkeypatch, pessoa=DIRETOR_EXECUTIVO):
-    monkeypatch.setattr(recalibracao_router, "agora_utc", lambda: AGORA)
+    parar_relogio(monkeypatch, AGORA)
     return _cliente(banco, pessoa).post("/api/nsp/recalibracao/30", json={"decisao": "ligar_lote"})
 
 

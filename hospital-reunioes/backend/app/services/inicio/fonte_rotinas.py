@@ -20,7 +20,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 
 from app.dependencies import reunioes_ocultas, tem_acesso_reunioes
-from app.services import rotina_service
+from app.services import relogio, rotina_service
 from app.services.inicio.regras import FUSO
 
 ROTULO = "as Rotinas"
@@ -99,7 +99,7 @@ def itens(supabase, me: dict, agora: datetime | None = None) -> list[dict]:
     Facilitador."""
     if not tem_acesso_reunioes(me):
         return []
-    hoje = (agora or datetime.now(FUSO)).astimezone(FUSO).date()
+    hoje = (agora or relogio.agora().astimezone(FUSO)).astimezone(FUSO).date()
     return _verificacoes(supabase, me, hoje) + _frequencias_a_escolher(supabase, me) + _a_revisar(supabase, me)
 
 

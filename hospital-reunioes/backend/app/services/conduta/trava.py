@@ -25,12 +25,10 @@ import uuid
 from postgrest.exceptions import APIError
 
 from app.config import settings
-from app.services import storage
+from app.services import agente_de_texto, relogio, storage
+from app.services.agente_de_texto import AgenteDeTextoError
 from app.services.conduta import ata, cifra, depoimentos, membros, relatorio, trilha
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import agora_utc
-from app.services.ia_chaves import ClienteDaAnthropic
-from app.services.prompt_loader import load_prompt
 from app.utils.text_sanitizer import sanitizar_travessao
 
 logger = logging.getLogger(__name__)
@@ -69,6 +67,7 @@ LIMITE_DA_CIENCIA = 30 * _MB
 
 MAX_TOKENS = 2048
 TEMPO_LIMITE_S = 90.0
+NAO_DEVOLVEU_A_LISTA = "O agente não devolveu a lista. Preencha de novo."
 
 
 class TravaRecusadaError(Exception):
@@ -223,7 +222,7 @@ def confirmar(supabase, aberto: CasoAberto, item: str) -> dict:
                     "caso_id": caso["id"],
                     "item": item,
                     "participante_id": aberto.autor_id,
-                    "confirmado_em": agora_utc().isoformat(),
+                    "confirmado_em": relogio.agora().isoformat(),
                 }
             )
             .execute()
@@ -272,7 +271,7 @@ def anexar_ciencia(supabase, aberto: CasoAberto, nome: str, conteudo: bytes) -> 
                 "tamanho_bytes": len(conteudo),
                 "codigo_integridade": trilha.codigo_de_integridade(conteudo),
                 "enviado_por": aberto.autor_id,
-                "enviado_em": agora_utc().isoformat(),
+                "enviado_em": relogio.agora().isoformat(),
             }
         ).execute()
     except APIError:
@@ -328,28 +327,9 @@ def montar_mensagem_da_trava(supabase, caso: dict, situacao_do_voto) -> tuple[st
     return "\n\n".join(partes), marcadores
 
 
-def _cliente_do_agente_da_trava() -> ClienteDaAnthropic:
-    return ClienteDaAnthropic(max_retries=0, timeout=TEMPO_LIMITE_S)
-
-
-def _pedir_ao_agente_da_trava(cliente, sistema: str, mensagem: str) -> str | None:
-    """Uma chamada ao modelo. None quando ele recusa ou corta no teto."""
-    resposta = cliente.messages.create(
-        model=settings.conduta_agente_modelo,
-        max_tokens=MAX_TOKENS,
-        system=sistema,
-        messages=[{"role": "user", "content": mensagem}],
-    )
-    if resposta.stop_reason in ("refusal", "max_tokens"):
-        return None
-    return "".join(bloco.text for bloco in resposta.content if bloco.type == "text").strip()
-
-
-def _itens_do_agente_da_trava(bruto: str, marcadores: relatorio.Marcadores) -> list[dict]:
+def _itens_do_agente_da_trava(objeto: dict, marcadores: relatorio.Marcadores) -> list[dict]:
     """Os sete itens, na ordem da lista, com os nomes de volta. Item que falta
     ou vem torto derruba a resposta inteira."""
-    inicio, fim = bruto.find("{"), bruto.rfind("}")
-    objeto = json.loads(bruto[inicio : fim + 1] if 0 <= inicio < fim else bruto)
     por_item = {i.get("item"): i for i in objeto["itens"] if isinstance(i, dict)}
     itens = []
     for item, _ in ITENS:
@@ -363,21 +343,22 @@ def preencher_trava_de_robustez(supabase, aberto: CasoAberto) -> dict:
     """O botão PREENCHER TRAVA: o agente preenche a lista, e o preenchimento
     entra como versão nova. Roda no executor da IA."""
     atual = _exigir_votante(supabase, aberto)
-    if not settings.anthropic_api_key:
-        raise TravaRecusadaError(503, "O agente está fora do ar agora. Tente de novo em instantes.")
     caso = aberto.caso
     mensagem, marcadores = montar_mensagem_da_trava(supabase, caso, atual)
     try:
-        bruto = _pedir_ao_agente_da_trava(
-            _cliente_do_agente_da_trava(), load_prompt("conduta_trava_de_robustez"), mensagem
+        objeto = agente_de_texto.pedir_json(
+            "conduta_trava_de_robustez",
+            mensagem,
+            modelo=settings.conduta_agente_modelo,
+            max_tokens=MAX_TOKENS,
+            tempo_limite=TEMPO_LIMITE_S,
         )
-    except Exception as exc:  # noqa: BLE001 (o erro da API vira a recusa da tela)
-        logger.warning("[Conduta] Agente da trava não respondeu (%s)", type(exc).__name__)
-        raise TravaRecusadaError(503, "O agente não respondeu. Tente de novo em instantes.") from exc
+    except AgenteDeTextoError as erro:
+        raise TravaRecusadaError(*relatorio.recusa_do_agente(erro, NAO_DEVOLVEU_A_LISTA)) from erro
     try:
-        itens = _itens_do_agente_da_trava(bruto or "", marcadores)
+        itens = _itens_do_agente_da_trava(objeto, marcadores)
     except (ValueError, KeyError, TypeError) as exc:
-        raise TravaRecusadaError(502, "O agente não devolveu a lista. Preencha de novo.") from exc
+        raise TravaRecusadaError(502, NAO_DEVOLVEU_A_LISTA) from exc
     ultimo = _ultimo_preenchimento(supabase, caso["id"])
     versao = (ultimo["versao"] if ultimo else 0) + 1
     cifrado = cifra.cifrar_texto(json.dumps(itens, ensure_ascii=False))
@@ -391,7 +372,7 @@ def preencher_trava_de_robustez(supabase, aberto: CasoAberto) -> dict:
                     "versao": versao,
                     "itens_cifrado": cifrado,
                     "autor_id": aberto.autor_id,
-                    "criado_em": agora_utc().isoformat(),
+                    "criado_em": relogio.agora().isoformat(),
                 }
             )
             .execute()

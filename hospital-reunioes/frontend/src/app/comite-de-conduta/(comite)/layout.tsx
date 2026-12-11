@@ -4,6 +4,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { requireComiteDeCondutaAccess } from "@/lib/conduta/guard";
 import { precisaDaApresentacao } from "@/lib/conduta/guia";
 import { createClient } from "@/lib/supabase/server";
+import { ModuloDaConduta } from "@/components/conduta/ModuloDaConduta";
 
 /**
  * Layout da área /comite-de-conduta (issue #1824, ADR 0097): AppShell e o
@@ -34,7 +35,7 @@ export default async function ComiteDeCondutaLayout({ children }: { children: Re
 
   return (
     <AppShell userName={nome} userEmail={user.email}>
-      {children}
+      <ModuloDaConduta>{children}</ModuloDaConduta>
       {precisaDaApresentacao(user) && <ApresentacaoDoComite pessoa={user.id} />}
     </AppShell>
   );

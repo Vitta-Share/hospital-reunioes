@@ -87,11 +87,165 @@ describe("o caso do Núcleo", () => {
     expect(screen.queryByText("O que a Ouvidoria apurou")).toBeNull();
   });
 
+  it("quem pode ver o paciente vê nome, leito e atendimento (issue #2527)", async () => {
+    resposta = {
+      ok: true,
+      status: 200,
+      corpo: {
+        ...DA_OUVIDORIA,
+        paciente: { envolveu: true, nome: "Paciente Fictício", leito: "Leito 99", atendimento: null },
+      },
+    };
+    render(<CasoDoNucleo id="n7" />);
+
+    const bloco = await screen.findByTestId("paciente-da-notificacao");
+    expect(bloco.textContent).toContain("Paciente Fictício");
+    expect(bloco.textContent).toContain("Leito 99");
+    expect(bloco.textContent).not.toContain("Atendimento");
+  });
+
+  it("a notificação que não envolveu paciente diz isso no bloco do paciente", async () => {
+    resposta = {
+      ok: true,
+      status: 200,
+      corpo: { ...DA_OUVIDORIA, paciente: { envolveu: false, nome: null, leito: null, atendimento: null } },
+    };
+    render(<CasoDoNucleo id="n7" />);
+
+    expect((await screen.findByTestId("paciente-da-notificacao")).textContent).toContain(
+      "Não envolveu paciente"
+    );
+  });
+
+  it("sem o paciente na resposta, a tela não tem o bloco do paciente", async () => {
+    resposta = { ok: true, status: 200, corpo: DA_OUVIDORIA };
+    render(<CasoDoNucleo id="n7" />);
+
+    await screen.findByRole("heading", { name: "NSP-2026-0007" });
+    expect(screen.queryByTestId("paciente-da-notificacao")).toBeNull();
+  });
+
+  it("marca o dado mínimo que falta, com ausente ou não informado", async () => {
+    resposta = {
+      ok: true,
+      status: 200,
+      corpo: {
+        ...DA_OUVIDORIA,
+        dados_minimos: {
+          faltam: [
+            { campo: "paciente", rotulo: "Paciente", estado: "ausente" },
+            { campo: "plantao", rotulo: "Plantão", estado: "nao_informado" },
+          ],
+        },
+      },
+    };
+    render(<CasoDoNucleo id="n7" />);
+
+    const itens = (await screen.findByTestId("dados-minimos-que-faltam")).querySelectorAll("li");
+    expect(Array.from(itens, (item) => item.textContent)).toEqual([
+      "Paciente: ausente",
+      "Plantão: não informado por quem enviou",
+    ]);
+  });
+
+  it("sem nada faltando, a tela não mostra a lista de dados mínimos", async () => {
+    resposta = { ok: true, status: 200, corpo: { ...DA_OUVIDORIA, dados_minimos: { faltam: [] } } };
+    render(<CasoDoNucleo id="n7" />);
+
+    await screen.findByRole("heading", { name: "NSP-2026-0007" });
+    expect(screen.queryByTestId("dados-minimos-que-faltam")).toBeNull();
+  });
+
   it("a recusa do servidor aparece na tela", async () => {
     resposta = { ok: false, status: 404, corpo: { detail: "Caso não encontrado." } };
     render(<CasoDoNucleo id="n7" />);
 
     expect((await screen.findByRole("alert")).textContent).toContain("Caso não encontrado.");
+  });
+});
+
+describe("o caso que a Ouvidoria encaminhou com Dados mínimos (issue #2369)", () => {
+  const ENCAMINHADO = {
+    ...DA_OUVIDORIA,
+    paciente: { envolveu: true, nome: "Ana Maria Souza", nascimento: "1948-03-02", leito: null, atendimento: null },
+    dados_da_ouvidoria: {
+      completados: { fato: "Trocaram a medicação sem avisar o médico." },
+      nao_informados: [{ campo: "data", rotulo: "Data ou período", motivo: "O manifestante não lembra o dia." }],
+    },
+  };
+
+  it("mostra o paciente com a data de nascimento", async () => {
+    resposta = { ok: true, status: 200, corpo: ENCAMINHADO };
+    render(<CasoDoNucleo id="n7" />);
+
+    const paciente = await screen.findByTestId("paciente-da-notificacao");
+    expect(paciente.textContent).toContain("Ana Maria Souza");
+    expect(paciente.textContent).toContain("Nascimento");
+    expect(paciente.textContent).toContain("02/03/1948");
+  });
+
+  it("mostra o que ficou não informado pelo manifestante, com o motivo, e o que o ouvidor completou", async () => {
+    resposta = { ok: true, status: 200, corpo: ENCAMINHADO };
+    render(<CasoDoNucleo id="n7" />);
+
+    const bloco = await screen.findByTestId("dados-da-ouvidoria");
+    expect(bloco.textContent).toContain("Data ou período: O manifestante não lembra o dia.");
+    expect(bloco.textContent).toContain("Trocaram a medicação sem avisar o médico.");
+  });
+
+  it("o caso de antes da entrega, sem nada da Ouvidoria, não mostra o bloco", async () => {
+    resposta = {
+      ok: true,
+      status: 200,
+      corpo: { ...DA_OUVIDORIA, dados_da_ouvidoria: { completados: {}, nao_informados: [] } },
+    };
+    render(<CasoDoNucleo id="n7" />);
+
+    await screen.findByRole("heading", { name: "NSP-2026-0007" });
+    expect(screen.queryByTestId("dados-da-ouvidoria")).toBeNull();
+  });
+});
+
+/** A linha do setor, da data e do plantão, que a tela monta em pedaços. */
+const linhaDoQuando = (texto: string) => (_: string, el: Element | null) =>
+  el?.tagName === "P" && el.textContent === texto;
+
+describe("o caso que a Ouvidoria envia sem data e de madrugada (issue #2531)", () => {
+  it("mostra o plantão da madrugada", async () => {
+    resposta = { ok: true, status: 200, corpo: { ...DA_OUVIDORIA, turno: "madrugada" } };
+    render(<CasoDoNucleo id="n7" />);
+
+    expect(await screen.findByText(linhaDoQuando("Clínica Médica, 18/11/2026, madrugada."))).toBeTruthy();
+  });
+
+  it("sem o dia, mostra a data que o ouvidor escreveu na janela", async () => {
+    resposta = {
+      ok: true,
+      status: 200,
+      corpo: {
+        ...DA_OUVIDORIA,
+        data_ocorrencia: null,
+        dados_da_ouvidoria: { completados: { data: "noite de 12/11" }, nao_informados: [] },
+      },
+    };
+    render(<CasoDoNucleo id="n7" />);
+
+    expect(await screen.findByText(linhaDoQuando("Clínica Médica, noite de 12/11, noite."))).toBeTruthy();
+  });
+
+  it("sem a data do ocorrido, diz que a data não foi informada", async () => {
+    resposta = {
+      ok: true,
+      status: 200,
+      corpo: {
+        ...DA_OUVIDORIA,
+        data_ocorrencia: null,
+        dados_minimos: { faltam: [{ campo: "data", rotulo: "Data", estado: "nao_informado" }] },
+      },
+    };
+    render(<CasoDoNucleo id="n7" />);
+
+    expect(await screen.findByText(linhaDoQuando("Clínica Médica, data não informada, noite."))).toBeTruthy();
   });
 });
 

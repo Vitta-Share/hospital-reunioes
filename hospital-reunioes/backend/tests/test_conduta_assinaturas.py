@@ -39,17 +39,19 @@ from app.config import settings  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.routers import conduta_comite, conduta_membros, webhooks  # noqa: E402
-from app.services import clicksign_service  # noqa: E402
+from app.services import (
+    clicksign_service,  # noqa: E402
+    relogio,  # noqa: E402
+)
 from app.services.conduta import assinaturas, casos, cifra  # noqa: E402
-from app.services.conduta import membros as servico_de_membros  # noqa: E402
-from app.services.conduta.acesso import hoje_em_sao_paulo  # noqa: E402
 
 ROTA = "/api/comite-de-conduta/membros"
 SEGREDO_DO_WEBHOOK = "segredo-de-teste-do-webhook"
 RECUSA = {"detail": "Sem acesso a este conteúdo do Canal de Conduta"}
 PDF_ASSINADO = b"%PDF-1.4 assinado pelo membro"
+PASTA_DO_COMITE = "pasta-do-comite"
 
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 COMITE = {"id": "col-conduta", "slug": "conduta", "nome": "Comitê de Conduta"}
 DIRETORIA = {"perfil_conduta": "diretoria_executiva"}
 PRESIDENTE = {"perfil_conduta": "presidente"}
@@ -67,6 +69,7 @@ class _ClickSign:
     def __init__(self):
         self.chamadas: list[tuple] = []
         self.documentos: list[bytes] = []
+        self.pastas: list[str | None] = []
         self.status: str | None = "running"
         self.falhar_em: str | None = None
         self._n = 0
@@ -75,8 +78,9 @@ class _ClickSign:
         self.chamadas.append((nome, *args))
         return self.falhar_em != nome
 
-    def create_envelope(self, nome):
+    def create_envelope(self, nome, pasta=None):
         self._n += 1
+        self.pastas.append(pasta)
         return f"env-{self._n}" if self._passo("create_envelope", nome) else None
 
     def add_document(self, envelope_id, pdf, nome_do_arquivo):
@@ -115,6 +119,7 @@ class _ClickSign:
 # Os de verdade, guardados antes de qualquer dublê, para o teste do download.
 _CLIENTE_HTTP = httpx.Client
 _BAIXAR_ASSINADO = clicksign_service.get_signed_document
+_CRIAR_ENVELOPE = clicksign_service.create_envelope
 
 FUNCOES_DA_CLICKSIGN = (
     "create_envelope",
@@ -146,11 +151,11 @@ def clicksign(monkeypatch) -> _ClickSign:
 
 
 @pytest.fixture(autouse=True)
-def _ambiente(monkeypatch):
+def _ambiente(monkeypatch, transporte_falso):
     limiter._storage.reset()
     monkeypatch.setattr(settings, "conduta_chave_cifra", base64.b64encode(secrets.token_bytes(32)).decode())
     monkeypatch.setattr(settings, "clicksign_webhook_secret", SEGREDO_DO_WEBHOOK)
-    monkeypatch.setattr(servico_de_membros, "_enviar_email", lambda *_a, **_kw: True)
+    monkeypatch.setattr(settings, "clicksign_pasta_conduta", PASTA_DO_COMITE)
     yield
     limiter._storage.reset()
 
@@ -343,6 +348,65 @@ class TestCadastroGeraOTermo:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
+# 1b. Os documentos do Canal vão para a pasta restrita do Comitê (issue #2319)
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+class TestPastaDoComite:
+    def test_o_envelope_do_canal_nasce_na_pasta_restrita_do_comite(self, clicksign):
+        """Mutante: o envio do Canal não passar a pasta."""
+        resposta = _cenario_do_cadastro().incluir()
+
+        assert resposta.json()["termo"] == "aguardando_assinatura"
+        assert clicksign.pastas == [PASTA_DO_COMITE]
+
+    def test_sem_a_pasta_configurada_o_documento_nao_sai_para_a_conta_aberta(self, clicksign, monkeypatch):
+        """Mutante: enviar sem pasta quando ela não está configurada."""
+        monkeypatch.setattr(settings, "clicksign_pasta_conduta", "")
+        cenario = _cenario_do_cadastro()
+
+        resposta = cenario.incluir()
+
+        assert resposta.status_code == 201, resposta.text
+        assert resposta.json()["termo"] == "nao_enviado"
+        assert "pasta do Comitê" in resposta.json()["aviso_termo"]
+        assert clicksign.chamadas == []
+        [termo] = cenario.assinaturas()
+        assert termo["situacao"] == "gerado"
+
+
+def _envelope_criado(monkeypatch, **kwargs) -> dict:
+    """Cria um envelope pela função de verdade, num transporte de mentira, e
+    devolve o corpo que iria à ClickSign."""
+    corpos: list[dict] = []
+
+    def _responder(pedido: httpx.Request) -> httpx.Response:
+        corpos.append(json.loads(pedido.content))
+        return httpx.Response(201, json={"data": {"id": "env-1"}})
+
+    def _cliente(*_a, **kw):
+        return _CLIENTE_HTTP(transport=httpx.MockTransport(_responder), timeout=kw.get("timeout"))
+
+    monkeypatch.setattr(clicksign_service.httpx, "Client", _cliente)
+    assert _CRIAR_ENVELOPE("Termo", **kwargs) == "env-1"
+    [corpo] = corpos
+    return corpo
+
+
+def test_o_envelope_vai_a_clicksign_com_a_relacao_da_pasta(monkeypatch):
+    """Mutante: a pasta não entrar no corpo do POST /envelopes."""
+    corpo = _envelope_criado(monkeypatch, pasta="pasta-x")
+
+    assert corpo["data"]["relationships"] == {"folder": {"data": {"type": "folders", "id": "pasta-x"}}}
+
+
+def test_envelope_dos_outros_modulos_segue_sem_pasta(monkeypatch):
+    corpo = _envelope_criado(monkeypatch)
+
+    assert "relationships" not in corpo["data"]
+
+
+# ═══════════════════════════════════════════════════════════════════════════
 # 2. A assinatura volta pelo webhook, e a cópia fica guardada, cifrada
 # ═══════════════════════════════════════════════════════════════════════════
 
@@ -436,7 +500,12 @@ class TestSemTermoAssinado:
         aberto = cliente.get(f"/api/comite-de-conduta/casos/{caso['id']}")
 
         assert inicial.status_code == 200, inicial.text
-        assert inicial.json() == {"itens": [], "termo_pendente": True}
+        assert inicial.json() == {
+            "itens": [],
+            "termo_pendente": True,
+            "ve_a_fila_do_comite": False,
+            "aviso_da_fila_do_comite": None,
+        }
         assert aberto.status_code == 403 and aberto.json() == RECUSA
         assert [t["acao"] for t in cenario.tabela("conduta_trilha")] == ["recebimento"]
 

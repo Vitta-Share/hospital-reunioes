@@ -11,6 +11,12 @@ Um bloco por critério de aceite:
 5. o texto do Produto no Kit de conhecimento diz o comportamento novo.
 
 O modelo é sempre um dublê, como nos testes do agente (issue #1990).
+
+Desde a issue #2532 o agente deixa as perguntas para quem investiga, e não
+pergunta mais a quem notificou. O caminho da resposta continua para as linhas
+de triagem de antes da troca: a fixture `_linha_de_antes_da_troca` faz o
+agente gravar como gravava, com as perguntas a quem notificou. O primeiro
+teste roda sem ela e confere que o agente de hoje não pergunta a ninguém.
 """
 
 from __future__ import annotations
@@ -50,7 +56,7 @@ DUAS_PERGUNTAS = [
     "A bomba foi reprogramada por alguém depois do alarme?",
     "O paciente precisou de transfusão?",
 ]
-COM_PERGUNTAS = {**SUGESTAO_DA_BOMBA, "perguntas_ao_notificante": DUAS_PERGUNTAS}
+COM_PERGUNTAS = {**SUGESTAO_DA_BOMBA, "perguntas_de_esclarecimento": DUAS_PERGUNTAS}
 
 
 @pytest.fixture(autouse=True)
@@ -58,6 +64,22 @@ def _limite_zerado():
     limiter._storage.reset()
     yield
     limiter._storage.reset()
+
+
+@pytest.fixture(autouse=True)
+def _linha_de_antes_da_troca(request, monkeypatch):
+    """A linha de triagem como o agente gravava antes da issue #2532: as
+    perguntas iam a quem notificou."""
+    if "agente_de_hoje" in request.node.name:
+        return
+    original = agente_de_triagem._linha_de_triagem
+
+    def _como_antes(notificacao_id, triagem, modelo):
+        linha = original(notificacao_id, triagem, modelo)
+        linha["perguntas_ao_notificante"] = linha.pop("perguntas_de_esclarecimento")
+        return linha
+
+    monkeypatch.setattr(agente_de_triagem, "_linha_de_triagem", _como_antes)
 
 
 @pytest.fixture
@@ -104,6 +126,19 @@ def _chave(recibo: dict) -> dict:
 # ═══════════════════════════════════════════════════════════════════════════
 # 1. Depois do registro, sem bloquear o envio
 # ═══════════════════════════════════════════════════════════════════════════
+
+
+def test_as_perguntas_do_agente_de_hoje_nao_vao_a_quem_notificou(monkeypatch, ligado):
+    _com_modelo(monkeypatch, COM_PERGUNTAS)
+    banco = _banco_do_nucleo()
+
+    recibo = _notificar(banco)
+    resposta = _cliente(banco).post(PERGUNTAS, json=_chave(recibo))
+
+    assert resposta.status_code == 200, resposta.text
+    assert resposta.json() == {"perguntas": [], "aguardando": False}
+    [triagem] = banco.tabelas["nsp_triagens"]
+    assert triagem["perguntas_de_esclarecimento"] == DUAS_PERGUNTAS
 
 
 def test_as_perguntas_do_agente_aparecem_depois_do_registro(monkeypatch, ligado):
@@ -278,7 +313,7 @@ def test_a_resposta_antes_da_confirmacao_gera_nova_linha_de_triagem_do_agente(mo
 def test_depois_da_nova_leitura_a_lista_traz_as_perguntas_novas_do_agente(monkeypatch, ligado):
     nova = "A transfusão foi no mesmo plantão?"
     _com_modelo(
-        monkeypatch, COM_PERGUNTAS, {**SUGESTAO_DA_BOMBA, "perguntas_ao_notificante": [DUAS_PERGUNTAS[1], nova]}
+        monkeypatch, COM_PERGUNTAS, {**SUGESTAO_DA_BOMBA, "perguntas_de_esclarecimento": [DUAS_PERGUNTAS[1], nova]}
     )
     banco = _banco_do_nucleo()
     recibo = _notificar(banco)

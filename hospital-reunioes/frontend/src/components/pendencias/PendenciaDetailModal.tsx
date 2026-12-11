@@ -17,6 +17,8 @@ import {
 import { Pendencia, Comentario, ComandoPendencia } from "@/types";
 import { PENDENCIA_STATUS_CONFIG } from "@/constants/pendencias";
 import { AcoesDaPendencia } from "./AcoesDaPendencia";
+import { Etiqueta } from "@/components/ui/Etiqueta";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 interface Props {
   pendencia: Pendencia;
@@ -224,6 +226,7 @@ export function PendenciaDetailModal({
 
   const statusCfg = PENDENCIA_STATUS_CONFIG[pendencia.situacao ?? pendencia.status];
   const StatusIcon = statusCfg.icon;
+  const visualNovo = useVisualNovo();
 
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -249,12 +252,17 @@ export function PendenciaDetailModal({
                   {pendencia.id_acao}
                 </span>
 
-                <span
-                  className={`etiqueta inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${statusCfg.bg} ${statusCfg.color}`}
-                >
-                  <StatusIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
-                  {statusCfg.label}
-                </span>
+                {visualNovo ? (
+                  // A situação vira a etiqueta do design system (issue #2406).
+                  <Etiqueta>{statusCfg.label}</Etiqueta>
+                ) : (
+                  <span
+                    className={`etiqueta inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${statusCfg.bg} ${statusCfg.color}`}
+                  >
+                    <StatusIcon className="w-3.5 h-3.5" strokeWidth={2.5} />
+                    {statusCfg.label}
+                  </span>
+                )}
               </div>
 
               <div className="flex items-center gap-2">

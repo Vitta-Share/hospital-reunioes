@@ -1,4 +1,5 @@
 {% extends "email_base.html" %}
+{% import "_email_visual.html" as e %}
 
 {# O caso enviado ao Nucleo de Seguranca do Paciente (issue #1621, ADR 0088,
    decisoes 5 e 6). So o aviso e o link: o relato, a justificativa tecnica e o
@@ -13,11 +14,11 @@
 {% block title %}Ouvidoria {{ protocolo }}: caso para o Núcleo de Segurança do Paciente - Hospital São Matheus{% endblock %}
 
 {% block body %}
-  <p style="color:#475569;font-size:15px;margin:0 0 16px;">
-    Olá, <strong style="color:#1e293b;">{{ destinatario_nome }}</strong>!
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:15px;margin:0 0 16px;">
+    Olá, <strong style="color:{{ e.cor('#1e293b', 'cor_texto') }};{{ e.forte() }}">{{ destinatario_nome }}</strong>!
   </p>
 
-  <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 20px;">
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:14px;line-height:1.6;margin:0 0 20px;">
     A Ouvidoria enviou ao Núcleo de Segurança do Paciente um caso que pode descrever um incidente
     relacionado à assistência.
     {% if no_modulo %}O relato e o que a Ouvidoria apurou estão no caso, no módulo de Segurança do
@@ -25,7 +26,7 @@
     relato, fale com a Ouvidoria.{% endif %}
   </p>
 
-  <p style="font-size:12px;color:#64748b;margin:0 0 20px;">
+  <p style="font-size:12px;color:{{ e.cor('#64748b', 'cor_texto_secundario') }};margin:0 0 20px;">
     {% if no_modulo %}Protocolo {{ protocolo }}. Abra o caso até {{ prazo }}: abrir já confirma o
     recebimento.{% else %}Protocolo {{ protocolo }}. Confirme o recebimento até {{ prazo }} no botão
     Recebido pelo NSP, na tela do link.{% endif %}
@@ -38,9 +39,9 @@
            Gmail), como os outros botoes da Ouvidoria (issue #1583). #}
         <table cellpadding="0" cellspacing="0" role="presentation">
           <tr>
-            <td align="center" bgcolor="#2B2E7E" style="background-color:#2B2E7E;border-radius:10px;">
+            <td align="center" bgcolor="{{ e.cor('#2B2E7E', 'cor_acao') }}" style="background-color:{{ e.cor('#2B2E7E', 'cor_acao') }};border-radius:{{ e.raio('10px') }};">
               <a href="{{ link }}"
-                 style="display:inline-block;background-color:#2B2E7E;background-image:linear-gradient(135deg,#2B2E7E,#2558A0);color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;padding:13px 36px;border-radius:10px;">
+                 style="display:inline-block;{{ e.fundo_do_botao('background-color:#2B2E7E;background-image:linear-gradient(135deg,#2B2E7E,#2558A0)') }};color:{{ e.cor('#ffffff', 'cor_texto_sobre_cor') }};font-size:14px;font-weight:{{ e.peso(700) }};text-decoration:none;padding:13px 36px;border-radius:{{ e.raio('10px') }};">
                 Abrir o caso
               </a>
             </td>
@@ -50,7 +51,7 @@
     </tr>
   </table>
 
-  <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;text-align:center;">
+  <p style="color:{{ e.cor('#94a3b8', 'cor_texto_secundario') }};font-size:12px;line-height:1.6;margin:0;text-align:center;">
     {% if no_modulo %}O link pede o seu login no aplicativo.{% else %}O link abre sem senha. Não encaminhe
     este email.{% endif %}
   </p>

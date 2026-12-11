@@ -16,9 +16,8 @@ from pydantic import BaseModel, Field
 from supabase import Client
 
 from app.dependencies import get_supabase_client
-from app.services import ai_processor
+from app.services import ai_processor, relogio
 from app.services.conduta import avisos, cifra, direcao, retorno
-from app.services.conduta.acesso import hoje_em_sao_paulo
 from app.services.conduta.portao import INDISPONIVEL, CasoAberto, portao_da_acao
 
 router = APIRouter(prefix="/comite-de-conduta", tags=["canal-de-conduta"])
@@ -136,6 +135,6 @@ async def escolher_correcao(
         texto=corpo.texto,
         responsavel=corpo.responsavel,
         prazo_em=corpo.prazo_em,
-        hoje=hoje_em_sao_paulo(),
+        hoje=relogio.hoje(),
     )
     return {"ok": True}

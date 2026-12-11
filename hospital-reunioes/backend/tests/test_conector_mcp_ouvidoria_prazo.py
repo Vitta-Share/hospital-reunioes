@@ -94,12 +94,10 @@ def jwks_no_emissor(monkeypatch, chave_do_emissor):
 
 
 @pytest.fixture
-def relogio_parado(monkeypatch):
+def relogio_parado(relogio_parado):
     """O relógio da Ouvidoria parado em `AGORA`, para a fila e o Claude medirem
     o prazo no mesmo instante que o teste."""
-    from app.routers import ouvidoria
-
-    monkeypatch.setattr(ouvidoria, "agora_utc", lambda: AGORA)
+    relogio_parado(AGORA)
 
 
 def token_de(chave: rsa.RSAPrivateKey, quem: dict) -> str:

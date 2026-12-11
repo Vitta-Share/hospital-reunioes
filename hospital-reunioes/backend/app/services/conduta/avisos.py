@@ -33,17 +33,18 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
-from datetime import date, datetime
+from datetime import date
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from postgrest.exceptions import APIError
 
 from app.config import settings
-from app.services.conduta.acesso import CAMPOS_DA_LISTA, hoje_em_sao_paulo, pessoa_no_comite, pode_abrir
+from app.services import relogio
+from app.services.conduta import depoimentos
+from app.services.conduta.acesso import CAMPOS_DA_LISTA, pessoa_no_comite, pode_abrir
 from app.services.conduta.membros import ids_dos_membros_vigentes
 from app.services.conduta.ritos import ACOES_DA_MINHA_VEZ, Olhar, o_que_fazer_agora, votante
-from app.services.email_service import _enviar_email, jinja_env
+from app.services.email_service import enviar_email, jinja_env
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +102,7 @@ def _quem_abre(supabase, caso: dict, hoje: date) -> list[tuple[str, Olhar, list[
             contestacao=contestacao,
             ja_votou_na_contestacao=pid in votaram,
         )
-        saida.append((pid, olhar, das))
+        saida.append((pid, depoimentos.com_a_gravacao(supabase, olhar, caso, pid), das))
     return saida
 
 
@@ -167,7 +168,7 @@ def tarefas_antes(supabase, caso_id: str) -> dict[str, str] | None:
     para ler: aí a ação segue e o aviso fica para a próxima mudança."""
     try:
         caso = _caso(supabase, caso_id)
-        return tarefas_do_caso(supabase, caso, hoje_em_sao_paulo()) if caso else {}
+        return tarefas_do_caso(supabase, caso, relogio.hoje()) if caso else {}
     except Exception:  # noqa: BLE001 (o aviso nunca impede a ação)
         logger.warning("[conduta_avisos] Tarefas do caso não lidas antes da ação", exc_info=True)
         return None
@@ -183,7 +184,7 @@ def avisar_tarefas_novas(supabase, caso_id: str, antes: dict[str, str] | None) -
         if not caso:
             return []
         avisados = []
-        for pid, acao in tarefas_do_caso(supabase, caso, hoje_em_sao_paulo()).items():
+        for pid, acao in tarefas_do_caso(supabase, caso, relogio.hoje()).items():
             if antes.get(pid) == acao:
                 continue
             if _gravar(supabase, caso, pid, TAREFA, acao):
@@ -250,7 +251,7 @@ def _marcar(supabase, ids: list[str], situacao: str) -> None:
     if ids:
         campos: dict[str, Any] = {"situacao": situacao}
         if situacao == "enviado":
-            campos["enviado_em"] = datetime.now(tz=ZoneInfo("UTC")).isoformat()
+            campos["enviado_em"] = relogio.agora().isoformat()
         supabase.table(TABELA).update(campos).in_("id", ids).execute()
 
 
@@ -294,7 +295,7 @@ def despachar(supabase, hoje: date, *, so_na_hora: bool = False) -> dict[str, in
             logger.warning("[conduta_avisos] Membro %s sem e-mail: o aviso fica pendente", pid)
             continue
         try:
-            saiu = _enviar_email(enderecos[pid], FRASE, html, texto, endereco_fora_do_log=True)
+            saiu = enviar_email(enderecos[pid], FRASE, html, texto, endereco_fora_do_log=True)
         except Exception:  # noqa: BLE001 (um aviso que falha não para os outros)
             logger.warning("[conduta_avisos] Aviso para %s não saiu", pid, exc_info=True)
             saiu = False

@@ -34,6 +34,8 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from email_apoio import instalar_transporte_falso
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_seguranca_do_paciente_triagem import (  # noqa: E402
     PRESIDENTE,
     _banco,
@@ -48,6 +50,7 @@ from test_seguranca_do_paciente_triagem import (  # noqa: E402
 from app.dependencies import get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.routers import seguranca_do_paciente_recebimento as recebimento_router  # noqa: E402
+from app.services import ouvidoria_notificacoes  # noqa: E402
 from app.services.seguranca_do_paciente import emails, encaminhamento, recebimento  # noqa: E402
 
 SEGURANCA_DO_TRABALHO = {"id": "55555555-5555-5555-5555-555555555555", "nome": "Segurança do Trabalho", "ativo": True}
@@ -118,7 +121,7 @@ def _a_seguranca_do_trabalho(banco, caso):
 
 
 @pytest.fixture
-def enviados(monkeypatch) -> list[dict]:
+def enviados(monkeypatch, transporte_falso) -> list[dict]:
     """O que o provedor de e-mail recebeu, sem sair nada de verdade."""
     caixa: list[dict] = []
 
@@ -126,7 +129,7 @@ def enviados(monkeypatch) -> list[dict]:
         caixa.append({"para": para, "assunto": assunto, "html": html, "texto": texto})
         return True
 
-    monkeypatch.setattr(emails, "_enviar_email", _enviar)
+    transporte_falso.responde(_enviar)
     return caixa
 
 
@@ -151,8 +154,7 @@ def _publico(banco) -> TestClient:
 @pytest.fixture(autouse=True)
 def _relogio(monkeypatch):
     """O encaminhamento acontece em AGORA, dentro do expediente."""
-    monkeypatch.setattr(encaminhamento, "_agora", lambda: AGORA)
-    monkeypatch.setattr(recebimento_router, "agora_utc", lambda: AGORA)
+    parar_relogio(monkeypatch, AGORA)
 
 
 @pytest.fixture(autouse=True)
@@ -390,8 +392,8 @@ def test_sem_o_clique_no_prazo_o_email_e_reenviado_uma_unica_vez(enviados):
 
 def _o_reenvio_falha_nas_tres_tentativas(banco, monkeypatch) -> None:
     """O provedor recusa o reenvio em todas as tentativas da fila."""
-    monkeypatch.setattr(emails, "_enviar_email", lambda para, assunto, html, texto: False)
-    monkeypatch.setattr(emails, "avisar_admins_tecnicos", lambda *args, **kwargs: None)
+    instalar_transporte_falso(monkeypatch).responde(lambda para, assunto, html, texto: False)
+    monkeypatch.setattr(ouvidoria_notificacoes, "avisar_admins_tecnicos", lambda *args, **kwargs: None)
     assert recebimento.reenviar_os_esquecidos(banco, NA_SEGUNDA, frozenset()) == 1
     for dia in range(6):
         emails.despachar_pendentes(banco, NA_SEGUNDA + timedelta(days=dia))

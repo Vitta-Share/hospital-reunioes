@@ -9,7 +9,6 @@ wiring de logs estruturados da app.
 from __future__ import annotations
 
 import contextvars
-import datetime as _dt
 import ipaddress
 import json
 import logging
@@ -22,7 +21,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
-from app.services import limite_sem_ip
+from app.services import limite_sem_ip, relogio
 
 # ---------------------------------------------------------------------------
 # ContextVars
@@ -168,7 +167,7 @@ class JsonFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         payload: dict[str, object] = {
-            "timestamp": _dt.datetime.now(_dt.UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+            "timestamp": relogio.agora().isoformat(timespec="milliseconds").replace("+00:00", "Z"),
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),

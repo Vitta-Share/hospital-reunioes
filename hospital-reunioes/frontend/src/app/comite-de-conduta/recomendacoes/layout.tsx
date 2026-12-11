@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/layout/AppShell";
 import { requireRecomendacoesDoComiteAccess } from "@/lib/conduta/guard";
+import { ModuloDaConduta } from "@/components/conduta/ModuloDaConduta";
 
 /**
  * Layout das Recomendações do Comitê (issue #1835): AppShell e o gate no
@@ -13,7 +14,7 @@ export default async function RecomendacoesDoComiteLayout({ children }: { childr
 
   return (
     <AppShell userName={nome} userEmail={user.email}>
-      {children}
+      <ModuloDaConduta>{children}</ModuloDaConduta>
     </AppShell>
   );
 }

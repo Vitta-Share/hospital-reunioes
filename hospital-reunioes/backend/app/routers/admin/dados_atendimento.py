@@ -21,7 +21,6 @@ spec de campos de cada tabela (espelho das migrations 061/062).
 # annotations (CreateModel/UpdateModel) o FastAPI precisa resolver em runtime;
 # como strings elas não existem no namespace do módulo e virariam query params.
 import re
-from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -33,7 +32,7 @@ from app.dependencies import (
     get_supabase_client,
     require_super_admin,
 )
-from app.services import audit
+from app.services import audit, relogio
 from app.utils.text_sanitizer import sanitizar_travessao
 
 router = APIRouter(prefix="/admin/dados-atendimento", tags=["admin", "dados-atendimento"])
@@ -41,12 +40,6 @@ router = APIRouter(prefix="/admin/dados-atendimento", tags=["admin", "dados-aten
 _OBRIGATORIO = ...
 
 _TZ_HOSPITAL = ZoneInfo("America/Sao_Paulo")
-
-
-def _hoje() -> str:
-    """Data local do hospital (o container roda em UTC: date.today() puro
-    viraria amanhã depois das 21h BRT)."""
-    return datetime.now(_TZ_HOSPITAL).date().isoformat()
 
 
 def _spec_field(tipo: type, default, parcial: bool = False) -> tuple:
@@ -224,7 +217,7 @@ def _register_rotas(config: _TabelaValores) -> None:
     ):
         valores = _normalizar_texto(config, payload.model_dump())
         valores["ativo"] = True
-        valores["ultima_atualizacao"] = _hoje()
+        valores["ultima_atualizacao"] = relogio.hoje().isoformat()
         try:
             result = supabase.table(table).insert(valores).execute()
         except APIError as exc:
@@ -258,7 +251,7 @@ def _register_rotas(config: _TabelaValores) -> None:
         updates = _normalizar_texto(config, payload.model_dump(exclude_unset=True, exclude_none=True))
         if not updates:
             return existing
-        updates["ultima_atualizacao"] = _hoje()
+        updates["ultima_atualizacao"] = relogio.hoje().isoformat()
         try:
             result = supabase.table(table).update(updates).eq("id", item_id).execute()
         except APIError as exc:

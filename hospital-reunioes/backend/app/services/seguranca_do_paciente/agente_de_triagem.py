@@ -5,9 +5,11 @@ plano (`BackgroundTasks`, no executor da IA): quem notificou já recebeu o
 protocolo quando o modelo é chamado. O agente só sugere; quem decide é a
 Presidência, na tela de triagem.
 
-A instrução de sistema é o prompt do Anexo B seguido da base do Anexo A, os
-dois versionados em `app/prompts/` (a versão é a linha "Versão" de cada
-arquivo), com a marca de cache no fim. A notificação entra pseudonimizada, no
+A instrução de sistema é o prompt do Anexo B, a base do Anexo A e a tabela do
+formulário do Núcleo no Notivisa 2.21.6 (issue #2532), os três em
+`app/prompts/` (a versão é a linha "Versão" do prompt e da base; a tabela é
+o texto de `formulario_do_notivisa`, e o teste confere que o arquivo é ele),
+com a marca de cache no fim. A notificação entra pseudonimizada, no
 formato `<notificacao>` (`triagem_do_agente`).
 
 O que pode acontecer com a notificação:
@@ -31,23 +33,24 @@ teste de aceite usa (`scripts/nsp_teste_de_aceite.py`).
 
 from __future__ import annotations
 
-import json
 import logging
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from app.config import settings
-from app.services import ai_processor
-from app.services.ia_chaves import ClienteDaAnthropic
+from app.services import agente_de_texto, ai_processor
+from app.services.agente_de_texto import AgenteDeTextoError
 from app.services.prompt_loader import load_prompt
-from app.services.seguranca_do_paciente import esclarecimentos, triagem_do_agente
+from app.services.seguranca_do_paciente import esclarecimentos, notificacoes, triagem_do_agente
 from app.utils.text_sanitizer import sanitizar_travessao
 
 logger = logging.getLogger(__name__)
 
 PROMPT = "nsp_agente_triagem"
 BASE = "nsp_base_de_conhecimento"
+TABELA_DO_NOTIVISA = "nsp_tabela_do_notivisa"
+TEXTOS = (PROMPT, BASE, TABELA_DO_NOTIVISA)
 
 TETO_DIARIO = 100
 FUNCAO_DA_COTA = "nsp_agente_reservar_chamada"
@@ -74,8 +77,13 @@ _O_QUE_A_REGRA_DIZ = {
         "evento adverso exige dano de leve a óbito"
     ),
     "faixa": (
-        "a faixa não corresponde: A para óbito ou evento da lista com situação sim, B grave, C moderado, "
-        "D leve ou incidente sem dano, E quase erro ou circunstância de risco"
+        "a faixa não corresponde: A para óbito ou evento da lista com situação sim ou possível, B grave, "
+        "C moderado, D leve ou incidente sem dano, E quase erro ou circunstância de risco"
+    ),
+    "notivisa": (
+        "o tipo, a sublista ou o destino estão fora da tabela do Notivisa: o tipo é um dos 22 com o nome exato, "
+        "cada pergunta é da sublista desse tipo e cada resposta é uma opção dela com o texto exato; medicamento, "
+        "infecção e transfusão vão ao destino externo sem tipo; o que não é do NSP vai com destino nenhum"
     ),
     "revisao": (
         "a revisão é campo a campo nas faixas A e B, em qualquer menção a morte e quando a situação "
@@ -94,12 +102,9 @@ def versao(nome: str) -> str:
 
 
 def instrucao_de_sistema() -> list[dict]:
-    """O prompt e a base, nessa ordem, com o cache no fim: os dois não mudam
-    entre uma notificação e outra."""
-    return [
-        {"type": "text", "text": load_prompt(PROMPT)},
-        {"type": "text", "text": load_prompt(BASE), "cache_control": {"type": "ephemeral"}},
-    ]
+    """O prompt, a base e a tabela do Notivisa, nessa ordem, com o cache no
+    fim: os três não mudam entre uma notificação e outra."""
+    return agente_de_texto.instrucao(TEXTOS, cache=True)
 
 
 @dataclass
@@ -128,25 +133,23 @@ def _mensagem(texto: str, violacoes: list[str]) -> str:
     )
 
 
-def _perguntar_ao_agente_do_nucleo(cliente, modelo: str, mensagem: str):
-    """Uma chamada ao modelo. Devolve o objeto da resposta, ou None quando ela
-    não é um objeto JSON (conta como resposta inválida, e não como agente
-    fora). Erro da API sobe."""
-    resposta = cliente.messages.create(
-        model=modelo,
-        max_tokens=MAX_TOKENS,
-        system=instrucao_de_sistema(),
-        messages=[{"role": "user", "content": mensagem}],
-    )
-    if resposta.stop_reason in ("refusal", "max_tokens"):
-        return None
-    bruto = "".join(bloco.text for bloco in resposta.content if bloco.type == "text")
-    inicio, fim = bruto.find("{"), bruto.rfind("}")
+def _perguntar_ao_agente_do_nucleo(modelo: str, mensagem: str):
+    """Uma chamada ao agente de texto. Devolve o objeto da resposta, ou None
+    quando ela não é um objeto JSON, foi recusada ou cortada (conta como
+    resposta inválida, e não como agente fora). O agente fora do ar sobe."""
     try:
-        objeto = json.loads(bruto[inicio : fim + 1] if 0 <= inicio < fim else bruto)
-    except ValueError:
+        return agente_de_texto.pedir_json(
+            TEXTOS,
+            mensagem,
+            modelo=modelo,
+            max_tokens=MAX_TOKENS,
+            tempo_limite=TEMPO_LIMITE_S,
+            cache=True,
+        )
+    except AgenteDeTextoError as erro:
+        if erro.motivo in agente_de_texto.FORA_DO_AR:
+            raise
         return None
-    return objeto if isinstance(objeto, dict) else None
 
 
 def _sanitizada(valor):
@@ -170,7 +173,7 @@ def _sugestao_final(saida: dict, relato: str) -> dict:
 
 
 def classificar_pelo_agente_do_nucleo(
-    cliente, entrada: dict, *, modelo: str, reservar: Callable[[], bool] = lambda: True
+    entrada: dict, *, modelo: str, reservar: Callable[[], bool] = lambda: True
 ) -> Triagem:
     """A triagem de uma notificação já no formato de entrada do Anexo B. Cada
     tentativa pede uma vaga a `reservar` antes de chamar o modelo."""
@@ -185,7 +188,7 @@ def classificar_pelo_agente_do_nucleo(
             return triagem
         triagem.tentativas += 1
         try:
-            saida = _perguntar_ao_agente_do_nucleo(cliente, modelo, _mensagem(texto, triagem.violacoes))
+            saida = _perguntar_ao_agente_do_nucleo(modelo, _mensagem(texto, triagem.violacoes))
         except Exception as exc:
             logger.warning("[NSP] Agente de triagem não respondeu (%s)", type(exc).__name__)
             triagem.motivo_manual = AGENTE_FORA
@@ -203,7 +206,7 @@ def classificar_pelo_agente_do_nucleo(
 # ═══════════════════════════════════════════════════════════════════════════
 
 _CAMPOS_DA_NOTIFICACAO = (
-    "id, relato, setor_id, data_ocorrencia, turno, chegou_ao_paciente, grave_ou_morte, "
+    "id, relato, leito_ou_atendimento, setor_id, data_ocorrencia, turno, chegou_ao_paciente, grave_ou_morte, "
     "percebido_ou_reclamacao, notificante_nome, notificante_contato, estado"
 )
 
@@ -212,10 +215,6 @@ def agente_ligado() -> bool:
     """Ligado na configuração e com chave: sem chave (ambiente local e CI) o
     agente fica fora, e a notificação entra para classificar manualmente."""
     return settings.nsp_agente_ligado and bool(settings.anthropic_api_key)
-
-
-def _cliente_do_nucleo() -> ClienteDaAnthropic:
-    return ClienteDaAnthropic(max_retries=0, timeout=TEMPO_LIMITE_S)
 
 
 def agendar_triagem_do_nucleo(tarefas, supabase, notificacao_id: str) -> None:
@@ -249,7 +248,9 @@ def _linha_de_triagem(notificacao_id: str, triagem: Triagem, modelo: str) -> dic
         "assunto": sugestao["assunto"],
         "natureza": sugestao["natureza"],
         "grau_de_dano": sugestao["grau_de_dano"],
-        "categoria": sugestao["categoria"],
+        "notivisa_tipo": sugestao["notivisa"]["tipo"] or None,
+        "notivisa_sublista": sugestao["notivisa"]["sublista"],
+        "destino": sugestao["notivisa"]["destino"],
         "incidente": sugestao["incidente"],
         "evento_situacao": evento["situacao"],
         "evento_item": evento["item"] if evento["situacao"] != "nao" else None,
@@ -265,7 +266,10 @@ def _linha_de_triagem(notificacao_id: str, triagem: Triagem, modelo: str) -> dic
         "confianca": sugestao["confianca"],
         "motivo_da_confianca": sugestao["motivo_da_confianca"],
         "alertas": sugestao["alertas"],
-        "perguntas_ao_notificante": sugestao["perguntas_ao_notificante"],
+        # As perguntas vão a quem investiga (issue #2532): a lista de quem
+        # notificou fica vazia, e a página de acompanhamento não pergunta.
+        "perguntas_ao_notificante": [],
+        "perguntas_de_esclarecimento": sugestao["perguntas_de_esclarecimento"],
         "prompt_versao": versao(PROMPT),
         "base_versao": versao(BASE),
         "modelo": modelo,
@@ -298,11 +302,14 @@ def _rodar_o_agente_do_nucleo(
     `ainda_vale()` depois da resposta do modelo. Devolve None quando gravou,
     ou o motivo de não ter gravado."""
     entrada = triagem_do_agente.entrada_da_notificacao(
-        linha, setor=_nome_do_setor(supabase, linha.get("setor_id")), esclarecimentos=texto_dos_esclarecimentos
+        linha,
+        setor=_nome_do_setor(supabase, linha.get("setor_id")),
+        esclarecimentos=texto_dos_esclarecimentos,
+        paciente=notificacoes.paciente_do_caso(supabase, linha["id"]),
     )
     modelo = settings.nsp_agente_modelo
     triagem = classificar_pelo_agente_do_nucleo(
-        _cliente_do_nucleo(), entrada, modelo=modelo, reservar=lambda: _reservar_chamada_do_nucleo(supabase)
+        entrada, modelo=modelo, reservar=lambda: _reservar_chamada_do_nucleo(supabase)
     )
     if triagem.sugestao is None:
         return triagem.motivo_manual or AGENTE_FORA

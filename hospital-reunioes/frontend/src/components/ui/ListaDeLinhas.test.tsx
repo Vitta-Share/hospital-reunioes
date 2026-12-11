@@ -12,7 +12,7 @@
  * nem `matchMedia`: a largura medida é zero (a lista fica com a estimativa) e
  * a largura da tela é a consulta de mídia dublada.
  */
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ListaDeLinhas, larguraEnxuta, type ItemDaLista } from "./ListaDeLinhas";
@@ -313,5 +313,125 @@ describe("a linha que se marca para agir em lote (issue #2409)", () => {
 
     caixa.click();
     expect(alternar).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * O kit das telas (issue #2464): a data, que só aparece no cartão do celular
+ * (no computador a coluna da data fica escondida, como na referência do
+ * Início); a lista sem selo; e o "⋮" com os itens pelo `MenuDeMaisOpcoes`.
+ */
+describe("a linha do kit das telas", () => {
+  it("a data aparece no cartão do celular e não na linha do computador", () => {
+    const comData = { ...item("a", 3, "Vence em 2 dias"), data: "13/11" };
+
+    naLargura(1280);
+    const { unmount } = render(<ListaDeLinhas rotulo="Fila" itens={[comData]} />);
+    expect(screen.queryByText("13/11")).toBeNull();
+    unmount();
+
+    naLargura(390);
+    render(<ListaDeLinhas rotulo="Fila" itens={[comData]} />);
+    const data = screen.getByText("13/11");
+    expect(data.closest("[data-data-da-linha]")).not.toBeNull();
+    expect(data.closest("li")?.getAttribute("data-forma")).toBe("cartao");
+  });
+
+  it("sem selo, a lista não desenha o selo de nenhuma linha", () => {
+    render(
+      <ListaDeLinhas rotulo="Definições" semSelo itens={[item("a", 0, "Sem prazo"), item("b", 0, "Sem prazo")]} />,
+    );
+
+    expect(selos()).toHaveLength(0);
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByText("Manifestação a")).not.toBeNull();
+  });
+
+  it("com o menu, a linha leva o ⋮ com o nome do item e os itens dados", () => {
+    render(
+      <ListaDeLinhas
+        rotulo="Fila"
+        itens={[
+          {
+            ...item("a", 3, "Vence em 2 dias"),
+            menu: [
+              { rotulo: "Abrir", href: "/pendencias/a" },
+              { rotulo: "Excluir", aoEscolher: () => {}, destrutivo: true },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    const mais = screen.getByRole("button", { name: "Mais opções: Manifestação a" });
+    expect(mais.getAttribute("aria-haspopup")).toBe("menu");
+    fireEvent.click(mais);
+    expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
+      "Abrir",
+      "Excluir",
+    ]);
+  });
+
+  it("no cartão do celular, o ⋮ do menu tem o alvo de toque de 44 px", () => {
+    naLargura(390);
+    render(
+      <ListaDeLinhas
+        rotulo="Fila"
+        itens={[{ ...item("a", 3, "Vence em 2 dias"), menu: [{ rotulo: "Abrir", href: "/x" }] }]}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: /mais opções/i }).style.width).toBe("var(--altura-toque-min)");
+  });
+});
+
+describe("a linha das Rotinas (issue #2406)", () => {
+  it("leva o conteúdo extra e a segunda ação, de texto, que age no clique", () => {
+    const aoClicar = vi.fn();
+    render(
+      <ListaDeLinhas
+        rotulo="Rotinas"
+        itens={[
+          {
+            ...item("a", 2, "Verificar até 03/12", "Realizada"),
+            extra: <span data-tracos="">traços</span>,
+            segundaAcao: { rotulo: "Não realizada", aoClicar },
+          },
+        ]}
+      />,
+    );
+
+    const linha = linhaDoSelo(selos()[0]);
+    expect(linha.querySelector("[data-tracos]")).not.toBeNull();
+    const segunda = within(linha).getByRole("button", { name: "Não realizada" });
+    expect(segunda.dataset.acao).toBe("texto");
+    fireEvent.click(segunda);
+    expect(aoClicar).toHaveBeenCalledOnce();
+  });
+
+  it("no celular, as duas ações ficam lado a lado com 48 px", () => {
+    naLargura(390);
+    render(
+      <ListaDeLinhas
+        rotulo="Rotinas"
+        itens={[
+          {
+            ...item("a", 2, "Verificar até 03/12", "Realizada"),
+            segundaAcao: { rotulo: "Não realizada", aoClicar: () => {} },
+          },
+        ]}
+      />,
+    );
+
+    const realizada = screen.getByRole("button", { name: "Realizada" });
+    const nao = screen.getByRole("button", { name: "Não realizada" });
+    expect(realizada.parentElement).toBe(nao.parentElement);
+    expect(realizada.parentElement?.style.gridColumn).toBe("1 / -1");
+  });
+
+  it("sem ação, a linha não desenha botão nenhum", () => {
+    render(<ListaDeLinhas rotulo="Rotinas" itens={[{ ...item("a", 0, "Encerrada"), acao: undefined }]} />);
+
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

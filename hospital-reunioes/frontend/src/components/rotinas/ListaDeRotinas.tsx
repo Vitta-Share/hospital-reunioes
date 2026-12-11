@@ -4,7 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { Select } from "@/components/ui/Select";
+import type { CicloDaRotina } from "@/components/ui/UltimosCiclos";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { createClient } from "@/lib/supabase/client";
+
+import { TelaDasRotinas } from "./TelaDasRotinas";
 
 /**
  * A tela das Rotinas (issue #1874, ADR 0098, decisão 9).
@@ -48,6 +52,12 @@ export interface Rotina {
   pode_marcar: boolean;
   pode_encerrar: boolean;
   pode_escolher_frequencia?: boolean;
+  // O visual novo (issue #2406): o selo pelo ciclo em aberto mais antigo, os
+  // últimos ciclos e se a Rotina está no nome de quem olha.
+  nivel_do_prazo?: number;
+  rotulo_do_selo?: string;
+  ultimos_ciclos?: CicloDaRotina[];
+  e_minha?: boolean;
 }
 
 const FREQUENCIA: Record<string, string> = { SEMANAL: "semanal", QUINZENAL: "quinzenal", MENSAL: "mensal" };
@@ -170,7 +180,16 @@ function FormularioDeAnotacao({
   );
 }
 
+/**
+ * Com a chave do visual novo, a tela do site do diretor, com a faixa e a
+ * lista (issue #2406); sem ela, a lista de hoje.
+ */
 export function ListaDeRotinas() {
+  const visualNovo = useVisualNovo();
+  return visualNovo ? <TelaDasRotinas /> : <ListaDeRotinasDeHoje />;
+}
+
+function ListaDeRotinasDeHoje() {
   const [rotinas, setRotinas] = useState<Rotina[] | null>(null);
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [erro, setErro] = useState<string | null>(null);

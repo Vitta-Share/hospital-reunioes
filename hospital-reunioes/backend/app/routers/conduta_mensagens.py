@@ -13,8 +13,9 @@ from pydantic import BaseModel, Field
 from supabase import Client
 
 from app.dependencies import get_supabase_client
+from app.services import relogio
 from app.services.conduta import acompanhamento, avisos, cifra
-from app.services.conduta.acesso import CAMPOS_DA_LISTA, hoje_em_sao_paulo
+from app.services.conduta.acesso import CAMPOS_DA_LISTA
 from app.services.conduta.portao import INDISPONIVEL, CasoAberto, portao_da_acao
 
 router = APIRouter(prefix="/comite-de-conduta", tags=["canal-de-conduta"])
@@ -50,7 +51,7 @@ async def arquivar(
     aberto: CasoAberto = Depends(portao_da_acao), supabase: Client = Depends(get_supabase_client)
 ) -> dict:
     """ARQUIVAR POR FALTA DE ELEMENTOS."""
-    caso = _agir(acompanhamento.arquivar, supabase, aberto, hoje=hoje_em_sao_paulo())
+    caso = _agir(acompanhamento.arquivar, supabase, aberto, hoje=relogio.hoje())
     return {"caso": {campo: caso.get(campo) for campo in CAMPOS_DA_LISTA}}
 
 

@@ -1,7 +1,6 @@
 ---
 name: grill-with-docs
 description: 'Entrevista em rodadas que testa um plano contra o CONTEXT.md e as ADRs do repositório e grava o glossário e as decisões enquanto elas fecham. Modo lote (`/grill-with-docs --lote`, "responde tudo" ou "modo lote"): todas as lacunas de uma vez, já decididas, com um "ok" ou "N: correção" no fim. Use quando a pessoa disser "grill with docs", "/grill-with-docs", "grill", "vamos debater o plano" dentro de um repositório, ou antes de um PRD. Para uma entrevista que não grava nada, use grill-me.'
-effort: high
 ---
 
 Entreviste a pessoa sem dar trégua até chegar a um entendimento comum. Conduza em **pt-BR**. Durante a entrevista, mantenha o modelo de domínio do repositório: o glossário em `CONTEXT.md` e as decisões em `docs/adr/`. Se a pessoa não quiser nada gravado, troque para `grill-me`.
@@ -82,7 +81,7 @@ A numeração das perguntas continua entre as rodadas (P1 a P6 na rodada 1, P7 e
 
 ## Modo lote
 
-Gatilho: `/grill-with-docs --lote` ou as frases "responde tudo" e "modo lote". Sem o gatilho, valem as rodadas de cima. No meio de um grill, `/express` (skill `express`, do pacote do fluxo) é o lote do que ainda falta, com as respostas já dadas preservadas e um painel de aprovação no fim.
+Gatilho: `/grill-with-docs --lote` ou as frases "responde tudo" e "modo lote". Sem o gatilho, valem as rodadas de cima. No meio de um grill, o gatilho fecha só o que ainda falta e preserva as respostas já dadas.
 
 1. Levante os fatos primeiro, como nas rodadas.
 2. Liste **todas** as lacunas de uma vez, mesmo que sejam 20, numeradas na sequência da sessão e agrupadas por tema. Cada uma: a escolha em **negrito**, o porquê em uma ou duas frases e a alternativa descartada, quando houver.

@@ -58,7 +58,7 @@ class _ParticipantesComColunas(_ParticipantesQuery):
         resultado = super().execute()
         campos = getattr(self, "_campos", None)
         if self._op == "select" and campos and campos != ["*"]:
-            return _Result(data=[{c: r.get(c) for c in campos} for r in resultado.data])
+            return _Result(data=[{c: r[c] for c in campos if c in r} for r in resultado.data])
         return resultado
 
 

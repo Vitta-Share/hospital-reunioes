@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import Link from "next/link";
 
 export interface AbaDoGrupo {
   id: string;
@@ -17,7 +18,7 @@ export interface AbaDoGrupo {
  */
 export type VarianteDasAbas = "linha" | "encaixada";
 
-interface AbasProps {
+interface AbasDeBotaoProps {
   /** O nome do grupo para leitores de tela ("Agrupamento"). */
   rotulo: string;
   abas: readonly AbaDoGrupo[];
@@ -28,6 +29,29 @@ interface AbasProps {
   /** O `id` do painel que as abas mostram, para o `aria-controls`. */
   idDoPainel?: string;
 }
+
+/** Uma tela do módulo, com endereço próprio. */
+export interface AbaDeLink extends AbaDoGrupo {
+  href: string;
+  /** A aba tem algo vencido: o contador fica vermelho. */
+  vencido?: boolean;
+}
+
+/**
+ * `link`: as abas do módulo (issue #2464, o `abas-modulo` do site do
+ * diretor). Cada aba é uma tela, então é link e não `tab`: a tela aberta
+ * leva `aria-current="page"`.
+ */
+interface AbasDeLinkProps {
+  variante: "link";
+  /** O nome da navegação para leitores de tela ("Telas do módulo"). */
+  rotulo: string;
+  abas: readonly AbaDeLink[];
+  /** O `id` da tela aberta. */
+  atual: string;
+}
+
+type AbasProps = AbasDeBotaoProps | AbasDeLinkProps;
 
 const ROTULO: CSSProperties = {
   font: "var(--texto-botao)",
@@ -117,7 +141,55 @@ function estiloDaCaixa(variante: VarianteDasAbas): CSSProperties {
  * entra na ordem do Tab; as setas para os lados andam e escolhem, dando a
  * volta nas pontas; Home e End vão às pontas.
  */
-export function Abas({ rotulo, abas, ativa, aoTrocar, variante = "linha", idDoPainel }: AbasProps) {
+export function Abas(props: AbasProps) {
+  if (props.variante === "link") return <AbasDeLink {...props} />;
+  return <AbasDeBotao {...props} />;
+}
+
+/**
+ * As abas do módulo como links (issue #2464): o mesmo controle encaixado,
+ * com a tela aberta cheia na cor de ação. No celular a fileira não quebra e
+ * rola de lado dentro da caixa, sem empurrar a página.
+ */
+function AbasDeLink({ rotulo, abas, atual }: AbasDeLinkProps) {
+  return (
+    <nav aria-label={rotulo} data-abas-de-link="" style={{ ...estiloDaCaixa("encaixada"), flexWrap: "nowrap" }}>
+      {abas.map((aba) => {
+        const aberta = aba.id === atual;
+        return (
+          <Link
+            key={aba.id}
+            href={aba.href}
+            aria-current={aberta ? "page" : undefined}
+            className="inline-flex h-(--altura-aba-celular) shrink-0 items-center gap-2 no-underline md:h-(--altura-aba)"
+            style={estiloDaAba("encaixada", aberta)}
+          >
+            {aba.rotulo}
+            {aba.contador !== undefined && (
+              <span
+                data-contador
+                data-vencido={aba.vencido ? "" : undefined}
+                className="inline-flex items-center justify-center"
+                style={estiloDoContadorDoLink(aberta, aba.vencido)}
+              >
+                {aba.contador}
+              </span>
+            )}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** O contador da aba de link: vermelho quando há algo vencido, aberta ou não. */
+function estiloDoContadorDoLink(aberta: boolean, vencido?: boolean): CSSProperties {
+  const base = estiloDoContador("encaixada", aberta);
+  if (!vencido) return base;
+  return { ...base, background: "var(--cor-critico-solido)", color: "var(--cor-critico-sobre-solido)" };
+}
+
+function AbasDeBotao({ rotulo, abas, ativa, aoTrocar, variante = "linha", idDoPainel }: AbasDeBotaoProps) {
   const botoes = useRef<(HTMLButtonElement | null)[]>([]);
   const [barra, setBarra] = useState({ x: 0, largura: 0 });
   const indiceAtivo = Math.max(

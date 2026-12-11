@@ -6,7 +6,7 @@ import { type EtapaDoGrupo } from "@/components/ui/CabecalhoDeGrupo";
 import { ListaDeLinhas, type GrupoDaLista, type ItemDaLista } from "@/components/ui/ListaDeLinhas";
 import type { NivelDoPrazo } from "@/components/ui/SeloDeSituacao";
 
-import { formatarData, GraveOuMorte, ORIGENS, type Caso } from "./NotificacoesDoNucleo";
+import { formatarData, GraveOuMorte, ORIGENS, StatusDaNotificacaoExterna, type Caso } from "./NotificacoesDoNucleo";
 
 /**
  * Os grupos da fila, na ordem em que aparecem, cada um com a etapa que dá a
@@ -70,7 +70,14 @@ export function ListaDasNotificacoes({ casos }: { casos: readonly Caso[] }) {
       situacao: (caso.nivel_do_prazo === nivel && caso.rotulo_do_selo) || "Sem prazo",
       titulo: caso.relato,
       contexto: contextoDoCaso(caso),
-      etiqueta: caso.grave_ou_morte ? <GraveOuMorte /> : undefined,
+      // O status do encaminhamento externo (issue #2533) vem junto do "Grave ou houve morte".
+      etiqueta:
+        caso.encaminhamento_externo || caso.grave_ou_morte ? (
+          <>
+            {caso.encaminhamento_externo && <StatusDaNotificacaoExterna externo={caso.encaminhamento_externo} />}
+            {caso.grave_ou_morte && <GraveOuMorte />}
+          </>
+        ) : undefined,
       acao: { rotulo: "Abrir", aoClicar: () => router.push(`/seguranca-do-paciente/notificacoes/${caso.id}`) },
     };
   };

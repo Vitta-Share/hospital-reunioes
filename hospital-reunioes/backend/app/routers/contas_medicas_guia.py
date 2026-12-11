@@ -11,7 +11,7 @@ completo" abre qualquer uma. A conta livre da Fila (`A_FAZER`) é a exceção da
 abertura: quem abre o Guia dela puxa a conta (issue #1307, ADR 0073).
 """
 
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Literal
 from uuid import UUID
 
@@ -22,7 +22,7 @@ from supabase import Client
 
 from app.dependencies import get_supabase_client, require_permissao_cm
 from app.limiter import limiter
-from app.services import github_client
+from app.services import github_client, relogio
 from app.services.ai_processor import chamar_ia_fora_do_loop
 from app.services.contas_medicas import faltou_isto, fila, reenvio
 from app.services.contas_medicas.envio import LIMITE_POR_ARQUIVO, MENSAGEM_ARQUIVO_GRANDE
@@ -56,10 +56,6 @@ COM_GUIA = ("A_FAZER", "EM_CORRECAO", "RETORNO", *CONCLUIDAS)
 # As situações em que "Reanalisar" vale: o Guia pronto e ainda em aberto.
 REANALISAVEIS = SITUACOES_REANALISAVEIS
 _SO_REANALISAVEL = "Só a conta A fazer ou Em correção pode ser reanalisada"
-
-
-def _agora() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 def _primeira(supabase: Client, tabela: str, coluna: str, valor) -> dict | None:
@@ -115,7 +111,7 @@ async def abrir_guia(
     conta = _conta_do_guia(supabase, conta_id, me, abrindo=True)
     if conta.get("situacao") == fila.LIVRE:
         # Puxar a conta: de duas aberturas ao mesmo tempo, só uma ganha.
-        if not fila.puxar(supabase, conta["id"], me.get("id"), _agora()):
+        if not fila.puxar(supabase, conta["id"], me.get("id"), relogio.agora().isoformat()):
             raise HTTPException(status_code=409, detail="Outra faturista já pegou esta conta")
         conta["situacao"], conta["faturista_id"] = "EM_CORRECAO", me.get("id")
 
@@ -205,7 +201,7 @@ def _gravar_marcacao(supabase: Client, linha: dict, me: dict, estado: str, motiv
         "motivo_nao_procede": motivo,
         "texto_nao_procede": texto,
         "marcado_por": me.get("id"),
-        "marcado_em": _agora(),
+        "marcado_em": relogio.agora().isoformat(),
     }
     gravada = supabase.table("cm_guia_linha").update(campos).eq("id", linha["id"]).execute().data or []
     resultado = gravada[0] if gravada else {**linha, **campos}
@@ -295,7 +291,7 @@ async def marcar_o_dia_como_feito(
     ]
     if not abertas:
         return {"marcadas": 0}
-    campos = {"estado": "FEITO", "marcado_por": me.get("id"), "marcado_em": _agora()}
+    campos = {"estado": "FEITO", "marcado_por": me.get("id"), "marcado_em": relogio.agora().isoformat()}
     gravadas = (
         supabase.table("cm_guia_linha").update(campos).in_("id", abertas).eq("estado", "ABERTA").execute().data or []
     )
@@ -329,9 +325,9 @@ async def concluir_guia(
     sem_nao_procede = [linha for linha in linhas if linha.get("estado") != "NAO_PROCEDE"]
     nota = nota_de_entrada(sem_nao_procede, conta.get("total_lancado")).nota
 
-    supabase.table("cm_conta").update({"situacao": situacao, "nota_entrada": nota, "concluida_em": _agora()}).eq(
-        "id", conta["id"]
-    ).execute()
+    supabase.table("cm_conta").update(
+        {"situacao": situacao, "nota_entrada": nota, "concluida_em": relogio.agora().isoformat()}
+    ).eq("id", conta["id"]).execute()
 
     observacao = (corpo.observacao or "").strip()
     if observacao:
@@ -397,7 +393,7 @@ async def reenviar_conta(
     numero = atendimento.get("numero_atendimento")
     if not reenvio.e_a_mesma_conta(conta, numero, lida):
         raise HTTPException(status_code=422, detail=reenvio.mensagem_outra_conta(numero, conta.get("numero_conta")))
-    return reenvio.reenviar(supabase, conta, lida, datetime.now(UTC))
+    return reenvio.reenviar(supabase, conta, lida, relogio.agora())
 
 
 @router.post("/contas/{conta_id}/reanalisar")

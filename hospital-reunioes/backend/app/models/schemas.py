@@ -129,6 +129,11 @@ class ParticipanteResponse(BaseModel):
     # A tela Membros do Comitê de Conduta (issue #1822). Só o `/me` preenche:
     # o menu mostra o item para quem está no Comitê ou é da diretoria executiva.
     ve_membros_do_comite: bool = False
+    # A Minha equipe (issue #2610, ADR 0126): quem lidera Setor com a visão
+    # liberada. Só o `/me` preenche; a rota decide de novo.
+    ve_minha_equipe: bool = False
+    # A tela Setor das pessoas do DP/RH (issue #2612). Só o `/me` preenche.
+    preenche_setores: bool = False
     data_cadastro: date | None = None
 
 
@@ -178,6 +183,7 @@ class ReuniaoResponse(ReuniaoBase):
     updated_at: datetime | None = None
     id_grupo_recorrencia: str | None = None
     nome_grupo_recorrencia: str | None = None
+    local: str | None = None
 
 
 # === Agendamento ===
@@ -197,6 +203,8 @@ class AgendarReuniaoRequest(BaseModel):
     participante_ids: list[str] = []
     id_grupo_recorrencia: str | None = None
     nome_grupo_recorrencia: str | None = Field(None, max_length=255)
+    # Obrigatório na reunião nova (issue #2458), recusado na rota como o setor.
+    local: str | None = Field(None, max_length=120)
 
 
 class EditarReuniaoRequest(BaseModel):
@@ -209,6 +217,7 @@ class EditarReuniaoRequest(BaseModel):
     tipo: TipoReuniao | None = None
     objetivo: str | None = Field(None, max_length=500)
     facilitador_id: str | None = Field(None, min_length=1, max_length=10)
+    local: str | None = Field(None, max_length=120)
 
 
 class AdicionarParticipantesRequest(BaseModel):
@@ -254,6 +263,17 @@ class PendenciaResponse(PendenciaBase):
     # /pendencias` e `/minhas`); a Pendência aberta sozinha não os traz.
     nivel_do_prazo: int | None = None
     rotulo_do_selo: str | None = None
+    # A Lista, o Quadro e as Concluídas do visual novo (issue #2406): a
+    # Reunião de origem, os dias de atraso da aberta vencida, a Contestação
+    # aberta (a ação vira "Responder") e, na concluída, se a entrega foi no
+    # prazo. Vêm nas listas, calculados pelo servidor.
+    reuniao_titulo: str | None = None
+    reuniao_data: date | None = None
+    # Quem conduz a Reunião de origem: só ele responde a Contestação.
+    reuniao_facilitador_id: str | None = None
+    dias_de_atraso: int | None = None
+    contestacao_aberta: bool = False
+    entregue_no_prazo: bool | None = None
     concluida_em: datetime | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
@@ -329,6 +349,18 @@ class PendenciaStats(BaseModel):
     cancelado: int = 0
     repactuada: int = 0
     total: int = 0
+    # A faixa e os quatro cartões de Pendências no visual novo (issue #2406).
+    # Abertas no nome de quem pede, e abertas das Reuniões que ele conduz no
+    # nome de outra pessoa.
+    no_meu_nome: int = 0
+    das_minhas_reunioes: int = 0
+    # Abertas que vencem em até 48 horas (o grupo do Início, `inicio.regras`).
+    vencem_48_horas: int = 0
+    # Contestações abertas nas Reuniões que quem pede conduz.
+    contestacoes_para_voce: int = 0
+    # Entregas no prazo em 90 dias, em porcentagem (a conta do Início em
+    # `inicio.entregas`, no recorte); None sem entrega nenhuma.
+    no_prazo_90_dias: int | None = None
 
 
 # === Comentário ===
@@ -412,6 +444,20 @@ class ChatCorrecaoRequest(BaseModel):
     messages: list[ChatMessageSchema]
     section_context: str | None = None
     current_plan: list[CorrectionItem] = Field(default_factory=list)
+
+
+class TrocarTranscricaoRequest(BaseModel):
+    """Body do POST /reunioes/{id}/trocar-transcricao (issue #2365)."""
+
+    motivo: str = Field(..., max_length=1000)
+
+    @field_validator("motivo")
+    @classmethod
+    def _motivo_preenchido(cls, valor: str) -> str:
+        valor = valor.strip()
+        if not valor:
+            raise ValueError("Escreva o motivo da troca.")
+        return valor
 
 
 class ChatCorrecaoResponse(BaseModel):

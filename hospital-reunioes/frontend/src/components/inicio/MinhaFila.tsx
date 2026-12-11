@@ -5,9 +5,11 @@ import Link from "next/link";
 
 import { PendenciaDetailModal } from "@/components/pendencias/PendenciaDetailModal";
 import { useMovimentoReduzido } from "@/hooks/useMovimentoReduzido";
-import { createClient } from "@/lib/supabase/client";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import type { Pendencia } from "@/types";
 
+import { cabecalhoDeAcesso, eCliqueComum, tokenDeAcesso } from "./acesso";
+import { InicioNoVisualNovo } from "./InicioNoVisualNovo";
 import { Trilho, type ItemDoTrilho, type RotinaDoCiclo } from "./Trilho";
 
 export type GrupoDoInicio = "passou_do_prazo" | "ate_48_horas" | "proximos_7_dias";
@@ -33,6 +35,12 @@ export interface ItemDoInicio {
   dias_de_atraso: number | null;
   /** Só no grupo Sem prazo: há quantos dias o item espera. */
   dias_esperando?: number | null;
+  /** O Nível do prazo (0 a 5) que o servidor calculou (issue #2388, ADR 0118). */
+  nivel_do_prazo?: number | null;
+  /** O que o selo de situação diz, em até 20 letras ("Vencido há 9 dias"). */
+  rotulo_do_selo?: string | null;
+  /** A Reunião de onde o item veio: o "Ver a Reunião de origem" (issue #2405). */
+  id_reuniao?: string | null;
 }
 
 /** A linha de resumo de uma fila sem responsável nomeado (ADR 0104, decisão 6). */
@@ -47,7 +55,10 @@ export interface FilaDoPapel {
 
 export interface InicioDaPessoa {
   hoje: string;
-  frase: { titulo: string; apoio: string };
+  /** "Bom dia, Aurora!", pela hora de Brasília: o título do visual novo (issue #2405). */
+  saudacao?: string;
+  /** `situacao`: a frase inteira sem o nome na frente, para o visual novo (issue #2405). */
+  frase: { titulo: string; apoio: string; situacao?: string };
   /** Nada vencido nem para as próximas 48 horas, como na frase (issue #1946). */
   em_dia?: boolean;
   contadores: Record<GrupoDoInicio, number>;
@@ -119,24 +130,6 @@ function Quando({ item, hoje }: { item: ItemDoInicio; hoje: string }) {
       <span className="block text-xs mt-0.5 text-text-secondary">{diaEMes}</span>
     </div>
   );
-}
-
-async function tokenDeAcesso(): Promise<string | null> {
-  const {
-    data: { session },
-  } = await createClient().auth.getSession();
-  return session?.access_token ?? null;
-}
-
-async function cabecalhoDeAcesso(): Promise<Record<string, string>> {
-  const token = await tokenDeAcesso();
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
-
-/** O clique comum abre o pop-up; o clique com Ctrl, Cmd, Shift ou Alt e o do
- * botão do meio seguem o link, para abrir o quadro em outra aba. */
-function eCliqueComum(evento: MouseEvent): boolean {
-  return evento.button === 0 && !evento.ctrlKey && !evento.metaKey && !evento.shiftKey && !evento.altKey;
 }
 
 /**
@@ -289,6 +282,7 @@ export function MinhaFila({ aoCarregar }: { aoCarregar?: (inicio: InicioDaPessoa
   const [aberta, setAberta] = useState<{ pendencia: Pendencia; token: string | null } | null>(null);
   const [falhouAoAbrir, setFalhouAoAbrir] = useState(false);
   const movimentoReduzido = useMovimentoReduzido();
+  const visualNovo = useVisualNovo();
   // Quem monta a tela fica sabendo do Início que chegou (se a pessoa está em
   // dia, issue #1946), sem refazer o pedido quando a função muda.
   const avisar = useRef(aoCarregar);
@@ -366,6 +360,30 @@ export function MinhaFila({ aoCarregar }: { aoCarregar?: (inicio: InicioDaPessoa
         ["proximos_7_dias", inicio.contadores.proximos_7_dias, "nos próximos 7 dias"],
       ]
     : [];
+
+  if (visualNovo) {
+    return (
+      <>
+        <InicioNoVisualNovo
+          inicio={inicio}
+          falhouAoAbrir={falhouAoAbrir}
+          aoResolver={() => carregar()}
+          aoAbrirPendencia={abrirPendencia}
+        />
+        {aberta && (
+          <PendenciaDetailModal
+            pendencia={aberta.pendencia}
+            token={aberta.token}
+            onClose={() => {
+              setAberta(null);
+              carregar();
+            }}
+            onPendenciaUpdated={(atualizada) => setAberta((atual) => (atual ? { ...atual, pendencia: atualizada } : atual))}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="bg-white rounded-2xl border border-border overflow-hidden">

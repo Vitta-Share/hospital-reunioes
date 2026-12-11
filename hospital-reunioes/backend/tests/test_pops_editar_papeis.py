@@ -28,7 +28,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.routers.pops import pops as pops_router  # noqa: E402
-from app.services import pops_email_service  # noqa: E402
 
 # ─── Mock Supabase (padrão test_pops_criar, com order/limit reais) ────────────
 
@@ -217,7 +216,7 @@ def _sb(
 
 
 @pytest.fixture(autouse=True)
-def emails_enviados(monkeypatch) -> list[dict]:
+def emails_enviados(monkeypatch, transporte_falso) -> list[dict]:
     """Captura emails no boundary de IO: template e montagem rodam de verdade."""
     capturados: list[dict] = []
 
@@ -227,7 +226,7 @@ def emails_enviados(monkeypatch) -> list[dict]:
         )
         return True
 
-    monkeypatch.setattr(pops_email_service, "_enviar_email", _fake_enviar)
+    transporte_falso.responde(_fake_enviar)
     return capturados
 
 

@@ -190,6 +190,18 @@ describe("com a chave do visual novo ligada, no computador (1440 px)", () => {
     fireEvent.click(abrir);
     expect(empurrar).toHaveBeenCalledWith("/seguranca-do-paciente/notificacoes/1");
   });
+
+  it("a linha leva o status do encaminhamento externo (issue #2533) numa etiqueta do design system", async () => {
+    const externo = { id: "e1", rotulo: "Farmácia", sistema: "VigiMed", status: "atrasado", numero: null };
+    corpo = { notificacoes: [caso("1", "classificada", 0, "Sem prazo", { encaminhamento_externo: externo })] };
+    render(<NotificacoesDoNucleo />);
+
+    const linha = (await screen.findByText("Relato do caso 1")).closest("li") as HTMLElement;
+    const status = within(linha).getByTestId("status-da-notificacao-externa");
+    expect(status.textContent).toBe("Farmácia (VigiMed): atrasado");
+    expect(status.querySelector("[data-tom]")?.getAttribute("data-tom")).toBe("critico");
+    expect(status.querySelector(".rounded-full")).toBeNull();
+  });
 });
 
 describe("com a chave do visual novo ligada, no celular (390 px)", () => {

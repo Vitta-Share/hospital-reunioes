@@ -16,11 +16,10 @@ cascas finas por cima deste serviço.
 import hashlib
 import logging
 import secrets
-from datetime import UTC, datetime
 
 from app.config import settings
-from app.services import clicksign_service, pendencia_service, storage
-from app.services.pendencia_service import _e_conflito_unicidade
+from app.services import clicksign_service, pendencia_service, relogio, storage
+from app.services.acesso_a_dados import e_conflito
 from app.services.quadro_classificacao import ACAO, tipo_da_linha
 
 logger = logging.getLogger(__name__)
@@ -125,7 +124,7 @@ def registrar_assinatura_clicksign(
                         "id", aceite["id"]
                     ).execute()
                 except Exception as e:
-                    if not _e_conflito_unicidade(e):
+                    if not e_conflito(e):
                         raise
                     logger.info(f"[AceiteService] Participante {participante_id} já tem aceite em {id_reuniao}.")
     else:
@@ -136,12 +135,12 @@ def registrar_assinatura_clicksign(
             "signer_key": signer_key,
             "email": email_norm or None,
             "origem": "clicksign",
-            "aceito_em": aceito_em or datetime.now(UTC).isoformat(),
+            "aceito_em": aceito_em or relogio.agora().isoformat(),
         }
         try:
             supabase.table("reuniao_aceites").insert(registro).execute()
         except Exception as e:
-            if not _e_conflito_unicidade(e):
+            if not e_conflito(e):
                 raise
             # Webhook duplicado em paralelo já gravou o mesmo aceite.
             logger.info(f"[AceiteService] Aceite de {signer_key or email_norm} em {id_reuniao} já registrado.")
@@ -207,12 +206,12 @@ def _reconciliar_aceites_do_fechamento(supabase, id_reuniao: str, signers: list[
             "signer_key": signer_key,
             "email": email_norm or None,
             "origem": "clicksign",
-            "aceito_em": signer.get("signed_at") or datetime.now(UTC).isoformat(),
+            "aceito_em": signer.get("signed_at") or relogio.agora().isoformat(),
         }
         try:
             supabase.table("reuniao_aceites").insert(registro).execute()
         except Exception as e:
-            if not _e_conflito_unicidade(e):
+            if not e_conflito(e):
                 raise
             logger.info(f"[AceiteService] Aceite de {signer_key or email_norm} em {id_reuniao} já registrado.")
     return assinaram
@@ -252,7 +251,7 @@ def finalizar_documento(supabase, reuniao: dict, *, envelope_key: str, signers: 
 
     update_data: dict = {
         "status_ata": "ASSINADA",
-        "data_assinatura": datetime.now(UTC).date().isoformat(),
+        "data_assinatura": relogio.agora().date().isoformat(),
     }
 
     # Quem assinou × quem faltou (selo discreto "N de M assinaram"): cruzamento
@@ -325,7 +324,7 @@ def abrir_modo_interno(supabase, id_reuniao: str, evento: str) -> bool:
     """
     resultado = (
         supabase.table("reunioes")
-        .update({"modo_interno_desde": datetime.now(UTC).isoformat()})
+        .update({"modo_interno_desde": relogio.agora().isoformat()})
         .eq("id_reuniao", id_reuniao)
         .is_("modo_interno_desde", "null")
         .execute()
@@ -420,7 +419,7 @@ def verificar_desfecho_modo_interno(supabase, id_reuniao: str) -> bool:
         .update(
             {
                 "status_ata": "ASSINADA",
-                "data_assinatura": datetime.now(UTC).date().isoformat(),
+                "data_assinatura": relogio.agora().date().isoformat(),
                 "signatarios_total": total,
                 "signatarios_assinaram": assinaram,
             }
@@ -492,7 +491,7 @@ def iniciar_coleta_interna(supabase, id_reuniao: str) -> dict:
                 {"id_reuniao": id_reuniao, "participante_id": pid, "token_hash": token_hash}
             ).execute()
         except Exception as e:
-            if not _e_conflito_unicidade(e):
+            if not e_conflito(e):
                 raise
             # Link já emitido numa coleta anterior (redelivery): não reenvia.
             logger.info(f"[AceiteService] Token de Aceite interno de {pid} em {id_reuniao} já emitido.")
@@ -635,7 +634,7 @@ def registrar_aceite_interno(supabase, token: str) -> dict:
 
     claim = (
         supabase.table("reuniao_aceite_tokens")
-        .update({"usado_em": datetime.now(UTC).isoformat()})
+        .update({"usado_em": relogio.agora().isoformat()})
         .eq("id", registro["id"])
         .is_("usado_em", "null")
         .execute()
@@ -654,11 +653,11 @@ def registrar_aceite_interno(supabase, token: str) -> dict:
                     "signer_key": None,
                     "email": email_norm or None,
                     "origem": "aceite_interno",
-                    "aceito_em": datetime.now(UTC).isoformat(),
+                    "aceito_em": relogio.agora().isoformat(),
                 }
             ).execute()
         except Exception as e:
-            if not _e_conflito_unicidade(e):
+            if not e_conflito(e):
                 raise
             # Aceite já registrado por outra via (ex.: super admin).
             logger.info(f"[AceiteService] Aceite de {participante_id} em {id_reuniao} já registrado por outra via.")
@@ -730,11 +729,11 @@ def registrar_aceite_manual(supabase, id_reuniao: str, participante_id: str) -> 
                     "signer_key": None,
                     "email": email_norm or None,
                     "origem": "super_admin",
-                    "aceito_em": datetime.now(UTC).isoformat(),
+                    "aceito_em": relogio.agora().isoformat(),
                 }
             ).execute()
         except Exception as e:
-            if not _e_conflito_unicidade(e):
+            if not e_conflito(e):
                 raise
             # Corrida com outra via (Aceite interno ou webhook): já registrado.
             ja_registrado = True

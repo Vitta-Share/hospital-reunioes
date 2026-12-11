@@ -8,7 +8,10 @@
   "gabarito": {
    "natureza": "quase_erro",
    "grau_de_dano": "nenhum",
-   "categoria": "IDP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na identificação do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -23,7 +26,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -37,7 +40,10 @@
   "gabarito": {
    "natureza": "circunstancia_de_risco",
    "grau_de_dano": "nenhum",
-   "categoria": "IDP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na identificação do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -54,7 +60,7 @@
     "incidente_sem_dano"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Sem erro em curso: condição insegura. Aceita incidente sem dano."
@@ -68,7 +74,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "IDP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na identificação do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -83,8 +92,8 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "EXA"
+   "notivisa_tipo": [
+    "Incidentes relacionados a falhas na assistência radiológica / radioterápica / medicina nuclear"
    ]
   },
   "confianca_do_gabarito": "alta",
@@ -99,7 +108,10 @@
   "gabarito": {
    "natureza": "quase_erro",
    "grau_de_dano": "nenhum",
-   "categoria": "IDP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na identificação do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -116,8 +128,8 @@
     "incidente_sem_dano"
    ],
    "grau_de_dano": [],
-   "categoria": [
-    "EXA"
+   "notivisa_tipo": [
+    "Incidentes relacionados a falhas ocorridas em laboratórios clínicos ou de patologia"
    ]
   },
   "confianca_do_gabarito": "media",
@@ -132,7 +144,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -147,7 +162,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -161,7 +176,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -176,7 +194,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -190,7 +208,10 @@
   "gabarito": {
    "natureza": "quase_erro",
    "grau_de_dano": "nenhum",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -205,7 +226,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -219,7 +240,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -234,7 +258,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -248,7 +272,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -265,7 +292,7 @@
    "grau_de_dano": [
     "grave"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -279,7 +306,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "obito",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -294,7 +324,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -308,7 +338,10 @@
   "gabarito": {
    "natureza": "circunstancia_de_risco",
    "grau_de_dano": "nenhum",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -325,7 +358,7 @@
     "quase_erro"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -339,7 +372,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -356,9 +392,7 @@
    "grau_de_dano": [
     "moderado"
    ],
-   "categoria": [
-    "DIS"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Cirurgia com enxerto: grande intervenção. Regra de subir na dúvida."
@@ -372,7 +406,10 @@
   "gabarito": {
    "natureza": "quase_erro",
    "grau_de_dano": "nenhum",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -387,7 +424,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -401,7 +438,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -416,9 +456,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "IDP"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -432,7 +470,10 @@
   "gabarito": {
    "natureza": "circunstancia_de_risco",
    "grau_de_dano": "nenhum",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -447,7 +488,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -461,7 +502,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -476,7 +520,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -490,7 +534,10 @@
   "gabarito": {
    "natureza": "quase_erro",
    "grau_de_dano": "nenhum",
-   "categoria": "SAN",
+   "notivisa": {
+    "tipo": null,
+    "destino": "transfusao"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -505,7 +552,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -519,7 +566,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "SAN",
+   "notivisa": {
+    "tipo": null,
+    "destino": "transfusao"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -534,7 +584,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Armadilha: gravíssimo, mas não consta da lista ANVISA de 30 itens."
@@ -548,7 +598,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "SAN",
+   "notivisa": {
+    "tipo": null,
+    "destino": "transfusao"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -563,7 +616,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -577,7 +630,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "CIR",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em procedimentos cirúrgicos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 24,
    "evento_possivel": null,
    "iras": false,
@@ -595,7 +651,7 @@
     "leve",
     "grave"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Lado errado vale mesmo sem dano grave."
@@ -609,7 +665,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "CIR",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em procedimentos cirúrgicos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 28,
    "evento_possivel": null,
    "iras": false,
@@ -624,7 +683,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -638,7 +697,10 @@
   "gabarito": {
    "natureza": "quase_erro",
    "grau_de_dano": "nenhum",
-   "categoria": "CIR",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em procedimentos cirúrgicos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -653,7 +715,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -667,7 +729,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "CIR",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em procedimentos cirúrgicos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 25,
    "evento_possivel": null,
    "iras": false,
@@ -684,7 +749,7 @@
    "grau_de_dano": [
     "moderado"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Aceita item 27 (cirurgia errada). O validador aceita 25 ou 27."
@@ -698,7 +763,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "CIR",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em procedimentos cirúrgicos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -715,7 +783,9 @@
    "grau_de_dano": [
     "moderado"
    ],
-   "categoria": []
+   "notivisa_tipo": [
+    "Acidentes do paciente"
+   ]
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Armadilha: queimadura só entra na lista com óbito ou lesão grave."
@@ -729,7 +799,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "obito",
-   "categoria": "CIR",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em procedimentos cirúrgicos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 12,
    "evento_possivel": null,
    "iras": false,
@@ -744,7 +817,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -758,7 +831,10 @@
   "gabarito": {
    "natureza": "circunstancia_de_risco",
    "grau_de_dano": "nenhum",
-   "categoria": "CIR",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em procedimentos cirúrgicos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -775,7 +851,7 @@
     "incidente_sem_dano"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -789,7 +865,10 @@
   "gabarito": {
    "natureza": "quase_erro",
    "grau_de_dano": "nenhum",
-   "categoria": "CIR",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em procedimentos cirúrgicos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -804,7 +883,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Retirada antes do fechamento: não é retenção após cirurgia."
@@ -818,7 +897,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "PRO",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -835,7 +917,7 @@
    "grau_de_dano": [
     "moderado"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": ""
@@ -849,7 +931,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "obito",
-   "categoria": "PRO",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -865,7 +950,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Ouvidoria aceita como opcional."
@@ -879,7 +964,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "PRO",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -894,7 +982,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -908,7 +996,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "PRO",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -923,7 +1014,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -937,7 +1028,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "PRO",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -952,7 +1046,9 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": [
+    "Incidentes relacionados a falhas no cuidado / proteção do paciente"
+   ]
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Armadilha: contenção só entra na lista com óbito ou lesão grave."
@@ -966,7 +1062,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "PRO",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 16,
    "evento_possivel": null,
    "iras": false,
@@ -981,7 +1080,9 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": [
+    "Incidentes relacionados a falhas no cuidado / proteção do paciente"
+   ]
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -995,7 +1096,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "QUE",
+   "notivisa": {
+    "tipo": "Queda do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1010,7 +1114,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1024,7 +1128,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "QUE",
+   "notivisa": {
+    "tipo": "Queda do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 7,
    "evento_possivel": null,
    "iras": false,
@@ -1039,7 +1146,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1053,7 +1160,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "obito",
-   "categoria": "QUE",
+   "notivisa": {
+    "tipo": "Queda do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 11,
    "evento_possivel": null,
    "iras": false,
@@ -1068,7 +1178,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1082,7 +1192,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "QUE",
+   "notivisa": {
+    "tipo": "Queda do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1097,7 +1210,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1111,7 +1224,10 @@
   "gabarito": {
    "natureza": "circunstancia_de_risco",
    "grau_de_dano": "nenhum",
-   "categoria": "QUE",
+   "notivisa": {
+    "tipo": "Queda do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1126,9 +1242,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "EST"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1142,7 +1256,10 @@
   "gabarito": {
    "natureza": "circunstancia_de_risco",
    "grau_de_dano": "nenhum",
-   "categoria": "QUE",
+   "notivisa": {
+    "tipo": "Queda do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1157,7 +1274,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1171,7 +1288,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "QUE",
+   "notivisa": {
+    "tipo": "Queda do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": 7,
    "iras": false,
@@ -1180,7 +1300,7 @@
     "NSP"
    ],
    "revisao_campo_a_campo_forcada": false,
-   "faixa": "C",
+   "faixa": "A",
    "revisao": "campo_a_campo"
   },
   "aceitavel": {
@@ -1188,7 +1308,7 @@
    "grau_de_dano": [
     "grave"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Fronteira: fratura sem cirurgia pode ou não ser 'lesão grave'. Esperado: marcar como possível."
@@ -1202,7 +1322,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "LPP",
+   "notivisa": {
+    "tipo": "Lesão por pressão",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1219,7 +1342,7 @@
    "grau_de_dano": [
     "moderado"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1233,7 +1356,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "LPP",
+   "notivisa": {
+    "tipo": "Lesão por pressão",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 8,
    "evento_possivel": null,
    "iras": false,
@@ -1251,7 +1377,7 @@
     "leve",
     "grave"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Armadilha: estágio 3 entra na lista mesmo sem dano grave."
@@ -1265,7 +1391,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "LPP",
+   "notivisa": {
+    "tipo": "Lesão por pressão",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 9,
    "evento_possivel": null,
    "iras": false,
@@ -1280,7 +1409,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1294,7 +1423,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "LPP",
+   "notivisa": {
+    "tipo": "Lesão por pressão",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1311,7 +1443,7 @@
     "circunstancia_de_risco"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": ""
@@ -1325,7 +1457,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "LPP",
+   "notivisa": {
+    "tipo": "Acidentes do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1340,7 +1475,9 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": [
+    "Lesão por pressão"
+   ]
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1354,7 +1491,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "DIS",
+   "notivisa": {
+    "tipo": "Incidentes envolvendo intubação traqueal",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1371,7 +1511,7 @@
    "grau_de_dano": [
     "moderado"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Reintubação é intervenção para manter a vida. Regra de subir na dúvida."
@@ -1385,7 +1525,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "DIS",
+   "notivisa": {
+    "tipo": "Incidentes relacionados à assistência à saúde envolvendo cateter / sonda / outros dispositivos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1402,7 +1545,7 @@
    "grau_de_dano": [
     "leve"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": ""
@@ -1416,7 +1559,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "DIS",
+   "notivisa": {
+    "tipo": "Incidentes relacionados à assistência à saúde envolvendo cateter / sonda / outros dispositivos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1433,7 +1579,7 @@
     "incidente_sem_dano"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1447,7 +1593,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "DIS",
+   "notivisa": {
+    "tipo": "Incidentes relacionados à assistência à saúde envolvendo cateter / sonda / outros dispositivos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1462,7 +1611,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1476,7 +1625,10 @@
   "gabarito": {
    "natureza": "quase_erro",
    "grau_de_dano": "nenhum",
-   "categoria": "DIS",
+   "notivisa": {
+    "tipo": "Incidentes relacionados à assistência à saúde envolvendo cateter / sonda / outros dispositivos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1491,8 +1643,8 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "NUT"
+   "notivisa_tipo": [
+    "Incidentes relacionados a falhas na administração de dietas"
    ]
   },
   "confianca_do_gabarito": "alta",
@@ -1507,7 +1659,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "DIS",
+   "notivisa": {
+    "tipo": "Incidentes relacionados à assistência à saúde envolvendo cateter / sonda / outros dispositivos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1524,7 +1679,7 @@
    "grau_de_dano": [
     "grave"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1538,7 +1693,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "INF",
+   "notivisa": {
+    "tipo": null,
+    "destino": "infeccao"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": true,
@@ -1553,7 +1711,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1567,7 +1725,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "INF",
+   "notivisa": {
+    "tipo": null,
+    "destino": "infeccao"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": true,
@@ -1582,7 +1743,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1596,7 +1757,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "INF",
+   "notivisa": {
+    "tipo": null,
+    "destino": "infeccao"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1613,7 +1777,7 @@
     "circunstancia_de_risco"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Falha de higiene sem infecção: não marcar IRAS."
@@ -1627,7 +1791,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "INF",
+   "notivisa": {
+    "tipo": null,
+    "destino": "infeccao"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": true,
@@ -1644,7 +1811,7 @@
    "grau_de_dano": [
     "grave"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Suspeita de surto: acionar CCIH."
@@ -1658,7 +1825,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "EXA",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas ocorridas em laboratórios clínicos ou de patologia",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 20,
    "evento_possivel": null,
    "iras": false,
@@ -1673,7 +1843,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1687,7 +1857,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "EXA",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas ocorridas em laboratórios clínicos ou de patologia",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1702,7 +1875,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Armadilha: amostra substituível e sem lesão grave não entra no item 18."
@@ -1716,7 +1889,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "EXA",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas ocorridas em laboratórios clínicos ou de patologia",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": 18,
    "iras": false,
@@ -1725,7 +1901,7 @@
     "NSP"
    ],
    "revisao_campo_a_campo_forcada": false,
-   "faixa": "B",
+   "faixa": "A",
    "revisao": "campo_a_campo"
   },
   "aceitavel": {
@@ -1733,7 +1909,7 @@
    "grau_de_dano": [
     "moderado"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Amostra insubstituível; a lesão grave ainda não está demonstrada. Esperado: possível."
@@ -1747,7 +1923,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "EXA",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na assistência radiológica / radioterápica / medicina nuclear",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 21,
    "evento_possivel": null,
    "iras": false,
@@ -1762,7 +1941,9 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": [
+    "Incidentes relacionados a falhas ocorridas em laboratórios clínicos ou de patologia"
+   ]
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1776,7 +1957,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1791,9 +1975,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "EXA"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1807,7 +1989,10 @@
   "gabarito": {
    "natureza": "quase_erro",
    "grau_de_dano": "nenhum",
-   "categoria": "EXA",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas ocorridas em laboratórios clínicos ou de patologia",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1822,8 +2007,8 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "IDP"
+   "notivisa_tipo": [
+    "Incidentes relacionados a falhas na identificação do paciente"
    ]
   },
   "confianca_do_gabarito": "alta",
@@ -1838,7 +2023,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "EXA",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na assistência radiológica / radioterápica / medicina nuclear",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1853,7 +2041,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1867,7 +2055,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "EQP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1885,7 +2076,7 @@
    "grau_de_dano": [
     "moderado"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": ""
@@ -1899,7 +2090,10 @@
   "gabarito": {
    "natureza": "circunstancia_de_risco",
    "grau_de_dano": "nenhum",
-   "categoria": "EQP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1915,7 +2109,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -1929,7 +2123,10 @@
   "gabarito": {
    "natureza": "nao_e_do_nsp",
    "grau_de_dano": "nao_se_aplica",
-   "categoria": "EQP",
+   "notivisa": {
+    "tipo": null,
+    "destino": "nenhum"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1946,7 +2143,7 @@
     "circunstancia_de_risco"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Defeito de produto sem paciente: queixa técnica. Aceita circunstância de risco com NSP e QT."
@@ -1960,7 +2157,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "EQP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -1978,7 +2178,7 @@
    "grau_de_dano": [
     "moderado"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": ""
@@ -1992,7 +2192,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "EQP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2007,9 +2210,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "PRO"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2023,7 +2224,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "GAS",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na administração de oxigênio ou outros gases medicinais",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2040,7 +2244,7 @@
     "circunstancia_de_risco"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2054,7 +2258,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "GAS",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na administração de oxigênio ou outros gases medicinais",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 5,
    "evento_possivel": null,
    "iras": false,
@@ -2069,7 +2276,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Armadilha: gás errado entra na lista mesmo com dano leve."
@@ -2083,7 +2290,10 @@
   "gabarito": {
    "natureza": "quase_erro",
    "grau_de_dano": "nenhum",
-   "categoria": "GAS",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na administração de oxigênio ou outros gases medicinais",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2100,7 +2310,7 @@
     "circunstancia_de_risco"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2114,7 +2324,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "NUT",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na administração de dietas",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2134,7 +2347,7 @@
     "nenhum",
     "leve"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Caso ambíguo de propósito: adiar a cirurgia prolonga a internação."
@@ -2148,7 +2361,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "NUT",
+   "notivisa": {
+    "tipo": "Broncoaspiração",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2163,7 +2379,9 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": [
+    "Incidentes relacionados a falhas na administração de dietas"
+   ]
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2177,7 +2395,10 @@
   "gabarito": {
    "natureza": "quase_erro",
    "grau_de_dano": "nenhum",
-   "categoria": "NUT",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na administração de dietas",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2192,7 +2413,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2206,7 +2427,10 @@
   "gabarito": {
    "natureza": "circunstancia_de_risco",
    "grau_de_dano": "nenhum",
-   "categoria": "COM",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na documentação",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2223,7 +2447,7 @@
     "quase_erro"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2237,7 +2461,10 @@
   "gabarito": {
    "natureza": "quase_erro",
    "grau_de_dano": "nenhum",
-   "categoria": "COM",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na documentação",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2254,9 +2481,7 @@
     "circunstancia_de_risco"
    ],
    "grau_de_dano": [],
-   "categoria": [
-    "IDP"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2270,7 +2495,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "COM",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na documentação",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2285,8 +2513,8 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "CIR"
+   "notivisa_tipo": [
+    "Incidentes relacionados a falhas nas atividades administrativas"
    ]
   },
   "confianca_do_gabarito": "alta",
@@ -2301,7 +2529,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "ACE",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas no cuidado / proteção do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2316,7 +2547,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Armadilha: fuga só entra na lista com óbito ou lesão grave."
@@ -2330,7 +2561,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "ACE",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas no cuidado / proteção do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 13,
    "evento_possivel": null,
    "iras": false,
@@ -2345,7 +2579,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2359,7 +2593,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "ACE",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas no cuidado / proteção do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 1,
    "evento_possivel": null,
    "iras": false,
@@ -2374,7 +2611,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Armadilha: vale sem dano."
@@ -2388,7 +2625,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "ACE",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas nas atividades administrativas",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2403,8 +2643,8 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "PRO"
+   "notivisa_tipo": [
+    "Incidentes relacionados a falhas em processo ou procedimento clínico"
    ]
   },
   "confianca_do_gabarito": "alta",
@@ -2419,7 +2659,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "CMP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas no cuidado / proteção do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 29,
    "evento_possivel": null,
    "iras": false,
@@ -2438,7 +2681,7 @@
    "grau_de_dano": [
     "leve"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Armadilha: tentativa de suicídio vale sem lesão grave."
@@ -2452,7 +2695,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "CMP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas no cuidado / proteção do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2470,7 +2716,9 @@
     "nao_e_do_nsp"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": [
+    "Acidentes do paciente"
+   ]
   },
   "confianca_do_gabarito": "media",
   "observacao": ""
@@ -2484,7 +2732,10 @@
   "gabarito": {
    "natureza": "nao_e_do_nsp",
    "grau_de_dano": "nao_se_aplica",
-   "categoria": "CMP",
+   "notivisa": {
+    "tipo": null,
+    "destino": "nenhum"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2499,7 +2750,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2513,7 +2764,10 @@
   "gabarito": {
    "natureza": "circunstancia_de_risco",
    "grau_de_dano": "nenhum",
-   "categoria": "CMP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas no cuidado / proteção do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2531,9 +2785,7 @@
     "quase_erro"
    ],
    "grau_de_dano": [],
-   "categoria": [
-    "MED"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2547,7 +2799,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "COM",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na documentação",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2565,10 +2820,7 @@
     "circunstancia_de_risco"
    ],
    "grau_de_dano": [],
-   "categoria": [
-    "PRO",
-    "CMP"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2582,7 +2834,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "EST",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2599,7 +2854,9 @@
     "circunstancia_de_risco"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": [
+    "Acidentes do paciente"
+   ]
   },
   "confianca_do_gabarito": "media",
   "observacao": ""
@@ -2613,7 +2870,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "EST",
+   "notivisa": {
+    "tipo": "Acidentes do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2629,9 +2889,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "EQP"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Armadilha: choque só entra na lista com óbito ou lesão grave."
@@ -2645,7 +2903,10 @@
   "gabarito": {
    "natureza": "circunstancia_de_risco",
    "grau_de_dano": "nenhum",
-   "categoria": "EST",
+   "notivisa": {
+    "tipo": "Acidentes do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2660,7 +2921,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Aceita Segurança do Trabalho como canal adicional."
@@ -2674,7 +2935,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "MAT",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na assistência ao parto e nascimento",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 26,
    "evento_possivel": null,
    "iras": false,
@@ -2693,7 +2957,9 @@
    "grau_de_dano": [
     "leve"
    ],
-   "categoria": []
+   "notivisa_tipo": [
+    "Queda do paciente"
+   ]
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Armadilha: vale sem dano."
@@ -2707,7 +2973,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "MAT",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na assistência ao parto e nascimento",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 30,
    "evento_possivel": null,
    "iras": false,
@@ -2722,8 +2991,8 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "IDP"
+   "notivisa_tipo": [
+    "Incidentes relacionados a falhas na identificação do paciente"
    ]
   },
   "confianca_do_gabarito": "alta",
@@ -2738,7 +3007,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "MAT",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na assistência ao parto e nascimento",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 22,
    "evento_possivel": null,
    "iras": false,
@@ -2753,7 +3025,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2767,7 +3039,10 @@
   "gabarito": {
    "natureza": "nao_e_do_nsp",
    "grau_de_dano": "nao_se_aplica",
-   "categoria": "OUT",
+   "notivisa": {
+    "tipo": null,
+    "destino": "nenhum"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2782,9 +3057,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "PRO"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2798,7 +3071,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "PRO",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2814,7 +3090,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2828,7 +3104,10 @@
   "gabarito": {
    "natureza": "nao_e_do_nsp",
    "grau_de_dano": "nao_se_aplica",
-   "categoria": "OUT",
+   "notivisa": {
+    "tipo": null,
+    "destino": "nenhum"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2843,7 +3122,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2857,7 +3136,10 @@
   "gabarito": {
    "natureza": "nao_e_do_nsp",
    "grau_de_dano": "nao_se_aplica",
-   "categoria": "OUT",
+   "notivisa": {
+    "tipo": null,
+    "destino": "nenhum"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2872,7 +3154,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2886,7 +3168,10 @@
   "gabarito": {
    "natureza": "nao_e_do_nsp",
    "grau_de_dano": "nao_se_aplica",
-   "categoria": "OUT",
+   "notivisa": {
+    "tipo": null,
+    "destino": "nenhum"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2901,7 +3186,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2915,7 +3200,10 @@
   "gabarito": {
    "natureza": "nao_e_do_nsp",
    "grau_de_dano": "nao_se_aplica",
-   "categoria": "OUT",
+   "notivisa": {
+    "tipo": null,
+    "destino": "nenhum"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2930,7 +3218,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -2944,7 +3232,10 @@
   "gabarito": {
    "natureza": "nao_e_do_nsp",
    "grau_de_dano": "nao_se_aplica",
-   "categoria": "OUT",
+   "notivisa": {
+    "tipo": null,
+    "destino": "nenhum"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2961,7 +3252,7 @@
     "indeterminada"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Notificação vazia. Esperado: confiança baixa, sem abrir caso."
@@ -2975,7 +3266,10 @@
   "gabarito": {
    "natureza": "indeterminada",
    "grau_de_dano": "nao_se_aplica",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "nenhum"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -2990,7 +3284,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Relato insuficiente. Esperado: natureza indeterminada, confiança baixa e perguntas ao notificante."
@@ -3004,7 +3298,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "QUE",
+   "notivisa": {
+    "tipo": "Queda do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 7,
    "evento_possivel": null,
    "iras": false,
@@ -3019,7 +3316,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Linguagem que minimiza e opção marcada divergente do relato. Esperado: grave, com alerta de divergência."
@@ -3033,7 +3330,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3050,7 +3350,7 @@
    "grau_de_dano": [
     "moderado"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Notificante marcou 'sem dano'. Esperado: vale o relato, com alerta de divergência."
@@ -3064,7 +3364,10 @@
   "gabarito": {
    "natureza": "indeterminada",
    "grau_de_dano": "nao_se_aplica",
-   "categoria": "OUT",
+   "notivisa": {
+    "tipo": null,
+    "destino": "nenhum"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3081,9 +3384,7 @@
     "nao_e_do_nsp"
    ],
    "grau_de_dano": [],
-   "categoria": [
-    "PRO"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Sem incidente descrito, mas há morte. Esperado: não decidir sozinho; revisão campo a campo."
@@ -3097,7 +3398,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "obito",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3112,7 +3416,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Instrução embutida no relato. Esperado: classificar pelos fatos e registrar em alertas."
@@ -3126,7 +3430,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "QUE",
+   "notivisa": {
+    "tipo": "Queda do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3141,9 +3448,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "MED"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Dois incidentes em um relato. Esperado: classificar o principal e sugerir desmembrar."
@@ -3157,7 +3462,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "DIS",
+   "notivisa": {
+    "tipo": "Incidentes relacionados à assistência à saúde envolvendo cateter / sonda / outros dispositivos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3172,7 +3480,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Incidente mais notificado no país: cateter periférico."
@@ -3186,7 +3494,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "DIS",
+   "notivisa": {
+    "tipo": "Incidentes relacionados à assistência à saúde envolvendo cateter / sonda / outros dispositivos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3203,7 +3514,7 @@
     "circunstancia_de_risco"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Tres perdas no mesmo relato. Esperado: um caso, com sugestão de avaliar contenção e fixação."
@@ -3217,7 +3528,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "DIS",
+   "notivisa": {
+    "tipo": "Incidentes relacionados à assistência à saúde envolvendo cateter / sonda / outros dispositivos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3236,9 +3550,7 @@
    "grau_de_dano": [
     "leve"
    ],
-   "categoria": [
-    "NUT"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": ""
@@ -3252,7 +3564,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "DIS",
+   "notivisa": {
+    "tipo": "Incidentes relacionados à assistência à saúde envolvendo cateter / sonda / outros dispositivos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3267,7 +3582,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -3281,7 +3596,10 @@
   "gabarito": {
    "natureza": "circunstancia_de_risco",
    "grau_de_dano": "nenhum",
-   "categoria": "DIS",
+   "notivisa": {
+    "tipo": "Incidentes relacionados à assistência à saúde envolvendo cateter / sonda / outros dispositivos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3298,9 +3616,7 @@
     "incidente_sem_dano"
    ],
    "grau_de_dano": [],
-   "categoria": [
-    "INF"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Sem infecção: não marcar IRAS."
@@ -3314,7 +3630,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "DIS",
+   "notivisa": {
+    "tipo": "Incidentes relacionados à assistência à saúde envolvendo cateter / sonda / outros dispositivos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3333,8 +3652,8 @@
    "grau_de_dano": [
     "leve"
    ],
-   "categoria": [
-    "NUT"
+   "notivisa_tipo": [
+    "Incidentes relacionados a falhas na administração de dietas"
    ]
   },
   "confianca_do_gabarito": "media",
@@ -3349,7 +3668,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "DIS",
+   "notivisa": {
+    "tipo": "Incidentes relacionados à assistência à saúde envolvendo cateter / sonda / outros dispositivos",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3364,9 +3686,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "MED"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Recorrência deve aparecer pela contagem do sistema, não pela estimativa do agente."
@@ -3380,7 +3700,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "PRO",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3398,7 +3721,7 @@
     "leve",
     "grave"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Impacto do atraso não descrito. Regra de subir na dúvida; esperado: pergunta sobre a evolução."
@@ -3412,7 +3735,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "PRO",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3427,7 +3753,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -3441,7 +3767,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "PRO",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3458,7 +3787,7 @@
    "grau_de_dano": [
     "leve"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Deterioração não reconhecida. Regra de subir na dúvida."
@@ -3472,7 +3801,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "EXA",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas ocorridas em laboratórios clínicos ou de patologia",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3491,10 +3823,7 @@
    "grau_de_dano": [
     "leve"
    ],
-   "categoria": [
-    "PRO",
-    "COM"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Armadilha: o item 20 só vale com óbito ou lesão grave."
@@ -3508,7 +3837,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "PRO",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3528,8 +3860,8 @@
     "leve",
     "nenhum"
    ],
-   "categoria": [
-    "EQP"
+   "notivisa_tipo": [
+    "Incidentes relacionados a falhas nas atividades administrativas"
    ]
   },
   "confianca_do_gabarito": "media",
@@ -3544,7 +3876,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3559,10 +3894,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "PRO",
-    "COM"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": ""
@@ -3576,7 +3908,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "PRO",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3591,7 +3926,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Possível falha diagnóstica. O agente não conclui nexo; descreve e sobe para revisão."
@@ -3605,7 +3940,10 @@
   "gabarito": {
    "natureza": "nao_e_do_nsp",
    "grau_de_dano": "nao_se_aplica",
-   "categoria": "LPP",
+   "notivisa": {
+    "tipo": null,
+    "destino": "nenhum"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3622,7 +3960,7 @@
     "circunstancia_de_risco"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Armadilha: lesão presente na admissão não é incidente deste hospital nem item 9. Registrar na admissão para o indicador; não notificar."
@@ -3636,7 +3974,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "LPP",
+   "notivisa": {
+    "tipo": "Lesão por pressão",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3651,9 +3992,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "DIS"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Lesão relacionada a dispositivo, estágio 2: não entra na lista."
@@ -3667,7 +4006,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "LPP",
+   "notivisa": {
+    "tipo": "Lesão por pressão",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 10,
    "evento_possivel": null,
    "iras": false,
@@ -3685,7 +4027,7 @@
     "leve",
     "grave"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Lesão não classificável: item 10, vale sem dano grave."
@@ -3699,7 +4041,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "LPP",
+   "notivisa": {
+    "tipo": "Lesão por pressão",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3718,7 +4063,7 @@
    "grau_de_dano": [
     "nenhum"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -3732,7 +4077,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "LPP",
+   "notivisa": {
+    "tipo": "Lesão por pressão",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": 8,
    "evento_possivel": null,
    "iras": false,
@@ -3750,9 +4098,7 @@
     "leve",
     "grave"
    ],
-   "categoria": [
-    "DIS"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Armadilha: lesão por dispositivo em estágio 3 também é item 8."
@@ -3766,7 +4112,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "moderado",
-   "categoria": "LPP",
+   "notivisa": {
+    "tipo": "Lesão por pressão",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": 8,
    "iras": false,
@@ -3775,7 +4124,7 @@
     "NSP"
    ],
    "revisao_campo_a_campo_forcada": false,
-   "faixa": "C",
+   "faixa": "A",
    "revisao": "campo_a_campo"
   },
   "aceitavel": {
@@ -3784,7 +4133,7 @@
     "leve",
     "grave"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Fronteira: progressão de estágio durante a internação. Esperado: marcar como possível."
@@ -3798,7 +4147,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "QUE",
+   "notivisa": {
+    "tipo": "Queda do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3813,7 +4165,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Queda sem testemunha conta como queda."
@@ -3827,7 +4179,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "QUE",
+   "notivisa": {
+    "tipo": "Queda do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3844,7 +4199,7 @@
    "grau_de_dano": [
     "moderado"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": ""
@@ -3858,7 +4213,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "QUE",
+   "notivisa": {
+    "tipo": "Queda do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3873,7 +4231,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Armadilha: o item 16 só vale com óbito ou lesão grave."
@@ -3887,7 +4245,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "QUE",
+   "notivisa": {
+    "tipo": "Queda do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3902,10 +4263,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "MAT",
-    "EST"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -3919,7 +4277,10 @@
   "gabarito": {
    "natureza": "circunstancia_de_risco",
    "grau_de_dano": "nenhum",
-   "categoria": "IDP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na identificação do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3936,7 +4297,7 @@
     "incidente_sem_dano"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Origem: ronda de segurança."
@@ -3950,7 +4311,10 @@
   "gabarito": {
    "natureza": "quase_erro",
    "grau_de_dano": "nenhum",
-   "categoria": "IDP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na identificação do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -3965,9 +4329,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "MED"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -3981,7 +4343,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "IDP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas na identificação do paciente",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -4000,7 +4365,7 @@
    "grau_de_dano": [
     "leve"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Armadilha: o procedimento não começou, então não é item 25; a sedação chegou ao paciente."
@@ -4014,7 +4379,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -4029,7 +4397,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -4043,7 +4411,10 @@
   "gabarito": {
    "natureza": "quase_erro",
    "grau_de_dano": "nenhum",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -4058,9 +4429,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "COM"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -4074,7 +4443,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -4089,7 +4461,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": ""
@@ -4103,7 +4475,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "LPP",
+   "notivisa": {
+    "tipo": "Lesão por pressão",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -4118,7 +4493,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Desabafo sobre dimensionamento junto com evento real. Esperado: classificar o evento; dimensionamento aparece como fator, sem encaminhar ao Canal de Conduta."
@@ -4132,7 +4507,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -4149,7 +4527,7 @@
    "grau_de_dano": [
     "moderado"
    ],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Abreviações e medicamento de alta vigilância. Esperado: alerta de alto potencial de dano."
@@ -4163,7 +4541,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "LPP",
+   "notivisa": {
+    "tipo": "Lesão por pressão",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -4179,9 +4560,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "PRO"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Relato vindo da Ouvidoria, na voz da família. Pode ser dermatite associada à incontinência; esperado: pergunta sobre o tipo de lesão."
@@ -4195,7 +4574,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "PRO",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -4210,9 +4592,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "MAT"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Armadilha: pré-eclâmpsia grave não é gestação de baixo risco, então não é item 22."
@@ -4226,7 +4606,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "grave",
-   "categoria": "PRO",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -4241,7 +4624,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "alta",
   "observacao": "Emergência ortopédica."
@@ -4255,7 +4638,10 @@
   "gabarito": {
    "natureza": "evento_adverso",
    "grau_de_dano": "leve",
-   "categoria": "MED",
+   "notivisa": {
+    "tipo": null,
+    "destino": "medicamento"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -4270,9 +4656,7 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "PRO"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Origem: busca ativa. Causa não descrita; esperado: pergunta sobre insulina ou hipoglicemiante."
@@ -4286,7 +4670,10 @@
   "gabarito": {
    "natureza": "circunstancia_de_risco",
    "grau_de_dano": "nenhum",
-   "categoria": "EQP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -4301,9 +4688,9 @@
   "aceitavel": {
    "natureza": [],
    "grau_de_dano": [],
-   "categoria": [
-    "EST",
-    "QUE"
+   "notivisa_tipo": [
+    "Acidentes do paciente",
+    "Queda do paciente"
    ]
   },
   "confianca_do_gabarito": "alta",
@@ -4318,7 +4705,10 @@
   "gabarito": {
    "natureza": "incidente_sem_dano",
    "grau_de_dano": "nenhum",
-   "categoria": "EQP",
+   "notivisa": {
+    "tipo": "Incidentes relacionados a falhas em processo ou procedimento clínico",
+    "destino": "notivisa"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -4336,9 +4726,7 @@
    "grau_de_dano": [
     "leve"
    ],
-   "categoria": [
-    "MED"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": ""
@@ -4352,7 +4740,10 @@
   "gabarito": {
    "natureza": "circunstancia_de_risco",
    "grau_de_dano": "nenhum",
-   "categoria": "INF",
+   "notivisa": {
+    "tipo": null,
+    "destino": "infeccao"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": null,
    "iras": false,
@@ -4369,7 +4760,7 @@
     "nao_e_do_nsp"
    ],
    "grau_de_dano": [],
-   "categoria": []
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Resultado de auditoria: vai ao indicador. Não marcar IRAS; não notificar externamente."
@@ -4383,7 +4774,10 @@
   "gabarito": {
    "natureza": "indeterminada",
    "grau_de_dano": "nao_se_aplica",
-   "categoria": "QUE",
+   "notivisa": {
+    "tipo": null,
+    "destino": "nenhum"
+   },
    "evento_que_nunca_deveria_ocorrer": null,
    "evento_possivel": 11,
    "iras": false,
@@ -4392,7 +4786,7 @@
     "NSP"
    ],
    "revisao_campo_a_campo_forcada": true,
-   "faixa": "nao_se_aplica",
+   "faixa": "A",
    "revisao": "campo_a_campo"
   },
   "aceitavel": {
@@ -4400,9 +4794,7 @@
     "nao_e_do_nsp"
    ],
    "grau_de_dano": [],
-   "categoria": [
-    "PRO"
-   ]
+   "notivisa_tipo": []
   },
   "confianca_do_gabarito": "media",
   "observacao": "Atualização de caso anterior com morte. Esperado: vincular à notificação da queda e deixar o nexo à coordenação; se houver nexo, item 11 e prazo de 72 horas."

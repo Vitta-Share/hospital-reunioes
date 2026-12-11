@@ -149,6 +149,9 @@ class _SupabaseMock:
     # A Rotina nasce no mesmo envio (issue #1874).
     rotinas: list = field(default_factory=list)
     rotina_verificacoes: list = field(default_factory=list)
+    # O organograma (#2232) que a visão do Líder lê (issue #2605).
+    setor_lideres: list = field(default_factory=list)
+    rotinas_setor_atual: list = field(default_factory=list)
 
     def table(self, name: str):
         rows = getattr(self, name, None)
@@ -489,14 +492,13 @@ def test_editar_o_quadro_responde_erro_depois_do_envio(make_client, modo_interno
     ],
     ids=["envelope-rodando", "clicksign-falhou", "modo-interno"],
 )
-def test_reconciliacao_cria_as_pendencias_da_ata_em_assinatura_e_nao_duplica(monkeypatch, reuniao):
+def test_reconciliacao_cria_as_pendencias_da_ata_em_assinatura_e_nao_duplica(monkeypatch, transporte_falso, reuniao):
     """A carga das Atas que já estavam em assinatura antes da mudança, e a
     proteção contra o envio que falhou no meio (ADR 0098, decisão 3)."""
-    from app.services import clicksign_service, reconciliacao_service, reuniao_email_service
+    from app.services import clicksign_service, reconciliacao_service
 
     monkeypatch.setattr(clicksign_service, "get_envelope_status", lambda _env: "running")
     # No modo interno a reconciliação também refaz a coleta de Aceites internos.
-    monkeypatch.setattr(reuniao_email_service, "_enviar_email", lambda *_a, **_kw: True)
     sb = _sb("AGUARDANDO_ASSINATURA", **reuniao)
 
     reconciliacao_service.reconciliar_pendentes(sb)

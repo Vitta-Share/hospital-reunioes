@@ -7,8 +7,10 @@
  * com a mesma altura, 104 px, com o rótulo reservando duas linhas. O rótulo
  * curto e o comprido dão o mesmo cartão, então o topo do módulo não pula.
  */
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { apareceComoFoiEscrito } from "@/lib/caixa-alta";
 
 import { CartaoDeNumero } from "./CartaoDeNumero";
 
@@ -72,5 +74,92 @@ describe("o cartão de número", () => {
     const valor = screen.getByText("12");
     expect(valor.style.font).toBe("var(--texto-numero)");
     expect(valor.style.fontVariantNumeric).toBe("tabular-nums");
+  });
+});
+
+/**
+ * O cartão que leva a algum lugar, o destacado e o de tom crítico (issue
+ * #2464): o cartão de navegação é clicável por inteiro, sem botão "Ver"
+ * (`PLATAFORMA.md` 4.7); o destacado é o da visão aberta; o tom crítico pinta
+ * o número de vermelho quando ele passa de zero ("Prazos vencidos").
+ */
+describe("o cartão de número que age", () => {
+  it("sem href nem aoClicar, não é link nem botão", () => {
+    render(<CartaoDeNumero rotulo="Vencidos" valor="3" />);
+
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("com href, é um link por inteiro, com o rótulo e o número no nome", () => {
+    render(<CartaoDeNumero rotulo="Atas paradas" valor="2" href="/reunioes?atas=paradas" />);
+
+    const link = screen.getByRole("link", { name: /atas paradas\s*2/i });
+    expect(link.getAttribute("href")).toBe("/reunioes?atas=paradas");
+    expect(link.hasAttribute("data-cartao-de-numero")).toBe(true);
+    expect(link.style.height).toBe("104px");
+  });
+
+  it("com aoClicar, é um botão por inteiro", () => {
+    const aoClicar = vi.fn();
+    render(<CartaoDeNumero rotulo="Vencem em até 48 horas" valor="05" aoClicar={aoClicar} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /vencem em até 48 horas/i }));
+
+    expect(aoClicar).toHaveBeenCalledTimes(1);
+  });
+
+  // Revisão do PR #2466: o `button` está na regra base da Caixa alta (ADR
+  // 0080), e o rótulo e o número herdariam a caixa alta e a entreletra dela.
+  // Na mesma fileira o cartão-botão sairia diferente do cartão-link e do
+  // parado. O jsdom não carrega o CSS: o teste confere as classes que devolvem
+  // a caixa e a entreletra normais.
+  it("com aoClicar, o rótulo e o número saem como foram escritos, iguais aos do link", () => {
+    render(
+      <>
+        <CartaoDeNumero rotulo="Prazos vencidos" valor="03" aoClicar={() => {}} />
+        <CartaoDeNumero rotulo="Atas paradas" valor="2" href="/reunioes" />
+      </>,
+    );
+
+    for (const rotulo of ["Prazos vencidos", "Atas paradas"]) {
+      const elemento = cartao(rotulo);
+      expect(elemento.className.split(/\s+/)).toEqual(expect.arrayContaining(["normal-case", "tracking-normal"]));
+      expect(apareceComoFoiEscrito(screen.getByText(rotulo))).toBe(true);
+    }
+    expect(apareceComoFoiEscrito(screen.getByText("03"))).toBe(true);
+  });
+
+  it("o destacado diz que é o aberto: aria-current no link, aria-pressed no botão", () => {
+    render(
+      <>
+        <CartaoDeNumero rotulo="Com você agora" valor="4" href="/pops" destaque />
+        <CartaoDeNumero rotulo="Em andamento" valor="9" href="/pops/andamento" />
+        <CartaoDeNumero rotulo="Vencidos" valor="1" aoClicar={() => {}} destaque />
+        <CartaoDeNumero rotulo="Hoje" valor="2" aoClicar={() => {}} />
+      </>,
+    );
+
+    expect(screen.getByRole("link", { name: /com você agora/i }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: /em andamento/i }).getAttribute("aria-current")).toBeNull();
+    expect(screen.getByRole("button", { name: /vencidos/i }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: /hoje/i }).getAttribute("aria-pressed")).toBe("false");
+    expect(cartao("Com você agora").getAttribute("data-destaque")).toBe("");
+    expect(cartao("Em andamento").hasAttribute("data-destaque")).toBe(false);
+  });
+
+  it("no tom crítico, o número e o ícone ficam na cor crítica", () => {
+    render(
+      <>
+        <CartaoDeNumero rotulo="Prazos vencidos" valor="03" tom="critico" icone={<svg />} />
+        <CartaoDeNumero rotulo="No prazo" valor="87%" icone={<svg />} />
+      </>,
+    );
+
+    expect(screen.getByText("03").style.color).toBe("var(--cor-critico-texto)");
+    expect(screen.getByText("87%").style.color).toBe("var(--cor-texto-titulo)");
+    const icone = cartao("Prazos vencidos").querySelector("[aria-hidden]") as HTMLElement;
+    expect(icone.style.color).toBe("var(--cor-critico-texto)");
+    expect(cartao("Prazos vencidos").getAttribute("data-tom")).toBe("critico");
   });
 });

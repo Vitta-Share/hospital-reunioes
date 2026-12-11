@@ -75,9 +75,15 @@ AGUARDANDO_AREA = "aguardando_area"
 # caso à área com prazo novo precisa devolvê-lo à varredura. Sem isso, um caso
 # travado por cadastro e depois devolvido ou reaberto ficaria fora da escada
 # para sempre, mesmo com o cadastro já corrigido (issue #373).
+#
+# `escalonado_gestor_em` também entra, escrito à mão: o degrau de +24h saiu de
+# `DEGRAUS` (ADR 0121), mas o carimbo dele segue dizendo à cobrança do
+# vencimento que o gestor já foi avisado. Mantido num caso com prazo novo, o
+# gestor ficaria fora da cobrança desse vencimento.
 CARIMBOS_DEPENDENTES_DO_PRAZO = (
     "prazo_rompido_em",
     "escalonamento_impossivel_em",
+    "escalonado_gestor_em",
     *(degrau.carimbo for degrau in DEGRAUS),
 )
 

@@ -35,6 +35,7 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_seguranca_do_paciente_notificacoes import (  # noqa: E402
     DIRETOR_EXECUTIVO,
     MEMBRO,
@@ -185,7 +186,7 @@ def _cenario_da_concordancia() -> _BancoDaRecalibracao:
             _sugestao(subiu, **MODERADO),
             _decisao(subiu, ["grau_de_dano", "faixa"], **GRAVE),
             _sugestao(categoria),
-            _decisao(categoria, ["categoria"], categoria="MED"),
+            _decisao(categoria, ["notivisa"], notivisa_tipo=None, destino="medicamento"),
             # Classificar manualmente: não havia sugestão, não entra na conta.
             _decisao(manual, None),
             _sugestao(canal),
@@ -203,7 +204,7 @@ def test_a_configuracao_mostra_a_concordancia_por_eixo_so_dos_casos_com_sugestao
     assert [(e["rotulo"], e["acatadas"], e["total"], e["percentual"]) for e in corpo["eixos"]] == [
         ("Natureza", 4, 4, 100),
         ("Grau de dano", 3, 4, 75),
-        ("Categoria", 3, 4, 75),
+        ("Tipo do Notivisa", 3, 4, 75),
         ("Faixa", 3, 4, 75),
         ("Canal", 3, 4, 75),
         ("Marcadores", 3, 4, 75),
@@ -261,7 +262,7 @@ def test_o_obito_que_o_agente_nem_tratou_como_incidente_acende_o_item_3():
 def test_a_configuracao_diz_as_versoes_do_prompt_e_da_base_em_uso():
     corpo = _cliente(_banco()).get(CONCORDANCIA).json()
 
-    assert corpo["versoes"] == {"prompt": "1.0.2", "base": "1.1"}
+    assert corpo["versoes"] == {"prompt": "1.1", "base": "1.2"}
     assert corpo["casos"] == 0
     assert all(e["percentual"] is None for e in corpo["eixos"])
 
@@ -673,7 +674,7 @@ def _com_o_marco_de_30() -> _BancoDaRecalibracao:
 @pytest.mark.parametrize("decisao", ["manter", "ajustar"])
 def test_concluir_grava_a_decisao_quem_decidiu_e_quando_e_fecha_as_pendencias(decisao, monkeypatch):
     banco = _com_o_marco_de_30()
-    monkeypatch.setattr(recalibracao_router, "agora_utc", lambda: AGORA)
+    parar_relogio(monkeypatch, AGORA)
 
     resposta = _cliente(banco, DIRETOR_EXECUTIVO).post(_decidir(30), json={"decisao": decisao})
 

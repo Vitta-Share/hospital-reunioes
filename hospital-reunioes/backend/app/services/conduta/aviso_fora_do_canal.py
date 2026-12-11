@@ -19,15 +19,15 @@ nem o texto, nem a resposta.
 
 from __future__ import annotations
 
-import json
 import logging
 import re
 from collections.abc import Callable
 from html import escape
 
 from app.config import settings
+from app.services import agente_de_texto
+from app.services.agente_de_texto import AgenteDeTextoError
 from app.services.conduta import agente_de_triagem as agente
-from app.services.ia_chaves import ClienteDaAnthropic
 from app.services.ouvidoria_pseudonimizacao import pseudonimizar
 from app.services.prompt_loader import load_prompt
 
@@ -69,26 +69,25 @@ def destino_do_aviso(saida) -> str | None:
     return None
 
 
-def _perguntar_o_aviso(cliente, modelo: str, mensagem: str):
-    resposta = cliente.messages.create(
-        model=modelo,
-        max_tokens=MAX_TOKENS,
-        system=[{"type": "text", "text": load_prompt(PROMPT), "cache_control": {"type": "ephemeral"}}],
-        messages=[{"role": "user", "content": mensagem}],
-    )
-    if resposta.stop_reason in ("refusal", "max_tokens"):
-        return None
-    bruto = "".join(bloco.text for bloco in resposta.content if bloco.type == "text")
-    inicio, fim = bruto.find("{"), bruto.rfind("}")
+def _perguntar_o_aviso(modelo: str, mensagem: str):
+    """O objeto da resposta, ou None quando ela veio fora do formato. O
+    agente fora do ar sobe, e a leitura fica sem aviso do mesmo jeito."""
     try:
-        return json.loads(bruto[inicio : fim + 1] if 0 <= inicio < fim else bruto)
-    except ValueError:
+        return agente_de_texto.pedir_json(
+            PROMPT,
+            mensagem,
+            modelo=modelo,
+            max_tokens=MAX_TOKENS,
+            tempo_limite=TEMPO_LIMITE_S,
+            cache=True,
+        )
+    except AgenteDeTextoError as erro:
+        if erro.motivo in agente_de_texto.FORA_DO_AR:
+            raise
         return None
 
 
-def ler_aviso_do_relato(
-    cliente, relato: str, mensagem: str, *, modelo: str, reservar: Callable[[], bool]
-) -> str | None:
+def ler_aviso_do_relato(relato: str, mensagem: str, *, modelo: str, reservar: Callable[[], bool]) -> str | None:
     """Uma leitura do agente, com uma vaga da cota antes. É a mesma função que
     o comando do teste de aceite usa (`scripts/conduta_teste_de_aceite.py
     --aviso`). Nunca levanta."""
@@ -98,7 +97,7 @@ def ler_aviso_do_relato(
     try:
         if not reservar():
             return None
-        return destino_do_aviso(_perguntar_o_aviso(cliente, modelo, mensagem))
+        return destino_do_aviso(_perguntar_o_aviso(modelo, mensagem))
     except Exception as exc:
         logger.warning("[CONDUTA] Leitura do aviso na revisão falhou (%s)", type(exc).__name__)
         return None
@@ -111,10 +110,6 @@ def versao_do_prompt() -> str:
     return achada.group(1)
 
 
-def _cliente() -> ClienteDaAnthropic:
-    return ClienteDaAnthropic(max_retries=0, timeout=TEMPO_LIMITE_S)
-
-
 def aviso_na_revisao(supabase, relato: str) -> str | None:
     """O destino do aviso para o texto que a pessoa vai enviar, ou nada.
     Síncrona: a rota chama pelo executor da IA (`chamar_ia_fora_do_loop`)."""
@@ -123,7 +118,6 @@ def aviso_na_revisao(supabase, relato: str) -> str | None:
     try:
         mensagem = montar_mensagem(relato, agente._nomes_dos_membros(supabase))
         return ler_aviso_do_relato(
-            _cliente(),
             relato,
             mensagem,
             modelo=settings.conduta_agente_modelo,

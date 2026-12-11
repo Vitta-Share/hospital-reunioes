@@ -63,6 +63,10 @@ export interface ManifestacaoIndice {
   // O botão RESPONDER (issue #1886, ADR 0099): o caso aguarda a área num
   // setor em que quem pede é responsável vigente. Quem decide é o servidor.
   pode_responder?: boolean;
+  // A Tela do responsável abre para este caso (issue #2366): acionado para um
+  // setor em que quem pede é responsável vigente, em qualquer estado depois
+  // do acionamento. Fora de `aguardando_area` ela abre só para leitura.
+  abre_tela_do_responsavel?: boolean;
 }
 
 export const ORDEM_DA_FILA: StatusManifestacao[] = [

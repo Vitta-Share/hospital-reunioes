@@ -205,6 +205,7 @@ def _agendar(sb: _Supabase, ator: dict, **extra):
         "titulo": "Reuniao nova",
         "data": "2026-11-20",
         "setor": "Faturamento",
+        "local": "Auditório",
         "participante_ids": [CONVIDADO["id"]],
     }
     corpo.update(extra)

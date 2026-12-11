@@ -60,7 +60,7 @@ Sem a linha, siga os passos como estão.
 Correção:
 - Antes de cada `onda-corretor` (must-fix, CI vermelho ou conflito na subida), grave Correção: `python3 .claude/skills/onda-enxuta/scripts/passo.py gravar --issue N --passo Correção`.
 - `MUST-FIX` → `onda-corretor` motivo `revisao` com o comentário inteiro. Uma revisão, uma correção, sem re-revisão: depois do corretor, quem confere é o CI. Corretor com `pendente` é baixa.
-- CI vermelho → `onda-corretor` motivo `ci` com as últimas 60 linhas de `gh run view <id> --log-failed`; a segunda falha da fatia vai com `effort: max`. Depois, `gh pr checks --watch` de novo.
+- CI vermelho → `onda-corretor` motivo `ci` com as últimas 60 linhas de `gh run view <id> --log-failed`. Depois, `gh pr checks --watch` de novo.
 - Cada falha conta uma tentativa; na terceira, baixa.
 
 **Gates verdes** (o CI verde e, no app, `VEREDITO: LIMPO` ou corretor sem `pendente`): grave Verde, `python3 .claude/skills/onda-enxuta/scripts/passo.py gravar --issue N --passo Verde`, e vá ao Passo 9.
@@ -86,7 +86,7 @@ Em segundo plano (builds levam minutos); leia só a saída. O que fazer em cada 
 
 **Sem plataforma:** enquanto o `services` do `docs/spec/deploy/project.json` estiver vazio (`/deploy status` diz), a subida trata todo PR como ferramenta e termina no merge: sem versão, tag, build, health, registro nem espera de migration. A saída 0 já é o PR mergeado com o CI verde.
 
-**Pendência só humana** (import na virada, credencial, ato externo): uma issue `ready-for-human` por pendência, ligada ao PRD pelo corpo ("Pai: #N"), nunca como sub-issue nativa.
+**Pendência só humana** (import na virada, credencial, ato externo): uma issue `ready-for-human` por pendência, ligada ao PRD pelo corpo ("Pai: #N"), nunca como sub-issue nativa, com a linha `**Acesso:**` no fim do corpo (`docs/agents/triage-labels.md`).
 
 ## Saída
 

@@ -29,9 +29,16 @@ import json
 import sys
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 AQUI = Path(__file__).resolve().parent
+# A tabela do Notivisa e a trilha do QR vêm do próprio backend (módulos puros,
+# sem banco): o print mostra os botões, os tipos e as perguntas de verdade.
+sys.path.insert(0, str(AQUI.parents[3] / "backend"))
+from app.services.seguranca_do_paciente import formulario_do_notivisa as notivisa  # noqa: E402
+from app.services.seguranca_do_paciente import trilha_do_qr  # noqa: E402
+
 SEED = json.loads((AQUI / "seed.json").read_text(encoding="utf-8"))
 FUSO = ZoneInfo("America/Sao_Paulo")
 HOJE = datetime.now(FUSO).date()
@@ -676,14 +683,26 @@ def prazos_do_caso(c: dict) -> tuple[list[dict], dict]:
     return prazos, externa
 
 
-CATEGORIAS = [
-    ("IDP", "Identificação do paciente"), ("MED", "Medicamentos e soluções"), ("SAN", "Sangue e hemocomponentes"),
-    ("CIR", "Cirurgia e anestesia"), ("PRO", "Processo clínico e cuidado"), ("QUE", "Quedas"),
-    ("LPP", "Lesão por pressão e pele"), ("DIS", "Dispositivos invasivos"), ("INF", "Infecção"),
-    ("EXA", "Exames e diagnóstico"), ("EQP", "Equipamentos e materiais"), ("GAS", "Oxigênio e gases medicinais"),
-    ("NUT", "Dieta e nutrição"), ("COM", "Comunicação e documentação"), ("ACE", "Acesso, transferência e alta"),
-    ("CMP", "Comportamento"), ("EST", "Estrutura e ambiente"), ("MAT", "Materno-infantil"), ("OUT", "Outros"),
-]
+TIPO_DA_QUEDA = "Queda do paciente"
+
+
+def _opcoes_da_pergunta(opcoes) -> list[str]:
+    """As opções da pergunta e das sublistas dela, como a triagem do backend manda."""
+    textos: list[str] = []
+    for opcao in opcoes:
+        textos.append(opcao.texto)
+        textos.extend(_opcoes_da_pergunta(opcao.sublista))
+    return textos
+
+
+def tipos_do_notivisa() -> list[dict]:
+    """Os 22 tipos do formulário do Núcleo, com a sublista, como `triagem.tipos_do_notivisa`."""
+    return [
+        {"nome": t.nome, "sublista": [{"pergunta": c.pergunta, "opcoes": _opcoes_da_pergunta(c.opcoes),
+                                       "multipla": c.multipla} for c in t.campos]}
+        for t in notivisa.TIPOS
+    ]
+
 EVENTOS = [
     (1, "Alta ou liberação de paciente incapaz de tomar decisões para pessoa não autorizada"),
     (2, "Contaminação na administração de oxigênio ou gases medicinais"),
@@ -692,12 +711,19 @@ EVENTOS = [
 ]
 CORTES = {"janela_meses": 12, "incomum_a_partir": 1, "ocasional_a_partir": 2, "frequente_a_partir": 4}
 
-# O que o roteiro escolhe na triagem manual da queda: evento adverso leve, faixa D.
-CLASSIFICACAO_DA_QUEDA = {"categoria": "QUE", "faixa": "D"}
+# O que o roteiro escolhe na triagem manual da queda: evento adverso leve, faixa D,
+# no tipo Queda do paciente do Notivisa (issue #2532).
+CLASSIFICACAO_DA_QUEDA = {"tipo": TIPO_DA_QUEDA, "faixa": "D"}
+SUBLISTA_DA_QUEDA = {"Tipo de queda": "Escorregar", "Queda envolvendo / local do incidente": ["Banheiro"]}
 
 
-def contexto(categoria: str | None) -> dict:
-    if categoria is None:
+def chave_do_contexto(caso_id: str) -> str:
+    """A rota do recálculo como a tela pede: URLSearchParams troca o espaço por +."""
+    return f"nsp/triagem/{caso_id}/contexto?{urlencode(CLASSIFICACAO_DA_QUEDA)}"
+
+
+def contexto(tipo: str | None) -> dict:
+    if tipo is None:
         return {"recorrencia": None, "janela_da_recorrencia_dias": 60, "parecidos": [], "anteriores": None,
                 "frequencia": None, "prioridade": None, "cortes": CORTES}
     return {
@@ -726,11 +752,12 @@ def tela_da_triagem(c: dict, encaminhamentos: list[dict] | None = None) -> dict:
         "classificar_manualmente": True,
         "motivo_classificar_manualmente": "agente_desligado",
         "conferencia": {"campo_a_campo": False, "motivos": [], "campos": [
-            "assunto", "natureza", "grau_de_dano", "categoria", "incidente", "evento", "iras", "risco_de_imagem",
+            "assunto", "natureza", "grau_de_dano", "notivisa", "incidente", "evento", "iras", "risco_de_imagem",
             "protocolo_basico", "canais", "faixa"]},
         "contexto": contexto(None),
         "opcoes": {
-            "categorias": [{"codigo": codigo, "nome": nome} for codigo, nome in CATEGORIAS],
+            "tipos": tipos_do_notivisa(),
+            "destinos": ["notivisa", "medicamento", "infeccao", "transfusao", "nenhum"],
             "eventos": [{"item": item, "evento": evento} for item, evento in EVENTOS],
         },
         **({"encaminhamentos": encaminhamentos} if encaminhamentos else {}),
@@ -920,8 +947,7 @@ def notificacoes() -> dict:
             for c in fila
         ], "lote_ligado": False},
         f"nsp/triagem/{CASO_DA_TRIAGEM}": tela_da_triagem(lista[CASO_DA_TRIAGEM]),
-        f"nsp/triagem/{CASO_DA_TRIAGEM}/contexto?categoria={CLASSIFICACAO_DA_QUEDA['categoria']}"
-        f"&faixa={CLASSIFICACAO_DA_QUEDA['faixa']}": contexto(CLASSIFICACAO_DA_QUEDA["categoria"]),
+        chave_do_contexto(CASO_DA_TRIAGEM): contexto(CLASSIFICACAO_DA_QUEDA["tipo"]),
         f"nsp/triagem/{CASO_ENCAMINHADO}": tela_da_triagem(lista[CASO_ENCAMINHADO], encaminhamentos),
         "nsp/configuracao": {"endereco_da_notificacao": "https://app.exemplo.local/notificar"},
         "nsp/configuracao/cortes-de-frequencia": {**CORTES, "pode_editar": True},
@@ -931,7 +957,7 @@ def notificacoes() -> dict:
             "casos": 0,
             "eixos": [{"eixo": eixo, "rotulo": rotulo, "acatadas": 0, "total": 0, "percentual": None}
                       for eixo, rotulo in [("natureza", "Natureza"), ("grau_de_dano", "Grau de dano"),
-                                           ("categoria", "Categoria"), ("faixa", "Faixa"), ("canal", "Canal"),
+                                           ("tipo", "Tipo do Notivisa"), ("faixa", "Faixa"), ("canal", "Canal"),
                                            ("marcadores", "Marcadores")]],
             "erros_para_baixo": [],
         },
@@ -947,9 +973,210 @@ def notificacoes() -> dict:
     }
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# O fluxo do Notivisa (issue #2539, PRD #2475): a trilha do QR, o mesmo
+# incidente, a designação, a Ficha do Notivisa, a investigação com a revisão
+# do agente e o ok da notificação externa. A queda classificada é do mesmo
+# plantão e do mesmo setor da queda que espera a triagem: o app aponta as duas
+# como parecidas. Gente, paciente e número são de exemplo.
+# ═══════════════════════════════════════════════════════════════════════════
+
+CASO_DA_QUEDA = "exemplo-notificacao-queda-classificada"
+CASO_DA_FAIXA_A = "exemplo-notificacao-lesao-estagio-4"
+ENCAMINHAMENTO_EXTERNO = "exemplo-encaminhamento-farmacia"
+NOTIVISA_DO_SEED = SEED["notivisa"]
+PACIENTE_DA_QUEDA = NOTIVISA_DO_SEED["paciente_da_queda"]
+TRILHA_DA_DIETA = {"botao": "Dieta", "processo": "Distribuição", "problema": "Dieta errada"}
+
+
+def caso_da_queda() -> dict:
+    return caso(CASO_DA_QUEDA, 38, estado="classificada", origem="modulo", setor="CTI Adulto", dias_atras=1,
+                hora="06:40", turno="noite", chegou="com_dano", grave=False,
+                notificante={"nome": "Juliana Prado", "contato": "juliana.prado@exemplo.local"},
+                relato="Encontrei o paciente no chão do banheiro do quarto, perto das 5h. Ele disse que escorregou "
+                       "ao voltar para a cama. A campainha estava presa atrás da cabeceira.")
+
+
+def pessoas_designaveis() -> list[dict]:
+    """Quem tem login e pode ser escolhido para investigar, em ordem de nome."""
+    gente = [SEED["presidencia"], SEED["responsavel_tecnico"], NOTIVISA_DO_SEED["diretora_medica"],
+             NOTIVISA_DO_SEED["titular_da_farmacia"], NOTIVISA_DO_SEED["titular_do_cti"],
+             *({"id": m["id"], "nome": m["nome"]} for m in SEED["membros"][1:])]
+    return sorted(({"id": p["id"], "nome": p["nome"]} for p in gente), key=lambda p: p["nome"])
+
+
+def designacao(titular: dict, *, investigacao: dict | None = None, designado: bool = False) -> dict:
+    """O quadro Quem investiga na faixa D: a sugestão é o titular do setor da ocorrência."""
+    return {
+        "faixa": "D",
+        "sugestao": {"id": titular["id"], "nome": titular["nome"]},
+        "candidatos": [],
+        "so_os_candidatos": False,
+        "colaborador": None,
+        "impedidos": [],
+        "faltam": [],
+        "pessoas": pessoas_designaveis(),
+        "designacao": {"investigador_id": titular["id"], "colaborador_id": None, "faixa": "D"} if designado else None,
+        "investigacao": investigacao,
+    }
+
+
+MOTIVOS_DA_REVISAO = [
+    "O roteiro pergunta quem confere a campainha no plantão, e o retorno não responde.",
+    "A ação \"orientar a equipe\" é fraca para um dano leve que se repete no setor.",
+]
+
+
+def investigacao_da_queda() -> dict:
+    """A tela de quem investiga a queda, com o rascunho do retorno já gravado."""
+    return {
+        "protocolo": protocolo(38),
+        "relato": caso_da_queda()["relato"],
+        "setor": "CTI Adulto",
+        "data_ocorrencia": dia(-1),
+        "papel": "investigador",
+        "pode_concluir": True,
+        "faixa_da_designacao": "D",
+        "paciente": {**PACIENTE_DA_QUEDA, "envolveu": True},
+        "roteiro": {
+            "o_que_apurar": ["Por que a campainha estava fora do alcance do paciente.",
+                             "Se o risco de queda foi avaliado na admissão e na troca do plantão."],
+            "o_que_reunir": ["A escala de risco de queda do prontuário.",
+                             "O registro da ronda da noite e a escala da equipe."],
+            "cronologia": ["Noite: o paciente pede para ir ao banheiro e vai sozinho.",
+                           "Perto das 5h: a equipe o encontra no chão do banheiro."],
+            "fatores_a_investigar": ["Ambiente: piso do banheiro e posição da campainha.",
+                                     "Equipe: ronda da madrugada e número de pacientes por técnico."],
+        },
+        "perguntas_de_esclarecimento": ["O paciente usava calçado antiderrapante?"],
+        "retorno": {
+            "paciente": {"nome": PACIENTE_DA_QUEDA["nome"], "atendimento": PACIENTE_DA_QUEDA["atendimento"]},
+            "tipo": TIPO_DA_QUEDA,
+            "sublista": SUBLISTA_DA_QUEDA,
+            "bloco_do_tipo": {"Escala de risco de queda usada": "Morse",
+                              "Pontuação na escala de risco de queda antes do incidente": "55"},
+            "fatores_contribuintes": "Campainha presa atrás da cabeceira e piso molhado no banheiro.",
+            "acao_imediata": "Orientar a equipe sobre a campainha.",
+        },
+        "notivisa": {"tipo": TIPO_DA_QUEDA, "sublista": SUBLISTA_DA_QUEDA, "destino": "notivisa"},
+        "exige_secoes_completas": False,
+        "concluida_em": None,
+        "devolucao": None,
+        "opcoes": {
+            "tipos": tipos_do_notivisa(),
+            "blocos": {TIPO_DA_QUEDA: [
+                {"pergunta": "Escala de risco de queda usada",
+                 "opcoes": ["Morse", "Humpty Dumpty", "Outra escala", "Não foi avaliado"], "quando": None},
+                {"pergunta": "Pontuação na escala de risco de queda antes do incidente", "opcoes": [], "quando": None},
+            ]},
+            "secoes": [],
+        },
+    }
+
+
+def resposta_da_sublista(pergunta: str) -> str | None:
+    """A resposta como a ficha mostra: a pergunta de várias opções junta as marcadas."""
+    valor = SUBLISTA_DA_QUEDA.get(pergunta)
+    return "; ".join(valor) if isinstance(valor, list) else valor
+
+
+def ficha_do_notivisa(c: dict, prazo_legal: str) -> dict:
+    """A Ficha do Notivisa da queda, como `ficha_do_notivisa.abrir`: as seções do
+    formulário do Núcleo na ordem da Anvisa, sem nada do paciente."""
+    grau, data, periodo = "Selecione o grau do dano", "Data do incidente / evento adverso", \
+        "Em que período ocorreu o incidente / evento adverso?"
+    origem = "Origem do incidente / evento adverso"
+
+    def campo(pergunta: str, resposta: str | None, quem: str, *, obrigatorio: bool, rotulo: str = "") -> dict:
+        return {"rotulo": rotulo or pergunta, "pergunta": pergunta, "resposta": resposta, "opcoes": [],
+                "obrigatorio": obrigatorio, "quem_traz": quem if obrigatorio and not resposta else None}
+
+    do_tipo = notivisa.tipo(TIPO_DA_QUEDA)
+    secoes = [{"numero": 1, "titulo": notivisa.CLASSIFICACAO_DO_TIPO, "campos": [
+        campo(notivisa.PERGUNTA_DO_TIPO, TIPO_DA_QUEDA, "Triagem", obrigatorio=True),
+        *(campo(cp.pergunta, resposta_da_sublista(cp.pergunta), "Triagem", obrigatorio=cp.obrigatorio)
+          for cp in do_tipo.campos),
+        campo(notivisa.RELATO, c["relato"], "Quem investiga", obrigatorio=True),
+    ]}]
+    respostas = {grau: "Leve", data: date.fromisoformat(c["data_ocorrencia"]).strftime("%d/%m/%Y"),
+                 periodo: "Durante a noite/madrugada (19:00h às 07:00h)", origem: "Hospital"}
+    for secao in notivisa.SECOES:
+        campos = []
+        for cp in secao.campos:
+            item = campo(cp.pergunta or cp.rotulo, respostas.get(cp.rotulo),
+                         "Triagem" if cp.rotulo == grau else "Quem investiga",
+                         obrigatorio=cp.obrigatorio or secao.obrigatoria, rotulo=cp.rotulo)
+            if cp.grupo:
+                item["grupo"] = cp.grupo
+            campos.append(item)
+        secoes.append({"numero": secao.numero, "titulo": secao.titulo, "campos": campos})
+    return {"caso": {"id": c["id"], "protocolo": c["protocolo"], "prazo_legal": prazo_legal, "estado": c["estado"],
+                     "numero_notivisa": None, "faixa": "D", "complemento_pendente": False},
+            "secoes": secoes}
+
+
+def fluxo_do_notivisa() -> dict:
+    lista = casos()
+    queda = caso_da_queda()
+    classificado = lista[CASO_CLASSIFICADO]
+    triagem = lista[CASO_DA_TRIAGEM]
+    prazo_da_queda = decimo_quinto_dia_util_do_mes_seguinte(HOJE).isoformat()
+    externo = {"id": ENCAMINHAMENTO_EXTERNO, "rotulo": "Farmácia", "sistema": "VigiMed", "status": "enviado",
+               "numero": None}
+    titular_da_farmacia = NOTIVISA_DO_SEED["titular_da_farmacia"]
+    titular_do_cti = NOTIVISA_DO_SEED["titular_do_cti"]
+    return {
+        "nsp/publico/trilha": trilha_do_qr.como_json(),
+        # A lista de Notificações ganha a queda classificada e o status da Farmácia no caso de medicação.
+        "nsp/notificacoes": {"notificacoes": [
+            queda,
+            *({**c, "encaminhamento_externo": externo} if c["id"] == CASO_CLASSIFICADO else c
+              for c in lista.values()),
+        ]},
+        f"nsp/notificacoes/{CASO_DA_QUEDA}": {
+            **queda,
+            "paciente": {"envolveu": True, "nome": PACIENTE_DA_QUEDA["nome"], "leito": PACIENTE_DA_QUEDA["leito"],
+                         "atendimento": None},
+            "dados_minimos": {"faltam": []},
+            "caso_principal": None,
+            "relatos_do_incidente": [],
+            "pode_vincular": True,
+        },
+        f"nsp/notificacoes/{CASO_DA_QUEDA}/parecidas": {"parecidas": [{
+            "id": triagem["id"], "protocolo": triagem["protocolo"], "setor": triagem["setor"],
+            "data_ocorrencia": triagem["data_ocorrencia"], "turno": triagem["turno"],
+            "criterios": ["setor", "data", "plantao"],
+        }]},
+        f"nsp/designacao/{CASO_CLASSIFICADO}": designacao(titular_da_farmacia),
+        f"nsp/designacao/{CASO_DA_QUEDA}": designacao(titular_do_cti, designado=True, investigacao={
+            "concluida_em": instante(0, "09:30"), "veredito_da_revisao": "insuficiente",
+            "concluida_apos_aviso": True, "motivos_do_aviso": MOTIVOS_DA_REVISAO, "devolvida_em": None,
+            "motivo_da_devolucao": None, "pode_devolver": True,
+        }),
+        "nsp/notivisa": {"fila": [
+            {"id": CASO_DA_FAIXA_A, "protocolo": protocolo(33), "faixa": "A", "complemento": True,
+             "tipo": "Lesão por pressão", "prazo_legal": instante(-40, "23:59")},
+            {"id": CASO_DA_QUEDA, "protocolo": queda["protocolo"], "faixa": "D", "complemento": False,
+             "tipo": TIPO_DA_QUEDA, "prazo_legal": prazo_da_queda},
+        ]},
+        f"nsp/notivisa/{CASO_DA_QUEDA}": ficha_do_notivisa(queda, prazo_da_queda),
+        f"nsp/investigacoes/{CASO_DA_QUEDA}": investigacao_da_queda(),
+        # A revisão de exemplo, no lugar do agente: insuficiente, e nada se grava.
+        f"POST nsp/investigacoes/{CASO_DA_QUEDA}/conclusao": {
+            "concluida": False, "revisao": {"veredito": "insuficiente", "motivos": MOTIVOS_DA_REVISAO},
+        },
+        f"nsp/notificacao-externa/{ENCAMINHAMENTO_EXTERNO}": {
+            **externo, "destino": "medicamento", "protocolo": classificado["protocolo"], "setor": "Farmácia",
+            "destinatario_nome": titular_da_farmacia["nome"], "papel": "titular",
+            "enviado_em": instante(3, "10:10"), "prazo_em": decimo_quinto_dia_util_do_mes_seguinte(HOJE).isoformat(),
+            "ok_em": None,
+        },
+    }
+
+
 def tabela() -> dict:
     return {**membros(), **documentos(), **capacitacoes(), **agenda(), **reunioes(), **notificacoes(),
-            **cadastro_do_responsavel_tecnico()}
+            **cadastro_do_responsavel_tecnico(), **fluxo_do_notivisa()}
 
 
 def do_roteiro() -> dict:
@@ -964,6 +1191,14 @@ def do_roteiro() -> dict:
         "protocolo_classificado": casos()[CASO_CLASSIFICADO]["protocolo"],
         "contato_classificado": casos()[CASO_CLASSIFICADO]["notificante"]["contato"],
         "responsavel_tecnico": SEED["responsavel_tecnico"]["id"],
+        # O fluxo do Notivisa (#2539): o caso da queda e o ok da Farmácia, e o que a trilha toca.
+        "caso_da_queda": CASO_DA_QUEDA,
+        "encaminhamento_externo": ENCAMINHAMENTO_EXTERNO,
+        "trilha_botao": TRILHA_DA_DIETA["botao"],
+        "trilha_processo": TRILHA_DA_DIETA["processo"],
+        "trilha_problema": TRILHA_DA_DIETA["problema"],
+        "tipo_da_queda": TIPO_DA_QUEDA,
+        "sublista_da_queda": SUBLISTA_DA_QUEDA,
     }
 
 

@@ -2,6 +2,7 @@ import { ApresentacaoDoComite } from "@/components/conduta/ApresentacaoDoComite"
 import { AppShell } from "@/components/layout/AppShell";
 import { requireMembrosDoComiteAccess } from "@/lib/conduta/guard";
 import { precisaDaApresentacao } from "@/lib/conduta/guia";
+import { ModuloDaConduta } from "@/components/conduta/ModuloDaConduta";
 
 /**
  * Layout da tela Membros do Comitê de Conduta (issue #1822): AppShell e o
@@ -15,7 +16,7 @@ export default async function MembrosDoComiteLayout({ children }: { children: Re
 
   return (
     <AppShell userName={nome} userEmail={user.email}>
-      {children}
+      <ModuloDaConduta>{children}</ModuloDaConduta>
       {precisaDaApresentacao(user) && <ApresentacaoDoComite pessoa={user.id} />}
     </AppShell>
   );

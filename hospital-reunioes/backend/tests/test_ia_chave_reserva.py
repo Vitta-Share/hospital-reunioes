@@ -4,7 +4,7 @@ O SDK `anthropic` é o de verdade: só o transporte HTTP é trocado
 (`httpx2.MockTransport`), e o dublê responde conforme a chave que veio no
 pedido. Assim o teste lê o que sairia para a Anthropic e qual chave foi usada,
 pelos mesmos pontos que o app usa (`ai_processor._get_llm`, `ia._cliente` de
-Contas médicas e `ouvidoria_agente_triagem._cliente`). Nenhum chega à rede.
+Contas médicas e `agente_de_texto._cliente`, que os agentes de triagem usam). Nenhum chega à rede.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from anthropic_apoio import _eventos_do_stream, erro, mensagem  # noqa: E402
 
 from app.config import settings  # noqa: E402
-from app.services import ai_processor, ia_chaves, ouvidoria_agente_triagem  # noqa: E402
+from app.services import agente_de_texto, ai_processor, ia_chaves, ouvidoria_agente_triagem  # noqa: E402
 from app.services.contas_medicas import ia as contas_ia  # noqa: E402
 
 PRINCIPAL = "sk-ant-principal-plantada"
@@ -178,7 +178,7 @@ class TestReservaAssumeQuandoOSaldoAcaba:
 
     def test_a_triagem_da_ouvidoria_le_o_caso_pela_reserva(self, api, com_reservas):
         api.sem_saldo(PRINCIPAL)
-        cliente = ouvidoria_agente_triagem._cliente()
+        cliente = agente_de_texto._cliente(ouvidoria_agente_triagem.TEMPO_LIMITE_S)
 
         resposta = cliente.messages.create(model="claude-sonnet-5-5", max_tokens=10, messages=[])
 

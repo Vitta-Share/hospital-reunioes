@@ -14,6 +14,7 @@ from supabase import Client, create_client
 
 from app.config import settings
 from app.middleware.request_context import set_user_id
+from app.services.organograma import carregar_arvore, carregar_marca, setores_sob
 from app.services.pendencias_recorte import RecorteDasPendencias, recorte_das_pendencias
 from app.services.seguranca_do_paciente.permissao import RECURSOS_NSP, recursos_nsp, situacao_da_pessoa
 from app.services.seguranca_do_paciente.reunioes import reunioes_do_nucleo
@@ -103,6 +104,10 @@ _COLUNAS_OPCIONAIS = (
     "perfil_conduta",
     # Responsável técnico (migration 241, issue #2248): a lista do admin.
     "responsavel_tecnico",
+    # Diretora médica (migration 246, issue #2528): a lista do admin.
+    "diretora_medica",
+    # Organograma (migration 250, issue #2612): o perfil do DP/RH.
+    "perfil_cadastro",
 )
 
 _COLUNA_INEXISTENTE = "42703"
@@ -382,13 +387,37 @@ def recorte_das_pendencias_de(supabase, me: dict[str, Any] | None) -> RecorteDas
     if not super_admin:
         linhas = supabase.table("reunioes").select("id_reuniao").eq("facilitador_id", me["id"]).execute().data
         facilitadas = [linha["id_reuniao"] for linha in (linhas or [])]
+    # O organograma (issue #2233, ADR 0126): os Setores sob a pessoa e a marca.
+    # O Super admin já vê tudo e não paga as consultas.
+    pid = me.get("id")
+    setores_da_equipe: frozenset[str] = frozenset()
+    ve_hospital_inteiro = False
+    if not super_admin and pid is not None:
+        setores_da_equipe = setores_sob(carregar_arvore(supabase), pid)
+        ve_hospital_inteiro = carregar_marca(supabase, pid)
     return recorte_das_pendencias(
-        me.get("id"),
+        pid,
         super_admin=super_admin,
         facilitadas=facilitadas,
         do_nucleo=do_nucleo,
         ocultas=_ocultas(supabase, me, "reunioes", do_nucleo),
+        setores_da_equipe=setores_da_equipe,
+        ve_hospital_inteiro=ve_hospital_inteiro,
     )
+
+
+def _setor_atual_de_quem_responde(supabase, pendencia: dict) -> dict:
+    """O Setor atual do responsável e do co-responsável, pela view da
+    migration 250 (ADR 0126, decisão 4): quem troca de Setor leva a
+    Pendência junto, na hora."""
+    linhas = (
+        supabase.table("pendencias_setor_atual")
+        .select("responsavel_setor_id, co_responsavel_setor_id")
+        .eq("id_acao", pendencia.get("id_acao"))
+        .execute()
+        .data
+    )
+    return linhas[0] if linhas else {}
 
 
 def ve_a_pendencia(supabase, recorte: RecorteDasPendencias, pendencia: dict) -> bool:
@@ -396,15 +425,18 @@ def ve_a_pendencia(supabase, recorte: RecorteDasPendencias, pendencia: dict) -> 
     recorte, ou por ter sido marcada com @ num comentário dela (issue #2296,
     ADR 0098, emenda da decisão 7). A menção abre só aquela Pendência: as
     outras da Reunião e a Reunião seguem o recorte, e as listas não mudam.
-    O sigilo do Núcleo vem antes da menção (ADR 0095).
+    O sigilo do Núcleo vem antes da menção (ADR 0095). O Líder abre a
+    Pendência da Equipe pelo Setor atual de quem responde (issue #2233).
 
-    A menção só é lida quando o recorte diz não: quem já vê não paga a consulta.
+    O Setor e a menção só são lidos quando o recorte diz não: quem já vê não paga a consulta.
     """
     if recorte.ve(pendencia):
         return True
     pid = recorte.participante_id
     if pid is None or pendencia.get("id_reuniao") in recorte.ocultas:
         return False
+    if recorte.setores_da_equipe and recorte.ve({**pendencia, **_setor_atual_de_quem_responde(supabase, pendencia)}):
+        return True
     comentarios = (
         supabase.table("comentarios_pendencias").select("mencoes").eq("id_acao", pendencia.get("id_acao")).execute()
     )

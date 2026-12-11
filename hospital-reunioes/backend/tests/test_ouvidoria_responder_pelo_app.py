@@ -26,6 +26,7 @@ from app.services import ouvidoria_notificacoes  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(__file__))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_ouvidoria_portal_setor import (  # noqa: E402
     DENTRO_DO_EXPEDIENTE,
     OUVIDOR,
@@ -64,14 +65,14 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
-def _nunca_envia_email_de_verdade(monkeypatch):
+def _nunca_envia_email_de_verdade(monkeypatch, transporte_falso):
     enviados: list[dict] = []
 
     def _fake(destinatario, assunto, html_content, texto_fallback):
         enviados.append({"destinatario": destinatario, "assunto": assunto, "texto": texto_fallback})
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 
@@ -93,7 +94,7 @@ def _no_app(
         return quem
 
     monkeypatch.setattr(responder_router, "get_participante_for_user", _logado)
-    monkeypatch.setattr(responder_router, "agora_utc", lambda: agora)
+    parar_relogio(monkeypatch, lambda: agora)
     return client, sb
 
 
@@ -324,6 +325,62 @@ class TestGuardasDoConteudo:
         assert r.status_code == 200, r.text
         assert r.json()["identificacao"] is None
         assert "Joana da Silva" not in r.text
+
+
+SECRETARIA_FORA_DO_SETOR = {
+    "id": "P26",
+    "nome_completo": "Rita Secretaria",
+    "email": "rita@hsm.br",
+    "access_profile": "secretaria",
+}
+
+
+class TestHistoricoDoSetor:
+    """O caso que o setor já respondeu abre na Tela do responsável só para
+    leitura (issue #2366, ADR 0099, decisão 2)."""
+
+    @pytest.mark.parametrize("estado", ["aguardando_manifestante", "respondido", "encerrado"])
+    def test_caso_acionado_que_ja_saiu_da_area_abre_para_o_responsavel_so_para_leitura(self, monkeypatch, estado):
+        client, sb = _no_app(monkeypatch)
+        sb.tabelas["ouvidoria_protocolos"][0]["status"] = estado
+        _como(monkeypatch, CARLOS)
+
+        linha = _linha_da_fila(client)
+
+        assert linha["pode_responder"] is False
+        assert linha["abre_tela_do_responsavel"] is True
+        tela = client.get("/api/ouvidoria/responder/uuid-7")
+        assert tela.status_code == 200, tela.text
+        assert tela.json()["aceita_resposta"] is False
+
+    def test_caso_que_aguarda_a_area_abre_a_tela_e_segue_com_o_responder(self, monkeypatch):
+        client, _ = _no_app(monkeypatch)
+        _como(monkeypatch, CARLOS)
+
+        linha = _linha_da_fila(client)
+
+        assert linha["pode_responder"] is True
+        assert linha["abre_tela_do_responsavel"] is True
+
+    def test_secretaria_que_nao_responde_pelo_setor_nao_abre_a_tela(self, monkeypatch):
+        client, sb = _no_app(monkeypatch, SECRETARIA_FORA_DO_SETOR, OUTROS_RESPONSAVEIS)
+        sb.tabelas["ouvidoria_protocolos"][0]["status"] = "respondido"
+        _como(monkeypatch, SECRETARIA_FORA_DO_SETOR)
+
+        linha = _linha_da_fila(client)
+
+        assert linha is not None
+        assert linha["abre_tela_do_responsavel"] is False
+        assert client.get("/api/ouvidoria/responder/uuid-7").status_code == 403
+
+    def test_secretaria_do_setor_nao_abre_o_caso_que_nunca_foi_acionado(self, monkeypatch):
+        client, sb = _no_app(monkeypatch, SECRETARIA_TITULAR, OUTROS_RESPONSAVEIS)
+        caso = sb.tabelas["ouvidoria_protocolos"][0]
+        caso["status"] = "encerrado"
+        caso["validada_em"] = None
+        _como(monkeypatch, SECRETARIA_TITULAR)
+
+        assert _linha_da_fila(client)["abre_tela_do_responsavel"] is False
 
 
 class TestRedirecionado:

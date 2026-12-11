@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from app.config import settings
 from app.services.ouvidoria_notificacoes import (
     montar_alerta_sem_titular,
     montar_nova_demanda,
@@ -23,6 +24,14 @@ FUSO = ZoneInfo("America/Sao_Paulo")
 # Terça-feira útil, meio do expediente.
 AGORA = dt.datetime(2026, 8, 25, 14, 0, tzinfo=FUSO)
 SEM_FERIADOS: frozenset[dt.date] = frozenset()
+
+# Com a chave VISUAL_NOVO_DOCUMENTOS ligada (issue #2548, ADR 0124), a faixa sai
+# no fundo do estado do núcleo que a gravidade significa.
+FUNDO_NO_NUCLEO = {"#B3261E": "#FFE6E3", "#C77700": "#FFE8DA", "#1F3864": "#FCECBC", "#5F5E5A": "#E3EDFF"}
+
+
+def _cor_da_faixa(cor_de_hoje: str) -> str:
+    return FUNDO_NO_NUCLEO[cor_de_hoje] if settings.visual_novo_documentos else cor_de_hoje
 
 
 def _manifestacao(**mudancas) -> dict:
@@ -48,7 +57,7 @@ class TestFaixaDeGravidade:
     def test_caso_critico_rende_faixa_vermelha_com_rotulo_critico(self):
         _, html, _ = montar_nova_demanda(_manifestacao(gravidade="critico"), "Maria", AGORA, SEM_FERIADOS)
 
-        assert "#B3261E" in html
+        assert _cor_da_faixa("#B3261E") in html
         assert "CRÍTICO" in html
 
     @pytest.mark.parametrize(
@@ -64,7 +73,7 @@ class TestFaixaDeGravidade:
         """RN-34: os hex vêm da spec da Diretoria (tabela 8.2)."""
         _, html, _ = montar_nova_demanda(_manifestacao(gravidade=gravidade), "Maria", AGORA, SEM_FERIADOS)
 
-        assert cor in html
+        assert _cor_da_faixa(cor) in html
         assert rotulo in html
 
     def test_hex_e_default_trocavel_num_lugar_so(self, monkeypatch):
@@ -72,7 +81,12 @@ class TestFaixaDeGravidade:
         troca o email inteiro, sem mexer em template."""
         from app.services import ouvidoria_notificacoes as catalogo
 
-        monkeypatch.setitem(catalogo.FAIXAS_GRAVIDADE, "critico", {"cor": "#AA0000", "rotulo": "CRÍTICO"})
+        # O hex de hoje só vale com a chave VISUAL_NOVO_DOCUMENTOS desligada;
+        # ligada, a faixa sai no estado do núcleo (issue #2548).
+        monkeypatch.setattr(settings, "visual_novo_documentos", False)
+        monkeypatch.setitem(
+            catalogo.FAIXAS_GRAVIDADE, "critico", {"cor": "#AA0000", "rotulo": "CRÍTICO", "estado": "critico"}
+        )
 
         _, html, _ = montar_nova_demanda(_manifestacao(gravidade="critico"), "Maria", AGORA, SEM_FERIADOS)
 
@@ -126,7 +140,7 @@ class TestCatalogoNoTemplateNovo:
             _manifestacao(gravidade="alto"), "Diretora", "Carlos Gestor", AGORA, SEM_FERIADOS
         )
 
-        assert "#C77700" in html
+        assert _cor_da_faixa("#C77700") in html
         assert "ALTO" in html
         assert "2026-0007" in html
 

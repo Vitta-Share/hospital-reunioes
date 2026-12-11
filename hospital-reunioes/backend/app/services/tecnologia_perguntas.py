@@ -47,11 +47,11 @@ e o Concluir recusa enquanto o esperado nao esta concluido.
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from app.dependencies import selecionar_participantes
-from app.services import github_client
+from app.services import github_client, relogio
 from app.services.notificacao_service import criar_notificacao_tecnologia
 from app.services.paginacao import ler_tudo
 from app.services.tecnologia import (
@@ -103,11 +103,6 @@ LINHAS_DO_CARTAO: tuple[tuple[str, str], ...] = (
 
 # A Demanda de bug entregue solta o Pedido que espera por ela.
 ETAPAS_DO_BUG_ENTREGUE = (ETAPA_ENTREGUE, ETAPA_EM_PRODUCAO)
-
-
-def _agora() -> datetime:
-    """O relogio do modulo: o teste do webhook pode fixar a hora por aqui."""
-    return datetime.now(UTC)
 
 
 def prd_de_origem(supabase, pedido: dict[str, Any]) -> str | None:
@@ -470,7 +465,7 @@ def _depois_do_evento(pedido: dict[str, Any], acao: str, motivo: str | None) -> 
     quando nao muda nada (idempotente pelo estado)."""
     estado = pedido.get("estado")
     assunto = pedido.get("assunto") or ""
-    agora = _agora().isoformat()
+    agora = relogio.agora().isoformat()
     if acao == ACAO_REABERTA:
         if estado == ESTADO_ABERTA:
             return None

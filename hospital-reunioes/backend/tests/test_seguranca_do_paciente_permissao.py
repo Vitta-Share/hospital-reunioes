@@ -36,6 +36,7 @@ TODOS = {
     "reunioes",
     "casos",
     "identidade_notificante",
+    "paciente_da_notificacao",
     "triagem",
     "notas_do_comite",
     "gerir_nucleo",

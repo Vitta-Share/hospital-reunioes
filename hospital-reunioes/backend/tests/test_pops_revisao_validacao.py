@@ -31,7 +31,6 @@ from anthropic_apoio import resposta_de_texto  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.routers.pops import elaboracao as elaboracao_router  # noqa: E402
 from app.routers.pops import revisao as revisao_router  # noqa: E402
-from app.services import pops_email_service  # noqa: E402
 
 # ─── Mock Supabase (padrão do test_pops_criar, com order/limit reais) ─────────
 
@@ -251,7 +250,7 @@ def _mock_envio_clicksign(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def emails_enviados(monkeypatch) -> list[dict]:
+def emails_enviados(monkeypatch, transporte_falso) -> list[dict]:
     """Captura emails no boundary de IO — template e montagem rodam de verdade."""
     capturados: list[dict] = []
 
@@ -261,7 +260,7 @@ def emails_enviados(monkeypatch) -> list[dict]:
         )
         return True
 
-    monkeypatch.setattr(pops_email_service, "_enviar_email", _fake_enviar)
+    transporte_falso.responde(_fake_enviar)
     return capturados
 
 
@@ -793,11 +792,11 @@ class TestDevolucoesNaElaboracao:
 
 
 class TestEmailBestEffort:
-    def test_falha_de_email_nao_desfaz_aprovacao_nem_devolucao(self, monkeypatch):
+    def test_falha_de_email_nao_desfaz_aprovacao_nem_devolucao(self, monkeypatch, transporte_falso):
         def _explode(*_a, **_kw):
             raise RuntimeError("SMTP fora do ar")
 
-        monkeypatch.setattr(pops_email_service, "_enviar_email", _explode)
+        transporte_falso.responde(_explode)
 
         sb = _sb(versao=_versao(estado="EM_REVISAO"))
         res = _client_para(REVISOR, sb).post("/api/pops/pop-1/revisao/aprovar")
