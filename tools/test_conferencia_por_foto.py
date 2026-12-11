@@ -260,11 +260,15 @@ def test_a_ferramenta_nao_digita_nao_clica_e_nao_grava_no_app():
     # Nenhum comando de teclado ou mouse do Chrome, nenhum clique ou envio de
     # formulário pelo JavaScript da página, nenhuma escrita em cookie ou armazenamento.
     proibidos = [
-        "Input.", "click(", "submit(", "dispatchEvent", "setCookie", "deleteCookies",
+        "Input.", "click(", "submit(", "dispatchEvent", "deleteCookies",
         "clearBrowserCookies", "setItem", "removeItem", "Storage.", "IndexedDB",
         "insertText", "focus(", "requestSubmit",
     ]
     assert [p for p in proibidos if p in codigo] == []
+    # O único cookie que ela grava é o do "Ver como" da camada de dados
+    # fictícios (issue #2485), que não é a sessão de ninguém.
+    gravacoes = [linha for linha in codigo.splitlines() if "setCookie" in linha]
+    assert len(gravacoes) == 1 and '"hr_ver_como"' in gravacoes[0]
 
 
 def test_pedido_do_app_que_grava_e_barrado_e_leitura_segue():
@@ -661,3 +665,103 @@ def test_lista_sem_chave_de_caminho_sem_regra_continua_trocada_e_vigiada():
 
     assert lista[0] != "Maria Aparecida Souza"
     assert conferencia.vazamentos("Maria Aparecida Souza", ficticio) > 0
+
+
+# ------------------------------------------- com a camada de dados fictícios
+#
+# Issue #2485: com NEXT_PUBLIC_DADOS_FICTICIOS=1 o app não fala com a API nem
+# com o Supabase, e a ferramenta entra em cada tela pelo "Ver como", no acesso
+# que a tela pede (o campo `acesso` da tabela).
+
+ACESSOS_DO_APP = Path(__file__).resolve().parent.parent / (
+    "hospital-reunioes/frontend/src/lib/dados-ficticios/acessos.ts"
+)
+
+
+def _acessos_do_ver_como() -> set[str]:
+    codigo = ACESSOS_DO_APP.read_text(encoding="utf-8")
+    lista = re.search(r"export const ACESSOS = \[(.*?)\] as const", codigo, re.S).group(1)
+    return set(re.findall(r'"([a-z_]+)"', lista))
+
+
+def test_as_telas_da_issue_dizem_o_acesso_do_ver_como():
+    tabela = conferencia.carregar_tabela()
+    acessos = _acessos_do_ver_como()
+    assert "super_admin" in acessos and "nucleo_nsp" in acessos
+    for tela in ("pops", "popsbiblioteca", "nspnotificacoes", "comite", "contasvalidacao"):
+        assert tabela[tela].get("acesso") in acessos, tela
+    # Todo acesso da tabela existe no "Ver como" do app.
+    assert {t["acesso"] for t in tabela.values() if "acesso" in t} <= acessos
+
+
+def test_com_dados_ficticios_cada_foto_entra_no_acesso_da_tela():
+    tabela = {
+        "pops": {"rota": "/pops", "acesso": "super_admin", "capturas": ["desktop/a.png", "celular/a.png"]},
+        "comite": {"rota": "/comite-de-conduta", "acesso": "membro_comite", "capturas": ["desktop/b.png"]},
+        "inicio": {"rota": "/inicio", "capturas": ["desktop/c.png"]},
+    }
+    fotos, _ = conferencia.planejar(tabela, ["pops", "comite", "inicio"], {}, 3101, dados_ficticios=True)
+    assert [(f.tela, f.largura, f.ver_como) for f in fotos] == [
+        ("pops", 1440, "super_admin"),
+        ("pops", 390, "super_admin"),
+        ("comite", 1440, "membro_comite"),
+        # Sem acesso na tabela, vale o padrão do app (o Super admin).
+        ("inicio", 1440, None),
+    ]
+
+    fotos, _ = conferencia.planejar(
+        tabela, ["comite"], {}, 3101, dados_ficticios=True, ver_como="presidente_comite"
+    )
+    assert [f.ver_como for f in fotos] == ["presidente_comite"]
+
+    # Sem a camada, nada de "Ver como": vale o login de quem abriu a janela.
+    fotos, _ = conferencia.planejar(tabela, ["pops"], {}, 3101)
+    assert {f.ver_como for f in fotos} == {None}
+
+
+class CdpQueAnota:
+    """O Chrome anotando, em ordem, o que a aba mandou."""
+
+    def __init__(self):
+        self.ordem = []
+
+    def esperar(self, segundos):
+        pass
+
+    def enviar(self, metodo, params=None, sessao=None, espera=30):
+        self.ordem.append((metodo, params))
+        if metodo == "Page.captureScreenshot":
+            return {"data": ""}
+        if metodo == "Runtime.evaluate":
+            valores = {
+                "location.href": "http://localhost:3101/pops",
+                "document.readyState": "complete",
+                conferencia.ALTURA_DA_PAGINA: 900,
+                conferencia.TEXTOS_DESENHADOS: [],
+            }
+            return {"result": {"value": valores.get(params["expression"], "")}}
+        return {}
+
+
+def test_a_aba_grava_o_ver_como_antes_de_abrir_a_tela():
+    cdp = CdpQueAnota()
+    aba = conferencia._Aba(cdp, "s", conferencia.Ficticio(), "http://localhost:3101")
+    aba.ultima_atividade -= 5
+
+    aba.fotografar(conferencia.Foto("pops", 1440, "http://localhost:3101/pops", ver_como="nucleo_nsp"))
+
+    metodos = [m for m, _ in cdp.ordem]
+    cookie = metodos.index("Network.setCookie")
+    assert cookie < metodos.index("Page.navigate")
+    assert cdp.ordem[cookie][1] == {
+        "name": "hr_ver_como", "value": "nucleo_nsp", "url": "http://localhost:3101"}
+
+
+def test_sem_ver_como_a_aba_nao_mexe_no_cookie():
+    cdp = CdpQueAnota()
+    aba = conferencia._Aba(cdp, "s", conferencia.Ficticio(), "http://localhost:3101")
+    aba.ultima_atividade -= 5
+
+    aba.fotografar(conferencia.Foto("pops", 1440, "http://localhost:3101/pops"))
+
+    assert "Network.setCookie" not in [m for m, _ in cdp.ordem]

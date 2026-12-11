@@ -549,6 +549,8 @@ class Foto:
     largura: int
     url: str
     sem_login: bool = False
+    # O acesso do "Ver como" (issue #2485): só com a camada de dados fictícios.
+    ver_como: str | None = None
 
     @property
     def arquivo(self) -> str:
@@ -570,9 +572,19 @@ LARGURAS = ((COMPUTADOR, "desktop", "Computador"), (CELULAR, "celular", "Celular
 
 
 def planejar(
-    tabela: dict, telas: list[str], registros: dict[str, str], porta: int
+    tabela: dict,
+    telas: list[str],
+    registros: dict[str, str],
+    porta: int,
+    dados_ficticios: bool = False,
+    ver_como: str | None = None,
 ) -> tuple[list[Foto], list[str]]:
-    """As fotos de cada tela pedida, e as telas que ficam de fora (e por quê)."""
+    """As fotos de cada tela pedida, e as telas que ficam de fora (e por quê).
+
+    Com a camada de dados fictícios do app (issue #2485), cada foto entra pelo
+    "Ver como" no acesso que a tela pede (`acesso` na tabela), ou no
+    `ver_como` passado na hora. Sem a camada, vale o login da janela.
+    """
     fotos, puladas = [], []
     for nome in telas:
         tela = tabela[nome]
@@ -584,8 +596,9 @@ def planejar(
             rota = rota.replace("{registro}", urllib.parse.quote(registros[nome], safe=""))
         for largura, pasta, _ in LARGURAS:
             if any(c.startswith(pasta + "/") for c in tela["capturas"]):
+                acesso = (ver_como or tela.get("acesso")) if dados_ficticios else None
                 fotos.append(
-                    Foto(nome, largura, f"http://localhost:{porta}{rota}", bool(tela.get("sem_login")))
+                    Foto(nome, largura, f"http://localhost:{porta}{rota}", bool(tela.get("sem_login")), acesso)
                 )
     return fotos, puladas
 
@@ -603,9 +616,11 @@ def conferir(
     navegador,
     saida: Path,
     capturas: Path,
+    dados_ficticios: bool = False,
+    ver_como: str | None = None,
 ) -> Resumo:
     """Fotografa as telas pedidas e monta a página lado a lado."""
-    fotos, puladas = planejar(tabela, telas, registros, porta)
+    fotos, puladas = planejar(tabela, telas, registros, porta, dados_ficticios, ver_como)
     resumo = Resumo(pagina=saida / "comparacao.html", puladas=puladas)
     for foto in fotos:
         print(f"{foto.arquivo}: {foto.url}")
@@ -1077,6 +1092,10 @@ class _Aba:
         self._cmd("Network.enable")
         # O Realtime do Supabase chega por WebSocket, por onde a troca não passa.
         self._cmd("Network.setBlockedURLs", {"urls": ["*/realtime/v1/*"]})
+        if foto.ver_como:
+            # O "Ver como" da camada de dados fictícios (issue #2485): o app lê
+            # o acesso deste cookie, no navegador e no servidor.
+            self._cmd("Network.setCookie", {"name": "hr_ver_como", "value": foto.ver_como, "url": self.origem})
         self._cmd("Page.enable")
         metricas = {"width": foto.largura, "height": altura, "deviceScaleFactor": 1, "mobile": celular}
         self._cmd("Emulation.setDeviceMetricsOverride", metricas)
@@ -1166,12 +1185,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--porta-chrome", type=int,
                         default=int(os.environ.get("CONFERENCIA_PORTA_CHROME", "9333")))
     parser.add_argument("--listar", action="store_true", help="lista as telas e as rotas")
+    parser.add_argument("--dados-ficticios", action="store_true",
+                        help="o app roda com NEXT_PUBLIC_DADOS_FICTICIOS=1: entra pelo Ver como")
+    parser.add_argument("--ver-como", help="o acesso do Ver como para todas as telas (padrão: o da tabela)")
     args = parser.parse_args(argv)
 
     tabela = carregar_tabela()
     if args.listar:
         for nome, tela in tabela.items():
-            print(f"{nome:18} {tela['rota']}")
+            print(f"{nome:18} {tela['rota']:42} {tela.get('acesso', '')}")
         return 0
     if not args.issue or not args.porta:
         parser.error("--issue e --porta são obrigatórios")
@@ -1203,7 +1225,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         saida = pasta_de_saida(raiz, args.issue)
         resumo = conferir(tabela, telas, _registros(args.registro), args.porta, navegador,
-                          saida, capturas)
+                          saida, capturas, args.dados_ficticios, args.ver_como)
     finally:
         navegador.fechar()
 
