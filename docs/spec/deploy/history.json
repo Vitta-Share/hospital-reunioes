@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-11T05:13:33-03:00",
+      "sha": "faa14f300fd16ff4656be5e40be6016fbd42404c",
+      "app_version": "0.443.0",
+      "subject": "PR #2654, issue #2555: Virada dos documentos, o visual novo vale para todos e chega aos e-mails de acesso",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2654)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2526
+      ],
+      "result": "healthy",
+      "duration_seconds": 309,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2654, issue #2555. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 24,
+          "frontend": 285
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-11T04:20:37-03:00",
       "sha": "01990603a8edf80c74bd5be411f44dd313887cdd",
       "app_version": "0.442.0",
