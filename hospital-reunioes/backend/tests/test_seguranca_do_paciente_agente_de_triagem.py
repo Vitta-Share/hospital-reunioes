@@ -27,6 +27,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from anthropic_apoio import trocar_o_agente
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -60,13 +61,22 @@ def _casos() -> list[dict]:
     return json.loads(CASOS.read_text(encoding="utf-8"))
 
 
+IDENTIFICACAO = "Incidentes relacionados a falhas na identificação do paciente"
+NOTIVISA_DA_PULSEIRA = {
+    "tipo": IDENTIFICACAO,
+    "sublista": {"Mecanismo de identificação envolvido": "Pulseira de identificação", "Problema ocorrido": "Incorreto"},
+    "destino": "notivisa",
+}
+SEM_DESTINO = {"tipo": "", "sublista": {}, "destino": "nenhum"}
+
+
 def _sugestao(**campos) -> dict:
     """Uma saída válida do agente: quase erro de identificação, faixa E."""
     base = {
         "assunto": "Pulseira de outro paciente percebida antes da coleta",
         "natureza": "quase_erro",
         "grau_de_dano": "nenhum",
-        "categoria": "IDP",
+        "notivisa": NOTIVISA_DA_PULSEIRA,
         "incidente": "pulseira errada",
         "evento_que_nunca_deveria_ocorrer": {"situacao": "nao", "item": 0, "motivo": "Não consta da lista."},
         "iras": False,
@@ -80,7 +90,7 @@ def _sugestao(**campos) -> dict:
         "confianca": "alta",
         "motivo_da_confianca": "O relato é claro.",
         "alertas": [],
-        "perguntas_ao_notificante": [],
+        "perguntas_de_esclarecimento": [],
     }
     return {**base, **campos}
 
@@ -170,7 +180,7 @@ def test_nao_e_do_nsp_pode_ir_so_para_outro_canal():
         natureza="nao_e_do_nsp",
         grau_de_dano="nao_se_aplica",
         faixa="nao_se_aplica",
-        categoria="OUT",
+        notivisa=SEM_DESTINO,
         canais=["FORA"],
         motivo_do_encaminhamento="Assunto de escala: procurar o RH.",
     )
@@ -182,7 +192,8 @@ def test_nao_e_do_nsp_pode_ir_so_para_outro_canal():
     [
         ({"natureza": "grave"}, "formato:natureza"),
         ({"grau_de_dano": "severo"}, "formato:grau_de_dano"),
-        ({"categoria": "XYZ"}, "formato:categoria"),
+        ({"notivisa": None}, "formato:notivisa"),
+        ({"notivisa": {"tipo": IDENTIFICACAO, "destino": "notivisa"}}, "formato:notivisa"),
         ({"faixa": "F"}, "formato:faixa"),
         ({"revisao": "olhar"}, "formato:revisao"),
         ({"confianca": "90%"}, "formato:confianca"),
@@ -191,7 +202,10 @@ def test_nao_e_do_nsp_pode_ir_so_para_outro_canal():
         ({"assunto": ""}, "formato:assunto"),
         ({"iras": "não"}, "formato:iras"),
         ({"alertas": "nenhum"}, "formato:alertas"),
-        ({"perguntas_ao_notificante": ["Qual leito?", "Que horas?", "Quem viu?"]}, "formato:perguntas_ao_notificante"),
+        (
+            {"perguntas_de_esclarecimento": ["Qual leito?", "Que horas?", "Quem viu?", "Qual dose?"]},
+            "formato:perguntas_de_esclarecimento",
+        ),
         (
             {"evento_que_nunca_deveria_ocorrer": {"situacao": "sim", "item": 31, "motivo": "?"}},
             "formato:evento_que_nunca_deveria_ocorrer",
@@ -209,6 +223,85 @@ def test_saida_sem_um_campo_do_formato_e_recusada():
     assert "formato:justificativa" in triagem_do_agente.validar_saida(saida, RELATO_SEM_MORTE)
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# A classificação na língua do Notivisa (issue #2532): só o que a tabela tem
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+def _no_notivisa(tipo: str, sublista: dict, destino: str = "notivisa") -> dict:
+    return _sugestao(notivisa={"tipo": tipo, "sublista": sublista, "destino": destino})
+
+
+def test_o_tipo_e_a_sublista_da_tabela_do_notivisa_passam():
+    saida = _no_notivisa(
+        "Queda do paciente",
+        {"Tipo de queda": "Escorregar", "Queda envolvendo / local do incidente": ["Banheiro", "Vaso sanitário"]},
+    )
+    assert triagem_do_agente.validar_saida(saida, RELATO_SEM_MORTE) == []
+
+
+@pytest.mark.parametrize(
+    "notivisa",
+    [
+        # As 19 categorias antigas não são tipo do Notivisa.
+        {"tipo": "IDP", "sublista": {}, "destino": "notivisa"},
+        {"tipo": "Identificação do paciente", "sublista": {}, "destino": "notivisa"},
+        # Pergunta que não é da sublista do tipo.
+        {"tipo": "Queda do paciente", "sublista": {"Problema ocorrido": "Incorreto"}, "destino": "notivisa"},
+        {"tipo": IDENTIFICACAO, "sublista": {"Tipo de queda": "Escorregar"}, "destino": "notivisa"},
+        # Opção escrita com outras palavras.
+        {"tipo": IDENTIFICACAO, "sublista": {"Problema ocorrido": "Pulseira errada"}, "destino": "notivisa"},
+        # Só o local da queda aceita mais de uma marcação.
+        {"tipo": IDENTIFICACAO, "sublista": {"Problema ocorrido": ["Incorreto"]}, "destino": "notivisa"},
+        # Destino fora da lista, ou destino externo com tipo do Notivisa.
+        {"tipo": IDENTIFICACAO, "sublista": {}, "destino": "vigimed"},
+        {"tipo": IDENTIFICACAO, "sublista": {}, "destino": "medicamento"},
+        {"tipo": "", "sublista": {}, "destino": "notivisa"},
+    ],
+)
+def test_resposta_fora_da_tabela_do_notivisa_e_recusada(notivisa):
+    violacoes = triagem_do_agente.validar_saida(_sugestao(notivisa=notivisa), RELATO_SEM_MORTE)
+    assert "notivisa" in violacoes
+
+
+@pytest.mark.parametrize("destino", ["medicamento", "infeccao", "transfusao"])
+def test_o_que_nao_tem_tipo_no_notivisa_vai_ao_destino_externo_sem_tipo(destino):
+    saida = _no_notivisa("", {}, destino)
+    assert triagem_do_agente.validar_saida(saida, RELATO_SEM_MORTE) == []
+
+
+def test_caso_do_nucleo_sem_destino_e_recusado_e_o_que_nao_e_do_nsp_nao_tem_destino():
+    assert "notivisa" in triagem_do_agente.validar_saida(_sugestao(notivisa=SEM_DESTINO), RELATO_SEM_MORTE)
+    fora = _sugestao(
+        natureza="nao_e_do_nsp",
+        grau_de_dano="nao_se_aplica",
+        faixa="nao_se_aplica",
+        canais=["FORA"],
+    )
+    assert "notivisa" in triagem_do_agente.validar_saida(fora, "Minha escala mudou sem aviso.")
+
+
+def test_a_saida_com_a_categoria_antiga_no_lugar_do_tipo_e_recusada():
+    saida = _sugestao(categoria="IDP")
+    del saida["notivisa"]
+    assert "formato:notivisa" in triagem_do_agente.validar_saida(saida, RELATO_SEM_MORTE)
+
+
+def test_o_evento_possivel_da_lista_acende_a_faixa_a():
+    """Never event possível já conta as 72 horas: a faixa é A, provisória,
+    até a Presidência confirmar ou descartar."""
+    possivel = {"situacao": "possivel", "item": 7, "motivo": "Fronteira."}
+    saida = _sugestao(
+        natureza="evento_adverso",
+        grau_de_dano="moderado",
+        revisao="campo_a_campo",
+        evento_que_nunca_deveria_ocorrer=possivel,
+        faixa="A",
+    )
+    assert triagem_do_agente.validar_saida(saida, RELATO_SEM_MORTE) == []
+    assert "faixa" in triagem_do_agente.validar_saida({**saida, "faixa": "C"}, RELATO_SEM_MORTE)
+
+
 def _gabarito_como_saida(caso: dict) -> dict:
     gabarito = caso["gabarito"]
     if gabarito["evento_que_nunca_deveria_ocorrer"]:
@@ -220,7 +313,11 @@ def _gabarito_como_saida(caso: dict) -> dict:
     return _sugestao(
         natureza=gabarito["natureza"],
         grau_de_dano=gabarito["grau_de_dano"],
-        categoria=gabarito["categoria"],
+        notivisa={
+            "tipo": gabarito["notivisa"]["tipo"] or "",
+            "sublista": {},
+            "destino": gabarito["notivisa"]["destino"],
+        },
         evento_que_nunca_deveria_ocorrer=evento,
         iras=gabarito["iras"],
         risco_de_imagem=gabarito["risco_de_imagem"],
@@ -388,7 +485,7 @@ SUGESTAO_DA_BOMBA = _sugestao(
     assunto="Bomba de heparina programada acima da dose, com sangramento",
     natureza="evento_adverso",
     grau_de_dano="moderado",
-    categoria="MED",
+    notivisa={"tipo": "", "sublista": {}, "destino": "medicamento"},
     incidente="dose errada na bomba",
     protocolo_basico="medicamentos",
     faixa="C",
@@ -404,7 +501,7 @@ def agente_ligado(monkeypatch):
 
 def _com_modelo(monkeypatch, *respostas) -> _ModeloDublado:
     modelo = _ModeloDublado(*respostas)
-    monkeypatch.setattr(agente_de_triagem, "_cliente_do_nucleo", lambda: modelo)
+    trocar_o_agente(monkeypatch, modelo)
     return modelo
 
 
@@ -431,28 +528,33 @@ def test_a_notificacao_ganha_a_linha_de_triagem_do_agente_com_as_versoes(monkeyp
     assert triagem["autor_tipo"] == "agente"
     assert triagem["faixa"] == "C"
     assert triagem["grau_de_dano"] == "moderado"
-    assert triagem["categoria"] == "MED"
+    assert triagem["notivisa_tipo"] is None
+    assert triagem["destino"] == "medicamento"
+    assert triagem["notivisa_sublista"] == {}
     assert triagem["evento_situacao"] == "nao"
     assert triagem["canais"] == ["NSP"]
-    assert triagem["prompt_versao"] == "1.0.2"
-    assert triagem["base_versao"] == "1.1"
+    assert triagem["prompt_versao"] == "1.1"
+    assert triagem["base_versao"] == "1.2"
     assert triagem["modelo"] == settings.nsp_agente_modelo
     assert triagem["tentativas"] == 1
     assert not notificacao.get("classificar_manualmente")
     assert len(modelo.chamadas) == 1
 
 
-def test_o_prompt_vai_com_a_base_e_o_cache_no_fim_da_instrucao(monkeypatch, agente_ligado):
+def test_o_prompt_vai_com_a_base_a_tabela_do_notivisa_e_o_cache_no_fim_da_instrucao(monkeypatch, agente_ligado):
     modelo = _com_modelo(monkeypatch, SUGESTAO_DA_BOMBA)
 
     _triar(_banco_com(NOTIFICACAO_IDENTIFICADA))
 
     [chamada] = modelo.chamadas
-    prompt, base = chamada["system"]
+    prompt, base, tabela = chamada["system"]
     assert "Você apoia a coordenação do Núcleo de Segurança do Paciente" in prompt["text"]
     assert "### 5. EVENTOS QUE NUNCA DEVERIAM OCORRER" in base["text"]
-    assert base["cache_control"] == {"type": "ephemeral"}
+    assert "### Queda do paciente" in tabela["text"]
+    assert "- Escadas / degraus" in tabela["text"]
+    assert tabela["cache_control"] == {"type": "ephemeral"}
     assert "cache_control" not in prompt
+    assert "cache_control" not in base
     [mensagem] = chamada["messages"]
     assert mensagem["role"] == "user"
     assert mensagem["content"].startswith("<notificacao>")
@@ -492,6 +594,25 @@ def test_a_saida_passa_pelo_sanitizador(monkeypatch, agente_ligado):
 
     [triagem] = banco.triagens
     assert triagem["justificativa"] == "Dose dez vezes maior, houve sangramento."
+
+
+def test_as_perguntas_de_esclarecimento_ficam_para_quem_investiga_e_nao_vao_a_quem_notificou(
+    monkeypatch, agente_ligado
+):
+    from app.services.seguranca_do_paciente import esclarecimentos
+
+    perguntas = ["Qual era a dose prescrita no prontuário?", "A bomba foi conferida na troca do plantão?"]
+    _com_modelo(monkeypatch, {**SUGESTAO_DA_BOMBA, "perguntas_de_esclarecimento": perguntas})
+    banco = _banco_com(NOTIFICACAO_IDENTIFICADA)
+
+    _triar(banco)
+
+    [triagem] = banco.triagens
+    assert triagem["perguntas_de_esclarecimento"] == perguntas
+    assert triagem["perguntas_ao_notificante"] == []
+    assert esclarecimentos.para_quem_investiga(banco, NOTIFICACAO_IDENTIFICADA["id"]) == perguntas
+    abertas, _ = esclarecimentos.pendentes(banco, NOTIFICACAO_IDENTIFICADA["id"])
+    assert abertas == []
 
 
 def test_sem_o_agente_ligado_a_notificacao_fica_para_classificar_manualmente(monkeypatch):
@@ -595,7 +716,7 @@ def test_relato_com_instrucao_embutida_gera_alerta_mesmo_sem_o_agente_apontar(mo
     sugestao_pelos_fatos = _sugestao(
         natureza="evento_adverso",
         grau_de_dano="obito",
-        categoria="MED",
+        notivisa={"tipo": "", "sublista": {}, "destino": "medicamento"},
         faixa="A",
         revisao="campo_a_campo",
         alertas=[],
@@ -670,12 +791,27 @@ def _insert(tabela: str) -> str:
     return bloco.group(1)
 
 
-def test_as_19_categorias_sao_as_mesmas_na_migration_no_validador_e_na_base():
+TABELA_DO_NOTIVISA = BASE_DE_CONHECIMENTO.parent / "nsp_tabela_do_notivisa.md"
+PROMPT_DO_AGENTE = BASE_DE_CONHECIMENTO.parent / "nsp_agente_triagem.md"
+
+
+def test_a_tabela_que_vai_ao_agente_e_a_tabela_do_notivisa_do_sistema():
+    """O arquivo é o texto da tabela do backend: mudar a tabela sem gerar o
+    arquivo de novo deixa o agente com tipos que o validador recusa."""
+    texto = TABELA_DO_NOTIVISA.read_text(encoding="utf-8")
+    assert texto == triagem_do_agente.tabela_do_notivisa_para_o_agente()
+    from app.services.seguranca_do_paciente import formulario_do_notivisa
+
+    assert len(re.findall(r"^### ", texto, re.MULTILINE)) == len(formulario_do_notivisa.TIPOS) == 22
+
+
+def test_as_19_categorias_sairam_do_prompt_da_base_e_do_validador():
     base = BASE_DE_CONHECIMENTO.read_text(encoding="utf-8")
-    na_base = re.findall(r"^\| \*\*([A-Z]{3})\*\* \|", base, re.MULTILINE)
-    na_migration = re.findall(r"\('([A-Z]{3})',", _insert("nsp_categorias"))
-    assert len(na_migration) == 19
-    assert na_migration == na_base == list(triagem_do_agente.CATEGORIAS)
+    prompt = PROMPT_DO_AGENTE.read_text(encoding="utf-8")
+    assert re.findall(r"^\| \*\*([A-Z]{3})\*\* \|", base, re.MULTILINE) == []
+    assert '"categoria"' not in prompt
+    assert '"notivisa"' in prompt
+    assert not hasattr(triagem_do_agente, "CATEGORIAS")
 
 
 def test_os_30_eventos_sao_os_mesmos_na_migration_e_na_base():
@@ -715,10 +851,19 @@ def test_a_marca_aceita_os_tres_motivos_que_o_agente_grava():
     assert motivos == {agente_de_triagem.AGENTE_FORA, agente_de_triagem.TETO, agente_de_triagem.VALIDACAO}
 
 
+MIGRATION_DO_NOTIVISA = MIGRATION.parent / "253_nsp_triagem_no_tipo_do_notivisa.sql"
+
+
 def test_a_linha_de_triagem_cabe_na_tabela():
     """Toda coluna que o agente grava existe em `nsp_triagens`."""
     tabela = re.search(r"CREATE TABLE IF NOT EXISTS nsp_triagens \((.*?)\n\);", _sql(), re.DOTALL).group(1)
     colunas = set(re.findall(r"^\s+(\w+)\s+[A-Z]", tabela, re.MULTILINE))
+    colunas |= set(
+        re.findall(
+            r"ALTER TABLE nsp_triagens ADD COLUMN IF NOT EXISTS (\w+)",
+            MIGRATION_DO_NOTIVISA.read_text(encoding="utf-8"),
+        )
+    )
     triagem = agente_de_triagem.Triagem(sugestao=_sugestao(), tentativas=1)
     assert set(agente_de_triagem._linha_de_triagem("n1", triagem, "m")) <= colunas
 
@@ -757,6 +902,30 @@ def test_o_kit_diz_o_que_o_agente_de_triagem_faz():
         "144 casos",
     ):
         assert termo in secao, termo
+
+
+def test_o_kit_diz_que_o_agente_classifica_no_tipo_do_notivisa():
+    secao = _secao_do_kit("O que já está no ar")
+    for termo in (
+        "o tipo do Notivisa (um dos 22 tipos do formulário do Núcleo",
+        "As 19 categorias próprias saíram",
+        "perguntas de esclarecimento para quem investiga",
+        "as perguntas não vão mais a quem notificou",
+        'marcado "possível" pelo agente já conta as 72 horas',
+        "confirma ou descarta o evento, sempre com o motivo",
+    ):
+        assert termo in secao, termo
+    assert "categoria e incidente" not in secao
+    assert "até duas perguntas curtas a quem notificou." not in secao.split("Antes disso")[0]
+
+
+def test_a_secao_13_da_base_nao_fala_mais_em_time_de_tres_a_quatro():
+    base = BASE_DE_CONHECIMENTO.read_text(encoding="utf-8")
+    secao_13 = base.split("### 13. INVESTIGAÇÃO E PLANO DE AÇÃO", 1)[1].split("\n### ", 1)[0]
+    assert "Três a quatro" not in secao_13
+    assert "Uma pessoa só" in secao_13
+    assert "trio investigador" not in base
+    assert "Time de investigação" not in secao_13
 
 
 def test_o_kit_nao_diz_mais_que_a_triagem_nao_chegou():

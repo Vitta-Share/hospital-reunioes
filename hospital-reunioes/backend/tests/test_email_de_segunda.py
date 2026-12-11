@@ -228,7 +228,7 @@ def _evento(id_acao, comando, criado_em, anotacao="Anotado.", *, prazo_depois=No
 
 
 @pytest.fixture
-def job(monkeypatch):
+def job(monkeypatch, transporte_falso, relogio_parado):
     """O job de segunda, com o banco de mentira e o e-mail capturado."""
     estado: dict = {"banco": _Banco(), "hoje": SEGUNDA, "enviados": [], "falhar": False, "transporte": True}
 
@@ -239,8 +239,8 @@ def job(monkeypatch):
         return not estado["falhar"]
 
     monkeypatch.setattr(cron, "_supabase", lambda: estado["banco"])
-    monkeypatch.setattr(cron, "_hoje", lambda: estado["hoje"])
-    monkeypatch.setattr(email_de_segunda, "_enviar_email", _enviar)
+    relogio_parado(lambda: estado["hoje"])
+    transporte_falso.responde(_enviar)
     monkeypatch.setattr(email_de_segunda, "transporte_configurado", lambda: estado["transporte"])
     monkeypatch.setattr(email_de_segunda, "reunioes_do_nucleo", lambda _sb: [])
 
@@ -686,8 +686,10 @@ def test_quem_nunca_entrou_recebe_o_link_pessoal_que_abre_as_pendencias_dele(job
     assert f"/minhas-pendencias/{token}" in email["texto"]
     assert "Atualizar minhas pendências" in email["html"]
     assert "/inicio" not in email["html"]
-    # O token do e-mail é o da pessoa, e só dela.
-    vinculo = link_pessoal.carregar(banco, token, dt.datetime.now(dt.UTC))
+    # O token do e-mail é o da pessoa, e só dela. Lido no dia do envio: o relógio de
+    # verdade passa dos 14 dias de validade e o teste quebraria com o calendário.
+    no_envio = dt.datetime.combine(SEGUNDA, dt.time(12), dt.UTC)
+    vinculo = link_pessoal.carregar(banco, token, no_envio)
     assert vinculo["participante_id"] == "P_BRUNO"
 
 

@@ -26,6 +26,8 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
 from app.config import settings  # noqa: E402
 from app.dependencies import get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
@@ -170,7 +172,7 @@ class TestEnvio:
 
     def test_a_data_para_voltar_e_o_fim_dos_5_dias_uteis_de_leitura(self, cliente, monkeypatch):
         # Sexta, 20/11/2026, 22h em São Paulo (já sábado em UTC): conta da sexta.
-        monkeypatch.setattr(relato_publico, "agora_utc", lambda: datetime(2026, 11, 21, 1, 0, tzinfo=UTC))
+        parar_relogio(monkeypatch, datetime(2026, 11, 21, 1, 0, tzinfo=UTC))
 
         resposta = _relatar(cliente)
 

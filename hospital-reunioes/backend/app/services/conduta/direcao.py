@@ -26,7 +26,7 @@ from typing import Any
 
 from postgrest.exceptions import APIError
 
-from app.services import storage
+from app.services import relogio, storage
 from app.services.conduta import assinaturas, cifra, depoimentos, relatorio, trilha
 from app.services.conduta.acesso import (
     DIRETORIA_EXECUTIVA,
@@ -35,7 +35,7 @@ from app.services.conduta.acesso import (
     recomendacoes_da_direcao,
 )
 from app.services.conduta.portao import CasoAberto, RecomendacaoAberta
-from app.services.conduta.ritos import CATEGORIAS, agora_utc
+from app.services.conduta.ritos import CATEGORIAS
 
 logger = logging.getLogger(__name__)
 
@@ -102,7 +102,7 @@ def enviar_a_direcao(supabase, aberto: CasoAberto) -> dict:
         supabase.table("conduta_casos")
         .update(
             {
-                "enviado_a_direcao_em": agora_utc().isoformat(),
+                "enviado_a_direcao_em": relogio.agora().isoformat(),
                 "enviado_a_direcao_por": aberto.autor_id,
                 "etapa": "medida",
             }
@@ -205,7 +205,7 @@ def registrar_decisao(
                     "justificativa_cifrada": cifra.cifrar_texto(justificativa) if justificativa else None,
                     "decidida_em": decidida_em.isoformat(),
                     "registrada_por": aberta.autor_id,
-                    "registrada_em": agora_utc().isoformat(),
+                    "registrada_em": relogio.agora().isoformat(),
                 }
             )
             .execute()
@@ -261,7 +261,7 @@ def anexar_comunicacao(supabase, aberta: RecomendacaoAberta, nome: str, conteudo
                 "content_type": content_type,
                 "tamanho_bytes": len(conteudo),
                 "enviado_por": aberta.autor_id,
-                "enviado_em": agora_utc().isoformat(),
+                "enviado_em": relogio.agora().isoformat(),
             }
         ).execute()
     except APIError:

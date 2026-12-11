@@ -3,7 +3,245 @@
 <head>
     <meta charset="UTF-8">
     <title>POP {{ pop.codigo }} - {{ pop.nome }}</title>
-    <style>
+    <style>{% if visual.novo %}
+        {# Núcleo da marca (ADR 0124): cor, peso, raio e fonte vêm de `visual`.
+           A HP Simplified só tem o Regular e o núcleo não usa negrito: um
+           @font-face só, no peso 400. #}
+        {% if font_path %}
+        @font-face {
+            font-family: "HP Simplified";
+            src: url("{{ font_path }}") format("truetype");
+            font-weight: 400;
+            font-style: normal;
+        }
+        {% endif %}
+
+        @page {
+            size: A4;
+            margin: 2cm 1.8cm 1.8cm 1.8cm;
+            @bottom-right {
+                content: "Página " counter(page) " de " counter(pages);
+                font-family: {{ visual.fonte|safe }};
+                font-size: 8.5pt;
+                color: {{ visual.cor_texto_secundario }};
+            }
+            @bottom-left {
+                content: "{{ pop.codigo }} · v{{ versao.numero_versao }} · Gerado em: {{ data_geracao }}";
+                font-family: {{ visual.fonte|safe }};
+                font-size: 8pt;
+                color: {{ visual.cor_texto_secundario }};
+            }
+        }
+
+        body {
+            font-family: {{ visual.fonte|safe }};
+            font-weight: {{ visual.peso_forte }};
+            color: {{ visual.cor_texto }};
+            line-height: 1.55;
+            margin: 0;
+            padding: 0;
+            font-size: 10.5pt;
+            hyphens: auto;
+        }
+        strong, b, th, h1, h2, h3, h4, h5, h6 {
+            font-weight: {{ visual.peso_forte }};
+        }
+
+        .header {
+            border-bottom: 1px solid {{ visual.cor_borda_sutil }};
+            padding-bottom: 18px;
+            margin-bottom: 14px;
+            display: table;
+            width: 100%;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+        .header-logo {
+            display: table-cell;
+            vertical-align: middle;
+            width: 110px;
+        }
+        .header-logo img {
+            max-width: 96px;
+            height: auto;
+        }
+        .header-title {
+            display: table-cell;
+            vertical-align: middle;
+            padding-left: 12px;
+        }
+        .header-title h1 {
+            color: {{ visual.cor_texto_titulo }};
+            margin: 0 0 4px 0;
+            font-size: 19pt;
+            letter-spacing: -0.01em;
+            line-height: 1.15;
+        }
+        .header-title .institution {
+            margin: 0;
+            color: {{ visual.cor_texto }};
+            font-size: 11pt;
+        }
+        .header-title .tagline {
+            margin: 2px 0 0 0;
+            color: {{ visual.cor_texto_secundario }};
+            font-size: 9pt;
+            letter-spacing: 0.02em;
+        }
+
+        /* tarja de documento preliminar: o estado de alerta do núcleo */
+        .banner-preliminar {
+            background: {{ visual.estados.alerta.fundo }};
+            border: 1px solid {{ visual.estados.alerta.borda }};
+            border-radius: {{ visual.raio_pequeno }};
+            color: {{ visual.estados.alerta.texto }};
+            font-size: 9pt;
+            letter-spacing: 0.04em;
+            text-align: center;
+            text-transform: uppercase;
+            padding: 6px 10px;
+            margin: 0 0 22px 0;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            text-transform: uppercase;
+        }
+        h1, h2 {
+            break-after: avoid;
+            page-break-after: avoid;
+            orphans: 2;
+        }
+        h2 {
+            color: {{ visual.cor_texto_titulo }};
+            font-size: 13pt;
+            border-bottom: 1px solid {{ visual.cor_borda_sutil }};
+            padding-bottom: 6px;
+            margin-top: 26px;
+            margin-bottom: 10px;
+            letter-spacing: -0.005em;
+        }
+
+        p { orphans: 3; widows: 3; }
+
+        .cabecalho-dl {
+            display: table;
+            width: 100%;
+            margin: 0 0 6px 0;
+            padding: 14px 18px;
+            background: {{ visual.cor_superficie_rebaixada }};
+            border: 1px solid {{ visual.cor_borda_sutil }};
+            border-radius: {{ visual.raio }};
+            border-collapse: separate;
+            box-sizing: border-box;
+        }
+        .cabecalho-dl .row {
+            display: table-row;
+        }
+        .cabecalho-dl .label,
+        .cabecalho-dl .value {
+            display: table-cell;
+            padding: 4px 0;
+            vertical-align: top;
+            font-size: 10.5pt;
+        }
+        .cabecalho-dl .label {
+            color: {{ visual.cor_texto_titulo }};
+            width: 190px;
+            padding-right: 12px;
+        }
+        .cabecalho-dl .value {
+            color: {{ visual.cor_texto }};
+        }
+        .codigo-pill {
+            display: inline-block;
+            padding: 1px 10px;
+            border-radius: {{ visual.raio_pequeno }};
+            background: {{ visual.cor_superficie_selecionada }};
+            color: {{ visual.cor_texto_titulo }};
+            letter-spacing: 0.02em;
+        }
+
+        .topico {
+            break-inside: auto;
+            page-break-inside: auto;
+            margin: 4px 0 16px 0;
+            padding: 2px 0 4px 16px;
+            border-left: 3px solid {{ visual.cor_superficie_marca }};
+        }
+        .secao-conteudo {
+            color: {{ visual.cor_texto }};
+        }
+        .secao-conteudo p {
+            margin: 0 0 8px 0;
+        }
+        .secao-conteudo p:last-child {
+            margin-bottom: 0;
+        }
+        .secao-conteudo strong {
+            color: {{ visual.cor_texto }};
+        }
+        .secao-conteudo ul, .secao-conteudo ol {
+            padding-left: 20px;
+            margin: 6px 0;
+            break-inside: auto;
+            page-break-inside: auto;
+        }
+        .secao-conteudo li {
+            margin-bottom: 4px;
+            color: {{ visual.cor_texto }};
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        .secao-conteudo h1,
+        .secao-conteudo h2,
+        .secao-conteudo h3,
+        .secao-conteudo h4,
+        .secao-conteudo h5,
+        .secao-conteudo h6 {
+            color: {{ visual.cor_texto_titulo }};
+            font-size: 11.5pt;
+            border: none;
+            padding: 0;
+            margin: 12px 0 6px 0;
+            letter-spacing: 0;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+        .secao-conteudo blockquote {
+            margin: 8px 0;
+            padding: 8px 12px;
+            background: {{ visual.estados.informacao.fundo }};
+            border-radius: {{ visual.raio_pequeno }};
+            color: {{ visual.estados.informacao.texto }};
+        }
+        .secao-conteudo code {
+            background: {{ visual.cor_superficie_rebaixada }};
+            border-radius: {{ visual.raio_pequeno }};
+            padding: 1px 5px;
+            font-size: 9.5pt;
+        }
+        .empty-note {
+            color: {{ visual.cor_texto_secundario }};
+            font-style: italic;
+            font-size: 9.5pt;
+        }
+
+        .secao-texto {
+            white-space: pre-wrap;
+            color: {{ visual.cor_texto }};
+        }
+
+        .fluxo-svg {
+            text-align: center;
+            margin: 14px 0 6px 0;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        .fluxo-svg svg {
+            max-width: 100%;
+            height: auto;
+        }
+{% else %}
         {% if font_path %}
         /* O arquivo TTF tem só Regular. Declaramos todos os pesos e estilos apontando
            para ele: WeasyPrint sintetiza bold e itálico, evitando fallback do Helvetica
@@ -278,7 +516,7 @@
         .fluxo-svg svg {
             max-width: 100%;
             height: auto;
-        }
+        }{% endif %}
     </style>
 </head>
 <body lang="pt-BR">
@@ -353,7 +591,7 @@
         {# ADR 0017: o diagrama é o SVG capturado no cliente (mermaid.js). O
            WeasyPrint embute o SVG direto; sem SVG, cai no texto bruto. #}
         {% if secao.svg %}
-        <div class="fluxo-svg">{{ secao.svg | safe }}</div>
+        <div class="fluxo-svg">{{ secao.svg | desenho_no_visual | safe }}</div>
         {% elif secao.conteudo %}
         <div class="secao-texto">{{ secao.conteudo }}</div>
         {% else %}

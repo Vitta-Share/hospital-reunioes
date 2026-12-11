@@ -37,6 +37,7 @@ from app.services import (
     ouvidoria_avaliacoes,
     ouvidoria_convite_google,
     ouvidoria_pontos,
+    relogio,
 )
 from app.services.ouvidoria_contato import email_utilizavel
 from app.services.ouvidoria_taxonomia import (
@@ -332,7 +333,7 @@ class ManifestacaoPublica(BaseModel):
     @field_validator("data_ocorrencia", "paciente_nascimento")
     @classmethod
     def data_que_ja_passou(cls, valor: dt.date | None) -> dt.date | None:
-        if valor is not None and valor > dt.datetime.now(tz=FUSO_DO_HOSPITAL).date():
+        if valor is not None and valor > relogio.agora().astimezone(FUSO_DO_HOSPITAL).date():
             raise ValueError("a data não pode ser depois de hoje")
         return valor
 
@@ -720,7 +721,7 @@ async def registrar_manifestacao_publica(
     #
     # `com_teto`: esta é a única porta sem login, e o endereço é o que quem
     # preenche digitar (issue #1286).
-    ouvidoria_acuse.acusar_recebimento(supabase, row, dt.datetime.now(tz=dt.UTC), tarefas, com_teto=True)
+    ouvidoria_acuse.acusar_recebimento(supabase, row, relogio.agora(), tarefas, com_teto=True)
     # O agente de triagem (issue #1624, ADR 0087) também sai depois da
     # resposta: o protocolo não espera o modelo, e a falha dele não chega aqui.
     ouvidoria_agente_triagem.agendar_caso(tarefas, supabase, row)

@@ -3,6 +3,11 @@
  * devolve, os rótulos da tela e as regras que a tela aplica antes de enviar.
  * Quem decide de verdade é o servidor; aqui a tela só não oferece o que ele
  * vai recusar.
+ *
+ * Desde a issue #2532 o tipo é o do formulário do Núcleo no Notivisa (tipo,
+ * sublista com as opções exatas e sistema de destino), e o evento da lista
+ * "possível" conta as 72 horas até a Presidência confirmar ou descartar, com
+ * o motivo.
  */
 
 export const ORIENTACAO_DA_TRIAGEM =
@@ -21,6 +26,8 @@ export interface ItemDaFila {
   classificar_manualmente: boolean;
   /** Sugestão nas faixas D ou E sem conferência campo a campo (issue #2002). */
   cabe_no_lote: boolean;
+  /** As 72 horas do evento da lista "possível", enquanto ninguém decide (issue #2532). */
+  prazo_provisorio?: string | null;
 }
 
 /** O que `GET /nsp/triagem` devolve: a fila e se a aprovação em lote está ligada. */
@@ -35,11 +42,27 @@ export interface Evento {
   motivo: string | null;
 }
 
+/** A resposta de uma pergunta da sublista: uma opção, ou várias no local da queda. */
+export type Sublista = Record<string, string | string[]>;
+
+/** O tipo do Notivisa, a sublista e o sistema de destino. */
+export interface NoNotivisa {
+  tipo: string | null;
+  sublista: Sublista;
+  destino: string | null;
+}
+
+/** Um dos 22 tipos do formulário do Núcleo, com as perguntas da sublista. */
+export interface TipoDoNotivisa {
+  nome: string;
+  sublista: { pergunta: string; opcoes: string[]; multipla: boolean }[];
+}
+
 export interface LinhaDeTriagem {
   assunto: string;
   natureza: string;
   grau_de_dano: string;
-  categoria: string;
+  notivisa: NoNotivisa;
   incidente: string | null;
   evento: Evento;
   iras: boolean;
@@ -53,7 +76,7 @@ export interface LinhaDeTriagem {
   confianca: "alta" | "media" | "baixa" | null;
   motivo_da_confianca: string | null;
   alertas: string[];
-  perguntas_ao_notificante: string[];
+  perguntas_de_esclarecimento: string[];
   divergencias: string[] | null;
   frequencia: string | null;
   prioridade: string | null;
@@ -94,10 +117,11 @@ export interface Classificacao {
   assunto: string;
   natureza: string;
   grau_de_dano: string;
-  categoria: string;
+  notivisa: { tipo: string; sublista: Sublista; destino: string };
   incidente: string;
   evento_situacao: string;
   evento_item: number | null;
+  evento_motivo: string;
   iras: boolean;
   risco_de_imagem: boolean;
   protocolo_basico: string;
@@ -108,25 +132,34 @@ export const CLASSIFICACAO_EM_BRANCO: Classificacao = {
   assunto: "",
   natureza: "",
   grau_de_dano: "",
-  categoria: "",
+  notivisa: { tipo: "", sublista: {}, destino: "" },
   incidente: "",
   evento_situacao: "",
   evento_item: null,
+  evento_motivo: "",
   iras: false,
   risco_de_imagem: false,
   protocolo_basico: "",
   canais: ["NSP"],
 };
 
+/** O ajuste parte da sugestão. O "possível" não vem: a pessoa confirma ou
+ * descarta, e escreve o motivo. */
 export function classificacaoDaSugestao(s: LinhaDeTriagem): Classificacao {
+  const possivel = s.evento.situacao === "possivel";
   return {
     assunto: s.assunto,
     natureza: s.natureza,
     grau_de_dano: s.grau_de_dano,
-    categoria: s.categoria,
+    notivisa: {
+      tipo: s.notivisa?.tipo ?? "",
+      sublista: { ...(s.notivisa?.sublista ?? {}) },
+      destino: s.notivisa?.destino ?? "",
+    },
     incidente: s.incidente ?? "",
-    evento_situacao: s.evento.situacao ?? "nao",
+    evento_situacao: possivel ? "" : (s.evento.situacao ?? "nao"),
     evento_item: s.evento.item,
+    evento_motivo: possivel ? "" : (s.evento.motivo ?? ""),
     iras: s.iras,
     risco_de_imagem: s.risco_de_imagem,
     protocolo_basico: s.protocolo_basico,
@@ -158,6 +191,27 @@ export const SITUACOES_DA_LISTA: Opcoes = [
   { valor: "nao", rotulo: "Não" },
   { valor: "possivel", rotulo: "Possível" },
   { valor: "sim", rotulo: "Sim" },
+];
+
+/** O que a pessoa escolhe: o "possível" é só do agente. */
+export const SITUACOES_DA_DECISAO: Opcoes = SITUACOES_DA_LISTA.filter((o) => o.valor !== "possivel");
+
+/** O grau de dano com as palavras da seção 2 do Notivisa. */
+export const GRAUS_NO_NOTIVISA: Record<string, string> = {
+  nenhum: "Nenhum (incidente sem dano)",
+  leve: "Leve",
+  moderado: "Moderado",
+  grave: "Grave",
+  obito: "Óbito em decorrência do evento adverso",
+};
+
+/** O sistema de destino: o formulário do Núcleo ou o setor que notifica fora dele. */
+export const DESTINOS: Opcoes = [
+  { valor: "notivisa", rotulo: "Notivisa, formulário do Núcleo" },
+  { valor: "medicamento", rotulo: "Farmácia, no VigiMed" },
+  { valor: "infeccao", rotulo: "CCIH, no Notivisa 1.0" },
+  { valor: "transfusao", rotulo: "Agência Transfusional, no Notivisa 1.0" },
+  { valor: "nenhum", rotulo: "Nenhum, não é do Núcleo" },
 ];
 
 export const PROTOCOLOS_BASICOS: Opcoes = [
@@ -223,7 +277,7 @@ export const CAMPOS: { campo: string; rotulo: string }[] = [
   { campo: "assunto", rotulo: "Assunto" },
   { campo: "natureza", rotulo: "Natureza" },
   { campo: "grau_de_dano", rotulo: "Grau de dano" },
-  { campo: "categoria", rotulo: "Categoria" },
+  { campo: "notivisa", rotulo: "Tipo do Notivisa" },
   { campo: "incidente", rotulo: "Incidente" },
   { campo: "evento", rotulo: "Evento que nunca deveria ocorrer" },
   { campo: "iras", rotulo: "IRAS" },
@@ -250,15 +304,22 @@ export function rotuloDaFaixa(faixa: string | null | undefined): string {
   return faixa === "nao_se_aplica" ? "Faixa não se aplica" : `Faixa ${faixa}`;
 }
 
-/** A recorrência como a tela mostra: "3ª ocorrência desta categoria neste setor em 60 dias". */
+/** A recorrência como a tela mostra: "3ª ocorrência deste tipo neste setor em 60 dias". */
 export function textoDaRecorrencia(contexto: Contexto): string | null {
   if (contexto.recorrencia === null) return null;
-  return `${contexto.recorrencia}ª ocorrência desta categoria neste setor em ${contexto.janela_da_recorrencia_dias} dias`;
+  return `${contexto.recorrencia}ª ocorrência deste tipo neste setor em ${contexto.janela_da_recorrencia_dias} dias`;
 }
 
-/** A faixa pela regra de coerência do Anexo B, a mesma do servidor. */
+/** O que a recorrência compara: o tipo do Notivisa, ou o destino externo. */
+export function tipoDaRecorrencia(n: { tipo: string | null; destino: string | null }): string {
+  if (n.tipo) return n.tipo;
+  return n.destino && !["notivisa", "nenhum"].includes(n.destino) ? n.destino : "";
+}
+
+/** A faixa pela regra de coerência do Anexo B, a mesma do servidor: o
+ * "possível" já acende a faixa A, provisória. */
 export function faixaEsperada(natureza: string, grauDeDano: string, situacaoDaLista: string): string {
-  if (grauDeDano === "obito" || situacaoDaLista === "sim") return "A";
+  if (grauDeDano === "obito" || situacaoDaLista === "sim" || situacaoDaLista === "possivel") return "A";
   if (grauDeDano === "grave") return "B";
   if (grauDeDano === "moderado") return "C";
   if (grauDeDano === "leve" || natureza === "incidente_sem_dano") return "D";
@@ -271,14 +332,18 @@ export function podeConfirmar(campoACampo: boolean, marcados: ReadonlySet<string
   return !campoACampo || CAMPOS.every(({ campo }) => marcados.has(campo));
 }
 
-/** A classificação completa o bastante para ir ao servidor. */
-export function classificacaoPreenchida(c: Classificacao): boolean {
+/** A classificação completa o bastante para ir ao servidor. `exigeMotivo`:
+ * a sugestão marcou o evento da lista como possível. */
+export function classificacaoPreenchida(c: Classificacao, exigeMotivo = false): boolean {
   return Boolean(
     c.assunto.trim() &&
       c.natureza &&
       c.grau_de_dano &&
-      c.categoria &&
+      c.notivisa.destino &&
+      (c.notivisa.destino !== "notivisa" || c.notivisa.tipo) &&
       c.evento_situacao &&
+      c.evento_situacao !== "possivel" &&
+      (!exigeMotivo || c.evento_motivo.trim()) &&
       (c.evento_situacao === "nao" || c.evento_item !== null) &&
       c.protocolo_basico &&
       c.canais.length > 0

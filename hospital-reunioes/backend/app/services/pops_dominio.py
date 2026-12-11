@@ -8,9 +8,7 @@ estado diretamente.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-
-from app.services import audit
+from app.services import audit, relogio
 
 # Perfis com escopo institucional: enxergam e criam em todos os Setores.
 PERFIS_ESCOPO_TOTAL: tuple[str, ...] = ("superadmin", "gestor_qualidade")
@@ -224,7 +222,7 @@ def _devolver(supabase, versao: dict, *, actor: dict, comentarios: str, etapa: s
             "comentarios": comentarios,
             # Timestamp explícito da aplicação: a ordem das Devoluções decide
             # o destino do reenvio — determinístico também fora do banco.
-            "created_at": datetime.now(UTC).isoformat(),
+            "created_at": relogio.agora().isoformat(),
         }
     ).execute()
     supabase.table("pops_versoes").update({"estado": "EM_ELABORACAO"}).eq("id", versao["id"]).execute()

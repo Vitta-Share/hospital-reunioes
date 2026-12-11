@@ -33,8 +33,8 @@ from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.routers import conduta_comite  # noqa: E402
 from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
+from app.services import relogio  # noqa: E402
 from app.services.conduta import cifra  # noqa: E402
-from app.services.conduta.acesso import hoje_em_sao_paulo  # noqa: E402
 
 MANIFESTACAO_ID = "6b1f7d1e-3c55-4a8e-9a77-0f5f1d2c9a01"
 ROTA = f"/api/ouvidoria/manifestacoes/{MANIFESTACAO_ID}/canal-de-conduta"
@@ -46,7 +46,7 @@ RELATO = (
     "e disse que ela fingia a dor. Ela ficou com o braço roxo."
 )
 COMITE = {"id": "col-conduta", "slug": "conduta", "nome": "Comitê de Conduta"}
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 
 
 @pytest.fixture(autouse=True)

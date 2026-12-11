@@ -18,6 +18,7 @@ from app.dependencies import (
     get_supabase_client,
     is_secretaria,
 )
+from app.services import relogio
 from app.services.inicio import (
     ContadoresDoMenu,
     Inicio,
@@ -33,7 +34,7 @@ router = APIRouter(prefix="/inicio", tags=["inicio"])
 
 
 def agora_em_brasilia() -> datetime:
-    return datetime.now(tz=FUSO)
+    return relogio.agora().astimezone(FUSO)
 
 
 @router.get("", response_model=Inicio)

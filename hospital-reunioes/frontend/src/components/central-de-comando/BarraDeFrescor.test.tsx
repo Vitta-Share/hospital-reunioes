@@ -35,6 +35,7 @@ function frescor(
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllEnvs();
 });
 
 describe("BarraDeFrescor", () => {
@@ -141,7 +142,8 @@ describe("BarraDeFrescor", () => {
 
     expect(screen.queryByText(/Atualizado/)).toBeNull();
     expect(screen.getByText("Nenhum número disponível agora.")).toBeTruthy();
-    expect(document.querySelector(".bg-emerald-500")).toBeNull();
+    expect(document.querySelector('[data-frescor="atualizado"]')).toBeNull();
+    expect(document.querySelector('[data-frescor="sem-numero"]')).not.toBeNull();
     expect(screen.getByRole("button", { name: /Atualizar agora/ })).toBeTruthy();
   });
 
@@ -193,5 +195,33 @@ describe("BarraDeFrescor", () => {
     });
 
     expect(screen.getByText("Atualizado há 1 hora")).toBeTruthy();
+  });
+});
+
+describe("BarraDeFrescor no visual novo (issue #2414)", () => {
+  it("o ponto diz que o número está atualizado pelo data-frescor, não pela cor", () => {
+    render(<BarraDeFrescor frescor={frescor()} atualizando={false} onAtualizar={() => {}} />);
+    expect(document.querySelector('[data-frescor="atualizado"]')).not.toBeNull();
+  });
+
+  it("o Atualizar agora é o botão de contorno do design system, que gira e não aceita segundo clique", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    const onAtualizar = vi.fn();
+    render(<BarraDeFrescor frescor={frescor()} atualizando onAtualizar={onAtualizar} />);
+
+    const botao = screen.getByRole("button", { name: /Atualizando/ });
+    expect(botao.getAttribute("aria-busy")).toBe("true");
+    expect(botao.querySelector("[data-giro]")).not.toBeNull();
+    fireEvent.click(botao);
+    expect(onAtualizar).not.toHaveBeenCalled();
+  });
+
+  it("com a chave desligada, o botão fica como hoje, desabilitado no HTML", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    render(<BarraDeFrescor frescor={frescor()} atualizando onAtualizar={() => {}} />);
+
+    const botao = screen.getByRole("button", { name: /Atualizando/ });
+    expect(botao.hasAttribute("disabled")).toBe(true);
+    expect(botao.querySelector("[data-giro]")).toBeNull();
   });
 });

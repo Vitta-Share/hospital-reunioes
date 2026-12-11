@@ -1,12 +1,12 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-11-27T17:21+0000 -->
+<!-- last_update: 2026-12-11T00:44+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## participantes
 
-> Origem: `001_create_participantes.sql` (alterada em: 014_add_externo_co_responsavel.sql, 017_add_super_admin.sql, 028_add_taxonomy_fks.sql, 036_add_access_profile.sql, 045_pops_fundacao_acesso.sql, 064_ouvidoria_manifestacao.sql, 103_tecnologia_vinculo.sql, 116_contas_medicas_fundacao.sql, 146_nsp_fundacao.sql, 175_conduta_fundacao.sql, 241_nsp_responsavel_tecnico.sql)
+> Origem: `001_create_participantes.sql` (alterada em: 014_add_externo_co_responsavel.sql, 017_add_super_admin.sql, 028_add_taxonomy_fks.sql, 036_add_access_profile.sql, 045_pops_fundacao_acesso.sql, 064_ouvidoria_manifestacao.sql, 103_tecnologia_vinculo.sql, 116_contas_medicas_fundacao.sql, 146_nsp_fundacao.sql, 175_conduta_fundacao.sql, 241_nsp_responsavel_tecnico.sql, 246_nsp_diretora_medica.sql, 250_organograma.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -35,6 +35,9 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `registro_uf` | `TEXT` | — | — | — |
 | `perfil_conduta` | `TEXT` | — | — | — |
 | `responsavel_tecnico` | `BOOLEAN` | NOT NULL | `false` | — |
+| `diretora_medica` | `BOOLEAN` | NOT NULL | `false` | — |
+| `ve_hospital_inteiro` | `BOOLEAN` | NOT NULL | `FALSE` | — |
+| `perfil_cadastro` | `TEXT` | — | — | — |
 
 **Indexes:**
 - `idx_participantes_email` em `(email)` (de `001_create_participantes.sql`)
@@ -50,10 +53,11 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 - `participantes_github_login_lower_idx` em `((lower(github_login)` (de `103_tecnologia_vinculo.sql`)
 - `idx_participantes_perfil_contas_medicas` em `(perfil_contas_medicas)` (de `116_contas_medicas_fundacao.sql`)
 - `uq_participantes_responsavel_tecnico` em `(responsavel_tecnico)` (de `241_nsp_responsavel_tecnico.sql`)
+- `uq_participantes_diretora_medica` em `(diretora_medica)` (de `246_nsp_diretora_medica.sql`)
 
 ## reunioes
 
-> Origem: `002_create_reunioes.sql` (alterada em: 016_importacao_ata_legada.sql, 020_historico_importacao.sql, 028_add_taxonomy_fks.sql, 030_add_soft_delete.sql, 032_drop_local_reuniao.sql, 035_add_lembrete_24h_reunioes.sql, 036_add_access_profile.sql, 039_add_envelope_id_clicksign.sql, 044_add_metodo_geracao_reunioes.sql, 056_add_falha_envio_assinatura.sql, 058_finalizacao_envelope_contagem.sql, 059_modo_interno_reuniao.sql, 148_nsp_reunioes_do_nucleo.sql, 153_nsp_presenca_e_quorum.sql, 168_reunioes_setor_obrigatorio.sql, 218_nsp_reuniao_de_analise_e_avisos_da_confirmacao.sql)
+> Origem: `002_create_reunioes.sql` (alterada em: 016_importacao_ata_legada.sql, 020_historico_importacao.sql, 028_add_taxonomy_fks.sql, 030_add_soft_delete.sql, 032_drop_local_reuniao.sql, 035_add_lembrete_24h_reunioes.sql, 036_add_access_profile.sql, 039_add_envelope_id_clicksign.sql, 044_add_metodo_geracao_reunioes.sql, 056_add_falha_envio_assinatura.sql, 058_finalizacao_envelope_contagem.sql, 059_modo_interno_reuniao.sql, 148_nsp_reunioes_do_nucleo.sql, 153_nsp_presenca_e_quorum.sql, 168_reunioes_setor_obrigatorio.sql, 218_nsp_reuniao_de_analise_e_avisos_da_confirmacao.sql, 249_local_da_reuniao.sql, 251_reunioes_codigo_da_gravacao.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -98,6 +102,8 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `reagendada_de` | `VARCHAR(20)` | — | — | `reunioes.id_reuniao` |
 | `setor_id` | `UUID` | — | — | `setores.id` |
 | `nsp_caso_id` | `UUID` | — | — | `nsp_notificacoes.id` |
+| `local` | `TEXT` | — | — | — |
+| `codigo_gravacao` | `TEXT` | — | — | — |
 
 **Indexes:**
 - `idx_reunioes_status` em `(status_ata)` (de `002_create_reunioes.sql`)
@@ -117,6 +123,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 - `idx_reunioes_reagendada_de` em `(reagendada_de)` (de `153_nsp_presenca_e_quorum.sql`)
 - `idx_reunioes_setor_id` em `(setor_id)` (de `168_reunioes_setor_obrigatorio.sql`)
 - `uq_reunioes_nsp_caso` em `(nsp_caso_id)` (de `218_nsp_reuniao_de_analise_e_avisos_da_confirmacao.sql`)
+- `uq_reunioes_codigo_gravacao` em `(codigo_gravacao)` (de `251_reunioes_codigo_da_gravacao.sql`)
 
 ## reuniao_participantes
 
@@ -2324,7 +2331,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## nsp_notificacoes
 
-> Origem: `174_nsp_notificacao_de_incidente.sql` (alterada em: 183_nsp_caso_vindo_da_ouvidoria.sql, 188_nsp_agente_de_triagem.sql)
+> Origem: `174_nsp_notificacao_de_incidente.sql` (alterada em: 183_nsp_caso_vindo_da_ouvidoria.sql, 188_nsp_agente_de_triagem.sql, 245_nsp_paciente_e_dados_minimos.sql, 247_nsp_dados_minimos_da_ouvidoria.sql, 252_nsp_feito_na_hora.sql, 257_nsp_mesmo_incidente.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -2354,6 +2361,15 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `manifestacao_id` | `UUID` | — | — | `ouvidoria_protocolos.id` |
 | `classificar_manualmente` | `BOOLEAN` | NOT NULL | `false` | — |
 | `motivo_classificar_manualmente` | `TEXT` | — | — | — |
+| `envolveu_paciente` | `BOOLEAN` | — | — | — |
+| `nao_informados` | `TEXT[]` | NOT NULL | `'{}'` | — |
+| `notivisa_tipo` | `TEXT` | — | — | — |
+| `notivisa_sublista` | `JSONB` | — | — | — |
+| `dados_da_ouvidoria` | `JSONB` | NOT NULL | `'{}'::jsonb` | — |
+| `feito_na_hora` | `TEXT` | — | — | — |
+| `caso_principal_id` | `UUID` | — | — | `nsp_notificacoes.id` |
+| `vinculado_em` | `TIMESTAMPTZ` | — | — | — |
+| `vinculado_por` | `VARCHAR(10)` | — | — | `participantes.id` |
 
 **Indexes:**
 - `idx_nsp_notificacoes_criado_em` em `(criado_em DESC)` (de `174_nsp_notificacao_de_incidente.sql`)
@@ -2361,6 +2377,9 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 - `idx_nsp_notificacoes_notificante` em `(notificante_id)` (de `174_nsp_notificacao_de_incidente.sql`)
 - `idx_nsp_notificacoes_editado_por` em `(editado_por)` (de `174_nsp_notificacao_de_incidente.sql`)
 - `uq_nsp_notificacoes_manifestacao` em `(manifestacao_id)` (de `183_nsp_caso_vindo_da_ouvidoria.sql`)
+- `nsp_notificacoes_caso_principal_idx` em `(caso_principal_id)` (de `257_nsp_mesmo_incidente.sql`)
+- `nsp_notificacoes_data_ocorrencia_idx` em `(data_ocorrencia)` (de `257_nsp_mesmo_incidente.sql`)
+- `nsp_notificacoes_vinculado_por_idx` em `(vinculado_por)` (de `257_nsp_mesmo_incidente.sql`)
 
 ## nsp_notificacoes_trilha
 
@@ -2383,7 +2402,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## conduta_casos
 
-> Origem: `175_conduta_fundacao.sql` (alterada em: 185_conduta_triagem_e_ritos.sql, 202_conduta_sinalizacao_da_ouvidoria.sql, 214_conduta_rota_especial.sql, 216_conduta_voto_e_trava_de_robustez.sql, 221_conduta_ata_de_deliberacao.sql, 223_conduta_recomendacao_medida_e_retorno.sql, 229_conduta_verificacao_de_retaliacao.sql, 230_conduta_relato_em_passos.sql, 234_conduta_acompanhamento_e_mensagens.sql, 242_conduta_papel_guarda_e_eliminacao.sql)
+> Origem: `175_conduta_fundacao.sql` (alterada em: 185_conduta_triagem_e_ritos.sql, 202_conduta_sinalizacao_da_ouvidoria.sql, 214_conduta_rota_especial.sql, 216_conduta_voto_e_trava_de_robustez.sql, 221_conduta_ata_de_deliberacao.sql, 223_conduta_recomendacao_medida_e_retorno.sql, 229_conduta_verificacao_de_retaliacao.sql, 230_conduta_relato_em_passos.sql, 234_conduta_acompanhamento_e_mensagens.sql, 242_conduta_papel_guarda_e_eliminacao.sql, 255_conduta_codigo_da_gravacao.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -2408,6 +2427,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `relator_nome_cifrado` | `TEXT` | — | — | — |
 | `etapa_ao_arquivar` | `TEXT` | — | — | — |
 | `papel_lacrado_por` | `VARCHAR(10)` | — | — | `participantes.id` |
+| `reuniao_codigo_gravacao` | `TEXT` | — | — | — |
 
 **Indexes:**
 - `idx_conduta_casos_rota_etapa` em `(rota, etapa, recebido_em DESC)` (de `175_conduta_fundacao.sql`)
@@ -2425,6 +2445,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 - `idx_conduta_casos_papel_lacrado_por` em `(papel_lacrado_por)` (de `242_conduta_papel_guarda_e_eliminacao.sql`)
 - `idx_conduta_casos_congelado_por` em `(congelado_por)` (de `242_conduta_papel_guarda_e_eliminacao.sql`)
 - `idx_conduta_casos_em_guarda` em `(encerrado_em)` (de `242_conduta_papel_guarda_e_eliminacao.sql`)
+- `uq_conduta_casos_reuniao_codigo_gravacao` em `(reuniao_codigo_gravacao)` (de `255_conduta_codigo_da_gravacao.sql`)
 
 ## conduta_atribuicoes
 
@@ -2646,7 +2667,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## nsp_triagens
 
-> Origem: `188_nsp_agente_de_triagem.sql` (alterada em: 197_nsp_tela_de_triagem.sql)
+> Origem: `188_nsp_agente_de_triagem.sql` (alterada em: 197_nsp_tela_de_triagem.sql, 253_nsp_triagem_no_tipo_do_notivisa.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -2683,6 +2704,10 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `divergencias` | `TEXT[]` | — | — | — |
 | `frequencia` | `TEXT` | — | — | — |
 | `prioridade` | `TEXT` | — | — | — |
+| `notivisa_tipo` | `TEXT` | — | — | — |
+| `notivisa_sublista` | `JSONB` | NOT NULL | `'{}'::jsonb` | — |
+| `destino` | `TEXT` | — | — | — |
+| `perguntas_de_esclarecimento` | `TEXT[]` | NOT NULL | `'{}'` | — |
 
 **Indexes:**
 - `idx_nsp_triagens_notificacao` em `(notificacao_id, versao DESC)` (de `188_nsp_agente_de_triagem.sql`)
@@ -2789,7 +2814,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## conduta_depoimentos
 
-> Origem: `193_conduta_depoimentos.sql` (alterada em: 215_conduta_termo_de_declaracao.sql)
+> Origem: `193_conduta_depoimentos.sql` (alterada em: 215_conduta_termo_de_declaracao.sql, 255_conduta_codigo_da_gravacao.sql, 262_conduta_fila_do_comite.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -2807,12 +2832,15 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `concluido_em` | `TIMESTAMPTZ` | — | — | — |
 | `concluido_por` | `VARCHAR(10)` | — | — | `participantes.id` |
 | `roteiro_cifrado` | `TEXT` | — | — | — |
+| `codigo_gravacao` | `TEXT` | — | — | — |
+| `audio_sem_codigo_em` | `TIMESTAMPTZ` | — | — | — |
 
 **Indexes:**
 - `idx_conduta_depoimentos_caso` em `(caso_id)` (de `193_conduta_depoimentos.sql`)
 - `idx_conduta_depoimentos_criado_por` em `(criado_por)` (de `193_conduta_depoimentos.sql`)
 - `idx_conduta_depoimentos_sem_gravacao_por` em `(sem_gravacao_por)` (de `193_conduta_depoimentos.sql`)
 - `idx_conduta_depoimentos_concluido_por` em `(concluido_por)` (de `193_conduta_depoimentos.sql`)
+- `uq_conduta_depoimentos_codigo_gravacao` em `(codigo_gravacao)` (de `255_conduta_codigo_da_gravacao.sql`)
 
 ## conduta_depoimento_arquivos
 
@@ -3060,7 +3088,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## nsp_notificacoes_externas
 
-> Origem: `208_nsp_prazos_do_caso.sql`
+> Origem: `208_nsp_prazos_do_caso.sql` (alterada em: 256_nsp_numero_do_notivisa.sql, 260_nsp_investigacao_guiada.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -3070,9 +3098,16 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `prazo_legal` | `TIMESTAMPTZ` | NOT NULL | — | — |
 | `estado` | `TEXT` | NOT NULL | `'pendente'` | — |
 | `criado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `numero_notivisa` | `TEXT` | — | — | — |
+| `enviada_em` | `TIMESTAMPTZ` | — | — | — |
+| `enviada_por` | `VARCHAR(10)` | — | — | `participantes.id` |
+| `complemento_pendente` | `BOOLEAN` | NOT NULL | — | `participantes.id` |
 
 **Indexes:**
 - `idx_nsp_notificacoes_externas_prazo` em `(estado, prazo_legal)` (de `208_nsp_prazos_do_caso.sql`)
+- `idx_nsp_notificacoes_externas_enviada_por` em `(enviada_por)` (de `256_nsp_numero_do_notivisa.sql`)
+- `idx_nsp_notificacoes_externas_complemento` em `(sistema)` (de `260_nsp_investigacao_guiada.sql`)
+- `idx_nsp_notificacoes_externas_complemento_por` em `(complemento_enviado_por)` (de `260_nsp_investigacao_guiada.sql`)
 
 ## nsp_encaminhamentos
 
@@ -3567,6 +3602,150 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 **Indexes:**
 - `idx_pendencia_anexos_acao` em `(id_acao)` (de `239_anexo_da_conclusao_da_pendencia.sql`)
 
+## nsp_pacientes_da_notificacao
+
+> Origem: `245_nsp_paciente_e_dados_minimos.sql` (alterada em: 247_nsp_dados_minimos_da_ouvidoria.sql)
+
+| Campo | Tipo | Constraints | Default | FK |
+|-------|------|-------------|---------|-----|
+| `notificacao_id` | `UUID` | PK | — | `nsp_notificacoes.id` |
+| `nome` | `TEXT` | — | — | — |
+| `leito` | `TEXT` | — | — | — |
+| `atendimento` | `TEXT` | — | — | — |
+| `criado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `atualizado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `nascimento` | `DATE` | — | — | — |
+
+## setor_lideres
+
+> Origem: `250_organograma.sql`
+
+| Campo | Tipo | Constraints | Default | FK |
+|-------|------|-------------|---------|-----|
+| `setor_id` | `UUID` | NOT NULL | — | `setores.id` |
+| `participante_id` | `VARCHAR(10)` | NOT NULL | — | `participantes.id` |
+| `created_at` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `created_by` | `VARCHAR(10)` | — | — | `participantes.id` |
+
+**Indexes:**
+- `idx_setor_lideres_participante` em `(participante_id)` (de `250_organograma.sql`)
+- `idx_setor_lideres_created_by` em `(created_by)` (de `250_organograma.sql`)
+
+## organograma_registro
+
+> Origem: `250_organograma.sql`
+
+| Campo | Tipo | Constraints | Default | FK |
+|-------|------|-------------|---------|-----|
+| `id` | `BIGINT` | PK | — | — |
+| `autor_id` | `VARCHAR(10)` | — | — | `participantes.id` |
+| `created_at` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `tipo` | `TEXT` | NOT NULL | — | — |
+| `alvo` | `TEXT` | NOT NULL | — | — |
+| `antes` | `JSONB` | — | — | — |
+| `depois` | `JSONB` | — | — | — |
+
+**Indexes:**
+- `idx_organograma_registro_autor` em `(autor_id)` (de `250_organograma.sql`)
+- `idx_organograma_registro_created_at` em `(created_at DESC)` (de `250_organograma.sql`)
+
+## gravacoes_do_fireflies
+
+> Origem: `254_gravacoes_do_fireflies.sql`
+
+| Campo | Tipo | Constraints | Default | FK |
+|-------|------|-------------|---------|-----|
+| `id` | `BIGINT` | PK | — | — |
+| `meeting_id` | `TEXT` | NOT NULL | — | — |
+| `estado` | `TEXT` | NOT NULL | `'recebida'` | — |
+| `id_reuniao` | `VARCHAR(20)` | — | — | `reunioes.id_reuniao` |
+| `apagar_pendente` | `BOOLEAN` | NOT NULL | `FALSE` | — |
+| `apagada_no_fireflies_em` | `TIMESTAMPTZ` | — | — | — |
+| `titulo` | `TEXT` | — | — | — |
+| `texto` | `TEXT` | — | — | — |
+| `data` | `DATE` | — | — | — |
+| `hora` | `TIME` | — | — | — |
+| `duracao_minutos` | `NUMERIC` | — | — | — |
+| `expira_em` | `TIMESTAMPTZ` | — | — | — |
+| `created_at` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `updated_at` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+
+**Indexes:**
+- `idx_gravacoes_do_fireflies_id_reuniao` em `(id_reuniao)` (de `254_gravacoes_do_fireflies.sql`)
+- `idx_gravacoes_do_fireflies_na_fila` em `(expira_em)` (de `254_gravacoes_do_fireflies.sql`)
+- `idx_gravacoes_do_fireflies_apagar_pendente` em `(meeting_id)` (de `254_gravacoes_do_fireflies.sql`)
+
+## nsp_designacoes
+
+> Origem: `259_nsp_designacao_da_investigacao.sql`
+
+| Campo | Tipo | Constraints | Default | FK |
+|-------|------|-------------|---------|-----|
+| `id` | `UUID` | PK | `gen_random_uuid()` | — |
+| `notificacao_id` | `UUID` | NOT NULL | — | `nsp_notificacoes.id` |
+| `investigador_id` | `VARCHAR(10)` | NOT NULL | — | `participantes.id` |
+| `colaborador_id` | `VARCHAR(10)` | — | — | `participantes.id` |
+| `faixa` | `TEXT` | NOT NULL | — | — |
+| `citados` | `VARCHAR(10)[]` | NOT NULL | `'{}'` | — |
+| `autor_id` | `VARCHAR(10)` | NOT NULL | — | `participantes.id` |
+| `degrau_cobrado` | `SMALLINT` | NOT NULL | `0` | — |
+| `concluida_em` | `TIMESTAMPTZ` | — | — | — |
+| `substituida_em` | `TIMESTAMPTZ` | — | — | — |
+| `criado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+
+**Indexes:**
+- `uq_nsp_designacoes_vigente` em `(notificacao_id)` (de `259_nsp_designacao_da_investigacao.sql`)
+- `idx_nsp_designacoes_notificacao` em `(notificacao_id)` (de `259_nsp_designacao_da_investigacao.sql`)
+- `idx_nsp_designacoes_abertas` em `(notificacao_id)` (de `259_nsp_designacao_da_investigacao.sql`)
+- `idx_nsp_designacoes_investigador` em `(investigador_id)` (de `259_nsp_designacao_da_investigacao.sql`)
+- `idx_nsp_designacoes_colaborador` em `(colaborador_id)` (de `259_nsp_designacao_da_investigacao.sql`)
+- `idx_nsp_designacoes_autor` em `(autor_id)` (de `259_nsp_designacao_da_investigacao.sql`)
+
+## nsp_investigacoes
+
+> Origem: `260_nsp_investigacao_guiada.sql` (alterada em: 261_nsp_revisao_da_investigacao.sql)
+
+| Campo | Tipo | Constraints | Default | FK |
+|-------|------|-------------|---------|-----|
+| `notificacao_id` | `UUID` | PK | — | `nsp_notificacoes.id` |
+| `roteiro` | `JSONB` | — | — | — |
+| `roteiro_em` | `TIMESTAMPTZ` | — | — | — |
+| `roteiro_modelo` | `TEXT` | — | — | — |
+| `roteiro_prompt_versao` | `TEXT` | — | — | — |
+| `retorno` | `JSONB` | NOT NULL | `'{}'::jsonb` | — |
+| `secoes_completas_pedidas_em` | `TIMESTAMPTZ` | — | — | — |
+| `secoes_completas_pedidas_por` | `VARCHAR(10)` | — | — | `participantes.id` |
+| `concluida_em` | `TIMESTAMPTZ` | — | — | — |
+| `concluida_por` | `VARCHAR(10)` | — | — | `participantes.id` |
+| `criado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `atualizado_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `revisao` | `JSONB` | NOT NULL | — | `participantes.id` |
+
+**Indexes:**
+- `idx_nsp_investigacoes_pedidas_por` em `(secoes_completas_pedidas_por)` (de `260_nsp_investigacao_guiada.sql`)
+- `idx_nsp_investigacoes_concluida_por` em `(concluida_por)` (de `260_nsp_investigacao_guiada.sql`)
+- `idx_nsp_investigacoes_devolvida_por` em `(devolvida_por)` (de `261_nsp_revisao_da_investigacao.sql`)
+
+## conduta_gravacoes_sem_destino
+
+> Origem: `262_conduta_fila_do_comite.sql`
+
+| Campo | Tipo | Constraints | Default | FK |
+|-------|------|-------------|---------|-----|
+| `id` | `UUID` | PK | `gen_random_uuid()` | — |
+| `meeting_id` | `TEXT` | NOT NULL | — | — |
+| `data` | `DATE` | — | — | — |
+| `hora` | `TIME` | — | — | — |
+| `duracao_minutos` | `NUMERIC` | — | — | — |
+| `transcricao_path` | `TEXT` | — | — | — |
+| `audio_path` | `TEXT` | — | — | — |
+| `apagada_no_fireflies_em` | `TIMESTAMPTZ` | — | — | — |
+| `recebida_em` | `TIMESTAMPTZ` | NOT NULL | `now()` | — |
+| `expira_em` | `TIMESTAMPTZ` | NOT NULL | — | — |
+
+**Indexes:**
+- `idx_conduta_gravacoes_sem_destino_expira_em` em `(expira_em)` (de `262_conduta_fila_do_comite.sql`)
+
 ---
 
-**Resumo:** 178 tabelas vivas.
+**Resumo:** 185 tabelas vivas.

@@ -22,7 +22,7 @@ from app.models.schemas import (
     PendenciaResponse,
     PendenciaStats,
 )
-from app.services import fotografia_do_painel, painel_reunioes, pendencia_anexo
+from app.services import fotografia_do_painel, painel_reunioes, pendencia_anexo, relogio
 from app.services.feriados import carregar_feriados
 from app.services.painel_reunioes import FiltrosDoPainel, PainelDeReunioes, montar_painel
 from app.services.pendencia_acao import agir
@@ -125,7 +125,9 @@ async def get_pendencias_stats(
     recorte = await get_recorte_das_pendencias(current_user, supabase)
     query = no_recorte(
         supabase.table("pendencias")
-        .select("id_acao, descricao_acao, status, responsavel_id, prazo, id_reuniao, co_responsavel_id")
+        .select(
+            recorte.colunas("id_acao, descricao_acao, status, responsavel_id, prazo, id_reuniao, co_responsavel_id")
+        )
         .is_("deleted_at", "null")
         .not_.is_("id_reuniao", "null"),
         recorte,
@@ -260,12 +262,12 @@ async def get_painel(
         prazo_de=prazo_de,
         prazo_ate=prazo_ate,
     )
-    hoje = hoje_em_brasilia()
+    hoje = relogio.hoje()
     painel = montar_painel(
         supabase,
         recorte,
         hoje=hoje,
-        agora=painel_reunioes.agora_utc(),
+        agora=relogio.agora(),
         filtros=filtros,
         com_atrasos_por_setor=painel_reunioes.ve_atrasos_por_setor(
             me, super_admin=super_admin, facilita_alguma=facilita_alguma

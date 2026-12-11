@@ -8,6 +8,7 @@ interface ReuniaoOriginal {
   tipo: string | null;
   objetivo: string | null;
   setor?: string | null;
+  local?: string | null;
   facilitador_id: string | null;
   participantes_programada?: Array<{ id: string }>;
 }
@@ -25,6 +26,7 @@ export interface CopiaDaRecorrencia {
   tipo: string | null;
   objetivo: string | null;
   setor: string | null;
+  local: string | null;
   facilitador_id?: string;
   participante_ids: string[];
   id_grupo_recorrencia: string;
@@ -41,6 +43,8 @@ export function copiaDaRecorrencia(original: ReuniaoOriginal, data: string, seri
     // O agendar exige setor (issue #1861). A original antiga sem setor manda
     // null, e o servidor devolve o motivo que a tela mostra.
     setor: original.setor ?? null,
+    // O local também é obrigatório (issue #2458), e a antiga sem local vale o mesmo.
+    local: original.local ?? null,
     ...(original.facilitador_id ? { facilitador_id: original.facilitador_id } : {}),
     participante_ids: (original.participantes_programada ?? []).map((p) => p.id),
     id_grupo_recorrencia: serie.idGrupo,

@@ -23,6 +23,7 @@ from central_de_comando_apoio import (  # noqa: E402
     SupabaseDosParticipantes,
     cliente_da_central,
 )
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 
 from app.services import ouvidoria_nota_externa, ouvidoria_nota_google  # noqa: E402
 
@@ -359,10 +360,9 @@ def _nota_na_central(supabase, logado=None) -> httpx.Response:
 class TestObjetivoNaCentral:
     def test_mostra_nota_avaliacoes_novas_do_mes_e_tendencia(self, monkeypatch):
         from app.config import settings
-        from app.services.central_de_comando import periodo
 
         monkeypatch.setattr(settings, "google_places_api_key", "chave-de-teste")
-        monkeypatch.setattr(periodo, "hoje_utc", lambda: HOJE)
+        parar_relogio(monkeypatch, HOJE)
         supabase = _SupabaseDaCentral(
             [
                 _leitura("2026-10-26T09:45:00+00:00", 2.4, 1620),

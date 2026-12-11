@@ -128,6 +128,10 @@ class AdminUsuarioResponse(BaseModel):
     perfil_conduta: PerfilConduta | None = None
     # O Responsável técnico do hospital (issue #2248, ADR 0112): uma pessoa só.
     responsavel_tecnico: bool = False
+    # A diretora médica (issue #2528): a designação dos casos graves a oferece.
+    diretora_medica: bool = False
+    # O DP/RH preenche só o Setor das pessoas (issue #2612, ADR 0126).
+    perfil_cadastro: Literal["dp_rh"] | None = None
     auth_user_id: str | None = None
     data_cadastro: date | None = None
 
@@ -183,6 +187,10 @@ class AdminUsuarioUpdate(RegistroProfissional):
     # Marcar desmarca quem estava (função `trocar_responsavel_tecnico`, issue
     # #2248). `null` vale como ausente: a marca só sai com `false`.
     responsavel_tecnico: bool | None = None
+    # A diretora médica, igual (função `trocar_diretora_medica`, issue #2528).
+    diretora_medica: bool | None = None
+    # `null` explícito tira o perfil do DP/RH (issue #2612).
+    perfil_cadastro: Literal["dp_rh"] | None = None
     reason: str | None = Field(None, max_length=1000)
 
 

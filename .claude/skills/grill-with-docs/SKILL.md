@@ -81,7 +81,7 @@ A numeração das perguntas continua entre as rodadas (P1 a P6 na rodada 1, P7 e
 
 ## Modo lote
 
-Gatilho: `/grill-with-docs --lote` ou as frases "responde tudo" e "modo lote". Sem o gatilho, valem as rodadas de cima. No meio de um grill, `/express` (skill `express`, do pacote do fluxo) é o lote do que ainda falta, com as respostas já dadas preservadas e um painel de aprovação no fim.
+Gatilho: `/grill-with-docs --lote` ou as frases "responde tudo" e "modo lote". Sem o gatilho, valem as rodadas de cima. No meio de um grill, o gatilho fecha só o que ainda falta e preserva as respostas já dadas.
 
 1. Levante os fatos primeiro, como nas rodadas.
 2. Liste **todas** as lacunas de uma vez, mesmo que sejam 20, numeradas na sequência da sessão e agrupadas por tema. Cada uma: a escolha em **negrito**, o porquê em uma ou duas frases e a alternativa descartada, quando houver.

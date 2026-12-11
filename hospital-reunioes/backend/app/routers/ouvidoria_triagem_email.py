@@ -14,7 +14,6 @@ aqui só como a pré-carga: quem cria o caso é o registro manual
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from httpx import HTTPError
@@ -26,11 +25,11 @@ from app.dependencies import get_supabase_client
 from app.limiter import limiter
 from app.routers.ouvidoria import (
     EXPIRACAO_URL_ANEXO_SEGUNDOS,
-    barrar_caso_apagado,
     require_perfil_ouvidoria,
 )
 from app.services import ouvidoria_triagem_email as triagem
-from app.services import storage
+from app.services import relogio, storage
+from app.services.ouvidoria_retencao import barrar_caso_apagado
 
 logger = logging.getLogger(__name__)
 
@@ -126,7 +125,7 @@ async def descartar_email_recebido(
     """Descarta o item: fica só o cabeçalho e quem descartou (issue #649, ADR
     0051 decisão 5). Sem motivo obrigatório, e idempotente."""
     try:
-        desfecho = triagem.descartar(supabase, me, email_id, datetime.now(UTC))
+        desfecho = triagem.descartar(supabase, me, email_id, relogio.agora())
     except (HTTPError, APIError, OSError) as exc:
         # Banco que não responde é "tente de novo", e não erro de servidor: a
         # mesma régua do registro manual (#650). O descarte é idempotente, e a
@@ -256,7 +255,7 @@ async def juntar_a_caso(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=triagem.recusa_de_caso_arquivado(caso.get("protocolo") or ""),
             )
-        desfecho = triagem.juntar(supabase, me, email_id, caso, datetime.now(UTC))
+        desfecho = triagem.juntar(supabase, me, email_id, caso, relogio.agora())
     except (HTTPError, APIError, OSError) as exc:
         logger.warning("Falha ao juntar o e-mail recebido %s (%s)", email_id, type(exc).__name__)
         raise HTTPException(

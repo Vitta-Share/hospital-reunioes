@@ -1,23 +1,24 @@
 {% extends "email_base.html" %}
+{% import "_email_visual.html" as e %}
 
 {% block title %}Relatório da Ouvidoria, {{ periodo }} - Hospital São Matheus{% endblock %}
 
 {% block header_subtitle %}Ouvidoria{% endblock %}
 
 {% block body %}
-  <p style="color:#475569;font-size:15px;margin:0 0 16px;">
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:15px;margin:0 0 16px;">
     Olá!
   </p>
 
-  <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 20px;">
-    Segue em anexo, em PDF, o relatório da Ouvidoria do período de <strong>{{ periodo }}</strong>,
-    com <strong>{{ total }}</strong> manifestações registradas.
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:14px;line-height:1.6;margin:0 0 20px;">
+    Segue em anexo, em PDF, o relatório da Ouvidoria do período de <strong{{ e.estilo_forte() }}>{{ periodo }}</strong>,
+    com <strong{{ e.estilo_forte() }}>{{ total }}</strong> manifestações registradas.
   </p>
 
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
     <tr>
-      <td style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:20px 24px;">
-        <p style="font-size:14px;color:#334155;line-height:1.6;margin:0;">
+      <td style="background:{{ e.cor('#f8fafc', 'cor_superficie_rebaixada') }};border:1px solid {{ e.cor('#e2e8f0', 'cor_borda_sutil') }};border-radius:{{ e.raio('10px') }};padding:20px 24px;">
+        <p style="font-size:14px;color:{{ e.cor('#334155', 'cor_texto') }};line-height:1.6;margin:0;">
           O relatório traz volume por canal, temas e áreas mais frequentes, prazo cumprido em cada trecho,
           pendências por área com o responsável de cada uma e a taxa de prorrogação.
         </p>
@@ -28,19 +29,19 @@
   {% if avisos %}
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
     <tr>
-      <td style="background:#fffbeb;border:1px solid #f59e0b;border-radius:10px;padding:20px 24px;">
-        <p style="font-size:13px;font-weight:700;color:#92400e;margin:0 0 8px;">
+      <td style="background:{{ e.estado('#fffbeb', 'atencao', 'fundo') }};border:1px solid {{ e.estado('#f59e0b', 'atencao', 'borda') }};border-radius:{{ e.raio('10px') }};padding:20px 24px;">
+        <p style="font-size:13px;font-weight:{{ e.peso(700) }};color:{{ e.estado('#92400e', 'atencao', 'texto') }};margin:0 0 8px;">
           Nem tudo pôde ser medido nesta edição
         </p>
         {% for aviso in avisos %}
-        <p style="font-size:13px;color:#7c2d12;line-height:1.6;margin:0 0 6px;">{{ aviso }}</p>
+        <p style="font-size:13px;color:{{ e.estado('#7c2d12', 'atencao', 'texto') }};line-height:1.6;margin:0 0 6px;">{{ aviso }}</p>
         {% endfor %}
       </td>
     </tr>
   </table>
   {% endif %}
 
-  <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;">
+  <p style="color:{{ e.cor('#94a3b8', 'cor_texto_secundario') }};font-size:12px;line-height:1.6;margin:0;">
     Nenhum número de protocolo sai neste relatório: ele traz apenas os números agregados da Ouvidoria.
   </p>
 {% endblock %}

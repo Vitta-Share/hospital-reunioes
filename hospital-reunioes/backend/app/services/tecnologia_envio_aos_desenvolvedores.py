@@ -29,14 +29,14 @@ com a regra do Validar (issue #2012, ADR 0108, decisao 4).
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from functools import partial
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from app.config import settings
 from app.dependencies import selecionar_participantes
-from app.services import github_client
+from app.services import github_client, relogio
 from app.services.tecnologia import (
     TABELA_CONVERSA_DA_DEMANDA,
     e_desenvolvedor,
@@ -102,10 +102,6 @@ class EnvioFalhouError(RuntimeError):
         super().__init__(motivo)
         self.motivo = motivo
         self.integracao_desligada = integracao_desligada
-
-
-def _agora() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 # ─── O que ainda nao foi enviado ─────────────────────────────────────────────
@@ -178,7 +174,7 @@ def _em_andamento(envio: dict[str, Any]) -> bool:
     if envio.get("estado") != ESTADO_ENVIANDO:
         return False
     carimbo = instante_do_banco(envio.get("estado_em"))
-    return carimbo is not None and datetime.now(UTC) - carimbo < JANELA_DO_ENVIO
+    return carimbo is not None and relogio.agora() - carimbo < JANELA_DO_ENVIO
 
 
 def _mesmas_mensagens(a: dict[str, Any], b: dict[str, Any]) -> bool:
@@ -191,7 +187,7 @@ def _tomar_a_vez(supabase, envio: dict[str, Any]) -> bool:
     casa linha nenhuma."""
     result = (
         supabase.table(TABELA_ENVIOS)
-        .update({"estado": ESTADO_ENVIANDO, "motivo": None, "estado_em": _agora()})
+        .update({"estado": ESTADO_ENVIANDO, "motivo": None, "estado_em": relogio.agora().isoformat()})
         .eq("id", envio["id"])
         .eq("estado_em", envio.get("estado_em"))
         .execute()
@@ -376,9 +372,9 @@ def texto_da_linha(*, data: str, hora: str, topicos: list[str]) -> str:
 
 
 def _gravar_a_falha(supabase, envio_id: str, motivo: str) -> None:
-    supabase.table(TABELA_ENVIOS).update({"estado": ESTADO_FALHOU, "motivo": motivo, "estado_em": _agora()}).eq(
-        "id", envio_id
-    ).execute()
+    supabase.table(TABELA_ENVIOS).update(
+        {"estado": ESTADO_FALHOU, "motivo": motivo, "estado_em": relogio.agora().isoformat()}
+    ).eq("id", envio_id).execute()
 
 
 def enviar(supabase, demanda: dict[str, Any], *, ator: dict[str, Any], envio_id: str) -> dict[str, Any]:
@@ -414,7 +410,7 @@ def enviar(supabase, demanda: dict[str, Any], *, ator: dict[str, Any], envio_id:
 
     raiz = int(demanda["github_issue_numero"])
     projeto = projeto_da_demanda(demanda)
-    agora = datetime.now(UTC)
+    agora = relogio.agora()
     data, hora = _data_e_hora(agora)
     topicos = list(envio.get("topicos") or [])
     dono = login_para_publicar(settings.github_login_dono)
@@ -477,7 +473,7 @@ def enviar(supabase, demanda: dict[str, Any], *, ator: dict[str, Any], envio_id:
         {
             "estado": ESTADO_ENVIADO,
             "motivo": None,
-            "estado_em": _agora(),
+            "estado_em": relogio.agora().isoformat(),
             "enviado_em": agora.isoformat(),
             "enviado_por": ator["id"],
             "ajuste_numero": numero,

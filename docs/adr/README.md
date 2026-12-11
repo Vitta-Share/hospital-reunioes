@@ -36,7 +36,10 @@ Só `status: accepted` vale como decisão; `superseded` é histórico (CLAUDE.md
 | [0112](0112-nsp-responsavel-tecnico-assina-os-documentos-do-nucleo.md) | accepted | Núcleo de Segurança do Paciente: o Responsável técnico assina os documentos do Núcleo (emenda 0095) |
 | [0096](0096-mensagem-pelo-terminal-na-conversa-da-demanda.md) | superseded | Mensagem pelo terminal: a sessão do desenvolvedor escreve e lê na Conversa da Demanda, pela ponte de automação (emenda 0069 e 0083) |
 | [0097](0097-canal-de-conduta-fundacao.md) | accepted | Canal de Conduta: fundação, sigilo do conteúdo e exceções de IA (emenda 0082, 0088 e 0095) |
+| [0125](0125-encaminhamento-da-ouvidoria-ao-nsp-e-ao-canal-com-dados-minimos.md) | accepted | Encaminhamento da Ouvidoria ao Núcleo e ao Canal de Conduta com Dados mínimos (emenda 0087, 0088, 0097 e 0107) |
+| [0115](0115-fireflies-no-comite-de-conduta-o-audio-do-depoimento-entra-cifrado.md) | accepted | Fireflies no Comitê de Conduta: o áudio do depoimento entra cifrado vindo do Fireflies, pela conta única (emenda 0097 e 0114) |
 | [0101](0101-dados-do-atendimento-e-espelho-so-para-super-admin.md) | accepted | Dados do Atendimento e o Espelho da Global Health ficam só com o Super admin (emenda 0031 e 0038) |
+| [0121](0121-substituto-na-vespera-gestor-no-vencimento-e-critico-aos-tres.md) | accepted | Substituto na véspera, gestor no vencimento e crítico direto aos três responsáveis (emenda 0034) |
 
 ## Contas médicas
 
@@ -96,6 +99,8 @@ Só `status: accepted` vale como decisão; `superseded` é histórico (CLAUDE.md
 | [0030](0030-pendencia-nasce-por-assinatura-gatilho-incremental.md) | accepted | Pendência nasce por assinatura: gatilho incremental e Aceite interno |
 | [0098](0098-pendencia-nasce-no-envio-anotacao-obrigatoria-historico-imutavel.md) | accepted | Pendência nasce no envio para assinatura, toda mudança pede anotação e o histórico não se apaga (emenda 0030 e 0011) |
 | [0104](0104-inicio-a-tela-de-cada-pessoa-com-a-minha-fila-de-todos-os-modulos.md) | accepted | O Início é a tela de cada pessoa, e a Minha Fila junta todos os módulos (emenda 0098) |
+| [0114](0114-transcricao-do-fireflies-chega-sozinha-pelo-codigo-e-a-ata-nasce-na-chegada.md) | accepted | A Transcrição do Fireflies chega sozinha pelo Código da gravação, e a Ata nasce na chegada (emenda 0082) |
+| [0126](0126-organograma-de-postos-sobre-a-taxonomia-de-setores.md) | accepted | Organograma de postos sobre a taxonomia de Setores (emenda 0098, 0104 e 0033) |
 
 ## POPs
 
@@ -164,6 +169,11 @@ Só `status: accepted` vale como decisão; `superseded` é histórico (CLAUDE.md
 | [0002](0002-controle-acesso-aplicacao-service-role.md) | accepted | Controle de acesso na aplicação (SERVICE_ROLE_KEY), não RLS |
 | [0116](0116-servidor-ganha-backup-e-firewall-e-o-painel-passa-para-a-vitta-em-fevereiro.md) | accepted | Servidor ganha firewall e snapshot, perde o que não usa, e o Painel passa para a Vitta em fevereiro (emenda 0001) |
 | [0117](0117-email-so-o-essencial-para-caber-na-cota-gratis-da-resend.md) | accepted | E-mail só o essencial, para caber na cota grátis da Resend (emenda 0098) |
+| [0120](0120-modulos-profundos-para-o-que-o-app-repete.md) | accepted | Módulos profundos para o que o app repete (relógio, PDF, IA, e-mail, fila, banco, Manifestação, acesso, cliente da API) |
 | [0118](0118-design-system-do-hospital-no-codigo-do-app.md) | accepted | Design system do hospital no código do app (emenda 0080) |
+| [0124](0124-pdf-e-email-seguem-o-nucleo-da-marca-atras-de-chave-propria.md) | accepted | PDF e e-mail seguem o núcleo da marca, atrás de chave própria (emenda 0118) |
+| [0119](0119-origem-do-contato-pela-etiqueta-do-link-e-pela-frase-no-whatsapp.md) | accepted | Origem do contato pela etiqueta do link e pela frase no WhatsApp |
+| [0122](0122-fila-de-aprovacao-da-agencia-conferencia-revisao-medica-e-blog-pelo-sanity.md) | accepted | Fila de aprovação da agência: conferência por IA, revisão médica pela Minha Fila e blog pelo Sanity |
+| [0123](0123-agencia-digital-pauta-por-clique-duas-aprovacoes-e-tarefa-de-gravacao.md) | accepted | Agência digital: pauta por clique, duas aprovações e tarefa de gravação na Minha Fila |
 
 Novo ADR: acrescente a linha no tema certo neste índice, no mesmo commit.

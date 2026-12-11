@@ -13,7 +13,7 @@ o aviso, mas quem muda o contrato é a gestão e a diretoria (403 no POST).
 from __future__ import annotations
 
 import os
-from datetime import UTC, date, datetime
+from datetime import date
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile, status
 from pydantic import BaseModel, Field
@@ -21,6 +21,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.dependencies import get_supabase_client, require_permissao_cm
 from app.limiter import limiter
+from app.services import relogio
 from app.services.ai_processor import chamar_ia_fora_do_loop
 from app.services.contas_medicas.contratos import (
     TIPOS_DO_ARQUIVO,
@@ -28,7 +29,6 @@ from app.services.contas_medicas.contratos import (
     ContratoRecusadoError,
     arquivo_do_contrato,
     confirmar_contrato,
-    hoje_em_sao_paulo,
     ler_contrato_enviado,
     listar_contratos,
     operadora_da_sigla,
@@ -81,7 +81,7 @@ async def contratos(
     supabase=Depends(get_supabase_client),
 ) -> dict:
     """Uma linha por operadora, com o contrato, os dias que faltam e a situação."""
-    return {"contratos": listar_contratos(supabase, hoje_em_sao_paulo()), "pode_editar": _pode_mudar(me)}
+    return {"contratos": listar_contratos(supabase, relogio.hoje()), "pode_editar": _pode_mudar(me)}
 
 
 @router.post("/contratos/{sigla}/arquivo")
@@ -123,7 +123,7 @@ async def confirmar(
     operadora_id = _operadora(supabase, sigla)
     try:
         return await run_in_threadpool(
-            confirmar_contrato, supabase, operadora_id, corpo.model_dump(), me.get("id"), datetime.now(UTC)
+            confirmar_contrato, supabase, operadora_id, corpo.model_dump(), me.get("id"), relogio.agora()
         )
     except ContratoRecusadoError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from None

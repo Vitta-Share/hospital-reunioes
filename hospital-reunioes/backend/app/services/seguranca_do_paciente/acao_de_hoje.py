@@ -39,8 +39,9 @@ import httpx
 from postgrest.exceptions import APIError
 
 from app.config import settings
+from app.services import relogio
 from app.services.paginacao import LeituraIncompletaError, ler_tudo
-from app.services.seguranca_do_paciente import caso_grave, emails, triagem
+from app.services.seguranca_do_paciente import caso_grave, emails, mesmo_incidente, triagem
 from app.services.seguranca_do_paciente.membros import estado_do_membro
 from app.services.seguranca_do_paciente.notificacoes import LOTE_DE_IDS
 from app.services.seguranca_do_paciente.permissao import id_do_nucleo
@@ -85,10 +86,6 @@ _TERMOS = (
 )
 
 _FALHAS_DE_LEITURA = (APIError, httpx.HTTPError, LeituraIncompletaError)
-
-
-def _agora() -> datetime:
-    return datetime.now(_FUSO)
 
 
 def _instante(bruto: Any) -> datetime:
@@ -138,7 +135,8 @@ def _casos_abertos(supabase, _momento: datetime) -> tuple[int, list[dict[str, An
         )
     )
     faixas = {d["notificacao_id"]: d["faixa"] for d in decisoes}
-    abertos = _protocolos(supabase, faixas, estado=CASO_ABERTO)
+    # O mesmo incidente conta uma vez, no caso principal (issue #2534).
+    abertos = _protocolos(supabase, mesmo_incidente.so_os_principais(supabase, faixas), estado=CASO_ABERTO)
     ordem = sorted(abertos.values(), key=lambda caso: (faixas[caso["id"]], caso.get("numero") or 0))
     itens = [
         _item(f"{caso['protocolo']}, faixa {faixas[caso['id']]}", TELA_DO_CASO.format(id=caso["id"]))
@@ -170,6 +168,9 @@ def _prazos_legais(supabase, agora: datetime) -> tuple[int, list[dict[str, Any]]
             .order("id")
         )
     )
+    # Uma notificação externa por incidente: a do caso principal (issue #2534).
+    principais = mesmo_incidente.so_os_principais(supabase, [linha["notificacao_id"] for linha in externas])
+    externas = [linha for linha in externas if linha["notificacao_id"] in principais]
     externas.sort(key=lambda linha: _instante(linha["prazo_legal"]))
     ids = [linha["notificacao_id"] for linha in externas[:TETO_DE_ITENS]]
     unidades = {
@@ -239,7 +240,7 @@ _GRUPOS = (
 
 def faixa_de_hoje(supabase) -> dict[str, Any]:
     """Os quatro grupos da faixa, na ordem da tela."""
-    agora = _agora()
+    agora = relogio.agora().astimezone(_FUSO)
     grupos = []
     for chave, titulo, link, ler in _GRUPOS:
         grupo: dict[str, Any] = {"chave": chave, "titulo": titulo, "link": link, "ilegivel": False}

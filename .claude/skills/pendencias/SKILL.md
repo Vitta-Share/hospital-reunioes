@@ -38,14 +38,7 @@ Com 4 ou mais repositórios com diff grande, dispare um agente `Explore` por rep
 
 A mesma mudança aparece em mais de um repositório quando vem de uma fonte comum. Junte numa linha só: mesmo assunto e mesma lista de arquivos (ou quase) é uma linha da tabela, com os repositórios dentro dela. O Pedro lê uma vez e responde uma vez.
 
-O caso mais comum é o **Pacote do fluxo**: arquivos em `.claude/skills/` e `.claude/agents/` de um Projeto que tem `.claude/fluxo.json`. Eles vêm do PedroOS pelo instalador (ADR 0007 do PedroOS) e ninguém escreve neles à mão. Para saber se a cópia de um repositório é a versão atual:
-
-```bash
-git -C ~/PedroDev/OS pull --ff-only     # a fonte em dia; pule se o OS tem mudança pendente
-~/PedroDev/OS/scripts/instalar-skills.sh --conferir --projeto <nome>
-```
-
-O `<nome>` é o de `~/PedroDev/OS/projetos/<nome>.json`. Nada impresso: a cópia é a versão atual, e a mudança vai para a caixa Pronta. Linha impressa: a cópia já está atrás da fonte. Diga quais skills, e a sugestão é rodar o instalador sem `--conferir` para aquele Projeto e depois subir.
+Desde 07/12/2026 não há instalador: cada repositório é dono das próprias skills em `.claude/skills/` e `.claude/agents/`, e a mudança nelas é do próprio repositório.
 
 Classifique cada pendência numa destas caixas:
 

@@ -34,6 +34,8 @@ import {
   Loader2,
   Repeat2,
   Filter,
+  MapPin,
+  Inbox,
 } from "lucide-react";
 
 // ──────────────────────────────────────────
@@ -46,6 +48,7 @@ interface EventoCalendario {
   tipo: string | null;
   titulo: string | null;
   objetivo: string | null;
+  local?: string | null;
   status_ata: string;
   facilitador_id?: string | null;
   id_grupo_recorrencia?: string | null;
@@ -319,6 +322,12 @@ function EventCard({
             <p className="text-xs text-slate-500 flex items-center gap-1">
               <Clock className="w-3 h-3" />
               {formatHora(evento.hora_inicio)}
+            </p>
+          )}
+          {evento.local && (
+            <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
+              <MapPin className="w-3 h-3" />
+              {evento.local}
             </p>
           )}
           {evento.objetivo && (
@@ -651,6 +660,12 @@ function WeekEventCard({
             <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
               <Clock className="w-3 h-3" />
               {formatHora(ev.hora_inicio)}
+            </p>
+          )}
+          {ev.local && (
+            <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
+              <MapPin className="w-3 h-3" />
+              {ev.local}
             </p>
           )}
           {ev.objetivo && (
@@ -1005,6 +1020,16 @@ export default function CalendarioPage() {
           <p className="text-slate-500 text-sm mt-0.5">Agende e visualize reuniões presenciais</p>
         </div>
         <div className="flex items-center gap-2">
+          {perfilPronto && !isSecretaria(currentUser) && (
+            <button
+              id="btn-transcricoes-sem-destino"
+              onClick={() => router.push("/reunioes/transcricoes-sem-destino")}
+              className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-medium hover:bg-slate-50 hover:border-slate-300 transition-all cursor-pointer"
+            >
+              <Inbox className="w-4 h-4" />
+              Transcrições sem destino
+            </button>
+          )}
           <button
             id="btn-importar-transcricao"
             onClick={() => setShowUploadModal(true)}

@@ -4,10 +4,11 @@ import json
 import logging
 import re
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta
+from datetime import timedelta
 from functools import partial
 
 from app.config import settings
+from app.services import relogio
 from app.services.ia_chaves import ClienteDaAnthropic
 from app.services.prompt_loader import load_prompt, render_prompt
 from app.services.quadro_classificacao import classificar_quadro
@@ -184,9 +185,9 @@ def process_transcricao(
     _log_llm_call(reuniao_id, provider, model)
 
     # Data atual injetada para que a IA calcule prazos relativos corretamente
-    hoje_str = datetime.now().strftime("%d/%m/%Y")
-    hoje_iso = datetime.now().strftime("%Y-%m-%d")
-    dia_semana = datetime.now().strftime("%A")  # Monday, Tuesday, etc.
+    hoje_str = relogio.agora().astimezone().strftime("%d/%m/%Y")
+    hoje_iso = relogio.agora().astimezone().strftime("%Y-%m-%d")
+    dia_semana = relogio.agora().astimezone().strftime("%A")  # Monday, Tuesday, etc.
     dias_pt = {
         "Monday": "segunda-feira",
         "Tuesday": "terça-feira",
@@ -262,7 +263,7 @@ def process_correcao(
 
     client, model = _get_llm()
     _log_llm_call(f"correcao/{reuniao_id}", provider, model)
-    hoje_iso = datetime.now().strftime("%Y-%m-%d")
+    hoje_iso = relogio.agora().astimezone().strftime("%Y-%m-%d")
 
     user_content = render_prompt(
         "user_correcao",
@@ -317,7 +318,7 @@ def chat_correcao(
 
     client, model = _get_llm()
     _log_llm_call("chat-correcao", provider, model)
-    hoje_iso = datetime.now().strftime("%Y-%m-%d")
+    hoje_iso = relogio.agora().astimezone().strftime("%Y-%m-%d")
 
     # Formatar histórico do chat
     chat_history = "\n".join(
@@ -401,7 +402,7 @@ def chat_ata_guiada(
 
     client, model = _get_llm()
     _log_llm_call("chat-ata-guiada", provider, model)
-    hoje_iso = datetime.now().strftime("%Y-%m-%d")
+    hoje_iso = relogio.agora().astimezone().strftime("%Y-%m-%d")
 
     chat_history = "\n".join(
         f"{'Facilitador' if m['role'] == 'user' else 'Assistente'}: {m['content']}" for m in messages
@@ -536,7 +537,7 @@ def chat_elaboracao_pop(
 
     client, model = _get_llm()
     _log_llm_call("chat-elaboracao-pop", provider, model)
-    hoje_iso = datetime.now().strftime("%Y-%m-%d")
+    hoje_iso = relogio.agora().astimezone().strftime("%Y-%m-%d")
 
     chat_history = "\n".join(
         f"{'Elaborador' if m['role'] == 'user' else 'Consultor'}: {m['content']}" for m in messages
@@ -698,7 +699,7 @@ def _mock_ata(reuniao_id: str, tipo_reuniao: str) -> dict:
                 "responsavel": "Pedro Rezende",
                 "cargo": "Diretor",
                 "objetivo_meta": "Dar visibilidade ao desempenho financeiro e assistencial",
-                "prazo": (datetime.now() + timedelta(days=7)).strftime("%Y-%m-%d"),
+                "prazo": (relogio.agora().astimezone() + timedelta(days=7)).strftime("%Y-%m-%d"),
                 "entregavel": "Relatório em PDF",
                 "status": "ABERTO",
             },

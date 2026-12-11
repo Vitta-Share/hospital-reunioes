@@ -20,6 +20,8 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
 from app.dependencies import (  # noqa: E402
     get_current_user,
     get_supabase_client,
@@ -27,7 +29,6 @@ from app.dependencies import (  # noqa: E402
 )
 from app.main import app  # noqa: E402
 from app.routers import pendencias as pendencias_router  # noqa: E402
-from app.services import painel_reunioes  # noqa: E402
 from app.services.pendencias_recorte import recorte_das_pendencias  # noqa: E402
 
 HOJE = date(2026, 11, 18)
@@ -241,8 +242,7 @@ def painel(monkeypatch):
 
     monkeypatch.setattr(pendencias_router, "get_participante_for_user", _participante)
     monkeypatch.setattr(pendencias_router, "get_recorte_das_pendencias", _recorte)
-    monkeypatch.setattr(pendencias_router, "hoje_em_brasilia", lambda: HOJE)
-    monkeypatch.setattr(painel_reunioes, "agora_utc", lambda: AGORA)
+    parar_relogio(monkeypatch, AGORA)
 
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "x@x"}
     app.dependency_overrides[get_supabase_client] = lambda: estado["banco"]
@@ -724,14 +724,14 @@ def _atrasadas_da_semana(banco: _Banco, semana: str) -> dict:
     return {f["participante_id"]: f["atrasadas"] for f in banco.painel_fotografias if str(f["semana"]) == semana}
 
 
-def test_rodar_o_job_duas_vezes_na_mesma_semana_grava_uma_fotografia_so(painel, monkeypatch):
+def test_rodar_o_job_duas_vezes_na_mesma_semana_grava_uma_fotografia_so(painel, monkeypatch, relogio_parado):
     from app.cron import scheduler as cron
     from app.services import fotografia_do_painel
 
     banco = _com_login(_banco_de_papeis())
     dia = {"hoje": HOJE}
     monkeypatch.setattr(cron, "_supabase", lambda: banco)
-    monkeypatch.setattr(cron, "_hoje", lambda: dia["hoje"])
+    relogio_parado(lambda: dia["hoje"])
     monkeypatch.setattr(fotografia_do_painel, "recorte_das_pendencias_de", _recorte_pelo_vinculo)
 
     cron.fotografar_painel_de_reunioes()

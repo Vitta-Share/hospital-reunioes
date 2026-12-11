@@ -26,19 +26,17 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from datetime import datetime
 from typing import Any
 
 from postgrest.exceptions import APIError
 
 from app.config import settings
-from app.services import storage
+from app.services import agente_de_texto, relogio, storage
+from app.services.agente_de_texto import AgenteDeTextoError
 from app.services.conduta import assinaturas, cifra, depoimentos, membros, relatorio, trilha
-from app.services.conduta.acesso import hoje_em_sao_paulo
 from app.services.conduta.marcadores import Marcacao
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import agora_utc
-from app.services.ia_chaves import ClienteDaAnthropic
-from app.services.prompt_loader import load_prompt
 from app.utils.text_sanitizer import sanitizar_estrutura
 
 logger = logging.getLogger(__name__)
@@ -71,6 +69,7 @@ _TAMANHO_DO_TEXTO = 3000
 _ITENS = 30
 MAX_TOKENS = 4096
 TEMPO_LIMITE_S = 120.0
+NAO_DEVOLVEU_A_ATA = "O agente não devolveu a ata. Gere de novo."
 
 
 class AtaRecusadaError(Exception):
@@ -297,6 +296,8 @@ def para_a_tela(supabase, aberto: CasoAberto, situacao_do_voto) -> dict:
             "pode_concluir": aberta and coordena and falta is None,
             "bloqueio_da_conclusao": (falta if coordena else "Só a coordenação conclui a reunião.") if aberta else None,
             "concluida_em": caso.get("reuniao_concluida_em"),
+            # O Código da gravação vale até "CONCLUIR REUNIÃO" (ADR 0115, decisão 2).
+            "codigo_gravacao": None if caso.get("reuniao_concluida_em") else caso.get("reuniao_codigo_gravacao"),
             "concluida_por": nomes.get(caso.get("reuniao_concluida_por") or "", "") or None,
             "transcricao_eliminada_em": caso.get("transcricao_eliminada_em"),
         }
@@ -366,7 +367,7 @@ def anexar_transcricao_da_reuniao(supabase, aberto: CasoAberto, nome: str, conte
                 "content_type": content_type,
                 "tamanho_bytes": len(conteudo),
                 "enviado_por": aberto.autor_id,
-                "enviado_em": agora_utc().isoformat(),
+                "enviado_em": relogio.agora().isoformat(),
             }
         ).execute()
     except APIError:
@@ -389,7 +390,12 @@ def marcar_item_da_reuniao(supabase, aberto: CasoAberto, item: str) -> None:
     )
     try:
         supabase.table(CONFERENCIA).insert(
-            {"caso_id": caso["id"], "item": item, "marcado_por": aberto.autor_id, "marcado_em": agora_utc().isoformat()}
+            {
+                "caso_id": caso["id"],
+                "item": item,
+                "marcado_por": aberto.autor_id,
+                "marcado_em": relogio.agora().isoformat(),
+            }
         ).execute()
     except APIError as erro:
         if getattr(erro, "code", None) == "23505":
@@ -429,7 +435,7 @@ def eliminar_transcricao_da_reuniao(supabase, caso: dict) -> None:
             continue
         supabase.table(TRANSCRICOES).delete().eq("id", transcricao["id"]).execute()
     if not sobrou:
-        agora = agora_utc().isoformat()
+        agora = relogio.agora().isoformat()
         supabase.table("conduta_casos").update({"transcricao_eliminada_em": agora}).eq("id", caso["id"]).execute()
         caso["transcricao_eliminada_em"] = agora
 
@@ -445,7 +451,7 @@ def concluir_reuniao(supabase, aberto: CasoAberto) -> dict:
     if falta:
         raise AtaRecusadaError(409, falta)
     trilha.registrar(supabase, caso["id"], aberto.autor_id, "concluiu_reuniao", "concluiu a reunião do Comitê")
-    agora = agora_utc().isoformat()
+    agora = relogio.agora().isoformat()
     linhas = (
         supabase.table("conduta_casos")
         .update({"reuniao_concluida_em": agora, "reuniao_concluida_por": aberto.autor_id})
@@ -459,6 +465,131 @@ def concluir_reuniao(supabase, aberto: CasoAberto) -> dict:
     caso.update({"reuniao_concluida_em": agora, "reuniao_concluida_por": aberto.autor_id})
     eliminar_transcricao_da_reuniao(supabase, caso)
     return linhas[0]
+
+
+# ── A transcrição que chega do Fireflies (issue #2604, ADR 0115) ────────────
+
+# A transcrição que veio do Fireflies mora nesta pasta do bucket: é por ela que
+# a tarefa da coordenação sabe que a transcrição chegou sozinha.
+PASTA_DO_FIREFLIES = "reunioes/fireflies/"
+# A tarefa da coordenação em MINHA VEZ (ADR 0115, decisões 4, 5 e 10).
+GERAR_ATA_DA_TRANSCRICAO = "gerar_ata_da_transcricao"
+
+
+def _reuniao_em_aberto(caso: dict) -> bool:
+    """A mesma trava do banco (migration 221): etapa Voto do rito Completo,
+    sem resultado e antes de concluída a reunião."""
+    return (
+        caso.get("etapa") == "voto"
+        and not caso.get("resultado")
+        and not caso.get("encerrado_em")
+        and _completo(caso)
+        and not caso.get("reuniao_concluida_em")
+    )
+
+
+def _caso_inteiro(supabase, caso_id: str) -> dict | None:
+    linhas = supabase.table("conduta_casos").select("*").eq("id", caso_id).limit(1).execute().data or []
+    return linhas[0] if linhas else None
+
+
+def _quem_coordena(supabase) -> str:
+    """A coordenação vigente fica como quem enviou: o aviso do Fireflies não
+    tem usuário, e a trilha registra o Fireflies (ADR 0115, decisão 13)."""
+    hoje = relogio.hoje()
+    comite_id = membros.id_do_comite(supabase)
+    ids = sorted(
+        p["participante_id"]
+        for p in (membros.participacoes(supabase, comite_id) if comite_id else [])
+        if p["papel"] == "coordenacao" and membros.situacao(p, hoje) == "vigente"
+    )
+    if not ids:
+        raise RuntimeError("o Comitê está sem coordenação vigente")
+    return ids[0]
+
+
+def anexar_do_fireflies(supabase, caso_id: str, texto: str) -> None:
+    """Só o texto da reunião do Comitê, cifrado, como mais uma versão da
+    transcrição da reunião. O áudio da reunião nunca entra (decisão 4)."""
+    caso = _caso_inteiro(supabase, caso_id)
+    if not caso or not _reuniao_em_aberto(caso):
+        raise AtaRecusadaError(409, "A reunião do Comitê não recebe mais transcrição.")
+    if not texto:
+        raise AtaRecusadaError(422, "A gravação chegou sem texto.")
+    conteudo = texto.encode("utf-8")
+    versao = max((t["versao"] for t in _transcricoes(supabase, caso_id)), default=0) + 1
+    coordena = _quem_coordena(supabase)
+    trilha.registrar(
+        supabase,
+        caso_id,
+        None,
+        depoimentos.FIREFLIES_ANEXOU,
+        f"anexou a transcrição da reunião do Comitê, versão {versao}",
+    )
+    caminho = f"{PASTA_DO_FIREFLIES}{uuid.uuid4().hex}"
+    if not storage.upload_private(supabase, BUCKET, caminho, cifra.cifrar_arquivo(conteudo)):
+        raise RuntimeError("a transcrição do Fireflies não foi guardada")
+    try:
+        supabase.table(TRANSCRICOES).insert(
+            {
+                "caso_id": caso_id,
+                "versao": versao,
+                "storage_path": caminho,
+                "content_type": CONTENT_TYPES_DA_TRANSCRICAO[".txt"],
+                "tamanho_bytes": len(conteudo),
+                "enviado_por": coordena,
+                "enviado_em": relogio.agora().isoformat(),
+            }
+        ).execute()
+    except APIError:
+        if not storage.delete_file(supabase, BUCKET, caminho):
+            logger.error("Transcrição da reunião órfã no bucket do Canal: %s", caminho)
+        raise
+
+
+def tarefa_da_transcricao(supabase, caso_id: str) -> str | None:
+    """A tarefa da coordenação quando a transcrição da reunião chegou do
+    Fireflies: gerar a ata. Sai quando uma versão da ata nasce depois da
+    última transcrição que chegou, ou quando a reunião deixa a etapa Voto."""
+    caso = _caso_inteiro(supabase, caso_id)
+    if not caso or not _reuniao_em_aberto(caso):
+        return None
+    chegadas = [
+        datetime.fromisoformat(t["enviado_em"])
+        for t in _transcricoes(supabase, caso_id)
+        if t["storage_path"].startswith(PASTA_DO_FIREFLIES)
+    ]
+    if not chegadas:
+        return None
+    ultima = max(chegadas)
+    if any(
+        v.get("criado_em") and datetime.fromisoformat(v["criado_em"]) >= ultima for v in _versoes(supabase, caso_id)
+    ):
+        return None
+    return GERAR_ATA_DA_TRANSCRICAO
+
+
+def marcar_gravacao_apagada(supabase, caso_id: str, quando: str) -> None:
+    """O app marca "Apaguei a gravação de áudio da plataforma de gravação" da
+    reunião com a hora em que apagou no Fireflies (ADR 0115, decisões 6 e 14).
+    Já marcado (a segunda gravação ou a coordenação antes), fica como está."""
+    if any(m["item"] == "gravacao_apagada" for m in _marcas(supabase, caso_id)):
+        return
+    trilha.registrar(
+        supabase, caso_id, None, depoimentos.FIREFLIES_APAGOU, f"declarou: {DECLARACOES['gravacao_apagada']}"
+    )
+    try:
+        supabase.table(CONFERENCIA).insert(
+            {
+                "caso_id": caso_id,
+                "item": "gravacao_apagada",
+                "marcado_por": _quem_coordena(supabase),
+                "marcado_em": quando,
+            }
+        ).execute()
+    except APIError as erro:
+        if getattr(erro, "code", None) != "23505":
+            raise
 
 
 # ── O agente (Anexo D) ──────────────────────────────────────────────────────
@@ -521,7 +652,7 @@ def _parte_do_aplicativo(supabase, caso: dict, situacao_do_voto) -> dict[str, An
     return {
         "identificacao": {
             "rito": RITOS.get(caso.get("rito") or "", caso.get("rito") or ""),
-            "data": hoje_em_sao_paulo().strftime("%d/%m/%Y"),
+            "data": relogio.hoje().strftime("%d/%m/%Y"),
             "presentes": [
                 nomes.get(pid, "") for pid in sorted(situacao_do_voto.votantes, key=lambda p: nomes.get(p, ""))
             ],
@@ -586,23 +717,6 @@ def _mensagem_da_ata(
     return "\n\n".join(partes)
 
 
-def _cliente_do_agente_da_ata() -> ClienteDaAnthropic:
-    return ClienteDaAnthropic(max_retries=0, timeout=TEMPO_LIMITE_S)
-
-
-def _pedir_ao_agente_da_ata(cliente, sistema: str, mensagem: str) -> str | None:
-    """Uma chamada ao modelo. None quando ele recusa ou corta no teto."""
-    resposta = cliente.messages.create(
-        model=settings.conduta_agente_modelo,
-        max_tokens=MAX_TOKENS,
-        system=sistema,
-        messages=[{"role": "user", "content": mensagem}],
-    )
-    if resposta.stop_reason in ("refusal", "max_tokens"):
-        return None
-    return "".join(bloco.text for bloco in resposta.content if bloco.type == "text").strip()
-
-
 def _texto(valor: Any, marcacao: Marcacao) -> str:
     return marcacao.devolver(" ".join(str(valor or "").split()))[:_TAMANHO_DO_TEXTO]
 
@@ -613,13 +727,9 @@ def _lista(valor: Any, marcacao: Marcacao) -> list[str]:
     return [_texto(item, marcacao) for item in valor if isinstance(item, str) and item.strip()][:_ITENS]
 
 
-def _parte_do_agente_da_ata(bruto: str, marcacao: Marcacao) -> tuple[dict[str, Any], list[str]]:
+def _parte_do_agente_da_ata(objeto: dict, marcacao: Marcacao) -> tuple[dict[str, Any], list[str]]:
     """O que o agente escreve, com os nomes de volta. Qualquer outra chave que
     ele devolva (um resultado, um voto) é ignorada: a decisão é do aplicativo."""
-    inicio, fim = bruto.find("{"), bruto.rfind("}")
-    objeto = json.loads(bruto[inicio : fim + 1] if 0 <= inicio < fim else bruto)
-    if not isinstance(objeto, dict):
-        raise ValueError("a resposta não é um objeto")
     escrito = {
         "resumo": _texto(objeto.get("resumo"), marcacao),
         "provas": _lista(objeto.get("provas"), marcacao),
@@ -644,22 +754,25 @@ def gerar_ata_de_deliberacao(supabase, aberto: CasoAberto) -> dict:
     bloqueio = bloqueio_da_geracao(supabase, aberto, atual)
     if bloqueio:
         raise AtaRecusadaError(403 if aberto.pessoa.papel != "coordenacao" else 409, bloqueio)
-    if not settings.anthropic_api_key:
-        raise AtaRecusadaError(503, "O agente está fora do ar agora. Tente de novo em instantes.")
     parte = _parte_do_aplicativo(supabase, caso, atual)
     transcricoes = _transcricoes(supabase, caso["id"]) if _completo(caso) else []
     transcricao = _texto_da_transcricao(supabase, transcricoes[-1]) if transcricoes else None
     marcacao = Marcacao()
     mensagem = _mensagem_da_ata(supabase, caso, atual, parte, transcricao, marcacao)
     try:
-        bruto = _pedir_ao_agente_da_ata(_cliente_do_agente_da_ata(), load_prompt(PROMPT_DA_ATA), mensagem)
-    except Exception as exc:  # noqa: BLE001 (o erro da API vira a recusa da tela)
-        logger.warning("[Conduta] Agente da ata não respondeu (%s)", type(exc).__name__)
-        raise AtaRecusadaError(503, "O agente não respondeu. Tente de novo em instantes.") from exc
+        objeto = agente_de_texto.pedir_json(
+            PROMPT_DA_ATA,
+            mensagem,
+            modelo=settings.conduta_agente_modelo,
+            max_tokens=MAX_TOKENS,
+            tempo_limite=TEMPO_LIMITE_S,
+        )
+    except AgenteDeTextoError as erro:
+        raise AtaRecusadaError(*relatorio.recusa_do_agente(erro, NAO_DEVOLVEU_A_ATA)) from erro
     try:
-        escrito, pontos = _parte_do_agente_da_ata(bruto or "", marcacao)
+        escrito, pontos = _parte_do_agente_da_ata(objeto, marcacao)
     except (ValueError, KeyError, TypeError) as exc:
-        raise AtaRecusadaError(502, "O agente não devolveu a ata. Gere de novo.") from exc
+        raise AtaRecusadaError(502, NAO_DEVOLVEU_A_ATA) from exc
     ata = sanitizar_estrutura({**parte, **escrito})
     pontos = sanitizar_estrutura(pontos)
     versao = max((v["versao"] for v in _versoes(supabase, caso["id"])), default=0) + 1
@@ -682,7 +795,7 @@ def gerar_ata_de_deliberacao(supabase, aberto: CasoAberto) -> dict:
                     "ata_cifrada": ata_cifrada,
                     "pontos_cifrados": pontos_cifrados,
                     "autor_id": aberto.autor_id,
-                    "criado_em": agora_utc().isoformat(),
+                    "criado_em": relogio.agora().isoformat(),
                 }
             )
             .execute()

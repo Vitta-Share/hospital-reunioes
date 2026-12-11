@@ -20,7 +20,7 @@ const CAMPOS: { campo: keyof Cortes; rotulo: string }[] = [
 
 /**
  * Os cortes de frequência da matriz de prioridade (issue #1992): quantas
- * ocorrências anteriores da mesma categoria no mesmo setor, na janela, fazem
+ * ocorrências anteriores do mesmo tipo do Notivisa no mesmo setor, na janela, fazem
  * cada frequência. Abaixo do incomum, a frequência é remota. A mudança vale
  * para os cálculos seguintes. Só a Presidência e o Acesso pleno editam: o
  * servidor diz quem (`pode_editar`, issue #2154), e os outros leem.
@@ -78,8 +78,8 @@ export function CortesDeFrequencia() {
         Cortes de frequência
       </h2>
       <p className="text-sm text-slate-600">
-        A prioridade de cada caso sai da gravidade e da frequência. A frequência conta as ocorrências anteriores da
-        mesma categoria no mesmo setor, dentro da janela. Abaixo do incomum, ela é remota.
+        A prioridade de cada caso sai da gravidade e da frequência. A frequência conta as ocorrências anteriores do
+        mesmo tipo do Notivisa no mesmo setor, dentro da janela. Abaixo do incomum, ela é remota.
       </p>
       <div className="flex flex-wrap gap-4">
         {CAMPOS.map(({ campo, rotulo }) => (

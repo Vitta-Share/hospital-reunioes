@@ -11,10 +11,10 @@ cada requisição, e é isso que faz a perda de uma permissão valer na hora.
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime
 from typing import Any
 
 from app.dependencies import PERFIS_CONTAS_MEDICAS, PERMISSOES_CONTAS_MEDICAS, selecionar_participantes
+from app.services import relogio
 
 __all__ = [
     "PessoaNaoEncontradaError",
@@ -37,17 +37,13 @@ class PessoaNaoEncontradaError(Exception):
     """O participante da rota não existe."""
 
 
-def _agora() -> str:
-    return datetime.now(UTC).isoformat()
-
-
 def _gravar_registro(
     supabase, autor_id: str | None, entidade: str, entidade_id: str, antes: dict, depois: dict
 ) -> None:
     supabase.table("cm_registro").insert(
         {
             "autor_id": autor_id,
-            "data": _agora(),
+            "data": relogio.agora().isoformat(),
             "entidade": entidade,
             "entidade_id": entidade_id,
             "antes_json": antes,

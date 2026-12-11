@@ -40,7 +40,7 @@ from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
 from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
-from app.services import ouvidoria_notificacoes, ouvidoria_retencao, ouvidoria_trilha  # noqa: E402
+from app.services import ouvidoria_retencao, ouvidoria_trilha  # noqa: E402
 
 OUVIDOR = {"id": "P10", "nome_completo": "Marta Ouvidora", "access_profile": None, "perfil_ouvidoria": "ouvidor"}
 DIRETORIA = {
@@ -69,6 +69,7 @@ GRAVADOS_PELO_PROPRIO_ATO = (
     "arquivada_em",
     "arquivada_por",
 )
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 
 # O que o manifestante escreveu, espalhado pelos cinco lugares que a política
 # varre. Nenhum deles pode sobreviver ao apagamento.
@@ -104,7 +105,7 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
-def _nunca_envia_email_de_verdade(monkeypatch):
+def _nunca_envia_email_de_verdade(monkeypatch, transporte_falso):
     """O pytest do backend carrega o .env real (Resend de produção). Apagar não
     manda email nenhum, e o mock existe para que um caminho novo não descubra
     isso disparando de verdade."""
@@ -112,7 +113,7 @@ def _nunca_envia_email_de_verdade(monkeypatch):
     def _fake(destinatario, assunto, html_content, texto_fallback):
         raise AssertionError("Apagar não manda email")
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
 
 
 def _caso(numero: int = 7, **overrides) -> dict:
@@ -521,7 +522,7 @@ def _client(
         return quem
 
     monkeypatch.setattr(ouvidoria_router, "get_participante_for_user", _fake_participante)
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: INICIO)
+    parar_relogio(monkeypatch, INICIO)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "u@hsm.br"}
     app.dependency_overrides[get_supabase_client] = lambda: supabase
     if tolerar_erro_do_servidor:

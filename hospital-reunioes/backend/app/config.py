@@ -92,6 +92,10 @@ class Settings(BaseSettings):
     clicksign_api_key: str = ""
     clicksign_base_url: str = "https://sandbox.clicksign.com"
     clicksign_webhook_secret: str = ""
+    # A pasta da ClickSign onde nasce todo envelope do Canal de Conduta (issue
+    # #2319): restrita, só a administradora da conta abre. Vazia, o Canal não
+    # envia nada, para o PDF em claro não cair na conta aberta.
+    clicksign_pasta_conduta: str = ""
 
     # API da Ana (ADR 0031): API key de serviço, única porta máquina-a-máquina.
     # Vazia = API da Ana desabilitada (toda requisição é recusada).
@@ -215,6 +219,20 @@ class Settings(BaseSettings):
     # casa costuma ser só de envio e não lê nada; vazio = usa a RESEND_API_KEY.
     resend_inbound_api_key: str = ""
     resend_inbound_base_url: str = "https://api.resend.com"
+
+    # Fireflies (ADR 0114, issue #2598): a Transcrição chega sozinha pelo
+    # Código da gravação. O segredo do Webhook V2 confere o `X-Hub-Signature`
+    # do aviso `meeting.transcribed`; vazio = a rota `/webhooks/fireflies`
+    # responde 503. A chave lê a gravação e a apaga na API; vazia = o aviso
+    # não faz nada. Os dois são segredos, criados na tela do Coolify.
+    fireflies_webhook_secret: str = ""
+    fireflies_api_key: str = ""
+    fireflies_api_url: str = "https://api.fireflies.ai/graphql"
+    # A chave do Comitê de Conduta no Fireflies (ADR 0115, decisão 15), sem
+    # segredo: desligada, a gravação com código C fica "do Comitê, sem
+    # destino", sem baixar nada. O Pedro liga depois das condições da
+    # decisão 7.
+    fireflies_comite_ligado: bool = False
     # O domínio do hospital: remetente dele entra na triagem com a marca
     # "interno" (resposta de área, e-mail de colega). Aceita mais de um,
     # separados por vírgula; subdomínio conta como o domínio.
@@ -233,6 +251,11 @@ class Settings(BaseSettings):
     # uma variável e um restart, sem esperar deploy de código.
     ouvidoria_retencao_ativa: bool = True
 
+    # Visual novo dos PDFs e dos e-mails (issue #2544, ADR 0124, decisão 1).
+    # Desligada, os modelos usam os valores de hoje; ligada, os do núcleo da
+    # marca (`app/services/visual_documentos.py`). Liga em produção só depois
+    # da conferência do diretor; o docker-compose local passa 1.
+    visual_novo_documentos: bool = False
     # Canal de Conduta (ADR 0097, decisões 1 e 11). A chave da cifra do
     # conteúdo dos casos: 32 bytes em base64. Vazia ou malformada, o módulo
     # recusa gravar e ler caso e o resto do app sobe normal. A chave de

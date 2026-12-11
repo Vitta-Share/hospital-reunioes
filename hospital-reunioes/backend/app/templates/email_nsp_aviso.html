@@ -1,16 +1,17 @@
 {% extends "email_base.html" %}
+{% import "_email_visual.html" as e %}
 
 {% block title %}Aviso do Núcleo de Segurança do Paciente, Hospital São Matheus{% endblock %}
 
 {% block header_subtitle %}Núcleo de Segurança do Paciente{% endblock %}
 
 {% block body %}
-  <p style="color:#475569;font-size:15px;margin:0 0 16px;">
-    Olá, <strong style="color:#1e293b;">{{ nome }}</strong>.
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:15px;margin:0 0 16px;">
+    Olá, <strong style="color:{{ e.cor('#1e293b', 'cor_texto') }};{{ e.forte() }}">{{ nome }}</strong>.
   </p>
 
   {% for paragrafo in paragrafos %}
-  <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 16px;">
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:14px;line-height:1.6;margin:0 0 16px;">
     {{ paragrafo }}
   </p>
   {% endfor %}
@@ -19,7 +20,7 @@
     <tr>
       <td align="center">
         <a href="{{ link }}"
-           style="display:inline-block;background:linear-gradient(135deg,#2B2E7E,#2558A0);color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;padding:13px 36px;border-radius:10px;">
+           style="display:inline-block;{{ e.fundo_do_botao('background:linear-gradient(135deg,#2B2E7E,#2558A0)') }};color:{{ e.cor('#ffffff', 'cor_texto_sobre_cor') }};font-size:14px;font-weight:{{ e.peso(700) }};text-decoration:none;padding:13px 36px;border-radius:{{ e.raio('10px') }};">
           {{ botao | default("Abrir Membros do Núcleo") }}
         </a>
       </td>

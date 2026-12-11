@@ -444,3 +444,171 @@ describe("falha da ClickSign depois do envio", () => {
     expect(screen.queryByRole("button", { name: /Reenviar para assinatura/ })).toBeNull();
   });
 });
+
+// Trocar a transcrição anexada por engano (issue #2365): o botão vive até a Ata
+// ir para assinatura, só para os papéis que desmarcam reunião, pede o motivo e,
+// confirmado, a reunião volta para Programada pronta para o anexo certo.
+describe("Trocar transcrição", () => {
+  const DIRETOR = { id: "P_DIR", nome_completo: "Diretor", email: "d@hsm.com", access_profile: "regular", role: "diretor" };
+  const TROCAR = "Trocar transcrição";
+
+  function servirTroca(status_inicial: string, resposta: Resposta = { status: 200, corpo: { status: "PROGRAMADA" } }) {
+    let status_atual = status_inicial;
+    const posts: Array<{ url: string; corpo: unknown }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? "GET";
+        if (url === "/api/reunioes/REU_TESTE/trocar-transcricao" && method === "POST") {
+          posts.push({ url, corpo: JSON.parse(String(init?.body)) });
+          if (resposta.status < 400) status_atual = "PROGRAMADA";
+          return { ok: resposta.status < 400, status: resposta.status, json: async () => resposta.corpo } as unknown as Response;
+        }
+        if (url === "/api/reunioes/REU_TESTE" && method === "GET") {
+          return { ok: true, status: 200, json: async () => reuniao(status_atual, null) } as unknown as Response;
+        }
+        return { ok: true, status: 200, json: async () => [] } as unknown as Response;
+      }),
+    );
+    return posts;
+  }
+
+  beforeEach(() => {
+    perfil.participante = DIRETOR;
+  });
+
+  it.each(["AGUARDANDO_VALIDACAO", "AGUARDANDO_RESOLUCAO", "ERRO"])("o diretor vê o botão na reunião %s", async (status) => {
+    servirTroca(status);
+    montar();
+    await esperarCarregar();
+
+    expect(screen.getByRole("button", { name: TROCAR })).toBeTruthy();
+  });
+
+  it.each(["AGUARDANDO_ASSINATURA", "ASSINADA", "APROVADA", "PROGRAMADA", "PROCESSANDO"])(
+    "na reunião %s o botão não aparece",
+    async (status) => {
+      servirTroca(status);
+      montar();
+      await esperarCarregar();
+
+      expect(screen.queryByRole("button", { name: TROCAR })).toBeNull();
+    },
+  );
+
+  it.each([
+    ["quem não desmarca reunião", FACILITADOR],
+    ["a Secretária", SECRETARIA],
+  ])("%s não vê o botão", async (_nome, pessoa) => {
+    perfil.participante = pessoa;
+    servirTroca("AGUARDANDO_VALIDACAO");
+    montar();
+    await esperarCarregar();
+
+    expect(screen.queryByRole("button", { name: TROCAR })).toBeNull();
+  });
+
+  it("pede o motivo e, confirmado, manda o motivo e a tela volta para Programada", async () => {
+    const posts = servirTroca("AGUARDANDO_VALIDACAO");
+    montar();
+    await esperarCarregar();
+
+    fireEvent.click(screen.getByRole("button", { name: TROCAR }));
+    const confirmar = screen.getByRole("button", { name: "Sim, trocar" }) as HTMLButtonElement;
+    expect(confirmar.disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Motivo da troca"), { target: { value: "  Transcrição da Infraestrutura  " } });
+    expect(confirmar.disabled).toBe(false);
+    await act(async () => {
+      fireEvent.click(confirmar);
+    });
+
+    expect(posts).toEqual([{ url: "/api/reunioes/REU_TESTE/trocar-transcricao", corpo: { motivo: "Transcrição da Infraestrutura" } }]);
+    await waitFor(() => expect(screen.getByText("Anexar Transcrição e Processar com IA")).toBeTruthy());
+  });
+
+  it("a recusa do backend aparece e a tela continua onde estava", async () => {
+    servirTroca("AGUARDANDO_VALIDACAO", { status: 409, corpo: { detail: "A Ata já gerou pendências." } });
+    montar();
+    await esperarCarregar();
+
+    fireEvent.click(screen.getByRole("button", { name: TROCAR }));
+    fireEvent.change(screen.getByLabelText("Motivo da troca"), { target: { value: "errada" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Sim, trocar" }));
+    });
+
+    expect(await screen.findByText("A Ata já gerou pendências.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: TROCAR })).toBeTruthy();
+  });
+});
+
+describe("o local da reunião (issue #2458)", () => {
+  function servirCom(status_ata: string, local: string | null) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/reunioes/REU_TESTE") {
+          const corpo = { ...reuniao(status_ata, null), local };
+          return { ok: true, status: 200, json: async () => corpo } as unknown as Response;
+        }
+        return { ok: true, status: 200, json: async () => [] } as unknown as Response;
+      }),
+    );
+  }
+
+  it("a reunião programada mostra o local", async () => {
+    servirCom("PROGRAMADA", "Sala de reuniões da Diretoria");
+    montar();
+    expect(await screen.findByText("Sala de reuniões da Diretoria")).toBeTruthy();
+  });
+
+  it("a reunião com ata mostra o local junto da data e do horário", async () => {
+    servirCom("AGUARDANDO_VALIDACAO", "Auditório");
+    montar();
+    expect(await screen.findByText("Auditório")).toBeTruthy();
+  });
+
+  it("a reunião antiga sem local não mostra o campo", async () => {
+    servirCom("PROGRAMADA", null);
+    montar();
+    await esperarCarregar();
+    expect(screen.queryByText("Local")).toBeNull();
+  });
+});
+
+describe("o Código da gravação na Reunião agendada (issue #2597)", () => {
+  function servirCom(status_ata: string, codigo_gravacao: string | null) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/reunioes/REU_TESTE") {
+          const corpo = { ...reuniao(status_ata, null), codigo_gravacao };
+          return { ok: true, status: 200, json: async () => corpo } as unknown as Response;
+        }
+        return { ok: true, status: 200, json: async () => [] } as unknown as Response;
+      }),
+    );
+  }
+
+  it("a Reunião agendada mostra o cartão com o código", async () => {
+    servirCom("PROGRAMADA", "R-48272");
+    montar();
+    expect(await screen.findByRole("heading", { name: "Gravar no Fireflies" })).toBeTruthy();
+    expect(screen.getByTestId("codigo-da-gravacao").textContent).toBe("R-48272");
+  });
+
+  it("a Reunião antiga sem código não mostra o cartão", async () => {
+    servirCom("PROGRAMADA", null);
+    montar();
+    await esperarCarregar();
+    expect(screen.queryByRole("heading", { name: "Gravar no Fireflies" })).toBeNull();
+  });
+
+  it("a Reunião que já tem Ata não mostra o cartão", async () => {
+    servirCom("AGUARDANDO_VALIDACAO", "R-48272");
+    montar();
+    await esperarCarregar();
+    expect(screen.queryByRole("heading", { name: "Gravar no Fireflies" })).toBeNull();
+  });
+});

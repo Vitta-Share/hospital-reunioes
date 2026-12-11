@@ -134,3 +134,36 @@ describe("a lista de casos", () => {
     await waitFor(() => expect(screen.getByText("Nenhuma notificação ainda.")).toBeTruthy());
   });
 });
+
+describe("o encaminhamento da notificação externa (issue #2533)", () => {
+  const externo = (status: string, numero: string | null = null) => ({
+    id: "e1",
+    destino: "medicamento",
+    rotulo: "Farmácia",
+    sistema: "VigiMed",
+    setor: "Farmácia Hospitalar",
+    status,
+    numero,
+    prazo_em: "2026-12-21T20:00:00+00:00",
+  });
+
+  it.each([
+    ["enviado", null, "Farmácia (VigiMed): enviado"],
+    ["atrasado", null, "Farmácia (VigiMed): atrasado"],
+    ["ok", "VM-2026-123", "Farmácia (VigiMed): ok, nº VM-2026-123"],
+  ])("mostra o status %s do encaminhamento no caso", async (status, numero, texto) => {
+    corpo = { notificacoes: [{ ...CASO, encaminhamento_externo: externo(status, numero) }] };
+    render(<NotificacoesDoNucleo />);
+
+    const caso = await screen.findByRole("article", { name: "NSP-2026-0001" });
+    expect(within(caso).getByTestId("status-da-notificacao-externa").textContent).toBe(texto);
+  });
+
+  it("o caso sem encaminhamento não mostra o status da notificação externa", async () => {
+    corpo = { notificacoes: [{ ...CASO, encaminhamento_externo: null }] };
+    render(<NotificacoesDoNucleo />);
+
+    const caso = await screen.findByRole("article", { name: "NSP-2026-0001" });
+    expect(within(caso).queryByTestId("status-da-notificacao-externa")).toBeNull();
+  });
+});

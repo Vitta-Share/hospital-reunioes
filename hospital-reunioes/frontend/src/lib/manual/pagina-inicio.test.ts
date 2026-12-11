@@ -179,6 +179,7 @@ describe("as tarefas da página do Início", () => {
     ["Ver o que tenho para entregar"],
     ["Abrir um item da Minha Fila"],
     ["Acompanhar quem responde a você"],
+    ["Ver a sua Equipe"],
     ["Tirar uma dúvida ou relatar um bug no Assistente"],
   ])(
     "a tarefa %s tem passos numerados e pelo menos um print",
@@ -190,4 +191,31 @@ describe("as tarefas da página do Início", () => {
       expect(imagensCitadas(secao!.texto).length).toBeGreaterThan(0);
     }
   );
+});
+
+describe("Quem responde a você e a Minha equipe (issue #2237, ADR 0126)", () => {
+  const secao = (titulo: string) => secoes(INICIO!.corpo).find((s) => s.titulo === titulo);
+
+  it("a tarefa de Quem responde a você explica que o Líder do Setor vê a Equipe junto com os responsáveis das Reuniões que conduziu", () => {
+    const texto = secao("Acompanhar quem responde a você")?.texto ?? "";
+    expect(texto).toMatch(/Líder do Setor/);
+    expect(texto).toMatch(/Equipe/);
+    expect(texto).toMatch(/Reuniões que (ele|você) conduziu/);
+  });
+
+  it("a explicação fala do cargo, nunca da faixa hierárquica", () => {
+    const texto = `${secao("Acompanhar quem responde a você")?.texto ?? ""}\n${secao("Ver a sua Equipe")?.texto ?? ""}`;
+    expect(texto).toMatch(/cargo/);
+    expect(texto).not.toMatch(/faixa|hierárquic|\brole\b/i);
+  });
+
+  it("a tarefa Ver a sua Equipe mostra a tela Minha equipe pelo print dela", () => {
+    const texto = secao("Ver a sua Equipe")?.texto ?? "";
+    expect(texto).toMatch(/\*\*Minha equipe\*\*/);
+    expect(imagensCitadas(texto)).toEqual(["minha-equipe.png"]);
+  });
+
+  it("a página não tem travessão nem meia-risca", () => {
+    expect(INICIO!.corpo).not.toMatch(/[\u2013\u2014]/);
+  });
 });

@@ -131,8 +131,8 @@ def _segredo_configurado(monkeypatch):
 
 
 @pytest.fixture
-def emails(monkeypatch) -> list[tuple]:
-    """Toda saída de e-mail do módulo passa por `_enviar_email`: nada encosta
+def emails(monkeypatch, transporte_falso) -> list[tuple]:
+    """Toda saída de e-mail do módulo passa por `enviar_email`: nada encosta
     em provedor de verdade."""
     enviados: list[tuple] = []
 
@@ -140,7 +140,7 @@ def emails(monkeypatch) -> list[tuple]:
         enviados.append((destinatario, assunto, html, texto))
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 

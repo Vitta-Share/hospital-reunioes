@@ -141,7 +141,7 @@ class _Banco:
 
 
 @pytest.fixture
-def emails(monkeypatch):
+def emails(monkeypatch, transporte_falso):
     """O e-mail é sempre dublado: guarda o que sairia."""
     enviados: list[dict] = []
 
@@ -149,7 +149,7 @@ def emails(monkeypatch):
         enviados.append({"para": destinatario, "assunto": assunto, "html": html_content, "texto": texto_fallback})
         return True
 
-    monkeypatch.setattr(avisos_emails, "_enviar_email", _falso)
+    transporte_falso.responde(_falso)
     return enviados
 
 
@@ -611,7 +611,7 @@ class TestFalhaDeEnvio:
             envios.append(envio)
         return _banco(participacoes, envios, [PRESIDENTE, MEMBRO, _pessoa("P3"), DIRETOR])
 
-    def test_o_provedor_que_explode_num_aviso_nao_para_o_outro(self, monkeypatch):
+    def test_o_provedor_que_explode_num_aviso_nao_para_o_outro(self, monkeypatch, transporte_falso):
         enviados: list[str] = []
 
         def _explode_no_p2(destinatario, *_a, **_kw):
@@ -620,7 +620,7 @@ class TestFalhaDeEnvio:
             enviados.append(destinatario)
             return True
 
-        monkeypatch.setattr(avisos_emails, "_enviar_email", _explode_no_p2)
+        transporte_falso.responde(_explode_no_p2)
         banco = self._cenario()
 
         resultado = avisos.avisar(banco, DIA)
@@ -634,8 +634,8 @@ class TestFalhaDeEnvio:
         assert situacao["P2"]["erro"]
         assert situacao["P3"]["situacao"] == "enviado"
 
-    def test_o_provedor_que_recusa_fica_registrado_e_volta_a_fila(self, monkeypatch):
-        monkeypatch.setattr(avisos_emails, "_enviar_email", lambda *_a, **_kw: False)
+    def test_o_provedor_que_recusa_fica_registrado_e_volta_a_fila(self, monkeypatch, transporte_falso):
+        transporte_falso.responde(False)
         banco = self._cenario()
 
         avisos.avisar(banco, DIA)
@@ -699,14 +699,13 @@ class TestSemIa:
 
         assert resultado == {"enviados": 2, "falhas": 0}
 
-    def test_o_job_le_o_dia_em_sao_paulo_e_chama_o_servico(self, monkeypatch):
-        from app.routers import ouvidoria as ouvidoria_router
+    def test_o_job_le_o_dia_em_sao_paulo_e_chama_o_servico(self, monkeypatch, relogio_parado):
 
         chamadas: list = []
         feriados = frozenset({date(2026, 12, 25)})
         monkeypatch.setattr(scheduler, "_supabase", lambda: "banco")
-        monkeypatch.setattr(scheduler, "_hoje_em_sao_paulo", lambda: DIA)
-        monkeypatch.setattr(ouvidoria_router, "carregar_feriados", lambda _banco: feriados)
+        relogio_parado(DIA)
+        monkeypatch.setattr("app.services.feriados.carregar_feriados", lambda _banco: feriados)
         monkeypatch.setattr(
             avisos, "avisar", lambda _banco, hoje, **kw: chamadas.append((hoje, kw["feriados"])) or {"enviados": 0}
         )

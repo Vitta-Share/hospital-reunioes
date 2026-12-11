@@ -9,6 +9,8 @@ import { AlertTriangle, CalendarDays, Clock, Plus, Search, Users, X } from "luci
 
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import { Select } from "@/components/ui/Select";
+import { CampoLocal } from "@/components/reunioes/CampoLocal";
+import { localEscolhido } from "@/lib/reunioes/local";
 import { createClient } from "@/lib/supabase/client";
 
 interface Participante {
@@ -103,6 +105,9 @@ export function AgendarReuniaoModal({
   // Obrigatório ao agendar (issue #1861): a lista vem dos setores ativos.
   const [setor, setSetor] = useState("");
   const [setores, setSetores] = useState<string[]>([]);
+  // Obrigatório ao agendar (issue #2458).
+  const [localOpcao, setLocalOpcao] = useState("");
+  const [localOutro, setLocalOutro] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const defaultDateStr = defaultDate
@@ -160,6 +165,11 @@ export function AgendarReuniaoModal({
       setError("Escolha o setor da reunião.");
       return;
     }
+    const local = localEscolhido(localOpcao, localOutro);
+    if (!local) {
+      setError("Escolha o local da reunião.");
+      return;
+    }
     setLoading(true);
     setError(null);
     const form = e.currentTarget;
@@ -184,6 +194,7 @@ export function AgendarReuniaoModal({
           hora_inicio: horaSelec || null,
           tipo: tipo || null,
           setor,
+          local,
           objetivo: objetivo || null,
           participante_ids: selecionados.map((p) => p.id),
         }),
@@ -278,6 +289,23 @@ export function AgendarReuniaoModal({
               onChange={setSetor}
               placeholder="Selecione o setor"
               options={setores.map((s) => ({ value: s, label: s }))}
+            />
+          </div>
+
+          {/* Local */}
+          <div>
+            <label
+              htmlFor="agendar-reuniao-local"
+              className="block text-sm text-slate-700 mb-1.5"
+            >
+              Local
+            </label>
+            <CampoLocal
+              id="agendar-reuniao-local"
+              opcao={localOpcao}
+              outro={localOutro}
+              onOpcao={setLocalOpcao}
+              onOutro={setLocalOutro}
             />
           </div>
 

@@ -23,12 +23,12 @@ import io
 import re
 import threading
 from collections.abc import Iterable
-from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.services import relogio
 from app.services.contas_medicas.dicionario_ia import PropostaRecusadaError, decidir_proposta
 from app.services.contas_medicas.ia import chamada_curta
 from app.services.contas_medicas.memoria_edicao import mudar_regra
@@ -481,10 +481,6 @@ class DecisaoRecusadaError(ValueError):
     """A decisão não cabe no tema como ele está; a mensagem é para quem decide."""
 
 
-def _agora() -> str:
-    return datetime.now(UTC).isoformat()
-
-
 def acao_decidida(linha: dict) -> str | None:
     """A ação que a linha Validar vira quando a regra é validada, pelo que a
     própria linha diz: quantidade devida contra a lançada, ou preço de tabela
@@ -553,7 +549,7 @@ def _decidir_as_linhas(supabase, tema: dict, autor_id: str | None, *, descartada
     ação (descarte). A conta já concluída com linha a lançar volta para a
     faturista em Retorno. Regra `descartada` não manda nada: toda linha dela
     fica sem ação."""
-    agora = _agora()
+    agora = relogio.agora().isoformat()
     a_lancar: set[str] = set()
     pendente = f"Regra {tema.get('regra_codigo')} pendente. "
     for linha in _linhas_do_tema(supabase, tema["id"]):
@@ -601,7 +597,7 @@ def decidir_pela_memoria(supabase, operadora_id: str, decididas: dict[str, bool]
                 "estado": DECIDIDO,
                 "decisao": DESCARTAR if descartada else VALIDAR_REGRA,
                 "decidido_por": autor_id,
-                "decidido_em": _agora(),
+                "decidido_em": relogio.agora().isoformat(),
             }
             tomado = (
                 supabase.table("cm_validacao_tema")
@@ -706,7 +702,7 @@ def decidir_tema(supabase, tema_id: str, corpo: dict, me: dict) -> dict:
         "decisao": decisao,
         "resposta": resposta if decisao == RESPONDER else None,
         "decidido_por": me.get("id"),
-        "decidido_em": _agora(),
+        "decidido_em": relogio.agora().isoformat(),
     }
     tomado = (
         supabase.table("cm_validacao_tema").update(fechamento).eq("id", tema["id"]).eq("estado", ABERTO).execute()

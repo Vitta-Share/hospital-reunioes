@@ -1,6 +1,6 @@
 """O corpo do email no log do modo mock (issue #450, ADR 0039 decisão 7).
 
-Sem `RESEND_API_KEY` e sem SMTP, `_enviar_email` cai no modo mock: nada sai da
+Sem `RESEND_API_KEY` e sem SMTP, `enviar_email` cai no modo mock: nada sai da
 máquina e a mensagem é gravada no log da aplicação. No desenvolvimento local
 isso é o desenho, e é o único jeito de ver o email que se acabou de escrever.
 
@@ -79,7 +79,7 @@ def _modo_mock(monkeypatch):
 def _enviar(caplog, assunto: str = ASSUNTO) -> tuple[bool, str]:
     """Manda um email pelo modo mock e devolve o que foi para o log."""
     with caplog.at_level(logging.WARNING, logger="app.services.email_service"):
-        enviado = email_service._enviar_email(
+        enviado = email_service.enviar_email(
             destinatario=DESTINATARIO,
             assunto=assunto,
             html_content=f"<p>{CORPO}</p>",
@@ -204,7 +204,7 @@ def test_o_transporte_real_nao_passa_pelo_modo_mock(monkeypatch, caplog):
     )
 
     with caplog.at_level(logging.WARNING, logger="app.services.email_service"):
-        email_service._enviar_email(DESTINATARIO, ASSUNTO, "<p>x</p>", CORPO)
+        email_service.enviar_email(DESTINATARIO, ASSUNTO, "<p>x</p>", CORPO)
 
     assert len(enviados) == 1
     assert "[MOCK EMAIL]" not in "\n".join(r.getMessage() for r in caplog.records)

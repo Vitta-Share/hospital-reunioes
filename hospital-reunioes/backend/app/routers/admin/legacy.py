@@ -12,7 +12,7 @@ from app.models.schemas import (
     IntegracaoStatus,
     TestResult,
 )
-from app.services.email_service import _enviar_email
+from app.services.email_service import enviar_email
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 logger = logging.getLogger(__name__)
@@ -71,7 +71,7 @@ async def send_test_email(
     )
     texto = "Email de teste do Hospital Reuniões. Serviço de email funcionando."
 
-    ok = _enviar_email(destinatario, "[Teste] Hospital Reuniões", html, texto)
+    ok = enviar_email(destinatario, "[Teste] Hospital Reuniões", html, texto)
     if ok:
         return TestResult(sucesso=True, mensagem=f"Email de teste enviado para {destinatario}")
     return TestResult(sucesso=False, mensagem="Falha ao enviar email de teste")

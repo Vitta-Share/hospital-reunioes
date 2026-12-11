@@ -291,6 +291,7 @@ describe.each([
       "Usuários",
       "Setores",
       "Acertos de setor",
+      "Organograma",
       "Cargos",
       "Tipos de Reunião",
       "Componentes",

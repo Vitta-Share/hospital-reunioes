@@ -22,12 +22,12 @@ import threading
 from datetime import date
 from typing import Any
 
+from app.services import relogio
 from app.services.contas_medicas import ia
 from app.services.contas_medicas.faltou_isto import (
     _CAMPOS_DA_LINHA,
     _CAMPOS_DO_ITEM,
     _LISTAS_DO_DIA,
-    _agora,
     _eventos_guardados,
     _juntar,
     fora_do_periodo,
@@ -127,7 +127,7 @@ def _o_faltou_isto(conta: dict[str, Any], achado: ia.AchadoDoRevisor) -> dict[st
         "origem": "AGENTE",
         "classificacao": achado.classificacao,
         "explicacao": _juntar(achado.explicacao, achado.esperado),
-        "classificado_em": _agora(),
+        "classificado_em": relogio.agora().isoformat(),
     }
 
 

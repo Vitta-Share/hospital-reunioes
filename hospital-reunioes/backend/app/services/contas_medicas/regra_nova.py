@@ -20,13 +20,13 @@ import json
 import re
 from typing import Any
 
+from app.services import relogio
 from app.services.contas_medicas import ia
 from app.services.contas_medicas.memoria import _CPF
 from app.services.contas_medicas.memoria_edicao import (
     MudancaRecusadaError,
     RegraNaoEncontradaError,
     SemPermissaoNaRegraError,
-    _agora,
     _gravar_versao,
     _regras_da_versao,
     _vigente,
@@ -188,7 +188,7 @@ def regra_candidata(
             "origem": (origem or "").strip() or None,
             "status": "VIGENTE",
             "validado_por": autor_id,
-            "validado_em": _agora(),
+            "validado_em": relogio.agora().isoformat(),
             "ativa": True,
         },
         "parametros": (
