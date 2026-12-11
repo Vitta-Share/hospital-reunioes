@@ -35,13 +35,18 @@ import { usePolling } from "@/hooks/usePolling";
 import { Ajuda } from "@/components/ouvidoria/Ajuda";
 import { Legenda } from "@/components/ouvidoria/Legenda";
 import { CardDeCaso, GravidadeDoCaso, type CasoDoCard } from "@/components/ouvidoria/CardDeCaso";
+import { PainelNoVisualNovo } from "@/components/ouvidoria/PainelNoVisualNovo";
+import { Aviso } from "@/components/ui/Aviso";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { inicioDos90Dias } from "@/lib/ouvidoria/modulo";
+import { visualNovoLigado } from "@/lib/visual-novo";
 import {
   cobrarOSetor,
   textoDaCobranca,
   tomDaCobranca,
   type ResultadoDaCobranca,
 } from "@/lib/ouvidoria/cobranca";
-import { ASSUNTO_NAO_GERADO } from "@/lib/ouvidoria/fila";
+import { ASSUNTO_NAO_GERADO, type ManifestacaoIndice } from "@/lib/ouvidoria/fila";
 import { ALTURA_DE_TOQUE } from "@/lib/toque";
 import {
   atrasosDaOuvidoria,
@@ -346,6 +351,7 @@ function TelaRestrita({ motivo }: { motivo: string }) {
 export default function PainelEmTempoRealPage() {
   const { participante, loading: carregandoPerfil } = useCurrentParticipante();
   const podeVer = podeVerPainel(participante?.perfil_ouvidoria);
+  const visualNovo = useVisualNovo();
 
   // `null` significa "não carregado", e é diferente de lista vazia em todo
   // lugar desta tela.
@@ -389,7 +395,15 @@ export default function PainelEmTempoRealPage() {
     setToken(acesso);
 
     const [lidoMetricas, lidoCasos, lidoRevisar] = await Promise.all([
-      ler<Metricas>("/api/ouvidoria/metricas", acesso),
+      // No visual novo, os números de prazo são dos últimos 90 dias (issue
+      // #2407): o cartão do topo, o bloco "No prazo em 90 dias" e a coluna
+      // "Total em 90 dias". No de hoje, o mês corrente, como sempre.
+      ler<Metricas>(
+        visualNovoLigado()
+          ? `/api/ouvidoria/metricas?inicio=${inicioDos90Dias(hojeNoHospital())}`
+          : "/api/ouvidoria/metricas",
+        acesso
+      ),
       // `arquivados=todos` e não a lista de trabalho (issue #592, ADR 0047): o
       // painel CONTA em vez de trabalhar, e arquivar é organização da lista e
       // não fato do caso.
@@ -594,6 +608,37 @@ export default function PainelEmTempoRealPage() {
   const percentual = metricas ? percentualRespondidoNoPrazo(metricas.prazo) : null;
   const contagem = (chave: NumeroDoAgora) =>
     prontos ? String(casosDoNumero(chave, prontos.casos, prontos.hoje).length) : "?";
+
+  if (visualNovo) {
+    return (
+      <PainelNoVisualNovo
+        perfil={participante?.perfil_ouvidoria}
+        // A mesma resposta de `/protocolos` que a fila lê: o índice.
+        casos={casos as unknown as ManifestacaoIndice[] | null}
+        hoje={hoje}
+        metricas={metricas}
+        paraRevisar={paraRevisar}
+        atualizadoEm={atualizadoEm}
+        cobrancas={cobrancas}
+        aoCobrar={(caso) => cobrar(caso as unknown as CasoDaListagem)}
+        avisos={
+          <>
+            {falha === "instavel" && (
+              <Aviso estado="critico" titulo="Parte do painel não atualizou">
+                Os blocos que não carregaram estão marcados; os outros podem estar desatualizados. A próxima tentativa
+                vai ficando mais espaçada.
+              </Aviso>
+            )}
+            {avisos.length > 0 && (
+              <Aviso estado="atencao" titulo="Parte dos números não pôde ser medida">
+                {avisos.map((aviso) => aviso.texto).join(" ")}
+              </Aviso>
+            )}
+          </>
+        }
+      />
+    );
+  }
 
   return (
     <div className="p-4 md:p-8 max-w-6xl mx-auto">

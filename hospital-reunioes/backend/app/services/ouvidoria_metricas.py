@@ -462,8 +462,9 @@ def _prazo_por_area(
 
     É a MESMA régua do `_prazo` (vencimento vigente, prorrogação, estouro
     consumado), recortada por setor, para a coluna da tabela e o número do
-    relatório nunca divergirem. Setor sem caso medido não entra: 0% ali
-    acusaria a área que nunca foi acionada.
+    relatório nunca divergirem. Setor sem caso medido entra só com o `total`
+    e o percentual nulo (issue #2407): 0% ali acusaria a área que nunca foi
+    acionada, e sumir com a linha apagaria o "Total em 90 dias" dela.
 
     Não é `pendencias_por_area`, e não se mistura com ele: aquele é a fila de
     AGORA, este é o que entrou no período. A tela põe os dois lado a lado e não
@@ -471,7 +472,11 @@ def _prazo_por_area(
     trecho = next(t for t in TRECHOS if t["marco"] == "area_resposta")
     hoje = agora.astimezone(FUSO).date()
     por_setor: dict[str, Counter] = {}
+    # Todo caso do setor que entrou no período, medido ou não (issue #2407): a
+    # coluna "Total em 90 dias" do Painel no visual novo.
+    total: Counter = Counter()
     for caso in casos:
+        total[str(caso.get("setor") or SETOR_NAO_INFORMADO)] += 1
         vencimento = _vencimento_do_trecho(caso, trecho, prazos, feriados, prorrogacoes.get(str(caso.get("id"))))
         resultado = _cumprimento_do_trecho(
             vencimento,
@@ -482,8 +487,12 @@ def _prazo_por_area(
         if resultado in (CUMPRIDO, ESTOURADO):
             por_setor.setdefault(str(caso.get("setor") or SETOR_NAO_INFORMADO), Counter())[resultado] += 1
 
+    # O setor sem medido entra pelo total, mas só o que alguém decidiu: o
+    # marcador "A definir" é a fila de triagem, não uma área do hospital.
+    decididos = {str(caso.get("setor")) for caso in _classificados(casos, "setor")}
     linhas = []
-    for setor, contagem in por_setor.items():
+    for setor in set(por_setor) | (set(total) & decididos):
+        contagem = por_setor.get(setor, Counter())
         medidos = contagem[CUMPRIDO] + contagem[ESTOURADO]
         linhas.append(
             {
@@ -491,7 +500,8 @@ def _prazo_por_area(
                 "responsavel": nome_de_quem_responde([r for r in responsaveis if r.get("setor") == setor], hoje),
                 "medidos": medidos,
                 "cumpridos": contagem[CUMPRIDO],
-                "percentual_cumprido": round(contagem[CUMPRIDO] * 100 / medidos, 1),
+                "percentual_cumprido": round(contagem[CUMPRIDO] * 100 / medidos, 1) if medidos else None,
+                "total": total[setor],
             }
         )
     return sorted(linhas, key=lambda linha: linha["setor"])

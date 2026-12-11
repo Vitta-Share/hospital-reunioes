@@ -13,9 +13,20 @@ import {
   Megaphone,
   Plus,
   Replace,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
+import { useTelaEstreita } from "@/hooks/useTelaEstreita";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { Aviso, type EstadoDoAviso } from "@/components/ui/Aviso";
+import { Botao, classeDoBotao } from "@/components/ui/Botao";
+import { Busca } from "@/components/ui/Busca";
+import { FiltroEmPilula } from "@/components/ui/FiltroEmPilula";
+import { ListaDeLinhas } from "@/components/ui/ListaDeLinhas";
 import { AtalhosDaOuvidoria } from "@/components/ouvidoria/AtalhosDaOuvidoria";
+import { FilaDoSetor } from "@/components/ouvidoria/FilaDoSetor";
+import { itemDaFila, nomeDoResponsavel } from "@/components/ouvidoria/linhaDaFilaNova";
+import { CARTAO_BRANCO, MARGEM_DA_GRADE, TopoDaOuvidoria } from "@/components/ouvidoria/TopoDaOuvidoria";
 import { NovaManifestacaoModal } from "@/components/ouvidoria/NovaManifestacaoModal";
 import { ValidarModal } from "@/components/ouvidoria/ValidarModal";
 import { Legenda } from "@/components/ouvidoria/Legenda";
@@ -32,12 +43,30 @@ import {
   type ManifestacaoIndice,
 } from "@/lib/ouvidoria/fila";
 import { avisosDeDegradacao, hojeNoHospital } from "@/lib/ouvidoria/painel";
-import { cobrarOSetor, type ResultadoDaCobranca } from "@/lib/ouvidoria/cobranca";
+import {
+  cobrarOSetor,
+  textoDaCobranca,
+  tomDaCobranca,
+  type ResultadoDaCobranca,
+} from "@/lib/ouvidoria/cobranca";
+import {
+  canalDoCaso,
+  FILTROS_INICIAIS,
+  filtrarAFila,
+  gruposDaFilaNova,
+  OPCOES_DE_EXIBIR,
+  OPCOES_DE_PRAZO,
+  SEM_CLASSIFICACAO,
+  situacaoDaFila,
+  type ExibirDaFila,
+  type FiltrosDaFila,
+} from "@/lib/ouvidoria/modulo";
+import { rotuloDoTipo, type TipoManifestacao } from "@/lib/ouvidoria/taxonomia";
 import { classificarPrazoDaManifestacao, EM_ANDAMENTO } from "@/lib/ouvidoria/prazo";
 import { podeVerTriagemDeEmail } from "@/lib/ouvidoria/triagem-email";
 import { ALTURA_DE_TOQUE } from "@/lib/toque";
 import { EncerrarModal } from "@/components/ouvidoria/EncerrarModal";
-import { type Responsavel } from "@/lib/ouvidoria/validacao";
+import { rotuloDaGravidade, type Responsavel } from "@/lib/ouvidoria/validacao";
 
 /**
  * A marca do lote na trava de "uma chamada de arquivo por vez" (issue #594).
@@ -45,6 +74,16 @@ import { type Responsavel } from "@/lib/ouvidoria/validacao";
  * o que está em voo, e o lote está em voo sobre a lista inteira.
  */
 const O_LOTE = "todos-os-encerrados";
+
+/** O tom do aviso da cobrança, no estado do aviso do design system. */
+const TOM_DO_AVISO_DA_COBRANCA: Record<"ok" | "alerta" | "neutro", EstadoDoAviso> = {
+  ok: "sucesso",
+  alerta: "alerta",
+  neutro: "informacao",
+};
+
+/** O que a lista pede ao servidor: a de trabalho, só o Arquivo, ou os dois. */
+type RecorteDoArquivo = boolean | "todos";
 
 export default function OuvidoriaPage() {
   const [manifestacoes, setManifestacoes] = useState<ManifestacaoIndice[]>([]);
@@ -103,6 +142,14 @@ export default function OuvidoriaPage() {
   // no ar, e sem este número quem responde por último pinta a lista, mesmo
   // sendo a resposta que o ouvidor já abandonou.
   const cargaMaisRecente = useRef(0);
+  // O visual novo (issue #2407): os filtros da fila e a última cobrança, cujo
+  // resultado sai num aviso acima da lista.
+  const visualNovo = useVisualNovo();
+  const [filtros, setFiltros] = useState<FiltrosDaFila>(FILTROS_INICIAIS);
+  const [ultimaCobrada, setUltimaCobrada] = useState<string | null>(null);
+  // A lista que está na tela: no visual novo, "Com os arquivados" pede os dois
+  // mundos; no de hoje, o botão Arquivados pede só o Arquivo.
+  const recorte: RecorteDoArquivo = visualNovo ? (filtros.exibir === "arquivados" ? "todos" : false) : arquivados;
 
   const { participante } = useCurrentParticipante();
   const podeAbrirDossie = Boolean(participante?.perfil_ouvidoria);
@@ -112,14 +159,16 @@ export default function OuvidoriaPage() {
 
   // Recarrega a fila depois de registrar: o caso novo precisa aparecer sem o
   // ouvidor ter que atualizar a página na mão.
-  async function recarregar(sessionToken: string, mostrarArquivados: boolean) {
+  async function recarregar(sessionToken: string, mostrarArquivados: RecorteDoArquivo) {
     const minhaCarga = ++cargaMaisRecente.current;
     const venceu = () => minhaCarga !== cargaMaisRecente.current;
     try {
       // O parâmetro só entra quando o filtro está ligado: a lista de trabalho
       // continua sendo a mesma URL de sempre.
       const res = await fetch(
-        `/api/ouvidoria/protocolos${mostrarArquivados ? "?arquivados=sim" : ""}`,
+        `/api/ouvidoria/protocolos${
+          mostrarArquivados === "todos" ? "?arquivados=todos" : mostrarArquivados ? "?arquivados=sim" : ""
+        }`,
         {
           headers: { Authorization: `Bearer ${sessionToken}` },
         }
@@ -238,6 +287,7 @@ export default function OuvidoriaPage() {
       setCobrancas((antes) => ({ ...antes, [m.id]: resultado }));
     // O aviso do redirecionamento não sobrevive ao ato seguinte (issue #710).
     setAvisoDoRedirecionamento(null);
+    setUltimaCobrada(m.id);
     anotar({ fase: "enviando" });
     // A chamada e a leitura da resposta moram em `lib/ouvidoria/cobranca`: o
     // card do Painel cobra pela mesma porta (issue #1628).
@@ -285,7 +335,7 @@ export default function OuvidoriaPage() {
         );
         return;
       }
-      await recarregar(token, arquivados);
+      await recarregar(token, recorte);
     } catch (e) {
       console.error("Erro ao mudar o arquivo da manifestação:", e);
       setErroDoArquivo("Não foi possível falar com o servidor. Tente de novo em instantes.");
@@ -298,9 +348,10 @@ export default function OuvidoriaPage() {
    * Arquivar todos os encerrados de uma vez (issue #594, PRD #591).
    *
    * A tela não peneira nada: ela pede o lote e adota a contagem do servidor. O
-   * recorte é o mesmo dos dois lados, porque esta lista não tem filtro nenhum
-   * além do próprio Arquivo, e o grupo Encerrado que oferece o botão é
-   * exatamente "todo encerrado fora do arquivo".
+   * recorte é o mesmo dos dois lados, porque a lista de hoje não tem filtro
+   * nenhum além do próprio Arquivo, e o grupo Encerrado que oferece o botão é
+   * exatamente "todo encerrado fora do arquivo". O visual novo tem filtros, e
+   * por isso conta o lote pela lista inteira, antes deles.
    *
    * A confirmação é do navegador, como nas outras ações de volume da casa. Ela
    * pergunta com o número que está NA TELA, e a mensagem depois traz o número
@@ -348,13 +399,27 @@ export default function OuvidoriaPage() {
             ? "1 manifestação arquivada."
             : `${arquivadas} manifestações arquivadas.`
       );
-      await recarregar(token, arquivados);
+      await recarregar(token, recorte);
     } catch (e) {
       console.error("Erro ao arquivar os encerrados:", e);
       setErroDoArquivo("Não foi possível falar com o servidor. Tente de novo em instantes.");
     } finally {
       setNoArquivo(null);
     }
+  }
+
+  /**
+   * O filtro Exibir do visual novo. "Com os arquivados" muda o que a tela
+   * pede ao servidor; os outros dois filtram a mesma lista de trabalho.
+   */
+  function trocarOExibir(exibir: ExibirDaFila) {
+    const antes = filtros.exibir === "arquivados";
+    const depois = exibir === "arquivados";
+    setFiltros((atuais) => ({ ...atuais, exibir }));
+    setErroDoArquivo(null);
+    setResumoDoLote(null);
+    setAvisoDoRedirecionamento(null);
+    if (token && antes !== depois) recarregar(token, depois ? "todos" : false);
   }
 
   /** Liga e desliga o filtro, recarregando a lista que ele passou a pedir. */
@@ -424,6 +489,275 @@ export default function OuvidoriaPage() {
   const estourados = hoje
     ? manifestacoes.filter((m) => classificarPrazoDaManifestacao(m, hoje) === "estourado").length
     : 0;
+
+  const modais = (
+    <>
+        <ValidarModal
+          manifestacao={validando}
+          token={token}
+          onClose={() => setValidando(null)}
+          onAcionada={() => {
+            if (token) recarregar(token, recorte);
+          }}
+        />
+
+        {/* O Redirecionamento (issue #710, ADR 0055). A mesma tela da validação,
+            em modo próprio: área em branco e motivo obrigatório. */}
+        <ValidarModal
+          manifestacao={redirecionando}
+          token={token}
+          modo="redirecionamento"
+          onClose={() => setRedirecionando(null)}
+          onAcionada={(aviso) => {
+            // `aviso` nulo é a falha que pode ter movido o caso: recarrega sem
+            // anunciar sucesso nenhum, porque não houve.
+            setAvisoDoRedirecionamento(aviso ?? null);
+            if (token) recarregar(token, recorte);
+          }}
+        />
+
+        <EncerrarModal
+          manifestacao={encerrando}
+          token={token}
+          onClose={() => setEncerrando(null)}
+          onEncerrada={() => {
+            if (token) recarregar(token, recorte);
+          }}
+        />
+
+        <NovaManifestacaoModal
+          aberto={registrando}
+          token={token}
+          onClose={() => setRegistrando(false)}
+          onRegistrada={() => {
+            if (token) recarregar(token, recorte);
+          }}
+        />
+    </>
+  );
+
+  // O visual novo (issue #2407, ADR 0118): a fila igual à da referência,
+  // atrás da chave. Os hooks correm sempre, com a chave ligada ou não, para a
+  // ordem deles não depender dela.
+  const telaEstreita = useTelaEstreita();
+  // Os filtros no celular ficam atrás do botão "Filtros" (`PLATAFORMA.md`
+  // 5.1), para o primeiro caso aparecer logo.
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+
+  if (visualNovo && doSetor) {
+    return (
+      <FilaDoSetor
+        manifestacoes={manifestacoes}
+        leitura={loading ? "carregando" : semAcesso ? "sem-acesso" : erroCarga ? "erro" : "pronta"}
+      />
+    );
+  }
+
+  if (visualNovo) {
+    const prontaParaMostrar = !loading && !semAcesso && !erroCarga;
+    const nomeDoSetor = (m: ManifestacaoIndice) => nomeDoResponsavel(m, responsaveis, hoje);
+    const filtrada = filtrarAFila(manifestacoes, filtros, (m) => [nomeDoSetor(m), canalDoCaso(m)]);
+    const atos = {
+      hoje,
+      responsaveis,
+      podeAbrirDossie,
+      onValidar: abrirValidacao,
+      onRedirecionar: abrirRedirecionamento,
+      onEncerrar: abrirEncerramento,
+      onCobrar: cobrar,
+      onArquivar: (m: ManifestacaoIndice) => mudarOArquivo(m, "POST"),
+      onDesarquivar: (m: ManifestacaoIndice) => mudarOArquivo(m, "DELETE"),
+    };
+    // O lote arquiva TODO encerrado fora do Arquivo, sem olhar os filtros
+    // (`/arquivo-dos-encerrados`). A pergunta e o botão contam pela lista
+    // inteira, não pela filtrada: com Setor = Farmácia, perguntar por um caso
+    // e arquivar todos seria mentir na confirmação.
+    const encerradosDoLote = gruposDaFilaNova(manifestacoes).find((g) => g.chave === "encerrado")?.itens.length ?? 0;
+    const grupos = gruposDaFilaNova(filtrada).map((grupo) => ({
+      chave: grupo.chave,
+      titulo: grupo.titulo,
+      etapa: grupo.etapa,
+      itens: grupo.itens.map((m) => itemDaFila(m, { ...atos, cobranca: cobrancas[m.id] })),
+      acao:
+        grupo.chave === "encerrado" && podeAbrirDossie && encerradosDoLote > 0 ? (
+          <Botao
+            variante="contorno"
+            tamanho="linha"
+            desabilitado={Boolean(noArquivo) && !loteEmVoo}
+            carregando={loteEmVoo}
+            onClick={() => arquivarOsEncerrados(encerradosDoLote)}
+          >
+            {loteEmVoo ? "Arquivando os encerrados" : "Arquivar todos os encerrados"}
+          </Botao>
+        ) : undefined,
+    }));
+    const opcoesDe = (valores: string[], rotulo: (v: string) => string) =>
+      [...new Set(valores)]
+        .sort((a, b) => rotulo(a).localeCompare(rotulo(b), "pt-BR"))
+        .map((valor) => ({ valor, texto: rotulo(valor) }));
+    const mudar = (parte: Partial<FiltrosDaFila>) => setFiltros((antes) => ({ ...antes, ...parte }));
+    const filtrosVisiveis = !telaEstreita || filtrosAbertos;
+    const cobrancaAtual = ultimaCobrada ? cobrancas[ultimaCobrada] : undefined;
+
+    return (
+      <div data-fila-da-ouvidoria="" className="min-w-0">
+        <TopoDaOuvidoria
+          aba="fila"
+          perfil={participante?.perfil_ouvidoria}
+          sobre="Qualidade e segurança"
+          titulo="Ouvidoria"
+          situacao={loading ? "Carregando manifestações" : situacaoDaFila(manifestacoes)}
+          manifestacoes={prontaParaMostrar ? manifestacoes : null}
+          acao={
+            prontaParaMostrar && podeAbrirDossie ? (
+              <Botao variante="clara" onClick={() => setRegistrando(true)}>
+                Nova manifestação
+              </Botao>
+            ) : null
+          }
+          acaoDeApoio={
+            prontaParaMostrar && podeVerTriagemDeEmail(participante?.perfil_ouvidoria) ? (
+              <Link href="/ouvidoria/triagem-email" className={classeDoBotao({ variante: "vidro" })}>
+                Triagem de e-mail
+              </Link>
+            ) : null
+          }
+        />
+        <div className={`${MARGEM_DA_GRADE} py-(--espaco-6) min-w-0`}>
+          <section className="flex flex-col gap-(--espaco-4) min-w-0" style={CARTAO_BRANCO}>
+            {prontaParaMostrar && podeAbrirDossie && (
+              <div className="flex flex-col gap-(--espaco-3) min-w-0">
+                {telaEstreita && (
+                  <Botao
+                    variante="contorno"
+                    tamanho="celular"
+                    aria-expanded={filtrosAbertos}
+                    aria-controls="filtros-da-fila"
+                    onClick={() => setFiltrosAbertos((antes) => !antes)}
+                    className="w-full"
+                  >
+                    <SlidersHorizontal aria-hidden="true" className="w-4 h-4 shrink-0" />
+                    Filtros
+                  </Botao>
+                )}
+                {filtrosVisiveis && (
+                  <div
+                    id="filtros-da-fila"
+                    role="group"
+                    aria-label="Filtros da fila"
+                    className="flex flex-wrap gap-(--espaco-2) min-w-0"
+                  >
+                    <FiltroEmPilula
+                      rotulo="Exibir"
+                      opcoes={OPCOES_DE_EXIBIR}
+                      valor={filtros.exibir}
+                      aoEscolher={(valor) => trocarOExibir(valor as ExibirDaFila)}
+                    />
+                    <FiltroEmPilula
+                      multiplo
+                      rotulo="Prazo"
+                      todos="Todos"
+                      opcoes={OPCOES_DE_PRAZO}
+                      valores={filtros.prazos}
+                      aoMudar={(prazos) => mudar({ prazos })}
+                    />
+                    <FiltroEmPilula
+                      multiplo
+                      rotulo="Gravidade"
+                      todos="Todas"
+                      opcoes={opcoesDe(
+                        manifestacoes.map((m) => m.gravidade ?? SEM_CLASSIFICACAO),
+                        (v) => (v === SEM_CLASSIFICACAO ? "A classificar" : (rotuloDaGravidade(v) ?? v))
+                      )}
+                      valores={filtros.gravidades}
+                      aoMudar={(gravidades) => mudar({ gravidades })}
+                    />
+                    <FiltroEmPilula
+                      multiplo
+                      rotulo="Tipo"
+                      todos="Todos"
+                      opcoes={opcoesDe(
+                        manifestacoes.map((m) => m.tipo_manifestacao ?? SEM_CLASSIFICACAO),
+                        (v) => (v === SEM_CLASSIFICACAO ? "A classificar" : rotuloDoTipo(v as TipoManifestacao))
+                      )}
+                      valores={filtros.tipos}
+                      aoMudar={(tipos) => mudar({ tipos })}
+                    />
+                    <FiltroEmPilula
+                      multiplo
+                      rotulo="Setor"
+                      todos="Todos"
+                      opcoes={opcoesDe(
+                        manifestacoes.map((m) => m.setor),
+                        (v) => v
+                      )}
+                      valores={filtros.setores}
+                      aoMudar={(setores) => mudar({ setores })}
+                    />
+                  </div>
+                )}
+                <div className="w-full md:w-[360px] max-w-full">
+                  <Busca
+                    rotulo="Protocolo, assunto, setor ou pessoa"
+                    valor={filtros.busca}
+                    aoMudar={(busca) => mudar({ busca })}
+                  />
+                </div>
+              </div>
+            )}
+
+            {prontaParaMostrar &&
+              avisosDeDegradacao(degradado).map((aviso) => (
+                <Aviso key={aviso.leitura} estado="atencao" titulo="Leitura incompleta">
+                  {aviso.texto}
+                </Aviso>
+              ))}
+            {erroDoArquivo && (
+              <Aviso estado="critico" titulo="O arquivo não mudou">
+                {erroDoArquivo}
+              </Aviso>
+            )}
+            {resumoDoLote && (
+              <Aviso estado="sucesso" titulo="Arquivo">
+                {resumoDoLote}
+              </Aviso>
+            )}
+            {avisoDoRedirecionamento && (
+              <Aviso estado="sucesso" titulo="Caso redirecionado">
+                {avisoDoRedirecionamento}
+              </Aviso>
+            )}
+            {cobrancaAtual && cobrancaAtual.fase !== "enviando" && (
+              <Aviso estado={TOM_DO_AVISO_DA_COBRANCA[tomDaCobranca(cobrancaAtual)]} titulo="Cobrança">
+                {textoDaCobranca(cobrancaAtual)}
+              </Aviso>
+            )}
+            {prontaParaMostrar && !podeAbrirDossie && manifestacoes.length > 0 && (
+              <Aviso estado="informacao" titulo="Índice das manifestações">
+                Você vê o índice das manifestações. O conteúdo completo é restrito ao Ouvidor e à Diretoria Executiva.
+              </Aviso>
+            )}
+
+            {loading ? (
+              <EstadoDaFila titulo="Carregando manifestações" />
+            ) : semAcesso ? (
+              <EstadoDaFila titulo="Acesso restrito a quem tem papel na Ouvidoria" />
+            ) : erroCarga ? (
+              <EstadoDaFila
+                titulo="Não foi possível carregar as manifestações"
+                texto="Recarregue a página para tentar novamente."
+              />
+            ) : grupos.length === 0 ? (
+              <EstadoDaFila titulo="Nenhum caso neste filtro. Limpe a busca ou troque o filtro." />
+            ) : (
+              <ListaDeLinhas rotulo="Fila da Ouvidoria" grupos={grupos} />
+            )}
+          </section>
+        </div>
+        {modais}
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 md:p-8 max-w-6xl mx-auto">
@@ -744,47 +1078,32 @@ export default function OuvidoriaPage() {
         )}
       </div>
 
-      <ValidarModal
-        manifestacao={validando}
-        token={token}
-        onClose={() => setValidando(null)}
-        onAcionada={() => {
-          if (token) recarregar(token, arquivados);
-        }}
-      />
+      {modais}
+    </div>
+  );
+}
 
-      {/* O Redirecionamento (issue #710, ADR 0055). A mesma tela da validação,
-          em modo próprio: área em branco e motivo obrigatório. */}
-      <ValidarModal
-        manifestacao={redirecionando}
-        token={token}
-        modo="redirecionamento"
-        onClose={() => setRedirecionando(null)}
-        onAcionada={(aviso) => {
-          // `aviso` nulo é a falha que pode ter movido o caso: recarrega sem
-          // anunciar sucesso nenhum, porque não houve.
-          setAvisoDoRedirecionamento(aviso ?? null);
-          if (token) recarregar(token, arquivados);
-        }}
-      />
-
-      <EncerrarModal
-        manifestacao={encerrando}
-        token={token}
-        onClose={() => setEncerrando(null)}
-        onEncerrada={() => {
-          if (token) recarregar(token, arquivados);
-        }}
-      />
-
-      <NovaManifestacaoModal
-        aberto={registrando}
-        token={token}
-        onClose={() => setRegistrando(false)}
-        onRegistrada={() => {
-          if (token) recarregar(token, arquivados);
-        }}
-      />
+/**
+ * O carregamento, o acesso restrito, o erro e a fila vazia no visual novo
+ * (`PLATAFORMA.md` 4.15): uma frase do que houve e, quando há, do que fazer.
+ */
+function EstadoDaFila({ titulo, texto }: { titulo: string; texto?: string }) {
+  return (
+    <div
+      role="status"
+      className="text-center px-(--espaco-4) py-(--espaco-10)"
+      style={{
+        border: "var(--espessura-borda) solid var(--cor-borda)",
+        borderRadius: "var(--raio)",
+        background: "var(--cor-superficie)",
+      }}
+    >
+      <p style={{ font: "var(--texto-corpo)", color: "var(--cor-texto)" }}>{titulo}</p>
+      {texto && (
+        <p style={{ font: "var(--texto-legenda)", color: "var(--cor-texto-secundario)", marginTop: "var(--espaco-1)" }}>
+          {texto}
+        </p>
+      )}
     </div>
   );
 }
