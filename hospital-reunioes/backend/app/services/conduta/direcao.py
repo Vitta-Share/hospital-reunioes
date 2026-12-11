@@ -303,12 +303,29 @@ def lista_da_direcao(supabase, autor_id: str) -> list[dict[str, Any]]:
         )
         or []
     }
+    # Só se a comunicação existe (issue #2410): a lista diz "Falta comunicar"
+    # ou "Medida comunicada", sem abrir o arquivo nem a medida.
+    comunicadas = {
+        linha["caso_id"]
+        for linha in (
+            supabase.table(COMUNICACOES_DA_MEDIDA)
+            .select("caso_id")
+            .in_("caso_id", [c["id"] for c in casos])
+            .execute()
+            .data
+            if casos
+            else []
+        )
+        or []
+    }
     return [
         {
             "id": caso["id"],
             "protocolo": caso["protocolo"],
+            "categoria": caso.get("categoria"),
             "enviado_a_direcao_em": caso.get("enviado_a_direcao_em"),
             "decisao": DECISOES[decisoes[caso["id"]]["decisao"]] if caso["id"] in decisoes else None,
+            "comunicada": caso["id"] in comunicadas,
         }
         for caso in casos
     ]

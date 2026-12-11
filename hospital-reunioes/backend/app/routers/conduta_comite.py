@@ -33,6 +33,7 @@ from app.services.conduta import (
     nota_ao_nucleo,
     protecao,
     relatorio,
+    resumo,
     retaliacao,
     retorno,
     rota_especial,
@@ -121,6 +122,16 @@ async def minha_vez(
         "ve_a_fila_do_comite": bool(fila_do_comite.destinos(supabase, comite.casos)),
         "aviso_da_fila_do_comite": fila_do_comite.aviso_da_minha_vez(supabase, comite.casos),
     }
+
+
+@router.get("/resumo")
+async def resumo_do_topo(
+    comite: NoComite = Depends(portao_da_lista), supabase: Client = Depends(get_supabase_client)
+) -> dict:
+    """Os quatro números do topo do módulo (issue #2410): só contagens, com o
+    portão da lista. As Recomendações sem decisão vêm nulas para quem não é
+    da Direção."""
+    return resumo.resumo_do_comite(supabase, comite, relogio.hoje())
 
 
 @router.get("/casos")
