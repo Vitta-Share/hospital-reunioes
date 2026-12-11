@@ -207,6 +207,12 @@ def _curto(s: str, n: int = 38) -> str:
     return s if len(s) <= n else s[: n - 1].rstrip() + "…"
 
 
+def andamento(d: dict) -> str:
+    """Só o semáforo e o Em andamento: o que o `tarefas.py` soma ao resumo (a fila e o plano saem de lá)."""
+    texto = montar(d)
+    return texto.split("\n\n**2. Na fila**", 1)[0]
+
+
 def montar(d: dict, visual: bool = False) -> str:
     cor, detalhe = semaforo(d["actions"])
     agora = _quando(d["agora"])
@@ -287,7 +293,9 @@ def montar(d: dict, visual: bool = False) -> str:
         linhas_fila.append(f"| {chave} | {nums} | {lab} | parada há {dias} dia{'s' if dias != 1 else ''} |")
 
     # níveis 4 a 6, a partir da fila
-    agente = [i for i in fila if "ready-for-agent" in i["labels"] and i not in triagem and not i["title"].startswith("PRD")]
+    # Card travado não é fila de agente: ele entra quando o bloqueio fechar.
+    agente = [i for i in fila if "ready-for-agent" in i["labels"] and i not in triagem and not i["title"].startswith("PRD")
+              and not i.get("blockedBy")]
     for i in [i for i in agente if "priority:high" in i["labels"]]:
         passos.setdefault(4, []).append((f"#{i['number']}", [f"`/pegar-issue {i['number']}` ({_horas(mediana(i))})"], mediana(i)))
     for i in [i for i in fila if "ready-for-human" in i["labels"]]:
@@ -625,7 +633,7 @@ def _issues(repo: str, filtro: str) -> list[dict]:
 def _prs() -> list[dict]:
     brutos = json.loads(gh(
         "pr", "list", "--state", "open", "--limit", "100", "--json",
-        "number,headRefName,mergeStateStatus,statusCheckRollup,closingIssuesReferences,comments",
+        "number,headRefName,updatedAt,mergeStateStatus,statusCheckRollup,closingIssuesReferences,comments",
     ))
     prs = []
     for p in brutos:
@@ -640,6 +648,7 @@ def _prs() -> list[dict]:
         prs.append({
             "number": p["number"],
             "headRefName": p["headRefName"],
+            "updatedAt": p["updatedAt"],
             "mergeStateStatus": p["mergeStateStatus"],
             "closes": [r["number"] for r in p["closingIssuesReferences"]],
             "checks": checks,

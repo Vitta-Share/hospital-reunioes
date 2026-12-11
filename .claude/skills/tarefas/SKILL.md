@@ -1,6 +1,6 @@
 ---
 name: tarefas
-description: "Tela de início das tarefas (issues) abertas do repositório atual, que guia o próximo passo: o seu roteiro (a lista em ordem do que desenvolver e do que passar adiante até não sobrar pendência no seu nome), o estado de cada PRD com cor, as Ondas vivas, os gargalos e o quadro por pessoa; embaixo, Suas tarefas, com o semáforo do Actions, onde cada coisa parou e o plano. Escolhido um item, conduz um passo por vez. Junta o antigo /resumo-issues, o antigo /minhas-issues e o antigo /pareamento (quem trava quem, o que cobrar, a passagem ao diretor) e serve para qualquer Projeto do fluxo. Divide o roteiro pelo status de cada card (ready-for-agent, ready-for-human, needs-triage), com o motivo e o que fazer em cada um, e roda também para os outros Projetos que as notas pedem (no Hospital, a Ana), um roteiro por Projeto. Separa o que o agente já pode fazer (inclusive tarefa de outra pessoa) do que depende do diretor e do que já está em sessão ou Onda. Gatilhos: tarefas, o que dá pra fazer, o que o agente pode fazer, o que depende do diretor, pareamento, quem está travando quem, o que eu devo ao diretor, minhas tarefas, o que eu faço agora, me guia, cards, minhas issues, resumo das issues, onde parei, o que tem pra mim, por onde começo, tarefas de fulano, status do Actions, /tarefas. Sintaxe `/tarefas [@login] [--visual]`."
+description: "Tela de início das tarefas (issues) abertas do repositório atual, que guia o próximo passo: o seu roteiro (a lista em ordem do que desenvolver e do que passar adiante até não sobrar pendência no seu nome), o estado de cada PRD com cor, as Ondas vivas, os gargalos e o quadro por pessoa; embaixo, Suas tarefas, com o semáforo do Actions, onde cada coisa parou e o plano. Escolhido um item, conduz um passo por vez. Junta o antigo /resumo-issues, o antigo /minhas-issues e o antigo /pareamento (quem trava quem, o que cobrar, a passagem ao diretor) e serve para qualquer Projeto do fluxo. Divide o roteiro pelo status de cada card (ready-for-agent, ready-for-human, needs-triage), com o motivo e o que fazer em cada um, e roda também para os outros Projetos que as notas pedem (no Hospital, a Ana), um roteiro por Projeto. Separa o que o agente já pode fazer (inclusive tarefa de outra pessoa) do que depende do diretor e do que já está em sessão ou Onda, em três grupos fixos: 100% agente, agente com o seu ok e precisa de você numa conta. Com --todos, mostra as issues de todos os Projetos pelo PedroOS e monta as Ondas de todos (o antigo /todas-issues). Gatilhos: tarefas, todas as issues, issues de todos os projetos, o que tem aberto em tudo, lança as ondas de tudo, o que é full agente, o que precisa de mim, o que dá pra fazer, o que o agente pode fazer, o que depende do diretor, pareamento, quem está travando quem, o que eu devo ao diretor, minhas tarefas, o que eu faço agora, me guia, cards, minhas issues, resumo das issues, onde parei, o que tem pra mim, por onde começo, tarefas de fulano, status do Actions, /tarefas, /todas-issues. Sintaxe `/tarefas [@login] [--visual] [--todos [--ondas] [--atualizar]]`."
 ---
 
 # Tarefas: o que fazer agora, e como
@@ -12,35 +12,46 @@ Chamar `/tarefas` responde "o que eu faço agora?" e leva até o fim do passo es
 
 Na tela, "tarefa" é o nome de toda issue (card). O PRD continua PRD.
 
-Serve para qualquer Projeto do fluxo: o nome, as pessoas e a passagem ao diretor vêm do `.claude/fluxo.json` e das notas do Projeto (`fluxo.py notas tarefas`), nunca de nome fixo no texto. Para todos os Projetos de uma vez, use `/todas-issues`.
+Serve para qualquer Projeto do fluxo: o nome, as pessoas e a passagem ao diretor vêm do `.claude/fluxo.json` e das notas do Projeto (`fluxo.py notas tarefas`), nunca de nome fixo no texto. Para todos os Projetos de uma vez, `/tarefas --todos` (seção Todos os Projetos).
 
-**Mais de um Projeto.** Quando as notas do Projeto (`fluxo.py notas tarefas`) têm a linha `Também: <Nome> em <pasta>`, a tela sai uma vez para cada Projeto, nesta ordem: primeiro o Projeto atual, depois cada um da linha. Cada Projeto ganha um título `## <Nome>` e as mesmas partes, no mesmo formato. Para o outro Projeto, rode os scripts desta skill com a pasta dele como diretório atual (`cd <pasta> && python3 <esta skill>/scripts/resumo_issues.py`, o mesmo para `minhas_issues.py` e `quem_trava.py`): eles leem o `gh` e o `.claude/fluxo.json` de onde rodam. O guia da Fase 2 vale para o número de qualquer Projeto; diga o Projeto quando o número existir nos dois.
+É a única porta de checagem. As outras ficam separadas porque fazem coisas, não só olham: `/fechar-ondas` (Ondas paradas), `/montar-ondas-enxutas` (planeja e lança), `/pendencias` (o git parado nos repositórios). A tela dá uma linha para cada uma, quando há o que fazer lá.
+
+**Mais de um Projeto.** Quando as notas do Projeto (`fluxo.py notas tarefas`) têm a linha `Também: <Nome> em <pasta>`, a tela sai uma vez para cada Projeto, nesta ordem: primeiro o Projeto atual, depois cada um da linha. Cada Projeto ganha um título `## <Nome>` e as mesmas partes, no mesmo formato. Para o outro Projeto, rode o script desta skill com a pasta dele como diretório atual (`cd <pasta> && python3 <esta skill>/scripts/tarefas.py`): ele lê o `gh` e o `.claude/fluxo.json` de onde rodam. O guia da Fase 2 vale para o número de qualquer Projeto; diga o Projeto quando o número existir nos dois.
 
 ## Sintaxe
 
 ```
-/tarefas [@login] [--visual]
+/tarefas [@login] [--visual] [--todos [--ondas] [--atualizar]]
 ```
 
-Sem argumento, "Suas tarefas" é a fila do login do `gh api user`. Com `@login`, é a fila de outra pessoa (cobrar alguém, cobrir férias); a parte de cima não muda. `--visual` só existe no Projeto cujo `minhas_issues.py` o aceita (hoje o Hospital): soma o caminho e a árvore dos PRDs em Mermaid. Só use quando a pessoa pedir com essas palavras.
+Sem argumento, "Suas tarefas" é a fila do login do `gh api user`. Com `@login`, é a fila de outra pessoa (cobrar alguém, cobrir férias); a parte de cima não muda. `--visual` soma o caminho e a árvore dos PRDs em Mermaid. Só use quando a pessoa pedir com essas palavras. `--todos` troca a tela inteira pela lista de todos os Projetos (seção Todos os Projetos).
 
 "Minha" é o que a pessoa tem que fazer: atribuída a ela. Quem criou a tarefa não conta: tarefa sem responsável não é de ninguém e aparece no painel em "ninguém assumiu".
 
 ## Fase 1: a tela
 
-1. Rode os dois scripts e as notas do Projeto (podem ir em paralelo):
+1. Rode o comando único e as notas do Projeto (podem ir em paralelo):
 
    ```bash
-   python3 .claude/skills/tarefas/scripts/resumo_issues.py
-   python3 .claude/skills/tarefas/scripts/minhas_issues.py [@login] [--visual]
+   python3 .claude/skills/tarefas/scripts/tarefas.py [@login] [--visual]
    python3 .claude/skills/onda-enxuta/scripts/fluxo.py notas tarefas
    ```
 
-   O `resumo_issues.py` tem duas partes. A primeira é por pessoa: `PRD #N <título>` (ou `Avulsas`), e em cada tarefa o título, a linha `muda:` (o "O que muda" do bloco Para o diretor) e a linha `está:` (andando, travada por #X, triagem, humana livre, agente livre). A segunda, depois de `== Painel`, é a matéria-prima da tela: Ondas vivas (com a tarefa que a Onda espera e o que a trava), PRDs (feitas/total e a contagem por situação), Agente livre por PRD, Humana livre, Triagem e Gargalos (a raiz de cada cadeia de bloqueio e quantas tarefas ela segura).
+   Uma coleta só (issues, PRs, Ondas) e uma classificação só, em cinco partes:
+   - **Por pessoa:** `PRD #N <título>` (ou `Avulsas`), e em cada tarefa o título, a linha `muda:` (o "O que muda" do bloco Para o diretor) e a linha `está:` (andando, travada por #X, espera o Refino do #N, voltou para você, PR #N aberto ou parado há N dias, triagem, humana livre, agente livre).
+   - **`== Painel`:** Ondas vivas, PRDs (feitas/total e a contagem por situação), Travas do diretor e Gargalos (a raiz de cada cadeia de bloqueio e quantas tarefas ela segura).
+   - **`== Quem faz`:** os três grupos fixos (abaixo), mais "Humana sem a linha Acesso" e Triagem.
+   - **`== Quem trava quem`:** uma linha por bloqueio entre pessoas diferentes (`<dono> #raiz trava <outro> #card título`).
+   - **`== Fora desta tela`:** as Ondas paradas (`/fechar-ondas`) e a linha do git (`/pendencias --sem-fetch`).
+   - **Suas tarefas:** o semáforo do Actions e o Em andamento de quem pediu (PR, worktree, claim). A fila e o plano saem das partes de cima, da mesma coleta.
 
-   O `minhas_issues.py` dá a fila de uma pessoa: semáforo do Actions, em andamento, na fila e plano. As notas trazem o que é só do Projeto (quem é o diretor e como a tarefa passa para ele, o que é conta pessoal). Sem notas, siga sem elas.
+   As notas trazem o que é só do Projeto (quem é o diretor e como a tarefa passa para ele, o que é conta pessoal). Sem notas, siga sem elas.
 
-2. Rode também `python3 .claude/skills/tarefas/scripts/resumo_issues.py | python3 .claude/skills/tarefas/scripts/quem_trava.py`: uma linha por bloqueio entre pessoas diferentes (`<dono> #raiz trava <outro> #card título`).
+2. **Os três grupos de quem faz**, como o script já separa:
+   - *100% agente:* `ready-for-agent` livre (pronto para Onda); card com PR parado há mais de 3 dias (um corretor retoma, com o ok do dono do PR); e, à parte, o `ready-for-agent` preso que vira agente quando o bloqueio fechar.
+   - *Agente com o seu ok:* card humano com `**Acesso:** nenhum` (o agente faz tudo e só pede o "pode"), o PRD do diretor em `needs-triage` sem a marca de Refino (o grill técnico em lote) e o card do diretor em que a última resposta é dele (voltou para o time).
+   - *Precisa de você numa conta:* card humano com `**Acesso:** <conta>` (ClickSign, Coolify com segredo, Fireflies, tela de produção logada). Login, senha, segredo e pagamento ficam com a pessoa.
+   Card humano sem a linha `**Acesso:**` sai em "Humana sem a linha Acesso": leia o card, diga o grupo e, com o "pode", grave a linha no fim do corpo (`**Acesso:** nenhum. <o que o agente faz>` ou `**Acesso:** <a conta e o que fazer nela>`).
 
 3. **Confira o que já está sendo tocado.** Antes de sugerir qualquer tarefa, veja o que outra sessão já está fazendo. Tarefa em sessão não entra na tela, nem no roteiro, nem no Pronto para fazer:
    - Ondas: cada Onda viva do Painel (`pronto-para-voce`, `rodando`, `quebrou`) tem dona. As tarefas dela e a tarefa que ela espera ficam com a sessão da Onda (no Claude Desktop, uma sessão `resolver-onda-<nome>` ou a própria `/onda-enxuta`).
@@ -49,7 +60,7 @@ Sem argumento, "Suas tarefas" é a fila do login do `gh api user`. Com `@login`,
    Na dúvida, pergunte em uma linha antes de montar a tela.
 
 4. **Separe o que dá para fazer do que depende de alguém.** Leia o corpo e os 2 últimos comentários (`gh issue view <N> --json body,comments`) das tarefas livres, de triagem e `needs-info` de todas as pessoas, menos as que estão em sessão e as dos PRDs que a pessoa tirou da conversa. Cada uma cai num grupo só:
-   - *Pronto para fazer:* o desenho está decidido (resposta do diretor no comentário, ADR, protótipo aprovado) e não falta nada que só outra pessoa tem. Vale também para tarefa no nome de outra pessoa: o agente (ou quem pediu) consegue fazer.
+   - *Pronto para fazer:* o desenho está decidido (resposta do diretor no comentário, ADR, protótipo aprovado) e não falta nada que só outra pessoa tem. Vale também para tarefa no nome de outra pessoa: o agente (ou quem pediu) consegue fazer. Na tela, ele se divide nos três grupos de quem faz (passo 2).
    - *Depende do diretor:* falta uma decisão de domínio dele, um dado que só ele tem (planilha, lista nominal, contato), uma assinatura ou uma ação no ambiente dele.
    - *Depende de outra pessoa:* o mesmo, para outra pessoa do time.
    Card de `needs-info` em que o diretor já respondeu é Pronto para fazer, não Depende do diretor.
@@ -67,19 +78,27 @@ Sem argumento, "Suas tarefas" é a fila do login do `gh api user`. Com `@login`,
    - `#### 🔎 needs-triage`: falta decidir antes de virar card de agente. Entra também o `needs-info` (inclusive o que voltou para ele). Em cada passo, `Por que está aqui:` (o que ainda está aberto: grill, ADR a aceitar, resposta de fora) e `O que fazer:` (`/triage <N>`, `/grill-with-docs #<N>`, a confirmação que falta), mais o que ele solta.
    Um item por passo, na forma `1. **#N** <tema em até 8 palavras>: <Desenvolver | Fazer à mão | Decidir | Passar ao <nome> | Cobrar <nome>>`, com as duas linhas recuadas logo abaixo. Passar e Cobrar entram no bloco do status do card que sai do nome dele. Card do nome dele que espera outra pessoa (travado pelo diretor ou por outro card) não vira passo: no fim do roteiro, uma linha diz quantos são e quem segura. O roteiro fecha com uma linha: "Depois do passo <último>, você não tem nada parado no seu nome.
 
-   **🤖 Pronto para fazer.** O resto do grupo, uma linha por tarefa, com o primeiro passo (`/pegar-issue <N>`, `/triage <N>`, o passo humano que falta) e, se a tarefa está no nome de outra pessoa, de quem é. Termine com a oferta: "Passo para você as que estão no nome de outra pessoa?"
+   Em cada passo do roteiro, depois do tipo, o grupo de quem faz entre colchetes: `[100% agente]`, `[com o seu ok]` ou `[sua conta: <conta>]`.
+
+   **🤖 100% agente.** Do `== Quem faz`: o que está pronto para Onda, o PR parado que um corretor retoma (com o dono) e, numa linha só, o que vira agente quando destravar (`#A, #B esperam #X`). Termine com a oferta: "Passo para você as que estão no nome de outra pessoa?"
+
+   **🧑‍💻 Agente com o seu ok.** O agente faz tudo e só pede o "pode": card com `Acesso: nenhum`, Refino pendente (`/grill-with-docs #N --lote`) e o que voltou do diretor.
+
+   **🔑 Precisa de você numa conta.** Uma linha por card, com a conta e o que fazer nela. Diga também a parte que o agente faz depois (gravar um valor sem segredo no Coolify, comentar, passar o card).
 
    **👔 Só o diretor.** As tarefas do grupo Depende do diretor, uma linha cada, com a decisão ou o dado que falta e o que ele solta. Cobrar o diretor é card no nome dele, nunca mensagem: onde o Projeto tem o `scripts/passagem.py` (hoje o Hospital), a Fase 2 passa o card por ele (`references/passagem.md`).
 
-   **📣 Cobrar.** Do grupo Depende de outra pessoa e do `quem_trava.py`: uma linha por pessoa com os números que ela segura e o que soltam.
+   **📣 Cobrar.** Do grupo Depende de outra pessoa e do `== Quem trava quem`: uma linha por pessoa com os números que ela segura e o que soltam.
 
    **🔒 Em sessão agora.** Uma linha por sessão ou Onda que já cuida de tarefas, com os números. Não sugira mexer nelas.
 
-   **⏳ Você está travando.** Do `quem_trava.py`, as tarefas de quem pediu que travam as de outras pessoas, uma linha por pessoa.
+   **⏳ Você está travando.** Do `== Quem trava quem`, as tarefas de quem pediu que travam as de outras pessoas, uma linha por pessoa.
 
-   **↩️ Voltou para você** (só se houver). Cards seus com `needs-info` cujo último comentário é de outra pessoa: ela respondeu e falta gravar a decisão no corpo e soltar o card (`needs-info` vira `ready-for-agent`). Para achar: `gh issue list --assignee @me --label needs-info --json number,title` e, para cada um, `gh issue view <N> --json comments -q '.comments[-1].author.login'`.
+   **↩️ Voltou para você** (só se houver). O script marca o card do diretor cuja última resposta é dele (`está: voltou para você`): ele já respondeu e o card não espera mais por ele. Some também os seus cards com `needs-info` cujo último comentário é de outra pessoa (`gh issue list --assignee @me --label needs-info` e `gh issue view <N> --json comments -q '.comments[-1].author.login'`). Para cada um, diga em uma linha o que ele respondeu e o que falta agora (gravar a decisão no corpo e soltar o card, ou a ação que ele pediu).
 
-   **Contexto em todo número.** Cada tarefa citada (em toda parte da tela) leva meia linha que lembra do que se trata, tirada da linha `muda:` do `resumo_issues.py` (ou do título), em palavras simples: `**#2369** (o caso da Ouvidoria chega ao Núcleo com paciente, data e setor)`. Nunca um número solto.
+   **🧭 Fora desta tela** (só se houver). Uma linha para as Ondas paradas (`/fechar-ondas`) e uma para o git parado (`/pendencias`), copiadas do `== Fora desta tela`.
+
+   **Contexto em todo número.** Cada tarefa citada (em toda parte da tela) leva meia linha que lembra do que se trata, tirada da linha `muda:` do `tarefas.py` (ou do título), em palavras simples: `**#2369** (o caso da Ouvidoria chega ao Núcleo com paciente, data e setor)`. Nunca um número solto.
 
    Para ver tudo o que está pendente entre cada par de pessoas, com fluxograma, a aba Pareamento do Claude Desktop (o mod `mods/pareamento` do PedroOS) mostra o mesmo bloqueio em colunas.
 
@@ -143,11 +162,28 @@ Quando a pessoa diz um número (ou "o 1", "vai no primeiro"), conduza aquele ite
    - *conta pessoal* (chave, acesso ou máquina que só uma pessoa tem): diga qual conta e confira se esta máquina tem o vínculo;
    - *decisão de domínio* (pacote grande, perguntas abertas na triagem, emenda de ADR): o passo 1 é juntar o insumo externo que falta antes do grill;
    - *as três paradas da regra 9 da decisão do fluxo* (migration, rollback, baixa `ready-for-human`): siga as notas e as memórias do Projeto (segredo só na tela da plataforma de deploy).
-5. **No fim do item**, confira o "Pronto quando", diga em uma linha o que mudou e mostre de novo só o 🗺️ Seu roteiro, atualizado (rode o `resumo_issues.py` de novo), com "Diga o próximo número."
+5. **No fim do item**, confira o "Pronto quando", diga em uma linha o que mudou e mostre de novo só o 🗺️ Seu roteiro, atualizado (rode o `tarefas.py` de novo), com "Diga o próximo número."
 
 Ação que muda algo fora da máquina (merge, subida, comentário, fechar tarefa, mensagem) só roda depois que a pessoa escolheu o item ou disse "vai" naquele passo.
 
-## O que o `minhas_issues.py` dá
+## Todos os Projetos (`--todos`)
+
+O antigo `/todas-issues`. A lista vem do servidor do PedroOS (rota `/api/todas-issues`), nunca do `gh` repo por repo.
+
+1. Rode e mostre a saída como veio, mais no máximo duas linhas suas que mudem a decisão:
+
+   ```bash
+   python3 .claude/skills/tarefas/scripts/tarefas.py --todos [--atualizar]
+   ```
+
+   Sem `--atualizar`, vale a leitura que o PedroOS guardou nos últimos 5 minutos. Se o script disser que o PedroOS não está rodando (código 2), repasse o aviso e pare.
+2. Com `--ondas`, monte o plano de todos os Projetos direto pelo script da lista (`python3 .claude/skills/tarefas/scripts/todas_issues.py --plano [--atualizar]`; o `tarefas.py` só lê e recusa `--plano` e `--lancar`): entra a issue `ready-for-agent` sem `in-progress` e sem PR, em ondas de até 3, a regra da `/montar-ondas-enxutas`. A saída termina em "Posso lançar?": pare e espere. Com o "pode" (ou "só o Hospital"), rode `todas_issues.py --lancar <id> [<id> ...]`: cada id vira um Terminal na pasta do Projeto com a Onda dele. Mostre as linhas `Terminal aberto` e pare.
+
+Uma linha por issue: número, título, `[fase]`, Responsável e `PRD #N`, por Categoria (Pessoal, Vitta Tech, Globo, Outros) e por Projeto, na ordem da Ala Projetos do PedroOS.
+
+## Suas tarefas: o semáforo e o Em andamento
+
+O `tarefas.py` desenha esta parte com o `minhas_issues.py`, a partir da mesma coleta. Com `--visual` (e no `--json` da tela visual do PedroOS), saem também a fila por PRD e o plano em até 3 passos; o plano não conta card travado como fila de agente.
 
 1. **Semáforo**, só Actions: componente Actions da status page do GitHub mais os últimos 10 runs do repositório.
    - verde: `operational` e nenhum job cancelado com `not acquired by Runner`: desenvolve, mergeia e deploya.
