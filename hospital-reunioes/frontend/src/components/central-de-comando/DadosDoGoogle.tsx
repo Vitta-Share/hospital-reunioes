@@ -39,6 +39,7 @@ import { AlertTriangle, ChartLine, Loader2, PlugZap } from "lucide-react";
 import type { Frescor } from "@/lib/central-de-comando/api";
 import { formatarData } from "@/lib/central-de-comando/formato";
 import { temAnterior } from "@/lib/central-de-comando/graficos";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import type { Periodo } from "@/lib/central-de-comando/periodo";
 
 import { BarraDeFrescor } from "./BarraDeFrescor";
@@ -48,6 +49,7 @@ import { CanaisDeContato, type ContatoDoPayload } from "./CanaisDeContato";
 import { RankingAreasDoSite, type AreaDoPayload } from "./RankingAreasDoSite";
 import { GraficoDispositivos, type DispositivoDoPayload } from "./GraficoDispositivos";
 import { GraficoVisitantesPorDia, type PontoDoMovimento } from "./GraficoVisitantesPorDia";
+import { PeriodoEmPilula } from "./PeriodoEmPilula";
 import { SeletorDePeriodo } from "./SeletorDePeriodo";
 import { useTelaDaCentral } from "./useTelaDaCentral";
 
@@ -69,23 +71,26 @@ export function DadosDoGoogle({ periodo }: { periodo: Periodo }) {
     "dados-do-google",
     periodo,
   );
+  const visualNovo = useVisualNovo();
 
   return (
     <div className="animate-fade-in-up space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-primary/10 p-2 text-primary">
-            <ChartLine className="h-6 w-6" />
+      {!visualNovo && (
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-primary/10 p-2 text-primary">
+              <ChartLine className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-text">Dados do Google</h1>
+              <p className="text-sm text-text-secondary">
+                Central de Comando: o movimento do Site, direto do Google Analytics.
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-2xl font-bold text-text">Dados do Google</h1>
-            <p className="text-sm text-text-secondary">
-              Central de Comando: o movimento do Site, direto do Google Analytics.
-            </p>
-          </div>
-        </div>
-        <SeletorDePeriodo ativo={periodo} caminho={CAMINHO_DADOS_DO_GOOGLE} />
-      </header>
+          <SeletorDePeriodo ativo={periodo} caminho={CAMINHO_DADOS_DO_GOOGLE} />
+        </header>
+      )}
 
       {estado.tipo === "carregando" && (
         <div
@@ -104,6 +109,7 @@ export function DadosDoGoogle({ periodo }: { periodo: Periodo }) {
             atualizando={atualizando}
             aviso={aviso}
             onAtualizar={atualizarAgora}
+            periodo={visualNovo ? <PeriodoEmPilula ativo={periodo} caminho={CAMINHO_DADOS_DO_GOOGLE} /> : null}
           />
           <div className={`space-y-6 transition-opacity ${atualizando ? "pointer-events-none opacity-50" : ""}`}>
             <Bloco id="central-movimento" titulo="Movimento do site" dica={`Visitantes por dia · últimos ${estado.dados.periodo.dias} dias`}>

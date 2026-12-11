@@ -139,7 +139,8 @@ export function FiltrosDaTecnologia(props: FiltrosDaTecnologiaProps) {
           <button
             type="button"
             onClick={props.aoLimpar}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-(--cor-acao) hover:underline"
+            className="inline-flex items-center gap-1 text-(--cor-acao) hover:underline"
+            style={{ font: "var(--texto-rotulo)" }}
           >
             <X aria-hidden="true" className="h-3.5 w-3.5" />
             Limpar filtros

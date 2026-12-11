@@ -23,6 +23,7 @@
 import { AlertTriangle, LayoutDashboard, Loader2, PlugZap } from "lucide-react";
 
 import type { Frescor } from "@/lib/central-de-comando/api";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import type { Periodo } from "@/lib/central-de-comando/periodo";
 
 import { Atalhos } from "./Atalhos";
@@ -32,6 +33,7 @@ import { IndicadorAoVivo } from "./IndicadorAoVivo";
 import { InstagramNumRelance, type InstagramDeRelance } from "./InstagramNumRelance";
 import { ObjetivosEmFoco, type ObjetivoEmFoco } from "./ObjetivosEmFoco";
 import { OQueVemPorAi } from "./OQueVemPorAi";
+import { PeriodoEmPilula } from "./PeriodoEmPilula";
 import { SeletorDePeriodo } from "./SeletorDePeriodo";
 import { useTelaDaCentral } from "./useTelaDaCentral";
 
@@ -43,26 +45,36 @@ export type VisaoGeralPayload = {
   visitantes: VisitantesDoPayload;
   instagram: InstagramDeRelance;
   objetivos: { em_foco: ObjetivoEmFoco[] };
+  /** Os números dos cartões do módulo (issue #2414): a soma dos canais medidos, nula sem o Google. */
+  contatos?: number | null;
+  /** A última leitura da nota no Google; `medida` falso sem a chave da Places API. */
+  nota_no_google?: NotaDoCartao;
   frescor: Frescor;
 };
 
+/** A nota no Google do cartão do módulo (issue #2414). */
+export type NotaDoCartao = { medida: boolean; nota: number | null; escala: number; lida_em: string | null };
+
 export function VisaoGeral({ periodo }: { periodo: Periodo }) {
   const { estado, atualizando, aviso, atualizarAgora } = useTelaDaCentral<VisaoGeralPayload>("visao-geral", periodo);
+  const visualNovo = useVisualNovo();
 
   return (
     <div className="animate-fade-in-up space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-primary/10 p-2 text-primary">
-            <LayoutDashboard className="h-6 w-6" />
+      {!visualNovo && (
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-primary/10 p-2 text-primary">
+              <LayoutDashboard className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-text">Visão Geral</h1>
+              <p className="text-sm text-text-secondary">Central de Comando: o Site do hospital num só relance.</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-2xl font-bold text-text">Visão Geral</h1>
-            <p className="text-sm text-text-secondary">Central de Comando: o Site do hospital num só relance.</p>
-          </div>
-        </div>
-        <SeletorDePeriodo ativo={periodo} caminho={CAMINHO_VISAO_GERAL} />
-      </header>
+          <SeletorDePeriodo ativo={periodo} caminho={CAMINHO_VISAO_GERAL} />
+        </header>
+      )}
 
       {estado.tipo === "carregando" && (
         <div
@@ -81,6 +93,7 @@ export function VisaoGeral({ periodo }: { periodo: Periodo }) {
             atualizando={atualizando}
             aviso={aviso}
             onAtualizar={atualizarAgora}
+            periodo={visualNovo ? <PeriodoEmPilula ativo={periodo} caminho={CAMINHO_VISAO_GERAL} /> : null}
           />
           {/* O Ao vivo é tempo real e não passa pelo cache: fica fora do bloco
               que esmaece durante o Atualizar agora. Some sozinho sem número. */}
