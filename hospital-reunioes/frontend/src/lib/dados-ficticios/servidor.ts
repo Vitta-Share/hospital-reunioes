@@ -10,6 +10,10 @@ import { clienteFicticio } from "./supabase";
  */
 
 export function supabaseDoServidor(lerCookie: (nome: string) => string | undefined) {
+  // As guardas pedem o login antes de perguntar ao backend. Reinstalar aqui
+  // põe no fetch os dados desta versão da camada: o `instrumentation.ts` não
+  // recarrega quando um arquivo de `telas/` muda no `next dev`.
+  instalarNoServidor();
   const valor = lerCookie(COOKIE_VER_COMO);
   const acesso = acessoDoCookie(valor ? `${COOKIE_VER_COMO}=${valor}` : "");
   return clienteFicticio(() => acesso);

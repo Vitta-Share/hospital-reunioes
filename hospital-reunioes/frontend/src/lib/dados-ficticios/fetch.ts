@@ -88,21 +88,23 @@ export function envolverFetch(original: typeof fetch, opcoes: OpcoesDoFetch): ty
  * Troca o `fetch` do alvo pelo fictício e o mantém trocado: quem gravar outro
  * fetch depois ganha o fictício por cima dele. O `next dev` devolve o fetch
  * original a cada recarga do servidor, e sem isto os pedidos voltariam a sair.
+ *
+ * Chamar de novo (a versão recarregada da camada, com dados novos) refaz o
+ * fictício por cima do mesmo fetch de verdade, sem empilhar.
  */
+const FETCH_DE_VERDADE = Symbol.for("hsm.dados-ficticios.fetch-de-verdade");
+
 export function blindarFetch(alvo: { fetch: typeof fetch }, opcoes: OpcoesDoFetch): void {
-  const envolvidos = new WeakSet<typeof fetch>();
-  const envolver = (f: typeof fetch) => {
-    const novo = envolverFetch(f, opcoes);
-    envolvidos.add(novo);
-    return novo;
-  };
-  let atual = envolver(alvo.fetch.bind(alvo));
+  const guardado = alvo as { fetch: typeof fetch; [FETCH_DE_VERDADE]?: typeof fetch };
+  if (!guardado[FETCH_DE_VERDADE]) guardado[FETCH_DE_VERDADE] = alvo.fetch.bind(alvo);
+  let atual = envolverFetch(guardado[FETCH_DE_VERDADE], opcoes);
   Object.defineProperty(alvo, "fetch", {
     configurable: true,
     enumerable: true,
     get: () => atual,
     set: (novo: typeof fetch) => {
-      atual = envolvidos.has(novo) ? novo : envolver(novo);
+      guardado[FETCH_DE_VERDADE] = novo;
+      atual = envolverFetch(novo, opcoes);
     },
   });
 }
