@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-11T03:52:42-03:00",
+      "sha": "db4d9cc6903f540c73436970ae7ebdafb1b96df9",
+      "app_version": "0.441.0",
+      "subject": "PR #2456, issue #2413: Reuniões, Calendário, Dashboard e Definições no design system atrás da chave do visual novo",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2456)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 301,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2456, issue #2413. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 22,
+          "frontend": 275
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-11T03:36:33-03:00",
       "sha": "92c0ef5a74085ac570fb902ffcc4131ed4df39f8",
       "app_version": "0.440.0",
