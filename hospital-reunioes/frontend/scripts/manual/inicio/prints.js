@@ -145,5 +145,30 @@ async (page) => {
   };
   await foto("assistente.png", page.locator("body"), recorte);
 
+  // Ver a sua Equipe (issue #2237): a Facilitadora é Líder do Setor dela no
+  // Organograma do seed, e a Minha equipe mostra o Setor dela e os de baixo.
+  // O robô do Assistente fica escondido de novo, como nos prints do Início, e
+  // a janela cresce para os quatro Setores caberem no print.
+  await page.setViewportSize({ width: 1440, height: 1300 });
+  await page.goto(`${base}/minha-equipe`);
+  await page.addStyleTag({ content: "[data-assistente-do-app] { visibility: hidden; }" });
+  const primeiroSetor = page.getByRole("region", { name: seed.organograma[0].setor });
+  await primeiroSetor.waitFor({ timeout: 30000 });
+  await page.waitForTimeout(800);
+  // A tela inteira, do título ao último Setor, com uma margem para os balões
+  // à esquerda dos cartões não saírem cortados.
+  const tela = page.getByRole("heading", { name: "Minha equipe", level: 1 }).locator("xpath=../..");
+  await balao(primeiroSetor.getByRole("heading", { name: seed.organograma[0].setor }), 1);
+  await balao(primeiroSetor.getByRole("heading", { name: "Quem lidera" }), 2);
+  await balao(primeiroSetor.getByRole("heading", { name: "Pessoas" }), 3);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const caixaDaTela = await tela.boundingBox();
+  await foto("minha-equipe.png", tela, {
+    x: Math.max(0, caixaDaTela.x - 32),
+    y: Math.max(0, caixaDaTela.y - 16),
+    width: caixaDaTela.width + 48,
+    height: caixaDaTela.height + 32,
+  });
+
   return JSON.stringify(textos);
 }

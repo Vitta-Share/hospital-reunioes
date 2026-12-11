@@ -9,9 +9,10 @@ Duas regras de tempo moram aqui:
 - **Janela comercial** (RN da spec): notificação não crítica gerada de
   madrugada, no fim de semana ou em feriado espera a próxima abertura do
   expediente. Caso crítico sai na hora, seja lá que horas forem.
-- **Retentativa com backoff**: falha do provedor não perde a notificação, ela
-  volta para a fila com espera crescente. Na terceira falha o caso vira alerta
-  ao admin técnico do app, porque aí o problema é de infraestrutura.
+- **Envio e retentativa**: pela Fila de avisos (issue #2499), com o adaptador
+  `NOTIFICACOES`. A Fila reivindica a linha, envia, devolve a falha à fila com
+  espera crescente e, na terceira, avisa o admin técnico. A Ouvidoria só monta
+  o aviso de cada gatilho (`_email`).
 
 O catálogo de gatilhos vive aqui inteiro: o acionamento da área e seus alertas
 (issue #325), o degrau do vencimento (#327) e a escada de escalonamento com o
@@ -28,7 +29,8 @@ from httpx import HTTPError
 from postgrest.exceptions import APIError
 
 from app.config import settings
-from app.services.email_service import ENDERECO_OMITIDO, _enviar_email, jinja_env
+from app.services import fila_de_avisos
+from app.services.email_service import ENDERECO_OMITIDO, enviar_email, jinja_env
 from app.services.ouvidoria_blocos import (
     SEM_EXTRATO,
     aviso_do_caso,
@@ -233,13 +235,6 @@ ENVIANDO = "enviando"
 ENVIADA = "enviada"
 FALHA = "falha"
 
-# Três tentativas: depois disso o problema não é o pico de instabilidade que a
-# espera resolve, e insistir só atrasa o alerta a quem pode consertar.
-MAX_TENTATIVAS = 3
-# Espera crescente entre tentativas, em minutos. O índice é a tentativa que
-# acabou de falhar.
-BACKOFF_MINUTOS = (5, 15, 45)
-
 CAMPOS_NOTIFICACAO_TUPLA = (
     "id",
     "manifestacao_id",
@@ -256,6 +251,24 @@ CAMPOS_NOTIFICACAO_TUPLA = (
     "criada_em",
 )
 CAMPOS_NOTIFICACAO = ", ".join(CAMPOS_NOTIFICACAO_TUPLA)
+
+RECUSA_DO_PROVEDOR = "O provedor de email recusou a mensagem"
+
+# O adaptador da Fila de avisos para `ouvidoria_notificacoes` (issue #2499).
+NOTIFICACOES = fila_de_avisos.Tabela(
+    nome="ouvidoria_notificacoes",
+    campos=CAMPOS_NOTIFICACAO,
+    pendente=AGENDADA,
+    enviando=ENVIANDO,
+    enviado=ENVIADA,
+    falhou=FALHA,
+    rotulo="Ouvidoria",
+    recusa=RECUSA_DO_PROVEDOR,
+    situacao="status",
+    erro="ultimo_erro",
+    enviado_em="enviada_em",
+    ordem="enviar_a_partir_de",
+)
 
 # O que o email precisa saber do caso. Fechado campo a campo: coluna nova no
 # Dossiê não vai parar num email do setor sem alguém decidir isso.
@@ -303,11 +316,15 @@ NUCLEO_JA_RECEBEU = "O Núcleo de Segurança do Paciente já confirmou o recebim
 # Paleta da estratificação visual (RN-34). Os hex são os da spec da Diretoria,
 # como default trocável: a paleta da casa ainda aguarda confirmação do DP, e
 # quando ela vier a troca é aqui, num lugar só.
+#
+# O `estado` é o dos cinco do núcleo da marca que a faixa usa com a chave
+# VISUAL_NOVO_DOCUMENTOS ligada (issue #2548, ADR 0124): a gravidade desce a
+# escala do mais urgente para o mais calmo.
 FAIXAS_GRAVIDADE = {
-    "critico": {"cor": "#B3261E", "rotulo": "CRÍTICO"},
-    "alto": {"cor": "#C77700", "rotulo": "ALTO"},
-    "medio": {"cor": "#1F3864", "rotulo": "MÉDIO"},
-    "baixo": {"cor": "#5F5E5A", "rotulo": "BAIXO"},
+    "critico": {"cor": "#B3261E", "rotulo": "CRÍTICO", "estado": "critico"},
+    "alto": {"cor": "#C77700", "rotulo": "ALTO", "estado": "alerta"},
+    "medio": {"cor": "#1F3864", "rotulo": "MÉDIO", "estado": "atencao"},
+    "baixo": {"cor": "#5F5E5A", "rotulo": "BAIXO", "estado": "informacao"},
 }
 
 
@@ -315,8 +332,8 @@ FAIXAS_GRAVIDADE = {
 # cabeçalho continua sendo a da GRAVIDADE (RN-34); estes dois tons dizem outra
 # coisa, o quanto a cobrança já subiu. Âmbar é o lembrete antes de vencer;
 # vermelho é o caso que já estourou e não foi respondido.
-AVISO_ATENCAO = {"fundo": "#fffbeb", "borda": "#fde68a", "texto": "#92400e"}
-AVISO_URGENTE = {"fundo": "#fef2f2", "borda": "#fecaca", "texto": "#991b1b"}
+AVISO_ATENCAO = {"fundo": "#fffbeb", "borda": "#fde68a", "texto": "#92400e", "estado": "atencao"}
+AVISO_URGENTE = {"fundo": "#fef2f2", "borda": "#fecaca", "texto": "#991b1b", "estado": "critico"}
 
 
 def faixa_da_gravidade(gravidade: str | None) -> dict | None:
@@ -340,14 +357,6 @@ def quando_enviar(agora: dt.datetime, gravidade: str | None, feriados: frozenset
     if gravidade == "critico":
         return agora
     return inicio_da_contagem(agora, feriados)
-
-
-def proxima_tentativa(agora: dt.datetime, tentativas: int) -> dt.datetime | None:
-    """Quando tentar de novo depois de `tentativas` falhas. None quando o
-    limite acabou e o caso vira alerta ao admin técnico."""
-    if tentativas >= MAX_TENTATIVAS:
-        return None
-    return agora + dt.timedelta(minutes=BACKOFF_MINUTOS[min(tentativas - 1, len(BACKOFF_MINUTOS) - 1)])
 
 
 def _link_do_setor(manifestacao: dict) -> str:
@@ -749,7 +758,8 @@ def montar_alerta_cadastro_setor(
     link: str | None = None,
     detalhe: str | None = None,
 ) -> tuple[str, str, str]:
-    """O degrau de +24h úteis de um setor SEM gestor cadastrado.
+    """O alerta do vencimento de um setor SEM gestor cadastrado (ADR 0121;
+    até a issue #2368 saía no degrau de +24h úteis).
 
     Texto próprio, e não o do degrau de 48h (issue #373): este alerta atravessa
     a guarda de retenção justamente para chegar quando a área RESPONDEU a
@@ -767,8 +777,8 @@ def montar_alerta_cadastro_setor(
         feriados,
         assunto=f"Ouvidoria {protocolo}: setor {setor} sem gestor cadastrado",
         abertura=(
-            f"O setor {setor} nao tem gestor cadastrado na Ouvidoria. A cobranca de 24 horas "
-            "uteis deste caso, que deveria ter ido ao gestor, veio para a Diretoria Executiva. "
+            f"O setor {setor} nao tem gestor cadastrado na Ouvidoria. A cobranca do vencimento "
+            "deste caso, que tambem deveria ter ido ao gestor, veio para a Diretoria Executiva. "
             "O aviso vale mesmo que o setor ja tenha respondido: o cadastro continua incompleto "
             "e o proximo caso deste setor vai repetir o desvio."
         ),
@@ -1646,38 +1656,6 @@ def _link_tokenizado(supabase, notificacao: dict) -> str:
     return f"{settings.frontend_url}/ouvidoria-setor/{token}"
 
 
-def _marcar(supabase, notificacao_id: str, mudanca: dict) -> bool:
-    """Grava o desfecho da tentativa. Devolve se a gravação valeu: quem chama
-    precisa saber, porque uma marcação perdida decide se o email sai de novo."""
-    try:
-        supabase.table("ouvidoria_notificacoes").update(mudanca).eq("id", notificacao_id).execute()
-        return True
-    except Exception:
-        logger.error("Falha ao atualizar a notificação %s", notificacao_id)
-        return False
-
-
-def _reivindicar(supabase, notificacao_id: str) -> bool:
-    """Toma a notificação para si antes de chamar o provedor.
-
-    O update é condicional (`status = agendada`): quem chegar depois não acha
-    linha para atualizar e desiste. Sem isso, o job de 10 em 10 minutos pode ler
-    a mesma linha durante a chamada ao Resend e mandar a cobrança duas vezes ao
-    responsável do setor."""
-    try:
-        result = (
-            supabase.table("ouvidoria_notificacoes")
-            .update({"status": ENVIANDO})
-            .eq("id", notificacao_id)
-            .eq("status", AGENDADA)
-            .execute()
-        )
-    except Exception:
-        logger.error("Falha ao reivindicar a notificação %s", notificacao_id)
-        return False
-    return bool(result.data)
-
-
 def _aviso_para_o_log(assunto: str, texto: str) -> str:
     """O que do aviso pode ir para o log deste ambiente.
 
@@ -1757,7 +1735,7 @@ def avisar_admins_tecnicos(supabase, assunto: str, texto: str) -> int:
     entregues = 0
     for admin in destinos:
         try:
-            if _enviar_email(admin["email"], assunto, html, texto):
+            if enviar_email(admin["email"], assunto, html, texto):
                 entregues += 1
         except Exception:  # noqa: BLE001
             logger.exception("[Ouvidoria] Falha ao alertar o admin técnico %s", admin.get("id"))
@@ -1772,10 +1750,9 @@ def avisar_admins_tecnicos(supabase, assunto: str, texto: str) -> int:
     return entregues
 
 
-def alertar_admin_tecnico(supabase, notificacao: dict) -> None:
-    """Terceira falha seguida: o problema deixou de ser instabilidade e virou
-    infraestrutura. Quem conserta é o admin técnico do app (super admin), e o
-    alerta sai por fora da fila para não cair no mesmo buraco.
+def alerta_da_falha(notificacao: dict, erro: str | None) -> tuple[str, str]:
+    """O assunto e o texto do aviso ao admin técnico quando a notificação falha
+    nas três tentativas. Quem manda é a Fila de avisos, por fora da fila.
 
     O alerta vai a todos os super admins do app, que não têm necessariamente
     perfil na Ouvidoria. Quando a notificação que falhou fala para FORA do
@@ -1790,9 +1767,8 @@ def alertar_admin_tecnico(supabase, notificacao: dict) -> None:
         ultimo_erro = "(omitido: a mensagem do provedor pode carregar o endereco)"
     else:
         destinatario = notificacao.get("destinatario_email")
-        ultimo_erro = notificacao.get("ultimo_erro")
-    avisar_admins_tecnicos(
-        supabase,
+        ultimo_erro = erro
+    return (
         f"Ouvidoria: falha no envio da notificação {notificacao.get('gatilho')}",
         (
             "A notificacao abaixo falhou nas tres tentativas e nao foi entregue:\n\n"
@@ -1827,175 +1803,133 @@ def motivo_da_falha(supabase, notificacao_id: str) -> str | None:
     return (result.data[0].get("ultimo_erro") if result.data else None) or None
 
 
-def despachar(supabase, notificacao: dict, agora: dt.datetime, feriados: frozenset[dt.date]) -> bool:
-    """Tenta entregar uma notificação agendada. Devolve se saiu.
+def _email(supabase, notificacao: dict, agora: dt.datetime, feriados: frozenset[dt.date]) -> fila_de_avisos.Email:
+    """O aviso de uma notificação, montado na hora do envio. `NaoSaiError`
+    quando ele não deve mais sair; qualquer outra falha (uma leitura que cai,
+    por exemplo) devolve a notificação à fila com espera, pela Fila."""
+    manifestacao = _carregar_manifestacao(supabase, notificacao["manifestacao_id"])
+    if manifestacao is None:
+        raise fila_de_avisos.NaoSaiError("Manifestação não encontrada")
+    if notificacao["gatilho"] in GATILHOS_QUE_COBRAM_A_AREA and manifestacao.get("status") != "aguardando_area":
+        # A área respondeu entre a fila e a entrega (ex.: cobrança retida
+        # pela janela comercial durante a madrugada). Cobrar agora seria
+        # acusar quem já respondeu.
+        raise fila_de_avisos.NaoSaiError("A área respondeu antes do envio; cobrança não enviada")
+    if notificacao["gatilho"] in GATILHOS_COM_PORTAL and not responde_pelo_setor_do_caso(
+        supabase, notificacao, manifestacao
+    ):
+        # O caso mudou de área (ou de responsável) entre o registro e a
+        # entrega. Emitir agora daria à área ANTIGA uma porta de escrita sem
+        # login para o caso da área certa, que é o buraco que a issue #707
+        # fecha (ADR 0055). A guarda de status logo acima não alcança isto:
+        # depois do reacionamento o caso está em `aguardando_area` de novo,
+        # e a decisão de prorrogação nem por ela passa.
+        raise fila_de_avisos.NaoSaiError(LINK_FORA_DA_AREA)
+    link = _link_tokenizado(supabase, notificacao) if notificacao["gatilho"] in GATILHOS_COM_PORTAL else None
+    link_no_modulo = True
+    if notificacao["gatilho"] == GATILHO_CIENCIA_ELOGIO:
+        # O link do elogio nasce aqui, como o do portal, e só enquanto a
+        # ciência espera o clique: o elogio já confirmado (ou mandado de
+        # novo a outro setor) não gera email nenhum, nem no reenvio.
+        from app.services import ouvidoria_acionamentos
 
-    Falha não perde a notificação: ela volta para a fila com espera crescente,
-    até o limite de tentativas."""
-    if not _reivindicar(supabase, notificacao["id"]):
-        # Outro caminho já pegou esta linha (ou ela não está mais agendada).
-        # Insistir aqui é o reenvio duplicado que o claim existe para evitar.
-        return False
-
-    try:
-        # A leitura fica dentro do try: uma falha aqui devolve a notificação à
-        # fila com backoff, em vez de prendê-la em `enviando` e derrubar o
-        # resto do lote do job.
-        manifestacao = _carregar_manifestacao(supabase, notificacao["manifestacao_id"])
-        if manifestacao is None:
-            _marcar(supabase, notificacao["id"], {"status": FALHA, "ultimo_erro": "Manifestação não encontrada"})
-            return False
-        if notificacao["gatilho"] in GATILHOS_QUE_COBRAM_A_AREA and manifestacao.get("status") != "aguardando_area":
-            # A área respondeu entre a fila e a entrega (ex.: cobrança retida
-            # pela janela comercial durante a madrugada). Cobrar agora seria
-            # acusar quem já respondeu.
-            _marcar(
-                supabase,
-                notificacao["id"],
-                {"status": FALHA, "ultimo_erro": "A área respondeu antes do envio; cobrança não enviada"},
-            )
-            return False
-        if notificacao["gatilho"] in GATILHOS_COM_PORTAL and not responde_pelo_setor_do_caso(
-            supabase, notificacao, manifestacao
+        #
+        # A ciência tem de bater com o caso de agora: setor, tipo e estado.
+        # Uma ciência que sobrou de um envio anterior não pode levar ao
+        # setor antigo o extrato escrito para outro, nem chamar de elogio o
+        # caso que virou reclamação.
+        ciencia = ouvidoria_acionamentos.ciencia_pendente(supabase, notificacao["manifestacao_id"])
+        if (
+            ciencia is None
+            or ciencia.get("setor") != manifestacao.get("setor")
+            or manifestacao.get("tipo_manifestacao") != ouvidoria_acionamentos.MOTIVO_ELOGIO
+            or manifestacao.get("status") != "aguardando_area"
         ):
-            # O caso mudou de área (ou de responsável) entre o registro e a
-            # entrega. Emitir agora daria à área ANTIGA uma porta de escrita sem
-            # login para o caso da área certa, que é o buraco que a issue #707
-            # fecha (ADR 0055). A guarda de status logo acima não alcança isto:
-            # depois do reacionamento o caso está em `aguardando_area` de novo,
-            # e a decisão de prorrogação nem por ela passa.
-            _marcar(supabase, notificacao["id"], {"status": FALHA, "ultimo_erro": LINK_FORA_DA_AREA})
-            return False
-        link = _link_tokenizado(supabase, notificacao) if notificacao["gatilho"] in GATILHOS_COM_PORTAL else None
-        link_no_modulo = True
-        if notificacao["gatilho"] == GATILHO_CIENCIA_ELOGIO:
-            # O link do elogio nasce aqui, como o do portal, e só enquanto a
-            # ciência espera o clique: o elogio já confirmado (ou mandado de
-            # novo a outro setor) não gera email nenhum, nem no reenvio.
-            from app.services import ouvidoria_acionamentos
+            raise fila_de_avisos.NaoSaiError(ELOGIO_JA_CONFIRMADO)
+        link = ouvidoria_acionamentos.emitir_link(supabase, ciencia)
+    if notificacao["gatilho"] in GATILHOS_DO_NUCLEO:
+        # O link do Núcleo nasce aqui, como o do elogio, e só enquanto a
+        # ciência espera o Recebido: o reenvio de um caso já recebido não
+        # emite link novo para uma tela que mostra o relato integral. A
+        # cobrança segue a mesma régua: retida pela janela comercial, ela
+        # não acusa de manhã quem clicou de madrugada.
+        #
+        # O import do `ouvidoria_acionamentos` repete o do ramo do elogio:
+        # import dentro da função torna o nome local à função inteira.
+        from app.services import ouvidoria_acionamentos, ouvidoria_nucleo
 
-            #
-            # A ciência tem de bater com o caso de agora: setor, tipo e estado.
-            # Uma ciência que sobrou de um envio anterior não pode levar ao
-            # setor antigo o extrato escrito para outro, nem chamar de elogio o
-            # caso que virou reclamação.
-            ciencia = ouvidoria_acionamentos.ciencia_pendente(supabase, notificacao["manifestacao_id"])
-            if (
-                ciencia is None
-                or ciencia.get("setor") != manifestacao.get("setor")
-                or manifestacao.get("tipo_manifestacao") != ouvidoria_acionamentos.MOTIVO_ELOGIO
-                or manifestacao.get("status") != "aguardando_area"
-            ):
-                _marcar(supabase, notificacao["id"], {"status": FALHA, "ultimo_erro": ELOGIO_JA_CONFIRMADO})
-                return False
-            link = ouvidoria_acionamentos.emitir_link(supabase, ciencia)
-        if notificacao["gatilho"] in GATILHOS_DO_NUCLEO:
-            # O link do Núcleo nasce aqui, como o do elogio, e só enquanto a
-            # ciência espera o Recebido: o reenvio de um caso já recebido não
-            # emite link novo para uma tela que mostra o relato integral. A
-            # cobrança segue a mesma régua: retida pela janela comercial, ela
-            # não acusa de manhã quem clicou de madrugada.
-            #
-            # O import do `ouvidoria_acionamentos` repete o do ramo do elogio:
-            # import dentro da função torna o nome local à função inteira.
-            from app.services import ouvidoria_acionamentos, ouvidoria_nucleo
+        ciencia = ouvidoria_nucleo.ciencia_do_caso(supabase, notificacao["manifestacao_id"])
+        if ciencia is None or ciencia.get("status") != "pendente":
+            raise fila_de_avisos.NaoSaiError(NUCLEO_JA_RECEBEU)
+        if notificacao["gatilho"] == GATILHO_CIENCIA_NSP:
+            # Desde a Fase 2 do Núcleo (issue #1997), o caso é aberto no
+            # módulo, com login, e o link sem senha não nasce mais. Só o
+            # caso confirmado antes dela, sem notificação no módulo, ainda
+            # recebe o link antigo, com o texto dele.
+            link = ouvidoria_nucleo.link_do_caso_no_modulo(supabase, notificacao["manifestacao_id"])
+            link_no_modulo = link is not None
+            if link is None:
+                link = ouvidoria_acionamentos.emitir_link(supabase, ciencia)
+    assunto, html, texto = _montar(
+        supabase, notificacao, manifestacao, agora, feriados, link=link, link_no_modulo=link_no_modulo
+    )
+    # Endereço de gente de fora não entra no log da aplicação: ele sairia ao
+    # lado do assunto, que carrega o protocolo, e o par diria a quem lê o log
+    # do container QUEM abriu cada caso (issue #493). Quem responde é o
+    # `papel_destinatario` da própria linha, e não uma lista de gatilhos: com
+    # a lista, o retorno novo ao manifestante nascia vazando até alguém
+    # lembrar de cadastrá-lo (issue #547).
+    return fila_de_avisos.Email(
+        notificacao["destinatario_email"],
+        assunto,
+        html,
+        texto,
+        endereco_fora_do_log=destinatario_e_o_manifestante(notificacao.get("papel_destinatario")),
+    )
 
-            ciencia = ouvidoria_nucleo.ciencia_do_caso(supabase, notificacao["manifestacao_id"])
-            if ciencia is None or ciencia.get("status") != "pendente":
-                _marcar(supabase, notificacao["id"], {"status": FALHA, "ultimo_erro": NUCLEO_JA_RECEBEU})
-                return False
-            if notificacao["gatilho"] == GATILHO_CIENCIA_NSP:
-                # Desde a Fase 2 do Núcleo (issue #1997), o caso é aberto no
-                # módulo, com login, e o link sem senha não nasce mais. Só o
-                # caso confirmado antes dela, sem notificação no módulo, ainda
-                # recebe o link antigo, com o texto dele.
-                link = ouvidoria_nucleo.link_do_caso_no_modulo(supabase, notificacao["manifestacao_id"])
-                link_no_modulo = link is not None
-                if link is None:
-                    link = ouvidoria_acionamentos.emitir_link(supabase, ciencia)
-        assunto, html, texto = _montar(
-            supabase, notificacao, manifestacao, agora, feriados, link=link, link_no_modulo=link_no_modulo
-        )
-        # Endereço de gente de fora não entra no log da aplicação: ele sairia ao
-        # lado do assunto, que carrega o protocolo, e o par diria a quem lê o log
-        # do container QUEM abriu cada caso (issue #493). Quem responde é o
-        # `papel_destinatario` da própria linha, e não uma lista de gatilhos: com
-        # a lista, o retorno novo ao manifestante nascia vazando até alguém
-        # lembrar de cadastrá-lo (issue #547).
-        if destinatario_e_o_manifestante(notificacao.get("papel_destinatario")):
-            entregue = _enviar_email(notificacao["destinatario_email"], assunto, html, texto, endereco_fora_do_log=True)
-        else:
-            # O envio interno continua com a chamada de quatro argumentos, e não
-            # com `endereco_fora_do_log=False`: é a forma que os dublês de email
-            # do app inteiro reproduzem, e mudá-la aqui quebraria mais de duas
-            # centenas de testes sem trocar uma linha de comportamento.
-            entregue = _enviar_email(notificacao["destinatario_email"], assunto, html, texto)
-        erro = None if entregue else "O provedor de email recusou a mensagem"
-    except Exception as exc:  # noqa: BLE001
-        entregue = False
-        erro = str(exc)[:300]
 
-    if entregue:
-        marcada = _marcar(
-            supabase,
-            notificacao["id"],
-            {"status": ENVIADA, "enviada_em": agora.isoformat(), "tentativas": notificacao.get("tentativas", 0) + 1},
-        )
-        if not marcada:
-            # O email saiu e a linha ficou em `enviando`. É de propósito que ela
-            # não volte para `agendada`: o job a pegaria de novo e o setor
-            # receberia a mesma cobrança. Fica visível no caso, com o botão de
-            # reenvio, para a Ouvidoria decidir.
-            logger.error(
-                "[Ouvidoria] A notificação %s foi entregue mas ficou em %s: o registro não confirma o envio",
-                notificacao["id"],
-                ENVIANDO,
-            )
-        return True
+def _pela_fila(supabase, agora: dt.datetime, feriados: frozenset[dt.date]) -> dict:
+    """O que a Ouvidoria entrega à Fila: como montar o aviso e o alerta."""
+    return {
+        "montar": lambda linha: _email(supabase, linha, agora, feriados),
+        "alerta": alerta_da_falha,
+    }
 
-    tentativas = notificacao.get("tentativas", 0) + 1
-    proxima = proxima_tentativa(agora, tentativas)
-    # A linha está reivindicada: devolver para a fila é explícito, e só acontece
-    # enquanto há tentativa sobrando.
-    mudanca = {"tentativas": tentativas, "ultimo_erro": erro, "status": FALHA if proxima is None else AGENDADA}
-    if proxima is not None:
-        mudanca["enviar_a_partir_de"] = proxima.isoformat()
-    if not _marcar(supabase, notificacao["id"], mudanca):
-        logger.error(
-            "[Ouvidoria] A notificação %s falhou no envio e ficou em %s: reenvio manual pela Ouvidoria",
-            notificacao["id"],
-            ENVIANDO,
-        )
-    if proxima is None:
-        alertar_admin_tecnico(supabase, {**notificacao, **mudanca})
-    return False
+
+def despachar(supabase, notificacao: dict, agora: dt.datetime, feriados: frozenset[dt.date]) -> bool:
+    """Tenta entregar uma notificação agendada, pela Fila de avisos. Devolve se
+    saiu."""
+    desfecho = fila_de_avisos.despachar(
+        supabase,
+        NOTIFICACOES,
+        notificacao,
+        agora,
+        **_pela_fila(supabase, agora, feriados),
+    )
+    return desfecho == ENVIADA
 
 
 def despachar_agora_se_puder(supabase, notificacao: dict | None, agora: dt.datetime, feriados) -> bool:
     """Entrega já, quando a janela permite. Fora dela a notificação fica na
     fila e o job periódico a leva no primeiro instante de expediente."""
-    if not notificacao:
-        return False
-    quando = notificacao.get("enviar_a_partir_de")
-    if quando and dt.datetime.fromisoformat(str(quando)) > agora:
-        return False
-    return despachar(supabase, notificacao, agora, feriados)
+    desfecho = fila_de_avisos.despachar_se_puder(
+        supabase,
+        NOTIFICACOES,
+        notificacao,
+        agora,
+        **_pela_fila(supabase, agora, feriados),
+    )
+    return desfecho == ENVIADA
 
 
 def despachar_pendentes(supabase, agora: dt.datetime, feriados: frozenset[dt.date]) -> int:
-    """Varre a fila e entrega o que já pode sair. Idempotente: o que saiu está
-    marcado como enviada e não é lido de novo."""
-    try:
-        result = (
-            supabase.table("ouvidoria_notificacoes")
-            .select(CAMPOS_NOTIFICACAO)
-            .eq("status", AGENDADA)
-            .lte("enviar_a_partir_de", agora.isoformat())
-            .order("enviar_a_partir_de")
-            .execute()
-        )
-    except Exception:
-        logger.error("[Ouvidoria] Falha ao ler a fila de notificações")
-        return 0
-
-    return sum(1 for linha in (result.data or []) if despachar(supabase, linha, agora, feriados))
+    """O job: entrega pela Fila de avisos o que já pode sair e devolve quantas
+    saíram. Idempotente: o que saiu está marcado como enviada e não é lido de
+    novo."""
+    resultado = fila_de_avisos.despachar_pendentes(
+        supabase,
+        NOTIFICACOES,
+        agora,
+        **_pela_fila(supabase, agora, feriados),
+    )
+    return resultado["enviados"]

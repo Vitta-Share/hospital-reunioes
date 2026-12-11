@@ -28,8 +28,8 @@ from supabase import Client
 
 from app.dependencies import get_supabase_client
 from app.limiter import limiter
+from app.services import relogio
 from app.services.conduta import assinaturas, membros
-from app.services.conduta.acesso import hoje_em_sao_paulo
 from app.services.conduta.portao import portao_do_cadastro, portao_dos_membros
 
 logger = logging.getLogger(__name__)
@@ -74,7 +74,7 @@ async def listar_membros(
     return {
         "data": data.isoformat() if data else None,
         "pode_cadastrar": me["pode_cadastrar"],
-        "membros": membros.linhas_da_tela(supabase, lista, hoje_em_sao_paulo()),
+        "membros": membros.linhas_da_tela(supabase, lista, relogio.hoje()),
     }
 
 
@@ -156,7 +156,7 @@ async def incluir_membro(
         .execute()
         .data
     )[0]
-    hoje = hoje_em_sao_paulo()
+    hoje = relogio.hoje()
     cadeira = membros.CADEIRAS[body.papel]
     avisados = membros.mudanca_no_comite(
         supabase,
@@ -219,7 +219,7 @@ async def reconsultar_termo(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="A assinatura eletrônica não respondeu. Tente de novo em instantes.",
         ) from erro
-    hoje = hoje_em_sao_paulo()
+    hoje = relogio.hoje()
     return membros.linhas_da_tela(supabase, [membros.participacao(supabase, comite_id, participacao_id)], hoje)[0]
 
 
@@ -238,7 +238,7 @@ async def reenviar_termo(
     if atual.get("encerrada_em"):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Esta participação já foi encerrada")
     aviso = await run_in_threadpool(_enviar_termo, assinaturas.reenviar_termo_de_posse, supabase, atual)
-    hoje = hoje_em_sao_paulo()
+    hoje = relogio.hoje()
     linha = membros.linhas_da_tela(supabase, [membros.participacao(supabase, comite_id, participacao_id)], hoje)[0]
     return {**linha, "aviso_termo": aviso}
 
@@ -261,7 +261,7 @@ async def encerrar_membro(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Participação não encontrada")
     if atual.get("encerrada_em"):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Esta participação já foi encerrada")
-    hoje = hoje_em_sao_paulo()
+    hoje = relogio.hoje()
     dia = body.data or hoje
     inicio = str(atual["vigencia_inicio"])[:10]
     # Antes do início, encerrar desfaz a inclusão: a Participação que ainda

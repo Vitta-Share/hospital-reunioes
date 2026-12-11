@@ -76,8 +76,10 @@ import copy
 import threading
 from collections.abc import Callable, Hashable, Iterable
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
+
+from app.services import relogio as relogio_do_hospital
 
 # A hora do cache: o número vale 60 minutos, como na Central antiga. A tela
 # aberta relê quando o número faz 1 hora, pela leitura comum (issue #858).
@@ -88,11 +90,6 @@ TTL = timedelta(hours=1)
 # isso, com a fonte fora e o número vencido, toda leitura ia bater nela de novo.
 # O Atualizar agora não espera.
 ESPERA_DEPOIS_DE_FALHA = timedelta(minutes=5)
-
-
-def agora_utc() -> datetime:
-    """O relógio do cache, isolado para os testes o controlarem."""
-    return datetime.now(UTC)
 
 
 @dataclass(frozen=True)
@@ -146,14 +143,14 @@ class _Falha:
 class CacheComFrescor:
     """O cache de uma hora com o registro de frescor de cada chave.
 
-    `relogio` existe para os testes; o do processo é `agora_utc`.
+    `relogio` existe para os testes; o do processo é o relógio do hospital (`relogio.agora`).
     """
 
     def __init__(self, ttl: timedelta = TTL, relogio: Callable[[], datetime] | None = None):
         self._ttl = ttl
         # Procurado a cada leitura, e não guardado na construção: é assim que o
-        # teste troca o relógio da instância do processo (`agora_utc`).
-        self._relogio = relogio or (lambda: agora_utc())
+        # teste para o relógio do hospital pela fixture `relogio_parado`.
+        self._relogio = relogio or (lambda: relogio_do_hospital.agora())
         self._guardados: dict[Hashable, _Guardado] = {}
         # A ida à fonte que está no ar, por chave: quem chega a espera.
         self._no_ar: dict[Hashable, threading.Event] = {}

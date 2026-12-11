@@ -28,13 +28,13 @@ from app.config import settings  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.routers import conduta_comite, conduta_publico  # noqa: E402
-from app.services.conduta.acesso import hoje_em_sao_paulo  # noqa: E402
+from app.services import relogio  # noqa: E402
 
 ROTA = "/api/comite-de-conduta/configuracoes"
 ROTA_PUBLICA = "/api/conduta/textos"
 RECUSA = {"detail": "Sem acesso a este conteúdo do Canal de Conduta"}
 
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 COMITE = {"id": "col-conduta", "slug": "conduta", "nome": "Comitê de Conduta"}
 
 AVISO_3 = (

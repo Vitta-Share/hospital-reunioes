@@ -15,6 +15,7 @@ import logging
 import re
 from collections.abc import Callable
 
+from app.services import acesso_a_dados
 from app.services.quadro_classificacao import ACAO, tipo_da_linha
 from app.services.resolucao_service import PARA_TODOS, montar_candidatos, por_pessoa, resolver_quadro
 
@@ -92,14 +93,6 @@ def _normalizar_prazo(prazo_raw: str | None) -> str | None:
     return None
 
 
-def _e_conflito_unicidade(e: Exception) -> bool:
-    """Detecta violação de unicidade do Postgres (23505) vinda do PostgREST."""
-    if getattr(e, "code", None) == "23505":
-        return True
-    msg = str(e)
-    return "23505" in msg or "duplicate key" in msg.lower()
-
-
 def _chaves_ocupadas(supabase, id_reuniao: str) -> set[tuple]:
     rows = (
         supabase.table("pendencias").select("quadro_pos, responsavel_id").eq("id_reuniao", id_reuniao).execute().data
@@ -159,10 +152,10 @@ def _inserir_pendencias(supabase, id_reuniao: str, itens: list[dict]) -> list[di
             {"status": "PENDENTE", **item, "id_acao": f"A{last_num + i + 1:03d}"} for i, item in enumerate(restantes)
         ]
         try:
-            supabase.table("pendencias").insert(batch).execute()
+            acesso_a_dados.executar(supabase.table("pendencias").insert(batch))
             return batch
-        except Exception as e:
-            if not _e_conflito_unicidade(e) or tentativa == _MAX_TENTATIVAS_INSERT:
+        except acesso_a_dados.Conflito as e:
+            if tentativa == _MAX_TENTATIVAS_INSERT:
                 raise
             logger.warning(
                 f"[PendenciaService] Conflito de unicidade na tentativa {tentativa} para {id_reuniao} "

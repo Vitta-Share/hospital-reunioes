@@ -2,7 +2,7 @@
 
 import type { ButtonHTMLAttributes, MouseEvent } from "react";
 
-import { ANEL_MOSTRADO, ANEL_NO_FOCO } from "./anelDeFoco";
+import { ANEL_MOSTRADO, ANEL_MOSTRADO_SOBRE_A_MARCA, ANEL_NO_FOCO, ANEL_NO_FOCO_SOBRE_A_MARCA } from "./anelDeFoco";
 
 /**
  * O botão do design system do hospital (issue #2391, ADR 0118), feito à mão
@@ -14,7 +14,15 @@ import { ANEL_MOSTRADO, ANEL_NO_FOCO } from "./anelDeFoco";
  * gera a classe que encontra literal no código.
  */
 
-export type VarianteDoBotao = "cheio" | "contorno" | "texto" | "destrutivo";
+/**
+ * `clara` e `vidro` só vão sobre a faixa azul do topo (issue #2464,
+ * `PLATAFORMA.md` 3.4): a principal é branca com texto em azul-escuro; a de
+ * apoio, branco translúcido com contorno claro.
+ */
+export type VarianteDoBotao = "cheio" | "contorno" | "texto" | "destrutivo" | "clara" | "vidro";
+
+/** As variantes que ficam sobre o azul: o anel do foco é o claro. */
+const SOBRE_A_MARCA: ReadonlySet<VarianteDoBotao> = new Set(["clara", "vidro"]);
 
 /** `linha` é o botão de 32 px da linha de lista; `celular`, o de 48 px fixo. */
 export type TamanhoDoBotao = "padrao" | "linha" | "celular";
@@ -74,6 +82,26 @@ const PINTURA: Record<VarianteDoBotao, Pintura> = {
     aoPassar: "hover:bg-[var(--cor-critico-fundo)] hover:border-[color:var(--cor-critico-texto)]",
     aoPressionar: "active:bg-[var(--cor-critico-fundo-pressionado)] active:border-[color:var(--cor-critico-texto)]",
   },
+  // `.cab-modulo .btn.claro` do `hsm.css`.
+  clara: {
+    texto: "text-[color:var(--marinho-900)]",
+    padrao: "bg-[var(--branco)] border-[color:var(--branco)]",
+    hover: "bg-[var(--cor-acao-suave-hover)] border-[color:var(--cor-acao-suave-hover)]",
+    pressionado: "bg-[var(--cor-acao-suave-pressionado)] border-[color:var(--cor-acao-suave-pressionado)]",
+    aoPassar: "hover:bg-[var(--cor-acao-suave-hover)] hover:border-[color:var(--cor-acao-suave-hover)]",
+    aoPressionar:
+      "active:bg-[var(--cor-acao-suave-pressionado)] active:border-[color:var(--cor-acao-suave-pressionado)]",
+  },
+  // `.cab-modulo .btn.vidro` do `hsm.css`: o pressionado repete o hover, o
+  // degrau mais forte que a faixa tem.
+  vidro: {
+    texto: "text-[color:var(--cor-texto-sobre-marca)]",
+    padrao: "bg-[var(--cor-realce-sobre-marca)] border-[color:var(--cor-borda-sobre-marca)]",
+    hover: "bg-[var(--cor-borda-sobre-marca)] border-[color:var(--cor-borda-sobre-marca)]",
+    pressionado: "bg-[var(--cor-borda-sobre-marca)] border-[color:var(--cor-borda-sobre-marca)]",
+    aoPassar: "hover:bg-[var(--cor-borda-sobre-marca)] hover:border-[color:var(--cor-borda-sobre-marca)]",
+    aoPressionar: "active:bg-[var(--cor-borda-sobre-marca)] active:border-[color:var(--cor-borda-sobre-marca)]",
+  },
 };
 
 const DESABILITADO =
@@ -106,6 +134,33 @@ function pinturaDoEstado(
   return `${pintura.texto} ${fundo} ${pintura.aoPassar} ${pintura.aoPressionar} cursor-pointer`;
 }
 
+/**
+ * As classes do botão, para o link com cara de botão (o "Abrir" que é
+ * `<a href>` de verdade e abre em outra aba com Ctrl ou Cmd): a mesma forma e
+ * a mesma pintura, sem copiar o mapa. Vinda dos PRs das telas (#2449, #2452).
+ */
+export function classeDoBotao({
+  variante = "cheio",
+  tamanho = "padrao",
+  desabilitado = false,
+  carregando = false,
+  mostrarEstado,
+  className = "",
+}: Pick<BotaoProps, "variante" | "tamanho" | "desabilitado" | "carregando" | "mostrarEstado" | "className"> = {}): string {
+  const sobreAMarca = SOBRE_A_MARCA.has(variante);
+  return [
+    BASE,
+    MEDIDA[tamanho],
+    NO_CELULAR,
+    pinturaDoEstado(PINTURA[variante], { desabilitado, carregando, mostrarEstado }),
+    sobreAMarca ? ANEL_NO_FOCO_SOBRE_A_MARCA : ANEL_NO_FOCO,
+    mostrarEstado === "foco" ? (sobreAMarca ? ANEL_MOSTRADO_SOBRE_A_MARCA : ANEL_MOSTRADO) : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function Botao({
   variante = "cheio",
   tamanho = "padrao",
@@ -119,17 +174,7 @@ export function Botao({
   ...resto
 }: BotaoProps) {
   const travado = desabilitado || carregando;
-  const classe = [
-    BASE,
-    MEDIDA[tamanho],
-    NO_CELULAR,
-    pinturaDoEstado(PINTURA[variante], { desabilitado, carregando, mostrarEstado }),
-    ANEL_NO_FOCO,
-    mostrarEstado === "foco" ? ANEL_MOSTRADO : "",
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const classe = classeDoBotao({ variante, tamanho, desabilitado, carregando, mostrarEstado, className });
 
   function aoClicar(evento: MouseEvent<HTMLButtonElement>) {
     if (travado) {

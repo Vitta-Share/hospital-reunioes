@@ -8,7 +8,7 @@ não alcança nenhuma das duas (ADR 0095, decisão 4).
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -17,8 +17,8 @@ from supabase import Client
 
 from app.dependencies import get_supabase_client, require_recurso_nsp
 from app.limiter import limiter
+from app.services import relogio
 from app.services.seguranca_do_paciente import agenda
-from app.services.seguranca_do_paciente.permissao import hoje_em_sao_paulo
 
 router = APIRouter(prefix="/nsp/agenda", tags=["seguranca-do-paciente"])
 
@@ -107,7 +107,7 @@ async def editar_evento(
         raise HTTPException(status_code=404, detail="Evento não encontrado")
     if not campos:
         return existe[0]
-    campos["updated_at"] = datetime.now().astimezone()
+    campos["updated_at"] = relogio.agora().astimezone()
     gravavel = _gravavel(campos)
     atualizado = supabase.table(agenda.TABELA).update(gravavel).eq("id", item_id).execute().data[0]
     # A data mudou antes do resultado: o lembrete da data antiga se encerra,
@@ -142,10 +142,10 @@ async def registrar_resultado(
             supabase,
             item_id,
             resultado=resultado,
-            realizada_em=corpo.realizada_em or hoje_em_sao_paulo(),
+            realizada_em=corpo.realizada_em or relogio.hoje(),
             autor_id=me.get("id"),
             autor_nome=me.get("nome_completo"),
-            agora=datetime.now().astimezone(),
+            agora=relogio.agora().astimezone(),
         )
     except agenda.EventoNaoEncontradoError:
         raise HTTPException(status_code=404, detail="Evento não encontrado") from None

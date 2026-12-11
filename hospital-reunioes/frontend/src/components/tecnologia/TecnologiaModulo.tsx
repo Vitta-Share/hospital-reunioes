@@ -19,10 +19,13 @@
 import { useState } from "react";
 import { Cpu } from "lucide-react";
 
+import { Abas } from "@/components/ui/Abas";
 import { useAuth } from "@/hooks/useAuth";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 import { ConversasDaTecnologia } from "./ConversasDaTecnologia";
 import { EntregasDaTecnologia } from "./EntregasDaTecnologia";
+import { ModuloDaTecnologia } from "./ModuloDaTecnologia";
 
 type Aba = "quadro" | "entregas";
 
@@ -33,6 +36,7 @@ export const ABAS: { id: Aba; rotulo: string }[] = [
 
 export function TecnologiaModulo({ demandaInicial = null }: { demandaInicial?: string | null }) {
   const { token } = useAuth();
+  const visualNovo = useVisualNovo();
   const [aba, setAba] = useState<Aba>("quadro");
   /** As Entregas só pedem ao servidor quando abertas pela primeira vez. */
   const [entregasAbertas, setEntregasAbertas] = useState(false);
@@ -43,49 +47,55 @@ export function TecnologiaModulo({ demandaInicial = null }: { demandaInicial?: s
   }
 
   return (
-    <div className="animate-fade-in-up space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="p-2 rounded-xl bg-primary/10 text-primary">
-          <Cpu className="w-6 h-6" />
+    <ModuloDaTecnologia>
+      <div className="animate-fade-in-up space-y-6">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-primary/10 text-primary">
+            <Cpu className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-text">Tecnologia</h1>
+            <p className="text-sm text-text-secondary">
+              Acompanhe a fase de cada pedido e o que a Vitta já entregou.
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold text-text">Tecnologia</h1>
-          <p className="text-sm text-text-secondary">
-            Acompanhe a fase de cada pedido e o que a Vitta já entregou.
-          </p>
-        </div>
-      </div>
 
-      <div className="flex flex-wrap gap-1 border-b border-border" role="tablist" aria-label="Tecnologia">
-        {ABAS.map((a) => (
-          <button
-            key={a.id}
-            type="button"
-            role="tab"
-            aria-selected={aba === a.id}
-            onClick={() => escolher(a.id)}
-            className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors ${
-              aba === a.id ? "border-primary text-primary" : "border-transparent text-text-secondary hover:text-text"
-            }`}
-          >
-            {a.rotulo}
-          </button>
-        ))}
-      </div>
+        {visualNovo ? (
+          <Abas rotulo="Tecnologia" abas={ABAS} ativa={aba} aoTrocar={(id) => escolher(id as Aba)} />
+        ) : (
+          <div className="flex flex-wrap gap-1 border-b border-border" role="tablist" aria-label="Tecnologia">
+            {ABAS.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                role="tab"
+                aria-selected={aba === a.id}
+                onClick={() => escolher(a.id)}
+                className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors ${
+                  aba === a.id ? "border-primary text-primary" : "border-transparent text-text-secondary hover:text-text"
+                }`}
+              >
+                {a.rotulo}
+              </button>
+            ))}
+          </div>
+        )}
 
-      {/* O Quadro fica montado atrás da aba: trocar de aba não perde os filtros. */}
-      <div role="tabpanel" aria-label="Quadro" hidden={aba !== "quadro"}>
-        <ConversasDaTecnologia
-          token={token}
-          demandaInicial={demandaInicial}
-          onVerEntregas={() => escolher("entregas")}
-        />
-      </div>
-      {entregasAbertas && (
-        <div role="tabpanel" aria-label="Entregas" hidden={aba !== "entregas"}>
-          <EntregasDaTecnologia token={token} />
+        {/* O Quadro fica montado atrás da aba: trocar de aba não perde os filtros. */}
+        <div role="tabpanel" aria-label="Quadro" hidden={aba !== "quadro"}>
+          <ConversasDaTecnologia
+            token={token}
+            demandaInicial={demandaInicial}
+            onVerEntregas={() => escolher("entregas")}
+          />
         </div>
-      )}
-    </div>
+        {entregasAbertas && (
+          <div role="tabpanel" aria-label="Entregas" hidden={aba !== "entregas"}>
+            <EntregasDaTecnologia token={token} />
+          </div>
+        )}
+      </div>
+    </ModuloDaTecnologia>
   );
 }

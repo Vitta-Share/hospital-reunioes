@@ -235,6 +235,7 @@ def enviar(
     agora: dt.datetime,
     feriados: frozenset[dt.date],
     tarefas=None,
+    dados_minimos=None,
 ) -> dict | None:
     """Manda o caso ao Núcleo: grava a ciência, a decisão e o selo, deixa o
     fato na trilha e põe o email na fila. Devolve a ciência, ou None quando ela
@@ -257,7 +258,7 @@ def enviar(
     # A notificação do Núcleo nasce antes da ciência (issue #1997): a nova
     # tentativa de um envio que parou depois dela reusa a que ficou, e o email
     # da ciência já encontra o caso no módulo.
-    notificacao_do_nucleo = criar_a_notificacao_do_nucleo(supabase, caso["id"], agora)
+    notificacao_do_nucleo = criar_a_notificacao_do_nucleo(supabase, caso["id"], agora, dados_minimos)
     if tarefas is not None and notificacao_do_nucleo.get("nasceu"):
         from app.services.seguranca_do_paciente import agente_de_triagem
 
@@ -327,17 +328,21 @@ def enviar(
 # integral, a justificativa técnica, o setor por id e quando foi. Fechado
 # campo a campo: nada de quem manifestou é lido aqui.
 _CAMPOS_DA_NOTIFICACAO = (
-    "id, relato_integral, nsp_justificativa_tecnica, setor_id, data_ocorrencia, periodo, hora_aprox, data_abertura"
+    "id, relato_integral, nsp_justificativa_tecnica, setor_id, data_ocorrencia, periodo, hora_aprox"
 )
-# Os turnos do formulário do Núcleo. A madrugada da Ouvidoria não tem par lá.
-_TURNOS_DO_NUCLEO = ("manha", "tarde", "noite")
+# Os plantões que o Núcleo guarda, com a madrugada da Ouvidoria (issue #2531).
+_TURNOS_DO_NUCLEO = ("manha", "tarde", "noite", "madrugada")
 
 
-def criar_a_notificacao_do_nucleo(supabase, manifestacao_id: str, agora: dt.datetime) -> dict:
+def criar_a_notificacao_do_nucleo(supabase, manifestacao_id: str, agora: dt.datetime, dados_minimos=None) -> dict:
     """O caso vira a notificação de origem Ouvidoria no módulo do Núcleo.
-    Devolve o id, o protocolo e se ela nasceu agora. Sem a data da ocorrência, vale a data em
-    que a manifestação foi aberta, que é quando o hospital soube."""
-    from app.services.ouvidoria_prazos import FUSO
+    Devolve o id, o protocolo e se ela nasceu agora. Sem a data da ocorrência,
+    a notificação fica sem data, marcada como não informada: a data de
+    abertura nunca entra no lugar dela (issue #2531).
+
+    `dados_minimos` é a conferência do Encaminhar (issue #2369, ADR 0125): o
+    paciente vai ao Paciente da notificação, e o que o ouvidor completou ou
+    marcou como não informado, com o motivo, vai junto."""
     from app.services.seguranca_do_paciente import notificacoes as notificacoes_do_nucleo
 
     lido = (
@@ -355,11 +360,10 @@ def criar_a_notificacao_do_nucleo(supabase, manifestacao_id: str, agora: dt.date
         relato=caso.get("relato_integral"),
         justificativa_tecnica=caso.get("nsp_justificativa_tecnica"),
         setor_id=caso.get("setor_id"),
-        data_ocorrencia=str(
-            caso.get("data_ocorrencia") or caso.get("data_abertura") or agora.astimezone(FUSO).date().isoformat()
-        ),
+        data_ocorrencia=str(caso["data_ocorrencia"]) if caso.get("data_ocorrencia") else None,
         turno=periodo if periodo in _TURNOS_DO_NUCLEO else None,
         hora_aproximada=caso.get("hora_aprox"),
+        dados_minimos=dados_minimos,
     )
 
 

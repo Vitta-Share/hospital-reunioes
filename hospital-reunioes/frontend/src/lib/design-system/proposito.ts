@@ -15,6 +15,9 @@ export const PROPOSITO_DO_MODULO = {
   inicio: "Crescer juntos.",
   reunioes: "Crescer juntos.",
   pendencias: "Crescer juntos.",
+  // Pendências e Rotinas na seção Meu trabalho (issue #2406): é o que cada
+  // pessoa faz com o próprio prazo, e as capturas do diretor dizem "Agir certo.".
+  "meu-trabalho": "Agir certo.",
   ouvidoria: "Cuidar bem.",
   "seguranca-do-paciente": "Cuidar bem.",
   pops: "Cuidar bem.",

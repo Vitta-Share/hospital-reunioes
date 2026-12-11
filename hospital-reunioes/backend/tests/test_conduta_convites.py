@@ -43,16 +43,19 @@ from app.dependencies import (  # noqa: E402
 )
 from app.limiter import limiter  # noqa: E402
 from app.routers import conduta_comite, conduta_convites, webhooks  # noqa: E402
-from app.services import auth_provisioning, clicksign_service  # noqa: E402
+from app.services import (  # noqa: E402
+    auth_provisioning,
+    clicksign_service,
+    relogio,  # noqa: E402
+)
 from app.services.conduta import assinaturas, casos, convites, trilha  # noqa: E402
-from app.services.conduta.acesso import hoje_em_sao_paulo  # noqa: E402
 
 ROTA_DOS_CASOS = "/api/comite-de-conduta/casos"
 RELATO = "O encarregado da manutenção ameaçou demitir quem reclamasse das horas extras."
 RECUSA = {"detail": "Sem acesso a este conteúdo do Canal de Conduta"}
 SEGREDO_DO_WEBHOOK = "segredo-de-teste-do-webhook"
 
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 COMITE = {"id": "col-conduta", "slug": "conduta", "nome": "Comitê de Conduta"}
 
 
@@ -69,7 +72,7 @@ class _ClickSign:
         self.documentos: list[bytes] = []
         self._n = 0
 
-    def create_envelope(self, nome):
+    def create_envelope(self, nome, pasta=None):
         self._n += 1
         self.chamadas.append(("create_envelope", nome))
         return f"env-{self._n}"
@@ -148,7 +151,7 @@ def logins(monkeypatch) -> list[dict]:
 
 
 @pytest.fixture(autouse=True)
-def emails(monkeypatch) -> list[dict]:
+def emails(monkeypatch, transporte_falso) -> list[dict]:
     """Todo e-mail que o módulo manda, com destinatário, assunto e corpo."""
     enviados: list[dict] = []
 
@@ -156,7 +159,7 @@ def emails(monkeypatch) -> list[dict]:
         enviados.append({"para": destinatario, "assunto": assunto, "html": html, "texto": texto})
         return True
 
-    monkeypatch.setattr(convites, "_enviar_email", _enviar)
+    transporte_falso.responde(_enviar)
     return enviados
 
 
@@ -164,6 +167,7 @@ def emails(monkeypatch) -> list[dict]:
 def _ambiente(monkeypatch):
     limiter._storage.reset()
     monkeypatch.setattr(settings, "conduta_chave_cifra", base64.b64encode(secrets.token_bytes(32)).decode())
+    monkeypatch.setattr(settings, "clicksign_pasta_conduta", "pasta-do-comite")
     monkeypatch.setattr(settings, "clicksign_webhook_secret", SEGREDO_DO_WEBHOOK)
     monkeypatch.setattr(assinaturas.storage, "upload_private", lambda *_a, **_kw: True)
     yield

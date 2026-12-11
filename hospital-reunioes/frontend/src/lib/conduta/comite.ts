@@ -16,6 +16,7 @@ import type { VerificacaoDeRetaliacao } from "@/lib/conduta/retaliacao";
 import type { MedidaERetorno } from "@/lib/conduta/retorno";
 import type { TrilhaDoCaso } from "@/lib/conduta/trilha";
 import type { Trava, Votacao } from "@/lib/conduta/voto";
+import type { NivelDoPrazo } from "@/components/ui/SeloDeSituacao";
 import { createClient } from "@/lib/supabase/client";
 import type { SugestaoDoAgente } from "@/lib/conduta/sugestao";
 
@@ -23,7 +24,16 @@ export type Rito = "encaminhamento" | "rapido" | "completo" | "especial";
 export type Escopo = "dentro" | "fora" | "misto";
 export type Situacao = "em_triagem" | "em_andamento" | "encerrado";
 
-export interface ItemDaMinhaVez {
+/**
+ * O selo da linha, como o servidor calculou (issue #2390, ADR 0118): o Nível
+ * do prazo de 0 a 5 e o rótulo curto. A tela não recalcula.
+ */
+export interface SeloDoServidor {
+  nivel_do_prazo?: NivelDoPrazo;
+  rotulo_do_selo?: string;
+}
+
+export interface ItemDaMinhaVez extends SeloDoServidor {
   id: string;
   protocolo: string;
   etapa: string | null;
@@ -34,7 +44,7 @@ export interface ItemDaMinhaVez {
   faltam_dias: number | null;
 }
 
-export interface CasoDaLista {
+export interface CasoDaLista extends SeloDoServidor {
   id: string;
   protocolo: string;
   etapa: string | null;
@@ -253,6 +263,27 @@ export function textoDoPrazo(faltam: number | null, encerrado = false): string {
   if (faltam === 1) return "Falta 1 dia";
   if (faltam === 0) return "Vence hoje";
   return faltam === -1 ? "Venceu há 1 dia" : `Venceu há ${-faltam} dias`;
+}
+
+/**
+ * O verbo do botão da linha de MINHA VEZ (issue #2410, `PLATAFORMA.md` 4.7):
+ * um verbo só, para caber na largura enxuta do botão. A ação inteira, como o
+ * servidor escreve ("Verificar se houve retaliação (60 dias)"), fica no
+ * contexto da linha. Ação que a tela não conhece abre o caso.
+ */
+const VERBOS_DAS_ACOES: [prefixo: string, verbo: string][] = [
+  ["Confirmar a triagem", "Confirmar"],
+  ["Conferir a triagem", "Conferir"],
+  ["Decidir a contestação", "Decidir"],
+  ["Enviar a orientação", "Orientar"],
+  ["Apurar o caso", "Apurar"],
+  ["Enviar à Direção", "Encaminhar"],
+  ["Preparar o retorno", "Preparar"],
+  ["Verificar se houve retaliação", "Verificar"],
+];
+
+export function verboDaAcao(acao: string): string {
+  return VERBOS_DAS_ACOES.find(([prefixo]) => acao.startsWith(prefixo))?.[1] ?? "Abrir";
 }
 
 export async function chamarComite<T>(caminho: string, opcoes: { method?: string; body?: unknown } = {}): Promise<T> {

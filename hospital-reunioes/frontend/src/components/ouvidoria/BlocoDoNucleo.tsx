@@ -19,6 +19,8 @@ import {
   SELO_DO_NUCLEO,
   type CamposDoNucleo,
 } from "@/lib/ouvidoria/nucleo";
+import { conferirDadosMinimos, type CampoQueFalta, type DadosMinimos } from "@/lib/ouvidoria/dados-minimos";
+import { CompletarParaEncaminhar } from "./CompletarParaEncaminhar";
 
 const FALHA = "Não foi possível enviar o caso ao Núcleo agora. Tente novamente.";
 
@@ -33,22 +35,41 @@ export function BlocoDoNucleo({ caso, token, onEnviado }: BlocoDoNucleoProps) {
   const [confirmando, setConfirmando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  // Os Dados mínimos que faltam (issue #2369): com eles, a janela COMPLETAR
+  // PARA ENCAMINHAR aparece no lugar da confirmação.
+  const [faltando, setFaltando] = useState<CampoQueFalta[] | null>(null);
 
   const comONucleo = estaComONucleo(caso);
   const alerta = pedeDecisaoDoNucleo(caso);
   const descartado = caso.nsp_decisao === "descartado";
 
-  async function enviar() {
+  /** O envio manual passa pela mesma conferência da validação (ADR 0125, decisão 1). */
+  async function conferirEEnviar() {
+    if (!token) return;
+    setEnviando(true);
+    setErro(null);
+    const faltam = await conferirDadosMinimos(caso.id, token);
+    if (faltam && faltam.length > 0) {
+      setFaltando(faltam);
+      setEnviando(false);
+      return;
+    }
+    await enviar(null);
+  }
+
+  async function enviar(dadosMinimos: DadosMinimos | null) {
     if (!token) return;
     setEnviando(true);
     setErro(null);
     try {
       const res = await fetch(`/api/ouvidoria/manifestacoes/${caso.id}/nsp`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(dadosMinimos ? { dados_minimos: dadosMinimos } : {}),
       });
       if (res.ok) {
         setConfirmando(false);
+        setFaltando(null);
         onEnviado();
         return;
       }
@@ -121,6 +142,15 @@ export function BlocoDoNucleo({ caso, token, onEnviado }: BlocoDoNucleoProps) {
               <ShieldAlert className="w-3.5 h-3.5" />
               Enviar ao NSP
             </button>
+          ) : faltando ? (
+            <div className="w-full">
+              <CompletarParaEncaminhar
+                faltando={faltando}
+                enviando={enviando}
+                onEncaminhar={(dados) => void enviar(dados)}
+                onCancelar={() => setFaltando(null)}
+              />
+            </div>
           ) : (
             <div className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 space-y-2">
               <p>
@@ -130,7 +160,7 @@ export function BlocoDoNucleo({ caso, token, onEnviado }: BlocoDoNucleoProps) {
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => void enviar()}
+                  onClick={() => void conferirEEnviar()}
                   disabled={enviando}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wide bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-60 transition-colors"
                 >

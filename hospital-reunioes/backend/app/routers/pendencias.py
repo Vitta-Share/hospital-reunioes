@@ -22,7 +22,7 @@ from app.models.schemas import (
     PendenciaResponse,
     PendenciaStats,
 )
-from app.services import fotografia_do_painel, painel_reunioes, pendencia_anexo
+from app.services import fotografia_do_painel, painel_reunioes, pendencia_anexo, relogio
 from app.services.feriados import carregar_feriados
 from app.services.painel_reunioes import FiltrosDoPainel, PainelDeReunioes, montar_painel
 from app.services.pendencia_acao import agir
@@ -46,6 +46,7 @@ from app.services.pendencias_consulta import (
     ids_repactuados,
     no_recorte,
 )
+from app.services.pendencias_numeros import com_os_campos_da_linha, numeros_do_modulo
 from app.utils.query_params import parse_csv_param
 
 router = APIRouter(
@@ -124,7 +125,9 @@ async def get_pendencias_stats(
     recorte = await get_recorte_das_pendencias(current_user, supabase)
     query = no_recorte(
         supabase.table("pendencias")
-        .select("id_acao, status, responsavel_id, prazo, id_reuniao, co_responsavel_id")
+        .select(
+            recorte.colunas("id_acao, descricao_acao, status, responsavel_id, prazo, id_reuniao, co_responsavel_id")
+        )
         .is_("deleted_at", "null")
         .not_.is_("id_reuniao", "null"),
         recorte,
@@ -215,7 +218,11 @@ async def get_pendencias_stats(
         elif s == "REPACTUADA":
             stats.repactuada += 1
     stats.total = len(rows)
-    return stats
+    # A faixa e os cartões do visual novo (issue #2406), no mesmo recorte.
+    numeros = numeros_do_modulo(
+        supabase, rows, participante_id=(me or {}).get("id"), hoje=hoje, agora=agora_em_brasilia()
+    )
+    return stats.model_copy(update=numeros)
 
 
 @router.get("/painel", response_model=PainelDeReunioes)
@@ -255,12 +262,12 @@ async def get_painel(
         prazo_de=prazo_de,
         prazo_ate=prazo_ate,
     )
-    hoje = hoje_em_brasilia()
+    hoje = relogio.hoje()
     painel = montar_painel(
         supabase,
         recorte,
         hoje=hoje,
-        agora=painel_reunioes.agora_utc(),
+        agora=relogio.agora(),
         filtros=filtros,
         com_atrasos_por_setor=painel_reunioes.ve_atrasos_por_setor(
             me, super_admin=super_admin, facilita_alguma=facilita_alguma
@@ -418,7 +425,9 @@ def _com_nivel_do_prazo(supabase, rows: list[dict]) -> list[dict]:
         nivel = nivel_da_pendencia(r.get("status", ""), as_data(r.get("prazo")), agora, feriados)
         r["nivel_do_prazo"] = nivel.nivel
         r["rotulo_do_selo"] = nivel.rotulo
-    return rows
+    # A Reunião de origem, os dias de atraso, a Contestação aberta e a entrega
+    # no prazo (issue #2406): a resposta da ação traz a linha inteira de novo.
+    return com_os_campos_da_linha(supabase, rows, agora)
 
 
 async def _pendencia_e_papeis(
@@ -567,8 +576,12 @@ def _gravar(supabase, funcao: str, params: dict) -> None:
 
 
 def _pendencia_atualizada(supabase, id_acao: str) -> dict:
+    """A Pendência depois da ação, com o Nível do prazo: a Lista e o Kanban
+    trocam a linha por esta resposta e pintam o selo por ele (issue #2406)."""
     atualizada = supabase.table("pendencias").select("*").eq("id_acao", id_acao).execute()
-    return _enrich_ciclo(supabase, _enrich_externo_flag(supabase, atualizada.data or []))[0]
+    return _com_nivel_do_prazo(
+        supabase, _enrich_ciclo(supabase, _enrich_externo_flag(supabase, atualizada.data or []))
+    )[0]
 
 
 # ─── Anexo da conclusão (issue #1865) ───────────────────────────────────────

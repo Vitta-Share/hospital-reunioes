@@ -13,3 +13,15 @@ export const ANEL_NO_FOCO =
 
 /** O mesmo anel, desenhado parado, para a vitrine dos componentes. */
 export const ANEL_MOSTRADO = "outline-2 outline-solid outline-offset-2 outline-[color:var(--cor-foco)]";
+
+/**
+ * O anel sobre a faixa azul (issue #2464): o mesmo desenho em
+ * `cor-foco-sobre-marca`, que aparece sobre o azul-escuro (`hsm.css`,
+ * `.cab-modulo :focus-visible`).
+ */
+export const ANEL_NO_FOCO_SOBRE_A_MARCA =
+  "focus-visible:outline-2! focus-visible:outline-solid! focus-visible:outline-offset-2! " +
+  "focus-visible:outline-[color:var(--cor-foco-sobre-marca)]! focus-visible:rounded-[var(--raio)]!";
+
+export const ANEL_MOSTRADO_SOBRE_A_MARCA =
+  "outline-2 outline-solid outline-offset-2 outline-[color:var(--cor-foco-sobre-marca)]";

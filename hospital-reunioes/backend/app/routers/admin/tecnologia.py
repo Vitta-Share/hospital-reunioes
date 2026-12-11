@@ -43,7 +43,7 @@ hora (`cron/scheduler.py`).
 from __future__ import annotations
 
 import unicodedata
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Literal, NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -59,6 +59,7 @@ from app.models.tecnologia_schemas import (
 )
 from app.services import (
     github_client,
+    relogio,
     tecnologia_entregas,
     tecnologia_envio,
 )
@@ -389,11 +390,6 @@ async def listar_as_conversas(
     return _para_a_lista(supabase, visiveis, ator=ator)
 
 
-def agora_utc() -> datetime:
-    """O relogio das Entregas: as semanas contam a partir dele. O teste o congela."""
-    return datetime.now(UTC)
-
-
 # O que o `_para_a_lista` so manda ao Desenvolvedor, e que as Entregas nao
 # mandam a ninguem (PRD #1689).
 _SO_DO_DESENVOLVEDOR_NAS_ENTREGAS = {
@@ -468,7 +464,7 @@ async def listar_as_entregas(
         for d in entregues
         if (chave := tecnologia_entregas.chave_do_responsavel(d))
     }
-    agora = agora_utc()
+    agora = relogio.agora()
     grupos = tecnologia_entregas.lista_por_semana(visiveis, agora=agora, filtros=filtros, corte=corte)
     seguinte = tecnologia_entregas.proximo_corte(visiveis, agora=agora, filtros=filtros, corte=corte)
     na_lista = {

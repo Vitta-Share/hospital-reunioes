@@ -49,7 +49,6 @@ def htmls(monkeypatch) -> list[str]:
             super().__init__(*args, string=string, **kwargs)
 
     monkeypatch.setattr(weasyprint, "HTML", _Espiao)
-    monkeypatch.setattr(pdf_generator, "HTML", _Espiao)
     return capturados
 
 

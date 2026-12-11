@@ -13,6 +13,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
 
+import { Aviso } from "@/components/ui/Aviso";
+import { Botao, classeDoBotao } from "@/components/ui/Botao";
+import { Campo } from "@/components/ui/Campo";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+
 export interface ChaveDoAcompanhamento {
   protocolo: string;
   codigo?: string;
@@ -96,6 +101,7 @@ export function PerguntasDeEsclarecimento({ chave, perguntas, responderDepois = 
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [respondeu, setRespondeu] = useState(false);
+  const visualNovo = useVisualNovo();
 
   useEffect(() => setAbertas(perguntas), [perguntas]);
 
@@ -132,6 +138,62 @@ export function PerguntasDeEsclarecimento({ chave, perguntas, responderDepois = 
     } finally {
       setEnviando(false);
     }
+  }
+
+  // No visual novo (issue #2463, `T.acompanhar` do protótipo): a pergunta do
+  // Núcleo em bloco laranja, com o Campo da resposta e o Botão do design system.
+  if (visualNovo) {
+    return (
+      <section
+        aria-labelledby="nsp-perguntas-titulo"
+        data-perguntas-do-nucleo
+        className="flex min-w-0 flex-col gap-[var(--espaco-3)] rounded-[var(--raio)] bg-[var(--cor-alerta-fundo)] px-[var(--espaco-4)] py-[14px]"
+      >
+        <h3
+          id="nsp-perguntas-titulo"
+          className="[font:var(--texto-rotulo)] font-bold uppercase tracking-[var(--entreletra-caixa-alta)] text-[color:var(--cor-alerta-texto)]"
+        >
+          {abertas.length === 1 ? "O Núcleo tem uma pergunta para você" : "Perguntas do Núcleo"}
+        </h3>
+        {respondeu && (
+          <p role="status" className="[font:var(--texto-corpo)] text-[color:var(--cor-texto)]">
+            Obrigado. A resposta chegou ao Núcleo.
+          </p>
+        )}
+        {abertas.length > 0 && (
+          <form onSubmit={enviar} noValidate className="flex min-w-0 flex-col gap-[var(--espaco-3)]">
+            {abertas.map((pergunta, indice) => (
+              <Campo
+                key={pergunta}
+                rotulo={pergunta}
+                id={`nsp-pergunta-${indice}`}
+                maxLength={LIMITE_DA_RESPOSTA}
+                value={textos[pergunta] ?? ""}
+                onChange={(e) => setTextos((atuais) => ({ ...atuais, [pergunta]: e.target.value }))}
+              />
+            ))}
+            {erro && (
+              <Aviso estado="critico" titulo="Não deu para enviar">
+                {erro}
+              </Aviso>
+            )}
+            <div className="flex flex-wrap justify-end gap-[10px] max-sm:flex-col-reverse max-sm:[&>*]:w-full">
+              {responderDepois && (
+                <a
+                  href={`/acompanhar?protocolo=${encodeURIComponent(chave.protocolo)}`}
+                  className={classeDoBotao({ variante: "contorno" })}
+                >
+                  Responder depois
+                </a>
+              )}
+              <Botao type="submit" desabilitado={preenchidas.length === 0} carregando={enviando}>
+                Enviar a resposta
+              </Botao>
+            </div>
+          </form>
+        )}
+      </section>
+    );
   }
 
   return (

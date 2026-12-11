@@ -12,12 +12,11 @@ from supabase import Client
 from app.config import settings
 from app.dependencies import get_supabase_client, require_recurso_nsp
 from app.limiter import limiter
-from app.services import ouvidoria_pontos
+from app.services import ouvidoria_pontos, relogio
 from app.services.conduta import nota_ao_nucleo
 from app.services.seguranca_do_paciente import acao_de_hoje, caso_grave
 from app.services.seguranca_do_paciente.permissao import (
     SLUG_DO_NUCLEO,
-    hoje_em_sao_paulo,
     participacoes_vigentes,
 )
 
@@ -51,9 +50,7 @@ async def pagina_inicial(
     vigência em dia, o que a pessoa alcança e, para quem abre os casos, os
     casos graves que esperam a triagem (issue #1989). Nenhum nome de pessoa."""
     nucleo = _nucleo(supabase)
-    vigentes = (
-        (participacoes_vigentes(supabase, nucleo["id"], hoje_em_sao_paulo()).execute().data or []) if nucleo else []
-    )
+    vigentes = (participacoes_vigentes(supabase, nucleo["id"], relogio.hoje()).execute().data or []) if nucleo else []
     return {
         "nucleo": nucleo["nome"] if nucleo else None,
         "membros_vigentes": len({linha["participante_id"] for linha in vigentes}),

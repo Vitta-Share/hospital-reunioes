@@ -217,4 +217,13 @@ describe("a vitrine dos componentes", () => {
     expect(within(vitrine).getByRole("tab", { name: /semana/i })).not.toBeNull();
     expect(within(vitrine).getByRole("img", { name: "Mais 2 pessoas" })).not.toBeNull();
   });
+
+  it("tem a seção do kit das telas, com o exemplo de cada componente (issue #2464)", () => {
+    render(<VitrineDosComponentes />);
+    const kit = secao(/^kit das telas$/i);
+
+    for (const nome of ["FiltroEmPilula", "Busca", "MenuDeMaisOpcoes", "FolhaLateral", "Abas de link"]) {
+      expect(within(kit).getByRole("group", { name: nome })).not.toBeNull();
+    }
+  });
 });

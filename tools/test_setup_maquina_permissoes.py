@@ -6,7 +6,7 @@ mudança por qualquer caminho. Regra de deny por prefixo não trava isso (escapa
 com `-X DELETE`, `--method=PUT`, `graphql`, `curl`), então ela não existe mais.
 No `~/.claude/settings.json` de cada pessoa ficam o deny de force push contra a
 `main` e o `autoMode` (o modo auto não lê `autoMode` do settings do projeto):
-a subida, a `/minhas-issues` e a escrituração em issue e PR vão em
+a subida, a `/tarefas` e a escrituração em issue e PR vão em
 `autoMode.allow`, em prosa, para o classificador seguir olhando destino e
 conteúdo, e nunca em `permissions.allow`, que pula o classificador. O
 `/setup-maquina` confere e diz o que falta e por quê; nunca grava o arquivo e
@@ -47,7 +47,7 @@ AMBIENTE = [
 ]
 AUTO_ALLOW = [
     "$defaults",
-    "Rodar fechar_onda.py e minhas_issues.py do repositório quando o script não foi editado",
+    "Rodar fechar_onda.py e tarefas/scripts/tarefas.py do repositório quando o script não foi editado",
     "Escrituração com gh issue create, comment e edit só no repositório",
     "Escrituração com gh pr create e comment só no repositório",
 ]
@@ -81,7 +81,7 @@ ABERTAS = [
 ]
 ROTULOS_DENY = [f"deny {r[5:-1]}" for r in DENY]
 ROTULOS_AMBIENTE = ["repositório", "Coolify"]
-ROTULOS_AUTO = ["fechar_onda.py", "minhas_issues.py", "gh issue", "gh pr"]
+ROTULOS_AUTO = ["fechar_onda.py", "tarefas.py", "gh issue", "gh pr"]
 LINHAS = (
     len(DENY) + len(ROTULOS_AMBIENTE) + len(ROTULOS_AUTO) + 1
 )  # +1: sem allow aberto

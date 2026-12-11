@@ -31,7 +31,7 @@ Residual conhecido e aceito: o assunto das notificações de caso segue no log c
 protocolo e setor, porque a #450 decidiu manter destinatário e assunto. Está na
 decisão 7 do ADR 0039, para decisão humana, e não se resolve aqui.
 
-Nenhum teste toca provedor de email: `_enviar_email` é espionado em todos.
+Nenhum teste toca provedor de email: `enviar_email` é espionado em todos.
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ class _SupabaseFake:
     """Só o suficiente para `avisar_admins_tecnicos` ler os super admins.
 
     `admins` vazio é o primeiro caminho de log (ninguém a quem alertar); com
-    admin, quem manda no segundo caminho é o `_enviar_email` espionado."""
+    admin, quem manda no segundo caminho é o `enviar_email` espionado."""
 
     def __init__(self, admins: list[dict]):
         self._admins = admins
@@ -86,7 +86,7 @@ class _SupabaseFake:
 
 
 @pytest.fixture
-def correio_mudo(monkeypatch) -> list[dict]:
+def correio_mudo(monkeypatch, transporte_falso) -> list[dict]:
     """O provedor fora do ar, que é o cenário deste log. Devolve o que teria
     saído, para os testes poderem conferir que o corpo segue chegando ao EMAIL
     mesmo quando não chega ao log."""
@@ -96,7 +96,7 @@ def correio_mudo(monkeypatch) -> list[dict]:
         tentados.append({"destinatario": destinatario, "assunto": assunto, "texto": texto})
         return False
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _espiao)
+    transporte_falso.responde(_espiao)
     return tentados
 
 
@@ -138,8 +138,7 @@ def _chamador_cadastro_incompleto(supabase) -> None:
 def _chamador_notificacao_falhou(supabase) -> None:
     """A notificação que falhou nas três tentativas: o corpo carrega o id da
     manifestação, o email de quem receberia e a mensagem do provedor."""
-    ouvidoria_notificacoes.alertar_admin_tecnico(
-        supabase,
+    assunto, texto = ouvidoria_notificacoes.alerta_da_falha(
         {
             "id": "n1",
             "manifestacao_id": MANIFESTACAO_ID,
@@ -149,9 +148,10 @@ def _chamador_notificacao_falhou(supabase) -> None:
             # destinatário e erro no corpo. Sem papel a linha é tratada como
             # do manifestante e os dois saem (issue #572).
             "papel_destinatario": "titular",
-            "ultimo_erro": ERRO_DO_PROVEDOR,
         },
+        ERRO_DO_PROVEDOR,
     )
+    ouvidoria_notificacoes.avisar_admins_tecnicos(supabase, assunto, texto)
 
 
 def _chamador_setor_sem_titular(supabase, monkeypatch) -> None:
@@ -380,13 +380,12 @@ def test_em_desenvolvimento_o_corpo_continua_no_caminho_sem_super_admin(monkeypa
     assert PROTOCOLO in _log_de(caplog)
 
 
-def test_o_aviso_entregue_nao_imprime_corpo_em_ambiente_nenhum(monkeypatch, caplog):
+def test_o_aviso_entregue_nao_imprime_corpo_em_ambiente_nenhum(monkeypatch, transporte_falso, caplog):
     """O caminho saudável não tem log de corpo para guardar, nem em
     desenvolvimento: quando o email sai, o email é o sinal, e o log fica no
     INFO com a contagem (issue #373). A guarda nova não podia inventar
     impressão onde não havia."""
     _no_ambiente(monkeypatch, "development")
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", lambda *args, **kwargs: True)
 
     with caplog.at_level(logging.INFO, logger=LOGGER):
         _chamador_cadastro_incompleto(_SupabaseFake([ADMIN_TECNICO]))

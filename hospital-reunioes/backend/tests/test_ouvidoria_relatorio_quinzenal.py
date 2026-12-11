@@ -41,6 +41,9 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from email_apoio import instalar_transporte_falso
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
@@ -488,7 +491,7 @@ def _client(monkeypatch, supabase: _SupabaseFake, participante: dict = OUVIDOR) 
         return participante
 
     monkeypatch.setattr(ouvidoria_router, "get_participante_for_user", _fake_participante)
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: DEPOIS)
+    parar_relogio(monkeypatch, DEPOIS)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "u@hsm.br"}
     app.dependency_overrides[get_supabase_client] = lambda: supabase
     return TestClient(app)
@@ -2501,15 +2504,17 @@ def _quatro_atrasadas(supabase: _SupabaseFake) -> list[dict]:
 
 def _avisos_ao_admin(monkeypatch) -> list[dict]:
     """O que sairia por `avisar_admins_tecnicos`, sem tocar provedor nenhum."""
-    from app.services import ouvidoria_notificacoes
 
     recebidos: list[dict] = []
 
-    def _espiao(destinatario, assunto, html, texto):
-        recebidos.append({"destinatario": destinatario, "assunto": assunto, "texto": texto})
+    def _espiao(destinatario, assunto, html, texto, anexos=None):
+        # O transporte falso vê todo e-mail do app; a edição em si sai com o
+        # PDF anexado e não é aviso ao admin.
+        if not anexos:
+            recebidos.append({"destinatario": destinatario, "assunto": assunto, "texto": texto})
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _espiao)
+    instalar_transporte_falso(monkeypatch).responde(_espiao)
     return recebidos
 
 
@@ -2923,7 +2928,7 @@ class TestRuidoDoAviso:
 class TestModoMock:
     """A máquina sem provedor de email nenhum (issue #435).
 
-    `_enviar_email` loga a mensagem e devolve `True` quando não há Resend nem
+    `enviar_email` loga a mensagem e devolve `True` quando não há Resend nem
     SMTP, e o carimbo de "enviado" nasce exatamente desse retorno. Em
     desenvolvimento isso é o desenho; em produção basta a chave do Resend ser
     rotacionada para vazio, e a Diretoria pararia de receber o relatório com a

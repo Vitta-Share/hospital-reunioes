@@ -26,13 +26,15 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
 from app.config import settings  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
 from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
 from app.routers import ouvidoria_setor as ouvidoria_setor_router  # noqa: E402
-from app.services import ouvidoria_notificacoes, ouvidoria_prorrogacao  # noqa: E402
+from app.services import ouvidoria_prorrogacao  # noqa: E402
 
 OUVIDOR = {"id": "P10", "nome_completo": "Marta Ouvidora", "access_profile": None, "perfil_ouvidoria": "ouvidor"}
 
@@ -66,7 +68,7 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
-def _nunca_envia_email_de_verdade(monkeypatch):
+def _nunca_envia_email_de_verdade(monkeypatch, transporte_falso):
     """O pytest do backend carrega o .env real (Resend de produção). Todo teste
     deste arquivo passa pelo mock, mesmo os que não olham o email."""
     enviados: list[dict] = []
@@ -77,7 +79,7 @@ def _nunca_envia_email_de_verdade(monkeypatch):
         )
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 
@@ -369,8 +371,7 @@ def _client(
         return participante if participante is not None else OUVIDOR
 
     monkeypatch.setattr(ouvidoria_router, "get_participante_for_user", _fake_participante)
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: agora)
-    monkeypatch.setattr(ouvidoria_setor_router, "agora_utc", lambda: agora)
+    parar_relogio(monkeypatch, lambda: agora)
     monkeypatch.setattr(settings, "frontend_url", "http://app.test")
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "u@hsm.br"}
     app.dependency_overrides[get_supabase_client] = lambda: supabase
@@ -537,12 +538,12 @@ class TestRecusaAutomatica:
     """Critérios 2 e 3: pedido após o vencimento e segundo pedido são recusados
     pelo sistema, sem depender da atenção do ouvidor."""
 
-    def test_pedido_depois_do_vencimento_e_recusado(self, monkeypatch, _nunca_envia_email_de_verdade):
+    def test_pedido_depois_do_vencimento_e_recusado(self, monkeypatch, relogio_parado, _nunca_envia_email_de_verdade):
         """Mesmo caso, mesmo link, uma semana depois do prazo: a porta fechou."""
         client, sb, token = _portal(monkeypatch, _nunca_envia_email_de_verdade)
         # O relógio anda para depois do vencimento (31/08 17h de Brasília).
         depois = dt.datetime(2026, 9, 2, 17, 0, tzinfo=dt.UTC)
-        monkeypatch.setattr(ouvidoria_setor_router, "agora_utc", lambda: depois)
+        relogio_parado(lambda: depois)
 
         resposta = _pedir(client, token)
 
@@ -550,12 +551,14 @@ class TestRecusaAutomatica:
         assert "já venceu" in resposta.json()["detail"]
         assert sb.tabelas["ouvidoria_prorrogacoes"] == []
 
-    def test_recusa_por_vencimento_nao_depende_de_ninguem_decidir(self, monkeypatch, _nunca_envia_email_de_verdade):
+    def test_recusa_por_vencimento_nao_depende_de_ninguem_decidir(
+        self, monkeypatch, relogio_parado, _nunca_envia_email_de_verdade
+    ):
         """A recusa automática não gera pedido pendente para o ouvidor olhar,
         nem email para ele."""
         client, sb, token = _portal(monkeypatch, _nunca_envia_email_de_verdade)
         depois = dt.datetime(2026, 9, 2, 17, 0, tzinfo=dt.UTC)
-        monkeypatch.setattr(ouvidoria_setor_router, "agora_utc", lambda: depois)
+        relogio_parado(lambda: depois)
 
         _pedir(client, token)
 
@@ -756,6 +759,10 @@ class TestProrrogacaoDevolveOCasoParaAFila:
         assert {degrau.carimbo for degrau in DEGRAUS} <= carimbos
         assert "prazo_rompido_em" in carimbos
         assert "critico_avisado_em" not in carimbos
+        # O degrau de +24h saiu de `DEGRAUS` (ADR 0121), mas o carimbo dele
+        # ainda decide se o vencimento cobra o gestor: caso com prazo novo que
+        # o mantivesse perderia a cobrança do gestor no vencimento novo.
+        assert "escalonado_gestor_em" in carimbos
 
     def test_aviso_de_caso_critico_nao_e_refeito(self, monkeypatch, _nunca_envia_email_de_verdade):
         """`critico_avisado_em` não sai do prazo: é o aviso de que existe um
@@ -838,7 +845,7 @@ class TestDecisaoSimultanea:
     trilha IMUTÁVEL, dois emails, e aprovar mais negar deixando o prazo movido
     com o pedido marcado negada.
 
-    O claim é o mesmo idioma dos vizinhos (`ouvidoria_notificacoes._reivindicar`,
+    O claim é o mesmo idioma dos vizinhos (`fila_de_avisos.reivindicar`,
     `ouvidoria_cobranca._reivindicar_caso`): o update carrega a condição."""
 
     def _dois_ouvidores_leram_pendente(self, monkeypatch, sb):
@@ -952,39 +959,41 @@ class TestIndicadorDeCumprimento:
     """Critério 5: prorrogação aprovada conta como cumprido; vencido em
     silêncio conta como estouro."""
 
-    def test_resposta_dentro_do_prazo_prorrogado_conta_como_cumprida(self, monkeypatch, _nunca_envia_email_de_verdade):
+    def test_resposta_dentro_do_prazo_prorrogado_conta_como_cumprida(
+        self, monkeypatch, relogio_parado, _nunca_envia_email_de_verdade
+    ):
         client, sb, token = _portal(monkeypatch, _nunca_envia_email_de_verdade)
         criado = _pedir(client, token, dias=5).json()["prorrogacao"]
         client.post(f"/api/ouvidoria/manifestacoes/uuid-7/prorrogacoes/{criado['id']}/decidir", json={"aprovada": True})
         # A área responde 02/09, depois do prazo ORIGINAL (31/08) e dentro do
         # prorrogado (08/09).
         depois_do_original = dt.datetime(2026, 9, 2, 17, 0, tzinfo=dt.UTC)
-        monkeypatch.setattr(ouvidoria_setor_router, "agora_utc", lambda: depois_do_original)
+        relogio_parado(lambda: depois_do_original)
         client.post(f"/api/ouvidoria-setor/{token}/responder", data={"resposta": "Escala reforcada no plantao."})
 
-        monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: depois_do_original)
         linha = next(p for p in client.get("/api/ouvidoria/protocolos").json()["protocolos"] if p["id"] == "uuid-7")
 
         assert linha["cumprimento"] == "cumprido"
         assert sb.tabelas["ouvidoria_prorrogacoes"][0]["status"] == "aprovada"
 
-    def test_sem_a_prorrogacao_a_mesma_resposta_contaria_estouro(self, monkeypatch, _nunca_envia_email_de_verdade):
+    def test_sem_a_prorrogacao_a_mesma_resposta_contaria_estouro(
+        self, monkeypatch, relogio_parado, _nunca_envia_email_de_verdade
+    ):
         """O contraste que prova que é a prorrogação aprovada que muda o
         indicador, e não a data da resposta por si só."""
         client, _, token = _portal(monkeypatch, _nunca_envia_email_de_verdade)
         depois_do_original = dt.datetime(2026, 9, 2, 17, 0, tzinfo=dt.UTC)
-        monkeypatch.setattr(ouvidoria_setor_router, "agora_utc", lambda: depois_do_original)
+        relogio_parado(lambda: depois_do_original)
         client.post(f"/api/ouvidoria-setor/{token}/responder", data={"resposta": "Escala reforcada no plantao."})
 
-        monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: depois_do_original)
         linha = next(p for p in client.get("/api/ouvidoria/protocolos").json()["protocolos"] if p["id"] == "uuid-7")
 
         assert linha["cumprimento"] == "estourado"
 
-    def test_vencido_em_silencio_conta_estouro(self, monkeypatch, _nunca_envia_email_de_verdade):
+    def test_vencido_em_silencio_conta_estouro(self, monkeypatch, relogio_parado, _nunca_envia_email_de_verdade):
         client, _, _ = _portal(monkeypatch, _nunca_envia_email_de_verdade)
         depois = dt.datetime(2026, 9, 2, 17, 0, tzinfo=dt.UTC)
-        monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: depois)
+        relogio_parado(lambda: depois)
 
         linha = next(p for p in client.get("/api/ouvidoria/protocolos").json()["protocolos"] if p["id"] == "uuid-7")
 

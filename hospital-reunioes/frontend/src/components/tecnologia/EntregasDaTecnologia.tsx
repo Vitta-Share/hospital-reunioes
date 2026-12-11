@@ -33,8 +33,11 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, Play, X } from "lucide-react";
 
+import { Botao } from "@/components/ui/Botao";
 import { useIntencaoDeHoverDeUmaVez } from "@/hooks/useIntencaoDeHover";
 import { useMovimentoReduzido } from "@/hooks/useMovimentoReduzido";
+import { useTelaEstreita } from "@/hooks/useTelaEstreita";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 import { Chip, FECHAR_O_PAINEL, GrupoDeChips } from "./ConversasDaTecnologia";
 import {
@@ -65,6 +68,7 @@ import {
   ORIGEM_ROTULO,
   Projeto,
 } from "./demandas";
+import { MarcaDaTecnologia, TOM_DA_CLASSIFICACAO } from "./visualNovo";
 import { useProjetosDoFiltro } from "./useProjetosDoFiltro";
 
 const URL_DAS_ENTREGAS = `${BASE_TECNOLOGIA}/entregas`;
@@ -195,15 +199,21 @@ function LinhaDaEntrega({
           </span>
           <span className="normal-case min-w-0 flex-1 font-medium text-text-primary line-clamp-2">{entrega.titulo}</span>
           {classificacao && (
-            <span className={`px-1.5 py-0.5 rounded text-[11px] font-medium ${CLASSIFICACAO_CLASSE[classificacao]}`}>
+            <MarcaDaTecnologia
+              tom={TOM_DA_CLASSIFICACAO[classificacao]}
+              classeDeHoje={`px-1.5 py-0.5 rounded text-[11px] font-medium ${CLASSIFICACAO_CLASSE[classificacao]}`}
+            >
               {CLASSIFICACAO_ROTULO[classificacao]}
-            </span>
+            </MarcaDaTecnologia>
           )}
           <SeloDoProjeto projeto={entrega.projeto} nome={entrega.projeto_nome} />
           {entrega.versao && entrega.projeto !== "ana" && (
-            <span className="normal-case px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-100 text-emerald-800">
+            <MarcaDaTecnologia
+              tom="verde"
+              classeDeHoje="normal-case px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-100 text-emerald-800"
+            >
               {entrega.versao}
-            </span>
+            </MarcaDaTecnologia>
           )}
           {dia && <span className="normal-case text-xs text-text-secondary tabular-nums">{dia}</span>}
         </button>
@@ -302,6 +312,13 @@ export function EntregasDaTecnologia({ token }: { token: string | null }) {
   const { aberta, alvo } = useIntencaoDeHoverDeUmaVez<string>();
   const parado = useMovimentoReduzido();
   const fecharPainel = useCallback(() => setNoPainel(null), []);
+  const visualNovo = useVisualNovo();
+  const telaEstreita = useTelaEstreita();
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const idDosFiltros = useId();
+  // No visual novo, o celular guarda os filtros atrás do botão "Filtros", para
+  // a primeira entrega aparecer logo (`PLATAFORMA.md` 5.1).
+  const filtrosAtras = visualNovo && telaEstreita;
   /** A resposta de um pedido mais velho não sobrescreve a do novo. */
   const ultimoPedido = useRef(0);
 
@@ -370,45 +387,58 @@ export function EntregasDaTecnologia({ token }: { token: string | null }) {
 
   return (
     <div className="space-y-4">
-      <section role="region" aria-label="Filtros das entregas" className="space-y-2">
-        <GrupoDeChips rotulo="Tipo">
-          {CLASSIFICACOES.map((valor) => (
-            <Chip key={valor} ativo={tipo === valor} onClick={() => setTipo(tipo === valor ? null : valor)}>
-              {CLASSIFICACAO_ROTULO[valor]}
-            </Chip>
-          ))}
-        </GrupoDeChips>
-        <GrupoDeChips rotulo="Origem">
-          {ORIGENS.map((valor) => (
-            <Chip key={valor} ativo={origem === valor} onClick={() => setOrigem(origem === valor ? null : valor)}>
-              {ORIGEM_ROTULO[valor]}
-            </Chip>
-          ))}
-        </GrupoDeChips>
-        <GrupoDeChips rotulo="Projeto">
-          <Chip ativo={projeto === null} onClick={() => setProjeto(null)}>
-            Todos
-          </Chip>
-          {projetos.map(({ valor, nome }) => (
-            <Chip key={valor} ativo={projeto === valor} onClick={() => setProjeto(projeto === valor ? null : valor)}>
-              {nome}
-            </Chip>
-          ))}
-        </GrupoDeChips>
-        {dados && dados.responsaveis.length > 0 && (
-          <GrupoDeChips rotulo="Responsável">
-            {dados.responsaveis.map((r) => (
-              <Chip
-                key={r.valor}
-                ativo={responsavel === r.valor}
-                onClick={() => setResponsavel(responsavel === r.valor ? null : r.valor)}
-              >
-                {r.nome}
+      {filtrosAtras && (
+        <Botao
+          variante="contorno"
+          aria-expanded={filtrosAbertos}
+          aria-controls={idDosFiltros}
+          onClick={() => setFiltrosAbertos((aberto) => !aberto)}
+          className="w-full"
+        >
+          Filtros
+        </Botao>
+      )}
+      {(!filtrosAtras || filtrosAbertos) && (
+        <section id={idDosFiltros} role="region" aria-label="Filtros das entregas" className="space-y-2">
+          <GrupoDeChips rotulo="Tipo">
+            {CLASSIFICACOES.map((valor) => (
+              <Chip key={valor} ativo={tipo === valor} onClick={() => setTipo(tipo === valor ? null : valor)}>
+                {CLASSIFICACAO_ROTULO[valor]}
               </Chip>
             ))}
           </GrupoDeChips>
-        )}
-      </section>
+          <GrupoDeChips rotulo="Origem">
+            {ORIGENS.map((valor) => (
+              <Chip key={valor} ativo={origem === valor} onClick={() => setOrigem(origem === valor ? null : valor)}>
+                {ORIGEM_ROTULO[valor]}
+              </Chip>
+            ))}
+          </GrupoDeChips>
+          <GrupoDeChips rotulo="Projeto">
+            <Chip ativo={projeto === null} onClick={() => setProjeto(null)}>
+              Todos
+            </Chip>
+            {projetos.map(({ valor, nome }) => (
+              <Chip key={valor} ativo={projeto === valor} onClick={() => setProjeto(projeto === valor ? null : valor)}>
+                {nome}
+              </Chip>
+            ))}
+          </GrupoDeChips>
+          {dados && dados.responsaveis.length > 0 && (
+            <GrupoDeChips rotulo="Responsável">
+              {dados.responsaveis.map((r) => (
+                <Chip
+                  key={r.valor}
+                  ativo={responsavel === r.valor}
+                  onClick={() => setResponsavel(responsavel === r.valor ? null : r.valor)}
+                >
+                  {r.nome}
+                </Chip>
+              ))}
+            </GrupoDeChips>
+          )}
+        </section>
+      )}
 
       {dados !== null && (
         <RitmoDasEntregas

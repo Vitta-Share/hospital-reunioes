@@ -811,9 +811,9 @@ class TestUrlFetcherDoPdf:
     """
 
     def _fetcher(self, permitidos: frozenset[str] = frozenset()):
-        from app.services.pops_pdf_service import _criar_pdf_url_fetcher
+        from app.services.pdf_url_fetcher import criar_pdf_url_fetcher
 
-        return _criar_pdf_url_fetcher(permitidos)
+        return criar_pdf_url_fetcher(permitidos)
 
     def test_recusa_file_uri_arbitrario(self):
         with pytest.raises(ValueError, match="file:// não permitido"):
@@ -934,10 +934,10 @@ class TestUrlFetcherDoPdf:
         passar a guarda ali a desliga em silêncio, e o PDF sai igual. Este teste
         prova que o logo do template foi buscado PELA guarda durante o render.
         """
-        from app.services import pops_pdf_service
+        from app.services import pdf, pops_pdf_service
 
         buscados: list[str] = []
-        criar_original = pops_pdf_service._criar_pdf_url_fetcher
+        criar_original = pdf.criar_pdf_url_fetcher
 
         def _criar_espiao(permitidos=frozenset()):
             fetcher = criar_original(permitidos)
@@ -951,7 +951,7 @@ class TestUrlFetcherDoPdf:
             fetcher.fetch = _fetch
             return fetcher
 
-        monkeypatch.setattr(pops_pdf_service, "_criar_pdf_url_fetcher", _criar_espiao)
+        monkeypatch.setattr(pdf, "criar_pdf_url_fetcher", _criar_espiao)
 
         pdf = pops_pdf_service.gerar_pdf_pop(**_pdf_args(versao=_versao(estado="EM_REVISAO")))
 

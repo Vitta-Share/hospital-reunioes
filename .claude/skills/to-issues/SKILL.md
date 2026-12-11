@@ -92,6 +92,8 @@ A fatia HITL que vem depois do código e não segura nenhuma fatia (teste de ace
 
 Na lista do passo 4, a fatia mostra "Implantação: sim" ao lado do Tipo. No passo 5, acrescente `--label implantacao` ao `gh issue create` dela, no lugar do `--label ready-for-agent` vai `--label ready-for-human`, e no lugar do dono do PRD vai `--assignee <login do diretor>`.
 
+Toda fatia `ready-for-human` (com ou sem `implantacao`) termina o corpo com a linha `**Acesso:**`: `nenhum. <o que o agente faz>` ou `<a conta e o que fazer nela>` (regra em `docs/agents/triage-labels.md`, seção A linha Acesso).
+
 ### 4. Quiz the user
 
 Apresente a divisão como uma **lista numerada em pt-BR**. Para cada fatia, mostre:

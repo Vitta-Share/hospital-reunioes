@@ -41,6 +41,7 @@ const REUNIAO_EXISTENTE = {
   objetivo: null,
   facilitador_id: "P_FACIL",
   participantes_programada: [],
+  local: "Sala 3 do anexo",
 };
 
 function montar(query: string) {
@@ -112,6 +113,14 @@ describe("Nova reunião pré-preenchida pelo link", () => {
   });
 });
 
+describe("o local na edição (issue #2458)", () => {
+  it("o ?edit= traz o local salvo, mesmo o escrito em Outro", async () => {
+    montar("edit=RD_1");
+    const campo = (await screen.findByLabelText(/Qual local/)) as HTMLInputElement;
+    expect(campo.value).toBe("Sala 3 do anexo");
+  });
+});
+
 describe("o nome do facilitador aparece como foi escrito (ADR 0080)", () => {
   it("o botão do seletor fica em caixa alta, o nome dentro dele não", async () => {
     url.params = new URLSearchParams("edit=RD_1");
@@ -180,6 +189,16 @@ describe("o setor da reunião (issue #1861)", () => {
     fireEvent.click(await screen.findByText("Ana de Souza"));
   }
 
+  async function escolherLocal(nome: string) {
+    fireEvent.click(screen.getByLabelText(/^Local/));
+    fireEvent.click(await screen.findByRole("option", { name: nome }));
+  }
+
+  async function escolherSetor() {
+    fireEvent.click(screen.getByLabelText(/^Setor/));
+    fireEvent.click(await screen.findByRole("option", { name: "Faturamento" }));
+  }
+
   const agendamentos = (chamadas: Chamada[]) =>
     chamadas.filter((c) => c.endereco === "/api/reunioes/agendar" && c.metodo === "POST");
 
@@ -189,6 +208,7 @@ describe("o setor da reunião (issue #1861)", () => {
 
     fireEvent.click(screen.getByLabelText(/^Setor/));
     fireEvent.click(await screen.findByRole("option", { name: "UTI Adulto" }));
+    await escolherLocal("Auditório");
     fireEvent.click(screen.getByRole("button", { name: /Agendar reunião/ }));
 
     await waitFor(() => expect(agendamentos(chamadas)).toHaveLength(1));
@@ -203,5 +223,55 @@ describe("o setor da reunião (issue #1861)", () => {
 
     expect(await screen.findByText(/Escolha o setor da reunião/)).toBeTruthy();
     expect(agendamentos(chamadas)).toHaveLength(0);
+  });
+
+  describe("o local da reunião (issue #2458)", () => {
+    it("a Secretária escolhe o local e ele vai no agendamento", async () => {
+      const chamadas = montarAgendamento();
+      await preencherTituloEFacilitador();
+      await escolherSetor();
+
+      await escolherLocal("Sala de reuniões da Diretoria");
+      fireEvent.click(screen.getByRole("button", { name: /Agendar reunião/ }));
+
+      await waitFor(() => expect(agendamentos(chamadas)).toHaveLength(1));
+      expect(agendamentos(chamadas)[0].corpo).toMatchObject({ local: "Sala de reuniões da Diretoria" });
+    });
+
+    it("em Outro, ela escreve o local e é ele que vai", async () => {
+      const chamadas = montarAgendamento();
+      await preencherTituloEFacilitador();
+      await escolherSetor();
+
+      await escolherLocal("Outro");
+      fireEvent.change(screen.getByLabelText(/Qual local/), { target: { value: " Sala 3 do anexo " } });
+      fireEvent.click(screen.getByRole("button", { name: /Agendar reunião/ }));
+
+      await waitFor(() => expect(agendamentos(chamadas)).toHaveLength(1));
+      expect(agendamentos(chamadas)[0].corpo).toMatchObject({ local: "Sala 3 do anexo" });
+    });
+
+    it("sem local, a tela recusa e não agenda", async () => {
+      const chamadas = montarAgendamento();
+      await preencherTituloEFacilitador();
+      await escolherSetor();
+
+      fireEvent.click(screen.getByRole("button", { name: /Agendar reunião/ }));
+
+      expect(await screen.findByText(/Escolha o local da reunião/)).toBeTruthy();
+      expect(agendamentos(chamadas)).toHaveLength(0);
+    });
+
+    it("em Outro sem texto, a tela recusa e não agenda", async () => {
+      const chamadas = montarAgendamento();
+      await preencherTituloEFacilitador();
+      await escolherSetor();
+
+      await escolherLocal("Outro");
+      fireEvent.click(screen.getByRole("button", { name: /Agendar reunião/ }));
+
+      expect(await screen.findByText(/Escolha o local da reunião/)).toBeTruthy();
+      expect(agendamentos(chamadas)).toHaveLength(0);
+    });
   });
 });

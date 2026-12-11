@@ -22,13 +22,11 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_ouvidoria_calendario_honesto import _caso, _client, _SupabaseFake  # noqa: E402
 from test_seguranca_do_paciente_notificacoes import DIRETOR, PRESIDENTE  # noqa: E402
 from test_seguranca_do_paciente_suplente_em_exercicio import _banco, _cliente  # noqa: E402
 from test_seguranca_do_paciente_triagem import MODERADO, OBITO, _notificacao, _sugestao  # noqa: E402
-
-from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
-from app.routers import seguranca_do_paciente_notificacoes as nsp_router  # noqa: E402
 
 # Quarta-feira, 26/08/2026, 14h de Brasília: dentro do expediente.
 AGORA = dt.datetime(2026, 8, 26, 17, 0, tzinfo=dt.UTC)
@@ -45,7 +43,7 @@ def _lista_da_ouvidoria(monkeypatch, *casos: dict) -> dict[str, dict]:
         {**_caso(), "id": f"uuid-{n}", "numero": n, "protocolo": f"2026-{n:04d}", **campos}
         for n, campos in enumerate(casos, start=1)
     ]
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: AGORA)
+    parar_relogio(monkeypatch, AGORA)
     resposta = _client(monkeypatch, supabase).get("/api/ouvidoria/protocolos")
     assert resposta.status_code == 200, resposta.text
     return {p["protocolo"]: p for p in resposta.json()["protocolos"]}
@@ -210,7 +208,7 @@ def _lista_do_nucleo(
 ) -> dict[str, dict]:
     banco = _banco(casos, triagens)
     banco.tabelas["nsp_prazos_do_caso"] = prazos
-    monkeypatch.setattr(nsp_router, "agora_utc", lambda: AGORA)
+    parar_relogio(monkeypatch, AGORA)
     resposta = _cliente(banco, pessoa).get("/api/nsp/notificacoes")
     assert resposta.status_code == 200, resposta.text
     return {c["protocolo"]: c for c in resposta.json()["notificacoes"]}

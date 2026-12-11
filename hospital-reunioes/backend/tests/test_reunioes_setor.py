@@ -217,7 +217,12 @@ def _cliente(sb: _Supabase, logado_como: dict) -> TestClient:
 
 
 def _agendar(sb: _Supabase, ator: dict, **extra):
-    corpo = {"titulo": "Reuniao nova", "data": "2026-11-20", "facilitador_id": FACILITADORA["id"]}
+    corpo = {
+        "titulo": "Reuniao nova",
+        "data": "2026-11-20",
+        "facilitador_id": FACILITADORA["id"],
+        "local": "Auditório",
+    }
     corpo.update(extra)
     return _cliente(sb, ator).post("/api/reunioes/agendar", json=corpo)
 

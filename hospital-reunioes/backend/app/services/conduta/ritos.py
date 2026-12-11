@@ -150,6 +150,12 @@ class Olhar:
     # 180 dias) da verificação que chegou e não foi registrada
     # (`retaliacao.pendente`).
     verificacao_pendente: int | None = None
+    # A gravação do Fireflies que chegou ao depoimento que a pessoa conduz
+    # (issue #2603): a tarefa de conferir os arquivos ou de anexar o áudio
+    # (`depoimentos.tarefa_da_gravacao`). Na etapa Voto, a transcrição da
+    # reunião do Comitê que chegou à coordenação (issue #2604,
+    # `ata.tarefa_da_transcricao`).
+    gravacao_chegou: str | None = None
 
 
 def trilho(caso: dict[str, Any]) -> list[dict[str, str]]:
@@ -188,6 +194,16 @@ _COMO_APURACAO = (
     "Grave e diga o consentimento no início",
     "Siga os passos do cartão até concluir o depoimento",
 )
+_COMO_GRAVACAO = (
+    "Abra a transcrição e o áudio no cartão do depoimento",
+    'Marque "Abri os arquivos na aplicação e estão corretos"',
+    "Apague os arquivos do computador e do celular",
+)
+_COMO_GRAVACAO_SEM_AUDIO = (
+    "Baixe o áudio da gravação na plataforma de gravação",
+    "Anexe o áudio no botão do cartão do depoimento",
+    "Depois, apague a gravação da plataforma",
+)
 _COMO_RELATORIO = (
     "Confira fatos e datas",
     "Confira a versão do acusado",
@@ -197,6 +213,11 @@ _COMO_VOTO = (
     "Escolha o resultado",
     "Escolha a medida da Matriz",
     "Escreva sua justificativa em até três linhas",
+)
+_COMO_TRANSCRICAO_DA_REUNIAO = (
+    "A transcrição da reunião já está na etapa Voto",
+    'Com os três votos registrados, toque em "GERAR ATA"',
+    "Confira a ata e envie para assinatura",
 )
 _COMO_ENVIO = (
     "Confira a ata assinada",
@@ -342,6 +363,15 @@ def o_que_fazer_agora(caso: dict[str, Any], olhar: Olhar) -> dict[str, Any]:
             bloqueio = "Só os três membros votantes votam."
         elif olhar.ja_votou:
             bloqueio = "Você já votou. Seu voto fica oculto até todos votarem."
+        if bloqueio and coordena and olhar.gravacao_chegou == "gerar_ata_da_transcricao":
+            # A transcrição da reunião do Comitê chegou do Fireflies (issue
+            # #2604); a ata continua no clique, nunca nasce sozinha.
+            return _caixa(
+                "A transcrição da reunião do Comitê chegou. Gere a ata quando os votos estiverem registrados.",
+                None,
+                _COMO_TRANSCRICAO_DA_REUNIAO,
+                "gerar_ata_da_transcricao",
+            )
         return _caixa(
             "Leia o dossiê e vote. Seu voto fica oculto até todos votarem.",
             "VOTAR",
@@ -389,6 +419,20 @@ def o_que_fazer_agora(caso: dict[str, Any], olhar: Olhar) -> dict[str, Any]:
             "enviar_para_voto",
             olhar.bloqueio_do_voto if olhar.envia_para_voto else "Só quem apurou ou a coordenação envia para voto.",
         )
+    if olhar.gravacao_chegou == "anexar_audio_da_gravacao":
+        return _caixa(
+            "A gravação do depoimento chegou sem o áudio, que passa de 300 MB. Anexe o áudio no cartão.",
+            None,
+            _COMO_GRAVACAO_SEM_AUDIO,
+            "anexar_audio_da_gravacao",
+        )
+    if olhar.gravacao_chegou == "conferir_gravacao":
+        return _caixa(
+            "A gravação do depoimento chegou. Abra os arquivos no cartão e confira.",
+            None,
+            _COMO_GRAVACAO,
+            "conferir_gravacao",
+        )
     return _caixa(
         "Ouça o acusado e até duas pessoas. Sempre em dupla.",
         "ADICIONAR PESSOA A OUVIR",
@@ -406,6 +450,9 @@ ACOES_DA_MINHA_VEZ = {
     "enviar_a_direcao": "Enviar à Direção",
     "preparar_retorno": "Preparar o retorno",
     "registrar_verificacao": "Verificar se houve retaliação",
+    "conferir_gravacao": "Abrir os arquivos do depoimento que chegou",
+    "anexar_audio_da_gravacao": "Anexar o áudio do depoimento",
+    "gerar_ata_da_transcricao": "Gerar a ata com a transcrição da reunião que chegou",
 }
 
 
@@ -463,7 +510,3 @@ def resultado_da_contestacao(votos: list[dict[str, Any]]) -> str | None:
         if sum(1 for v in votos if v.get("escolha") == escolha) >= VOTOS_PARA_DECIDIR:
             return resultado
     return None
-
-
-def agora_utc() -> datetime:
-    return datetime.now(tz=ZoneInfo("UTC"))

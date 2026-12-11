@@ -11,6 +11,12 @@
  * campo marcado, e não há "aceitar tudo"; nas faixas C, D e E é um clique. A
  * notificação para classificar manualmente abre sem sugestão, com os campos em
  * branco. O que o sistema calcula aparece na tela.
+ *
+ * Desde a issue #2532 a tela mostra o tipo do Notivisa, a sublista, o grau de
+ * dano com as palavras do Notivisa e o sistema de destino, e a Presidência os
+ * corrige só com as opções da tabela. O evento da lista "possível" mostra o
+ * prazo de 72 horas já correndo e só se resolve confirmando ou descartando,
+ * com o motivo.
  */
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -54,11 +60,34 @@ const CASO = {
   anexos: [],
 };
 
+const CLINICO = "Incidentes relacionados a falhas em processo ou procedimento clínico";
+const QUEDA = "Queda do paciente";
+const TIPOS = [
+  {
+    nome: CLINICO,
+    sublista: [
+      { pergunta: "Procedimento / Processo envolvido", opcoes: ["Triagem", "Consulta"], multipla: false },
+      { pergunta: "Problema ocorrido", opcoes: ["Incompleto / inadequado", "Não efetuado quando indicado"], multipla: false },
+    ],
+  },
+  {
+    nome: QUEDA,
+    sublista: [
+      { pergunta: "Tipo de queda", opcoes: ["Desmaio", "Escorregar"], multipla: false },
+      { pergunta: "Queda envolvendo / local do incidente", opcoes: ["Banheiro", "Cama / leito"], multipla: true },
+    ],
+  },
+];
+
 const SUGESTAO = {
   assunto: "Alarme de bomba de infusão sem resposta",
   natureza: "incidente_sem_dano",
   grau_de_dano: "nenhum",
-  categoria: "EQP",
+  notivisa: {
+    tipo: CLINICO,
+    sublista: { "Procedimento / Processo envolvido": "Triagem", "Problema ocorrido": "Não efetuado quando indicado" },
+    destino: "notivisa",
+  },
   incidente: "Alarme inoperante",
   evento: { situacao: "nao", item: null, motivo: "Nenhum item da lista." },
   iras: false,
@@ -72,7 +101,7 @@ const SUGESTAO = {
   confianca: "media",
   motivo_da_confianca: "O relato não diz quanto tempo durou.",
   alertas: ["Confira se houve outro alarme no mesmo turno."],
-  perguntas_ao_notificante: [],
+  perguntas_de_esclarecimento: ["Quanto tempo o alarme tocou sem resposta?"],
   divergencias: null,
   frequencia: null,
   prioridade: null,
@@ -100,11 +129,10 @@ function tela(campoACampo: boolean, extra: Record<string, unknown> = {}) {
     motivo_classificar_manualmente: null,
     conferencia: { campo_a_campo: campoACampo, motivos: campoACampo ? ["faixa"] : [], campos: CAMPOS.map((c) => c.campo) },
     contexto: CONTEXTO,
+    prazo_provisorio: null,
     opcoes: {
-      categorias: [
-        { codigo: "MED", nome: "Medicamentos e soluções" },
-        { codigo: "EQP", nome: "Equipamentos e materiais" },
-      ],
+      tipos: TIPOS,
+      destinos: ["notivisa", "medicamento", "infeccao", "transfusao", "nenhum"],
       eventos: [{ item: 11, evento: "Óbito associado a queda do paciente durante o atendimento" }],
     },
     ...extra,
@@ -158,7 +186,7 @@ describe("a tela de triagem", () => {
     render(<TriagemDoCaso id="c1" />);
 
     const calculo = await screen.findByRole("region", { name: "Calculado pelo sistema" });
-    expect(within(calculo).getByText("3ª ocorrência desta categoria neste setor em 60 dias")).toBeTruthy();
+    expect(within(calculo).getByText("3ª ocorrência deste tipo neste setor em 60 dias")).toBeTruthy();
     expect(within(calculo).getByText(/Ocasional/)).toBeTruthy();
     expect(within(calculo).getByText(/Prioridade: Baixa/)).toBeTruthy();
     expect(within(calculo).getByRole("link", { name: /NSP-2026-0001/ }).getAttribute("href")).toBe(
@@ -205,19 +233,96 @@ describe("a tela de triagem", () => {
     );
   });
 
-  it("Ajustar envia a classificação da pessoa", async () => {
+  it("mostra o tipo do Notivisa, a sublista, o grau de dano do Notivisa e o destino", async () => {
+    resposta = tela(false);
+    render(<TriagemDoCaso id="c1" />);
+
+    const sugestao = await screen.findByRole("region", { name: "Sugestão" });
+    expect(within(sugestao).getByText(CLINICO)).toBeTruthy();
+    expect(within(sugestao).getByText("Procedimento / Processo envolvido: Triagem")).toBeTruthy();
+    expect(within(sugestao).getByText("Problema ocorrido: Não efetuado quando indicado")).toBeTruthy();
+    expect(within(sugestao).getByText("Nenhum (incidente sem dano)")).toBeTruthy();
+    expect(within(sugestao).getByText("Notivisa, formulário do Núcleo")).toBeTruthy();
+    expect(within(sugestao).queryByText(/Categoria/)).toBeNull();
+    expect(within(sugestao).getByText("Quanto tempo o alarme tocou sem resposta?")).toBeTruthy();
+    expect(within(sugestao).getByText("Perguntas para quem investiga")).toBeTruthy();
+  });
+
+  it("Ajustar corrige o tipo e a sublista só com as opções da tabela do Notivisa", async () => {
     resposta = tela(false);
     render(<TriagemDoCaso id="c1" />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Ajustar" }));
-    fireEvent.click(screen.getByRole("combobox", { name: "Categoria" }));
-    fireEvent.click(screen.getByRole("option", { name: "Medicamentos e soluções" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Tipo do Notivisa" }));
+    fireEvent.click(screen.getByRole("option", { name: QUEDA }));
+    // Trocar o tipo limpa a sublista do tipo anterior e abre a do novo.
+    expect(screen.queryByRole("combobox", { name: "Problema ocorrido" })).toBeNull();
+    fireEvent.click(screen.getByRole("combobox", { name: "Tipo de queda" }));
+    fireEvent.click(screen.getByRole("option", { name: "Escorregar" }));
+    const local = screen.getByRole("group", { name: "Queda envolvendo / local do incidente" });
+    fireEvent.click(within(local).getByRole("checkbox", { name: "Banheiro" }));
+    fireEvent.click(within(local).getByRole("checkbox", { name: "Cama / leito" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar o ajuste" }));
 
     await screen.findByText(/Triagem confirmada/);
     const { classificacao } = enviados[0].body as { classificacao: Record<string, unknown> };
-    expect(classificacao.categoria).toBe("MED");
+    expect(classificacao.notivisa).toEqual({
+      tipo: QUEDA,
+      sublista: { "Tipo de queda": "Escorregar", "Queda envolvendo / local do incidente": ["Banheiro", "Cama / leito"] },
+      destino: "notivisa",
+    });
     expect(classificacao.natureza).toBe("incidente_sem_dano");
+    expect(classificacao).not.toHaveProperty("categoria");
+  });
+
+  it("o destino fora do Notivisa vai sem tipo", async () => {
+    resposta = tela(false);
+    render(<TriagemDoCaso id="c1" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Ajustar" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Destino" }));
+    fireEvent.click(screen.getByRole("option", { name: "Farmácia, no VigiMed" }));
+    expect(screen.queryByRole("combobox", { name: "Tipo do Notivisa" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar o ajuste" }));
+
+    await screen.findByText(/Triagem confirmada/);
+    const { classificacao } = enviados[0].body as { classificacao: Record<string, unknown> };
+    expect(classificacao.notivisa).toEqual({ tipo: "", sublista: {}, destino: "medicamento" });
+  });
+
+  it("o evento possível mostra as 72 horas correndo e só se resolve confirmando ou descartando, com o motivo", async () => {
+    resposta = tela(true, {
+      sugestao: { ...SUGESTAO, faixa: "A", evento: { situacao: "possivel", item: 11, motivo: "Fronteira." } },
+      conferencia: { campo_a_campo: true, motivos: ["evento_possivel"], campos: CAMPOS.map((c) => c.campo) },
+      prazo_provisorio: "2026-11-13T01:00:00+00:00",
+    });
+    render(<TriagemDoCaso id="c1" />);
+
+    expect(await screen.findByText(/O prazo de 72 horas já corre: vence em 12\/11\/2026, 22:00\./)).toBeTruthy();
+    // Confirmar como veio não existe: o possível se resolve no ajuste.
+    screen.getAllByRole("checkbox", { name: /^Conferi/ }).forEach((caixa) => fireEvent.click(caixa));
+    expect(screen.getByRole("button", { name: "Confirmar" }).hasAttribute("disabled")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Evento que nunca deveria ocorrer" }));
+    expect(screen.queryByRole("option", { name: "Possível" })).toBeNull();
+    fireEvent.click(screen.getByRole("option", { name: "Não" }));
+    screen.getAllByRole("checkbox", { name: /^Conferi/ }).forEach((caixa) => {
+      if (!(caixa as HTMLInputElement).checked) fireEvent.click(caixa);
+    });
+    const confirmar = screen.getByRole("button", { name: "Confirmar o ajuste" });
+    expect(confirmar.hasAttribute("disabled")).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Motivo da decisão sobre o evento"), {
+      target: { value: "A fratura não chegou a lesão grave." },
+    });
+    expect(confirmar.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(confirmar);
+
+    await screen.findByText(/Triagem confirmada/);
+    const { classificacao } = enviados[0].body as { classificacao: Record<string, unknown> };
+    expect(classificacao.evento_situacao).toBe("nao");
+    expect(classificacao.evento_motivo).toBe("A fratura não chegou a lesão grave.");
   });
 
   it("a notificação para classificar manualmente abre sem sugestão, com os campos em branco", async () => {
@@ -234,7 +339,7 @@ describe("a tela de triagem", () => {
     expect((screen.getByLabelText("Assunto") as HTMLInputElement).value).toBe("");
     // O valor vazio mostra o rótulo da opção vazia do Select.
     expect(screen.getByRole("combobox", { name: "Natureza" }).textContent).toBe("Escolha");
-    expect(screen.getByRole("combobox", { name: "Categoria" }).textContent).toBe("Escolha");
+    expect(screen.getByRole("combobox", { name: "Destino" }).textContent).toBe("Escolha");
     expect(screen.getByRole("button", { name: "Confirmar a classificação" }).hasAttribute("disabled")).toBe(true);
   });
 

@@ -28,12 +28,11 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from app.config import settings
-from app.services import storage
+from app.services import relogio, storage
 from app.services.conduta import configuracoes, depoimentos, membros, trilha, trilha_do_caso
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import agora_utc
 from app.services.conduta.triagem import AcaoRecusadaError
-from app.services.email_service import _enviar_email, jinja_env
+from app.services.email_service import enviar_email, jinja_env
 
 logger = logging.getLogger(__name__)
 
@@ -223,7 +222,7 @@ def congelar(supabase, aberto: CasoAberto) -> dict:
     caso = aberto.caso
     if caso.get("congelado_em"):
         raise AcaoRecusadaError(409, "O caso já está congelado.")
-    campos = {"congelado_em": agora_utc().isoformat(), "congelado_por": aberto.autor_id}
+    campos = {"congelado_em": relogio.agora().isoformat(), "congelado_por": aberto.autor_id}
     trilha.registrar(supabase, caso["id"], aberto.autor_id, "congelou_o_caso", "caso congelado: nada é eliminado")
     supabase.table("conduta_casos").update(campos).eq("id", caso["id"]).execute()
     return {**caso, **campos}
@@ -342,11 +341,11 @@ def avisar_vencimento(supabase, caso: dict, hoje: date) -> bool:
         if not linha.get("email"):
             continue
         try:
-            saiu = _enviar_email(linha["email"], FRASE_DO_AVISO, html, texto, endereco_fora_do_log=True) or saiu
+            saiu = enviar_email(linha["email"], FRASE_DO_AVISO, html, texto, endereco_fora_do_log=True) or saiu
         except Exception:  # noqa: BLE001 (um e-mail que falha não para os outros)
             logger.warning("[conduta_guarda] Aviso da guarda para %s não saiu", linha["id"], exc_info=True)
     if saiu:
-        supabase.table("conduta_casos").update({"guarda_avisada_em": agora_utc().isoformat()}).eq(
+        supabase.table("conduta_casos").update({"guarda_avisada_em": relogio.agora().isoformat()}).eq(
             "id", caso["id"]
         ).execute()
     return saiu

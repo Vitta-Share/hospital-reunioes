@@ -35,6 +35,22 @@ _Evitar_: matching, match, reconhecimento, identificação.
 Participante que precisa assinar a Ata dentro de um Envelope da ClickSign.
 _Evitar_: assinante, signer.
 
+**Organograma**:
+A árvore dos Setores do hospital, sobre a mesma taxonomia de Setores que Reuniões, Ouvidoria e Núcleo usam: cada Setor responde a um Setor de cima e tem um ou mais [Líder do Setor]. A pessoa pertence ao Setor do cadastro dela. Setor sem Setor de cima e sem Setor abaixo fica fora do Organograma. Quem mantém é o Super admin, na aba Organograma; o DP/RH só preenche o Setor de cada pessoa (ADR 0126).
+_Evitar_: hierarquia de pessoa a pessoa, chefe imediato, cadastro de unidades separado dos Setores.
+
+**Líder do Setor**:
+Quem lidera um Setor do [Organograma]. Um Setor pode ter vários, e uma pessoa pode liderar vários Setores, independente do Setor em que está lotada. Com a [Visão liberada], vê a [Equipe] e acompanha: lê e comenta Pendências, vê Rotinas e Definições de processo, sem nenhuma ação que hoje é do vínculo.
+_Evitar_: gestor (é papel da Ouvidoria), chefe, supervisor (cargo sem visão).
+
+**Equipe**:
+Para um [Líder do Setor], as pessoas lotadas nos Setores que ele lidera com [Visão liberada] e em todos os Setores abaixo deles, sem ele mesmo. Pendência e Rotina entram pela pessoa responsável ou co-responsável; Definição de processo, pelo Setor da Reunião. O Líder vê a Equipe na tela Minha equipe, com nome e cargo, nunca o `role`.
+_Evitar_: liderados, subordinados.
+
+**Visão liberada**:
+A chave de cada Setor do [Organograma] que faz os Líderes dele passarem a ver a [Equipe]. Desligada, os Líderes do Setor não ganham visão, mas continuam vistos por quem está acima. O Super admin liga por Setor na aba Organograma.
+_Evitar_: etapa (é outro termo do glossário), nível.
+
 > **Ambiguidade sinalizada — "usuário":** evite o termo cru. Quem age no sistema é o **Facilitador** (conduz a Reunião) ou o **Colaborador** (responde por Pendências), e os dois entram no app. Dizer "usuário" esconde essa distinção, que é central para acesso e notificação.
 
 ## Reunião e Ata
@@ -44,8 +60,24 @@ A entidade central. Nasce PROGRAMADA e caminha por uma máquina de estados até 
 _Evitar_: encontro, meeting, evento.
 
 **Transcrição**:
-O texto bruto da Reunião (colado manualmente ou sincronizado via Fireflies). É a entrada do Pipeline de IA.
-_Evitar_: gravação, áudio (o áudio em si não entra no sistema).
+O texto bruto da Reunião. Chega sozinha do Fireflies, quando a [Gravação] leva o [Código da gravação] no título, ou é anexada à mão. É a entrada do Pipeline de IA.
+_Evitar_: gravação, áudio (o áudio é a [Gravação], que não entra nas Reuniões).
+
+**Gravação**:
+O áudio de uma Reunião, de um depoimento ou da reunião do [Comitê de Conduta], feito no Fireflies (aplicativo do celular ou navegador do computador) e guardado lá até o app apagar. Nas Reuniões e na reunião do Comitê ela é só passagem: sai do Fireflies assim que a Transcrição chega ao app, e o áudio não entra. No depoimento o app traz o áudio e o guarda cifrado no cartão da pessoa ouvida.
+_Evitar_: chamar a Transcrição de gravação; "áudio da ata".
+
+**Código da gravação**:
+O código curto e único de uma Reunião agendada, de um depoimento ou da reunião do [Comitê de Conduta] que quem grava digita no título da [Gravação] para a Transcrição chegar sozinha ao destino certo. É a letra do módulo e cinco números, sem sequência, e o último número confere os outros (`R-48273` em Reuniões, `N-30517` no Núcleo, `C-61904` no Comitê). No Comitê ele não tem relação com o protocolo do caso, vale até concluir o depoimento ou a reunião e só aparece para quem abre o caso, nunca por e-mail.
+_Evitar_: protocolo, número da reunião; confundir com o Código do POP (`HSM_[SIGLA]-NNN`).
+
+**Transcrições sem destino**:
+A fila das Transcrições que chegaram do Fireflies sem um [Código da gravação] válido para uma Reunião agendada na mesma data. Mostra só data, hora, duração e título; quem conduz puxa a Transcrição para uma Reunião dele, e o app sugere a Reunião pelo horário, sem nunca escolher sozinho.
+_Evitar_: "gravações sem reunião"; destino adivinhado; mandar para cá o que começa com C (vai para as [Gravações do Comitê sem destino]).
+
+**Gravações do Comitê sem destino**:
+A fila das Gravações com título começando por C cujo [Código da gravação] não casa com um depoimento ou uma reunião do Comitê em aberto. Guarda texto e áudio cifrados, mostra só data, hora e duração, sem o título, e só a vê quem tem depoimento ou reunião do Comitê em aberto num caso que abre. O que ninguém puxa apaga com 15 dias.
+_Evitar_: mostrar o título; deixar a coordenação distribuir (ela não abre a Rota Especial).
 
 **Ata**:
 O documento estruturado da Reunião — tópicos, decisões e ações. Tem **dois modos de geração**: **por Transcrição** (o Pipeline de IA extrai a Ata completa a partir do texto da Reunião; vira PDF e pode ser assinada) ou **Guiada** (ver **Ata Guiada**). Uma Reunião tem no máximo **uma** Ata, por um dos dois modos.
@@ -82,8 +114,8 @@ A fila que é de um papel e não de uma pessoa: a do ouvidor, as contas sem dono
 _Evitar_: pôr o item da fila comum na Minha Fila de cada pessoa do papel.
 
 **Quem responde a você**:
-O bloco do Início de quem acompanha outras pessoas, com uma linha por pessoa: prazos vencidos agora, itens em aberto, entregas dos últimos 90 dias no prazo e fora, Rotinas do ciclo e último acesso. Clicar na linha abre o que venceu e não foi entregue. Até o organograma chegar, quem aparece segue o vínculo: o Super admin vê todas as pessoas com item, e o Facilitador vê os responsáveis das Reuniões dele.
-_Evitar_: liderados e equipe (enquanto não houver organograma), ranking (é outro bloco, no painel de Reuniões, com o hospital inteiro).
+O bloco do Início de quem acompanha outras pessoas, com uma linha por pessoa: prazos vencidos agora, itens em aberto, entregas dos últimos 90 dias no prazo e fora, Rotinas do ciclo e último acesso. Clicar na linha abre o que venceu e não foi entregue. Quem aparece é a união da [Equipe] com os responsáveis das Reuniões que a pessoa conduziu, cada pessoa uma vez; o Super admin e quem tem a marca do hospital inteiro veem todas as pessoas com item (ADR 0126).
+_Evitar_: liderados, ranking (é outro bloco, no painel de Reuniões, com o hospital inteiro).
 
 **Registro de acesso**:
 A marca de que uma pessoa abriu o Início num dia. Uma por pessoa por dia, sem trilha de cliques, guardada por 90 dias. Só aparece em [Quem responde a você], para quem já vê os itens da pessoa.
@@ -126,7 +158,7 @@ O registro de um ciclo de uma Rotina, marcado pelo responsável como Realizada (
 _Evitar_: checagem, conferência, validação.
 
 **Definições de processo do setor**:
-A lista das linhas do tipo Processo, por setor da Reunião, com o trecho da Ata copiado. Mora nas Reuniões, não nos POPs.
+A lista das linhas do tipo Processo, por setor da Reunião, com o trecho da Ata copiado. Mora nas Reuniões, não nos POPs. Vê a lista o Facilitador dos setores em que conduz Reunião e o [Líder do Setor] dos setores sob ele no [Organograma]; tirar da lista continua com o Facilitador da Reunião de origem (ADR 0126).
 _Evitar_: POP, rascunho de POP, norma.
 
 **E-mail de segunda**:
@@ -213,7 +245,7 @@ O relógio em que os prazos da Ouvidoria correm: segunda a sexta, das 08h às 17
 _Evitar_: contar em dias corridos; contar madrugada e fim de semana; embutir feriado no código.
 
 **Motor de prazos**:
-A função pura que, dada a gravidade, a [Tabela de prazos] e os feriados, devolve o vencimento (em UTC) e o rótulo em linguagem natural ("vence em 2 dias úteis", "vencido há 3 horas úteis"). Não lê banco nem consulta o relógio: quem carrega os parâmetros é a rota, quem grava o vencimento é quem valida a [Manifestação]. O vencimento fica **congelado** no caso desde o acionamento: mudar a tabela de prazos depois não recalcula caso já despachado. O painel e o email do setor mostram o mesmo rótulo porque saem do mesmo motor.
+A função pura que, dada a gravidade, a [Tabela de prazos] e os feriados, devolve o vencimento (em UTC) e o rótulo em linguagem natural ("vence em 2 dias úteis", "vencido há 3 horas úteis"). Não lê banco nem consulta o relógio: quem carrega os parâmetros é a rota, quem grava o vencimento é quem valida a [Manifestação]. O vencimento fica **congelado** no caso desde o acionamento: mudar a tabela de prazos depois não recalcula caso já despachado. O painel e o email do setor mostram o mesmo rótulo porque saem do mesmo motor. O motor também projeta o caso gravado no que a tela mostra (rótulo, vencimento formatado, estouro, minutos úteis restantes e os indicadores de cumprimento, resolução e resposta conclusiva), e é dele que o Dossiê, a Tela do responsável e as métricas leem; o router, os services e o cron não guardam cópia dessa regra.
 _Evitar_: recalcular prazo de caso já despachado; calcular calendário útil no navegador; prazo em dias corridos.
 
 **Tabela de prazos**:
@@ -246,7 +278,7 @@ O texto que o [Responsável do setor] lê no acionamento, escrito pelo ouvidor n
 _Evitar_: fundir os três blocos ou dar a eles a mesma formatação (RN-60); mandar relato ou identificação em caso sigiloso; mandar a identificação de quem manifestou em caso anônimo; prometer no email uma proteção que o texto enviado não tem.
 
 **Responsável do setor**:
-Quem responde por um setor na Ouvidoria, com papel (`titular`, `substituto`, `gestor`) e **vigência** (o fim é inclusivo: quem sai no dia 31 ainda responde no dia 31). Fica sobre a taxonomia de Setores da casa, sem cadastro paralelo. Quem o mantém é o [Perfil da Ouvidoria] inteiro, `ouvidor` e `diretoria_executiva` (decisão de 14/09/2026, ADR 0055; antes era só a Diretoria, como na [Tabela de prazos], que continua só dela): trocar quem responde é encerrar a vigência do titular e cadastrar o novo, e um Cobrar em seguida leva o caso ao vigente. Não existe destinatário por caso: a cadeia de cobrança e escalonamento inteira parte deste cadastro. O titular vigente é quem recebe o acionamento; **setor sem titular vigente não é acionável** e a demanda sobe ao gestor da área, com alerta à Diretoria. Sem titular e sem gestor, a validação é recusada em vez de mandar a demanda para o vazio.
+Quem responde por um setor na Ouvidoria, com papel (`titular`, `substituto`, `gestor`) e **vigência** (o fim é inclusivo: quem sai no dia 31 ainda responde no dia 31). Fica sobre a taxonomia de Setores da casa, sem cadastro paralelo. Quem o mantém é o [Perfil da Ouvidoria] inteiro, `ouvidor` e `diretoria_executiva` (decisão de 14/09/2026, ADR 0055; antes era só a Diretoria, como na [Tabela de prazos], que continua só dela): trocar quem responde é encerrar a vigência do titular e cadastrar o novo, e um Cobrar em seguida leva o caso ao vigente. Não existe destinatário por caso: a cadeia de cobrança e escalonamento inteira parte deste cadastro. O titular vigente é quem recebe o acionamento (no caso crítico, desde a ADR 0121, titular, substituto e gestor vigentes recebem juntos, cada um com o próprio link); **setor sem titular vigente não é acionável** e a demanda sobe ao gestor da área, com alerta à Diretoria. Sem titular e sem gestor, a validação é recusada em vez de mandar a demanda para o vazio.
 Desde a ADR 0099 (16/11/2026), o responsável que tem login no app é reconhecido pelo e-mail: o e-mail de quem entrou, sem diferenciar maiúsculas, casa com as linhas vigentes deste cadastro. Titular, substituto e gestor vigentes veem na Ouvidoria só os casos acionados para o setor deles ("A responder" e o histórico do setor) e respondem pelo botão RESPONDER, que abre a [Tela do responsável]. Os três podem responder, e a trilha guarda quem respondeu. O cadastro mostra se cada e-mail tem login.
 _Evitar_: apagar o responsável para tirá-lo do papel (o caminho é encerrar a vigência); cadastrar setor que não existe na taxonomia; escolher a pessoa por caso ao acionar (o responsável é do setor); mostrar ao responsável logado casos de outro setor; recortar pelo e-mail de acionamento recebido (quem perdeu o e-mail fica sem o caso).
 
@@ -267,6 +299,10 @@ _Evitar_: fazer em dois atos (retirar e depois validar deixa o caso parado em cl
 **Notificação da Ouvidoria**:
 Todo email que a Ouvidoria dispara nasce antes como registro no caso (data, destinatário, gatilho), e é isso que prova a cobrança e alimenta o botão de reenvio. Gatilhos desta leva: `nova_demanda` (acionamento do setor) e `alerta_sem_titular` (aviso à Diretoria); o catálogo cresceu depois para 12 gatilhos internos (prazos, escalonamentos, prorrogações, devolução e reabertura), e o ADR 0042 acrescentou os dois primeiros com o manifestante como destinatário: `acusar_recebimento` (automático na abertura, fora da janela comercial) e `encerramento_manifestante` (protocolo, desfecho em linguagem simples e canal para reabrir). Duas regras de tempo: **janela comercial** (notificação não crítica gerada fora do expediente espera a próxima abertura; caso crítico sai na hora) e **retentativa com backoff** (falha do provedor devolve a notificação à fila com espera crescente; na terceira falha o registro vira `falha` e o admin técnico é avisado). Quem tira da fila é um job periódico idempotente: antes de chamar o provedor, a notificação é reivindicada (estado `enviando`), para o job não pegar uma linha em voo e mandar a mesma cobrança duas vezes. O reenvio manual nasce como registro próprio, sem reescrever o envio original.
 _Evitar_: mandar email sem registrar; reescrever o registro do primeiro envio; disparar cobrança automática de madrugada; devolver à fila uma notificação que já saiu.
+
+**Escada de cobrança**:
+Os avisos que sobem sozinhos enquanto a área não responde a [Manifestação], sobre o [Calendário útil], na forma da ADR 0121 (01/12/2026, emenda a ADR 0034). **Véspera** (um dia útil antes do vencimento): titular e substituto. **Vencimento**: titular, substituto e gestor vigentes de uma vez; setor sem gestor leva aqui o alerta de cadastro à Diretoria Executiva. **+48h úteis**: a Diretoria Executiva. O antigo degrau de +24h úteis do gestor não existe mais: o gestor é cobrado no vencimento, e o carimbo antigo dele só impede que o mesmo aviso saia duas vezes. O **caso crítico** pula a espera: na validação, titular, substituto e gestor recebem o acionamento juntos, cada um com o próprio link, e a Diretoria recebe o aviso de caso crítico; a primeira resposta consome os outros links (ADR 0099). O caso baixo não tem prazo da área e não entra na escada. O mesmo e-mail em dois papéis recebe um envio só.
+_Evitar_: avisar "48 horas antes" (no alto e no crítico cairia no próprio acionamento); cobrar o gestor em +24h úteis; mandar o acionamento do caso alto aos três (decisão em aberto do diretor).
 
 **Nota externa**:
 A nota que o hospital tem FORA dele: as estrelas do Google (escala de 0 a 5) e o índice do Reclame Aqui (escala de 0 a 10). Nenhuma das duas é medida pelo sistema. Quem as sabe é o [Perfil da Ouvidoria], que abre as duas páginas e digita o que leu; a integração automática é fase seguinte da spec. Cada registro é uma **linha nova**, nunca uma edição, e o que vale é a última de cada fonte: o diário é o que guarda a evolução e o que deixa o relatório de julho, reenviado em setembro, mostrar a nota de julho. O relatório congela a nota junto dos números e a imprime no bloco **Retrato externo**.
@@ -314,6 +350,18 @@ _Evitar_: "NSP" sozinho em texto para o paciente; estender a exceção de sigilo
 
 **Em análise pelo NSP**:
 O selo do caso que o ouvidor confirmou para o [Núcleo de Segurança do Paciente]. Na resposta de um caso com o selo, o agente aponta frases que admitem ou negam falha antes do envio.
+
+**Sinalização ao Canal de Conduta**:
+O envio de uma [Manifestação] que relata conduta grave de um profissional ao [Comitê de Conduta]: abre um caso no [Canal de Conduta] com o relato integral e origem Ouvidoria, e a manifestação segue aberta. O nome e o contato de quem manifestou só vão ao caso quando a pessoa aceita ser procurada pelo Comitê. O selo do caso é "Encaminhado ao Canal de Conduta".
+_Evitar_: "transferir" ao Canal; mandar a identidade sem o aceite de contato.
+
+**Encaminhar (na Ouvidoria)**:
+O botão de "Validar e acionar" que faz o envio ao [Núcleo de Segurança do Paciente] e a [Sinalização ao Canal de Conduta], um ou os dois na mesma manifestação, com um protocolo só na Ouvidoria. Vale igual com ou sem sugestão do agente, e só envia com os [Dados mínimos] preenchidos ou marcados como não informados.
+_Evitar_: confundir com o [Encaminhamento (do Núcleo)], que é o envio que o Núcleo faz a outro canal.
+
+**Dados mínimos**:
+O que um caso precisa levar para a apuração começar. Ao Núcleo: o paciente (nome e nascimento, ou o número do atendimento), a data ou o período, o setor ou local e o fato concreto. Ao Canal: o profissional citado (nome, função, descrição, ou setor e turno), a data ou o período, o setor ou local e o fato concreto. Cada um aceita "Não informado pelo manifestante" com motivo de uma linha, e nunca trava o envio. O app preenche o que já está nos campos da manifestação; o agente, que só vê o relato pseudonimizado, diz o que o relato traz.
+_Evitar_: pedir dano ou consequência ao ouvidor (isso é da apuração); opinião no lugar do fato ("atendimento péssimo").
 
 **Assunto (do caso)**:
 A linha que o [Agente de triagem] escreve para cada caso, sem nome de pessoa nem dado clínico identificável ("Demora no resultado de tomografia"). É o que listas, painel e e-mails de cobrança mostram no lugar do começo do relato. Caso sem assunto mostra que ele não foi gerado.
@@ -433,8 +481,8 @@ _Evitar_: confundir com a [Notificação de incidente]; "parar o relógio" de pr
 O módulo em que quem trabalha no hospital relata conduta grave e o [Comitê de Conduta] apura o caso até a medida (ADR 0097). Tem um lado público, sem login, e o lado do Comitê.
 
 **Canal de Conduta**:
-O canal próprio, sem login, em que quem trabalha no hospital, com qualquer vínculo, relata conduta grave (assédio, discriminação, violência, fraude, desvio) e acompanha o caso por protocolo e código. Pode relatar sem dizer quem é.
-_Evitar_: "o Canal" solto em texto que também fala da Ouvidoria (o [Canal aberto] é dela); "denúncia"; tratar aqui salário, escala ou atendimento a paciente.
+O canal próprio, sem login, em que quem trabalha no hospital, com qualquer vínculo, relata conduta grave (assédio, discriminação, violência, fraude, desvio) e acompanha o caso por protocolo e código. Pode relatar sem dizer quem é. Paciente e acompanhante nunca relatam direto aqui: a conduta grave de um profissional que eles contam chega pela [Sinalização ao Canal de Conduta], com origem Ouvidoria.
+_Evitar_: "o Canal" solto em texto que também fala da Ouvidoria (o [Canal aberto] é dela); "denúncia"; tratar aqui salário, escala ou queixa de atendimento sem conduta grave (grosseria, tom ríspido, discordância da conduta médica ficam na Ouvidoria).
 
 **Comitê de Conduta**:
 O [Colegiado] que trata os casos do [Canal de Conduta]: três membros votantes e um ou dois suplentes, cada um com [Participação] vigente e termo assinado. Quem nomeia e retira os membros é a [Diretoria executiva (do Canal)].
@@ -634,7 +682,7 @@ _Evitar_: gerar o kit por script a partir do glossário; busca vetorial; kit des
 ## Central de Comando (números do ecossistema digital)
 
 **Central de Comando**:
-O lugar da diretoria para acompanhar, e no futuro operar, o ecossistema digital do hospital, em português claro e na identidade do app. Hoje são os **números**: o site (Google Analytics) e o Instagram, sempre somente leitura. O que ainda não existe (Blog, Editor do Site, Mapa de Calor, Google Ads) aparece como [O que vem por aí], nunca como item de menu vazio. Vive na área de Administração, numa seção própria do menu, e **só o Super admin vê**, sem eixo de permissão próprio: quem precisa ver precisa ser Super admin (mesma troca da aba Tecnologia, ADR 0050). Princípio que atravessa tudo: **honestidade do dado**, o que não é medido aparece como não medido, nunca como zero nem como número inventado.
+O lugar da diretoria para acompanhar, e no futuro operar, o ecossistema digital do hospital, em português claro e na identidade do app. Hoje são os **números**: o site (Google Analytics e, com o acesso pronto, as [Buscas no Google]) e o Instagram, sempre somente leitura. O que ainda não existe (Blog, Editor do Site, Mapa de Calor, Google Ads) aparece como [O que vem por aí], nunca como item de menu vazio. Vive na área de Administração, numa seção própria do menu, e **só o Super admin vê**, sem eixo de permissão próprio: quem precisa ver precisa ser Super admin (mesma troca da aba Tecnologia, ADR 0050). Princípio que atravessa tudo: **honestidade do dado**, o que não é medido aparece como não medido, nunca como zero nem como número inventado.
 _Evitar_: "dashboard de marketing", "BI"; definir a Central como somente leitura (os números são, o Blog não será); `perfil_central` ou qualquer papel novo só para ela; número estimado no lugar de dado que a fonte não entrega.
 
 **Conector**:
@@ -670,8 +718,28 @@ Os dois rótulos gentis para o que o Google não classificou: "Não identificado
 _Evitar_: `(not set)`, `(other)`, "desconhecido".
 
 **Contatos gerados**:
-Quantas vezes alguém, no [Site], clicou para falar com o hospital (WhatsApp, Fale Conosco). Cada canal de contato tem um estado honesto: **medido**, **em construção** (o Site ainda não avisa quando acontece) ou **não medido**.
-_Evitar_: chamar de agendamento ou de lead; mostrar zero para canal que não é medido.
+Quantas vezes alguém, no [Site], clicou para falar com o hospital (WhatsApp, Fale Conosco). Cada canal de contato tem um estado honesto: **medido**, **em construção** (o Site ainda não avisa quando acontece) ou **não medido**. É só o Site: o toque nos botões de contato do perfil do Instagram é outro número, do Instagram. Quebrado pela origem da visita, vira [Contatos por origem].
+_Evitar_: chamar de agendamento ou de lead; mostrar zero para canal que não é medido; somar os toques do perfil do Instagram.
+
+**Contatos por origem**:
+Os [Contatos gerados] contados pela origem da visita que terminou no clique (Instagram, Google, blog, direto) e, quando o link tinha etiqueta, pela peça. Vêm da GA4, sem tabela própria; aparecem no bloco de Contatos gerados de Dados do Google e na lente do Objetivo "Gerar mais contatos" (ADR 0119).
+_Evitar_: "contatos por canal" (canal é o meio de contato, WhatsApp ou Fale Conosco, e o [Canal de origem] é da Ouvidoria); somar origem confirmada com provável.
+
+**Link com origem**:
+O link de uma peça com a etiqueta que diz de onde a pessoa veio, num padrão fixo: origem (`instagram`, `google`, `blog`, `whatsapp`), forma (`post`, `reels`, `story`, `bio`, `anuncio`) e o nome da peça em minúsculas com hífen, terminando em ano e mês (`parto-humanizado-2026-12`). Só o app gera, sempre sozinho, na publicação: em toda [Peça] que publica e na [Página de links] da bio, sem botão para gerar à mão. O app não guarda o link gerado; a Central lista as etiquetas que a GA4 devolve.
+_Evitar_: "UTM" para o diretor (é o nome técnico); etiqueta escrita à mão; botão "Gerar link".
+
+**Frase de origem**:
+O texto que já vem escrito quando o botão do WhatsApp do [Site] abre a conversa, num molde fixo com o título da peça: "Olá! Vi a postagem sobre parto humanizado no Instagram e queria saber mais." Natural de propósito, para o paciente não achar que é erro e apagar; a [Ana] reconhece a peça pelo título, mesmo com uma palavra trocada.
+_Evitar_: etiqueta técnica ou código no texto; tratar a frase como garantida (o paciente pode apagar).
+
+**Origem do contato**:
+De onde veio uma conversa no WhatsApp, registrada pela [Ana], em quatro estados: **confirmada** (o aviso oficial que acompanha a mensagem vinda de um anúncio que abre o WhatsApp, que o paciente não vê nem apaga), **declarada** (a [Frase de origem]), **provável** (sem a frase, um clique no Site com aquela origem minutos antes) e **não identificada**. É o elo que leva a peça até o agendamento (ADR 0119).
+_Evitar_: confundir com [Origem do público] (a visita ao Site) ou com o [Canal de origem] da Ouvidoria; mostrar provável como confirmada.
+
+**Buscas no Google**:
+O que o público digitou no Google antes de chegar ao [Site], lido do Search Console: as buscas, as **Aparições** (quantas vezes o Site apareceu no resultado), os Cliques e a Posição média, separando as buscas **com o nome do hospital** (quem já conhece) das **sem o nome** (quem ainda não conhece, as que o blog pode ganhar). Seção de Dados do Google; até o acesso existir, fica no [O que vem por aí]. Os dados chegam com dois a três dias de atraso e guardam 16 meses. As aparições nas respostas de IA do Google não entram: o Google não as entrega pela API, e a presença nos buscadores de IA é da escuta da agência.
+_Evitar_: "impressões" (diz-se Aparições); "SEO" ou "Search Console" para o diretor; misturar com [Visitantes].
 
 **Ao vivo**:
 Quantas pessoas estão no [Site] **neste momento**. É o único número em tempo real da Central; vem de uma fonte separada e se renova sozinho a cada poucos segundos.
@@ -704,6 +772,51 @@ _Evitar_: "top posts"; incluir Stories.
 **Objetivo**:
 Uma direção que a diretoria quer para o ecossistema digital ("Crescer no Instagram", "Gerar mais contatos"), vista por uma lente própria: os números que importam para ela e **sugestões** que sempre dizem o porquê, ou seja, qual dado as disparou. Catálogo fechado; Objetivo sem dado ainda aparece como em construção. Não tem alvo numérico.
 _Evitar_: chamar de meta (o app já usa "metas" no menu de Reuniões, e "Meta" é também o nome da empresa dona do Instagram: nesta seção a empresa não é citada, diz-se "Instagram"); sugestão sem o dado que a justifica.
+
+**Peça**:
+Um item de conteúdo do hospital antes de ir ao ar: um post do blog, uma imagem, um carrossel, um Reels ou um story. Tem data e hora marcadas, a etiqueta do [Link com origem] e quem a fez (uma pessoa, cadastrando na Central, ou, quando a agência existir, o agente). Anda pela [Fila de aprovação] até virar [Publicação]; pode também receber ajuste, ser recusada (com motivo, guardado para a Efetividade) ou passar da data sem aprovação: nunca vai ao ar sozinha, e a IA a remaneja para a próxima vaga livre do calendário, onde ela segue esperando aprovação (ADR 0122, decisão 17).
+Na tela de Dados do Google, o que já foi ao ar se chama **post** ("Posts que trouxeram contato"): é a palavra de quem usa (Pedro, 06/12/2026).
+_Evitar_: "publicação" para o que ainda não foi ao ar; "conteúdo" solto.
+
+**Publicação**:
+A [Peça] depois de ir ao ar, no Instagram ou no blog do [Site]. É a palavra das [Principais publicações].
+_Evitar_: chamar de publicação a peça ainda na Fila.
+
+**Fila de aprovação**:
+O lugar da [Central de Comando] onde o Super admin decide as [Peças]: aprova uma peça, a semana ou o mês, pede ajuste com uma nota ou recusa. Ali ele também sugere uma peça urgente, que a IA produz ou que ele envia pronta, e ela passa pela mesma conferência (ADR 0123). Aprovar um período aprova só as peças prontas, conferidas e, se clínicas, revisadas; o resto fica com o motivo. A peça aprovada vai ao ar sozinha na data: no Instagram, o app publica na hora marcada; no blog, o app grava um rascunho no Sanity e publica na data, e a peça leva o botão "Abrir no Sanity" para conferir a diagramação antes. O Sanity não é porta de escrita: o que nasce fora da Fila não passou pela [Conferência da peça].
+_Evitar_: confundir com a [Minha Fila] (a lista de cada pessoa no Início); aprovação em lote que passa por cima da conferência ou da revisão médica; escrever post do blog direto no Sanity.
+
+**Conferência da peça**:
+A leitura que toda [Peça] recebe ao ser enviada para aprovação, por IA, pela Resolução CFM 2.336/2023 e pelo manual de publicidade médica do CFM, sem ser mais rígida que eles. Cada ponto sai como **ok**, **atenção** ou **vedado**, com o trecho e o artigo. Na peça feita pela IA, que já escreve com as regras do CFM, o ponto volta à própria IA, que corrige o trecho e confere de novo antes da Fila; a peça chega mostrando o trecho corrigido, e só o que a correção não resolveu chega como atenção ou vedado (ADR 0122). Vedado trava o envio, e o Super admin pode liberar com uma justificativa escrita, que fica na peça; atenção não trava. A conferência também marca a peça como **clínica** (fala de doença, sintoma, tratamento ou procedimento), marca que o Super admin pode trocar, e cobra, em imagem e vídeo, a resposta "aparece pessoa identificável?": com sim, a peça só é aprovada com o termo anexado.
+_Evitar_: tratar o vedado da IA como palavra final; regra mais rígida que a do CFM; detectar rosto por IA no lugar da declaração com termo.
+
+**Médico revisor**:
+O médico que lê a [Peça] clínica antes do diretor: o app escolhe, pela área que a conferência marcou, um da lista de revisores por área que o Super admin mantém, ou o próprio diretor, que é médico, quando a área não tem revisor. O Super admin só troca se quiser. Não vê a [Central de Comando]: a revisão chega pela [Minha Fila], com prazo de dois dias úteis antes da data da peça, e abre uma tela só com a peça, para aprovar o texto ou devolver com nota. Sem resposta até o prazo, a revisão passa sozinha para o diretor. Com nota, a IA corrige só o trecho apontado e a peça volta ao mesmo médico; e todo texto de peça clínica que muda depois da revisão (ajuste ou mais capricho pedidos na [Fila de aprovação]) volta a ele antes da aprovação final (ADR 0122).
+_Evitar_: tornar o médico revisor Super admin; revisão por e-mail; peça clínica que muda de texto e segue com a revisão antiga.
+
+**Pausa geral**:
+A chave que segura toda publicação agendada, no Instagram e no blog, até alguém soltar, para um dia de crise. Enquanto dura, a Central mostra a faixa "Publicações pausadas"; a peça cuja data passa durante a pausa é remanejada pela IA para a próxima vaga livre depois da pausa e espera aprovação na [Fila de aprovação].
+_Evitar_: pausa só do dia; pausa que apaga o agendamento.
+
+**Escuta**:
+O levantamento que a agência faz antes de cada [Pauta do mês]: o que o público procura e o que engaja. Começa pelo que é do hospital: [Buscas no Google], a GA4, as peças que trouxeram contato pelo Site, o Instagram próprio, o calendário de saúde e os assuntos da Ouvidoria (só o assunto de uma linha, contado, nunca o relato). Concorrentes e buscadores de IA entram depois, com os termos de uso pesquisados; directs e comentários, quando a [Ana] assumir o Instagram.
+_Evitar_: escuta que roda sozinha (ADR 0082); ler relato da Ouvidoria.
+
+**Pauta do mês**:
+A lista de **temas** que a agência propõe para o mês seguinte, de blog e de Instagram, cada um com o dado da [Escuta] que o justificou, a previsão de resultado, o formato, a trilha e a data. Nasce quando o Super admin clica "Montar a pauta", com o custo estimado na tela; a partir do dia 10 um lembrete na [Minha Fila] dele pede a pauta até o dia 20. O diretor aprova, ajusta ou recusa cada tema, e só o tema aprovado é produzido: aprovar é o clique que paga a produção. Cada [Peça] produzida passa depois pela [Fila de aprovação]. O mix (quantas peças de cada formato, o teto de peça que vende serviço, a parte de teste) é configurável na Central (ADR 0123). Ajustar um tema é na hora: a IA reescreve só aquele tema com a nota e ele volta para decisão. Quando a pauta não bate com o mix, "Completar a pauta" pede à IA só os temas que faltam, sem mexer nos já decididos. O Super admin também sugere temas: escreve a ideia, a IA a transforma em tema e ele entra na lista para a mesma decisão (ADR 0123).
+_Evitar_: aprovar a pauta como se aprovasse as peças; "Tema" solto (em Contas médicas, Tema é da Validação); pauta montada por rotina automática; refazer a pauta inteira para fechar o mix.
+
+**Tarefa de gravação**:
+O que a agência entrega a uma pessoa do hospital quando a peça depende de gente: roteiro, perguntas, lista de tomadas e prazo, com o botão para enviar os vídeos. Chega pela [Minha Fila] da pessoa escolhida, numa tela só da tarefa, sem a [Central de Comando]; sem escolha, fica com o Super admin. A **instrução** é a irmã dela para o que a pessoa faz sozinha (o story com link, o bastidor do dia): o que postar, quando e como.
+_Evitar_: Pendência (nasce de Ata); tarefa por e-mail ou WhatsApp.
+
+**Acervo**:
+As fotos e os vídeos reais do hospital que a agência usa, guardados no app em armazenamento privado. Cada arquivo leva as pessoas que aparecem e o termo de cada uma, com validade, e é esse termo que a [Conferência da peça] aceita. A agência nunca gera com IA uma pessoa que não existe; as artes saem de modelos fixos da identidade visual, preenchidos com texto e fotos do Acervo.
+_Evitar_: banco de imagens; pessoa gerada por IA; foto de paciente sem termo ligado.
+
+**Página de links**:
+A página do [Site] para onde aponta o link da bio do Instagram, com as [Peças] recentes, cada uma com o próprio [Link com origem] e a [Frase de origem]. Existe porque link em legenda de post não é clicável: sem ela, post de feed nunca chega ao contato que gerou. O app a mantém pelo Sanity.
+_Evitar_: bio apontando para a página inicial; link solto na legenda.
 
 ## Contas médicas
 
@@ -746,6 +859,14 @@ _Evitar_: decidir pelo tamanho da frase.
 
 **Texto corrido**:
 O texto com maiúscula e minúscula: parágrafo, aviso (toast), mensagem de erro, texto de ajuda, placeholder, corpo de diálogo, o texto de cada aviso do sino e a conversa da Tecnologia.
+
+**Documento da plataforma**:
+O PDF ou o e-mail que o app gera com o nome do hospital: ata, POP, relatório e cartazes da Ouvidoria, termos e atas da Conduta e do NSP, e todos os e-mails, inclusive os de acesso. Segue o núcleo da marca como as telas, atrás da chave `VISUAL_NOVO_DOCUMENTOS` até o diretor aprovar a Amostra dos documentos (ADR 0124). Muda só a aparência: o texto e o formato da página ficam, e o documento assinado não é gerado de novo.
+_Evitar_: template, layout, relatório (para o conjunto).
+
+**Amostra dos documentos**:
+Os 50 modelos de Documento da plataforma gerados com dados fictícios e a chave ligada, numa página na Vercel e nos e-mails enviados de verdade à caixa do diretor, para ele aprovar antes de produção (ADR 0124).
+_Evitar_: homologação, preview com dado real.
 
 **Vídeo de percepção de valor**:
 O vídeo de uma entrega (PRD) feito para o diretor ver o sistema funcionando (ADR 0026, ADR 0045): a unidade é o que mudou, não a tarefa.

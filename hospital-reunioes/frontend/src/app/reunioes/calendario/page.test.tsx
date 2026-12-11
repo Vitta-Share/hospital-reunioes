@@ -24,11 +24,11 @@ const perfil = vi.hoisted(() => ({
   loading: false,
   error: null as string | null,
 }));
-const navegacao = vi.hoisted(() => ({ empurrou: [] as string[] }));
+const navegacao = vi.hoisted(() => ({ empurrou: [] as string[], busca: "" }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: (url: string) => navegacao.empurrou.push(url), replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(navegacao.busca),
 }));
 
 vi.mock("@/hooks/useCurrentParticipante", () => ({
@@ -71,6 +71,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(HOJE);
   navegacao.empurrou = [];
+  navegacao.busca = "";
   perfil.loading = false;
   perfil.error = null;
 });
@@ -111,6 +112,51 @@ describe("Secretária no Calendário", () => {
     fireEvent.click(await screen.findByTestId("slot-2026-11-12-14:00"));
 
     expect(navegacao.empurrou).toEqual(["/secretaria/nova?data=2026-11-12&hora=14%3A00"]);
+    expect(modalAberto()).toBe(false);
+  });
+});
+
+describe("O botão da fila Transcrições sem destino (issue #2599)", () => {
+  it("leva o Facilitador para a fila", () => {
+    perfil.participante = FACILITADOR;
+    montar();
+
+    fireEvent.click(screen.getByRole("button", { name: /Transcrições sem destino/ }));
+
+    expect(navegacao.empurrou).toEqual(["/reunioes/transcricoes-sem-destino"]);
+  });
+
+  it("não aparece para a Secretária, que não tem acesso a atas", () => {
+    perfil.participante = SECRETARIA;
+    montar();
+
+    expect(screen.queryByRole("button", { name: /Transcrições sem destino/ })).toBeNull();
+  });
+});
+
+describe("O Agendar Reunião das Ações rápidas do Início (issue #2405)", () => {
+  it("com ?agendar=1, o agendamento abre sozinho quando o perfil chega", async () => {
+    perfil.participante = FACILITADOR;
+    navegacao.busca = "agendar=1";
+    montar();
+
+    await waitFor(() => expect(modalAberto()).toBe(true));
+    expect(navegacao.empurrou).toEqual([]);
+  });
+
+  it("para a Secretária, leva à Nova reunião com a data de hoje", async () => {
+    perfil.participante = SECRETARIA;
+    navegacao.busca = "agendar=1";
+    montar();
+
+    await waitFor(() => expect(navegacao.empurrou).toEqual(["/secretaria/nova?data=2026-11-10"]));
+  });
+
+  it("sem o pedido no endereço, nada abre sozinho", async () => {
+    perfil.participante = FACILITADOR;
+    montar();
+
+    await waitFor(() => expect(screen.getByRole("button", { name: /Agendar Reunião/ })).toBeTruthy());
     expect(modalAberto()).toBe(false);
   });
 });
@@ -311,6 +357,27 @@ describe("Reuniões do dia", () => {
 
     expect(within(screen.getByRole("tooltip")).getByText(LONGO)).toBeTruthy();
   });
+
+  it("o balão do hover mostra o local da reunião (issue #2458)", async () => {
+    montarComEventos([{ ...evento("RL", "09:00:00", "Reunião da UTI"), local: "Auditório" }]);
+    const dia = screen.getByTestId("dia-2026-11-12");
+    const bloco = await within(dia).findByText("Reunião da UTI");
+
+    fireEvent.mouseEnter(bloco.closest("a")!.parentElement!);
+
+    expect(within(screen.getByRole("tooltip")).getByText("Auditório")).toBeTruthy();
+  });
+
+  it("na semana, o balão também mostra o local (issue #2458)", async () => {
+    montarComEventos([{ ...evento("RL", "09:00:00", "Reunião da UTI"), local: "Sala 3 do anexo" }]);
+    fireEvent.click(screen.getByRole("button", { name: /Semanal/ }));
+    const slot = await screen.findByTestId("slot-2026-11-12-09:00");
+    const bloco = await within(slot).findByText("Reunião da UTI");
+
+    fireEvent.mouseEnter(bloco.closest("a")!.parentElement!);
+
+    expect(within(screen.getByRole("tooltip")).getByText("Sala 3 do anexo")).toBeTruthy();
+  });
 });
 
 // Issue #1861: o modal pede o setor, que o agendar passou a exigir.
@@ -358,11 +425,55 @@ describe("O setor no modal de agendamento", () => {
   const agendamentos = (chamadas: Chamada[]) =>
     chamadas.filter((c) => c.endereco === "/api/reunioes/agendar" && c.metodo === "POST");
 
+  async function escolherLocal(nome: string) {
+    fireEvent.click(screen.getByLabelText(/^Local/));
+    fireEvent.click(await screen.findByRole("option", { name: nome }));
+  }
+
+  async function escolherSetor() {
+    fireEvent.click(screen.getByLabelText(/^Setor/));
+    fireEvent.click(await screen.findByRole("option", { name: "Faturamento" }));
+  }
+
+  it("o local escolhido vai no agendamento (issue #2458)", async () => {
+    const chamadas = await abrirModal();
+    await escolherSetor();
+
+    await escolherLocal("Online");
+    enviar();
+
+    await waitFor(() => expect(agendamentos(chamadas)).toHaveLength(1));
+    expect(agendamentos(chamadas)[0].corpo).toMatchObject({ local: "Online" });
+  });
+
+  it("em Outro, vai o local escrito (issue #2458)", async () => {
+    const chamadas = await abrirModal();
+    await escolherSetor();
+
+    await escolherLocal("Outro");
+    fireEvent.change(screen.getByLabelText(/Qual local/), { target: { value: "Sala 3 do anexo" } });
+    enviar();
+
+    await waitFor(() => expect(agendamentos(chamadas)).toHaveLength(1));
+    expect(agendamentos(chamadas)[0].corpo).toMatchObject({ local: "Sala 3 do anexo" });
+  });
+
+  it("sem local, o modal recusa e não agenda (issue #2458)", async () => {
+    const chamadas = await abrirModal();
+    await escolherSetor();
+
+    enviar();
+
+    expect(await screen.findByText(/Escolha o local da reunião/)).toBeTruthy();
+    expect(agendamentos(chamadas)).toHaveLength(0);
+  });
+
   it("o setor escolhido vai no agendamento", async () => {
     const chamadas = await abrirModal();
 
     fireEvent.click(screen.getByLabelText(/^Setor/));
     fireEvent.click(await screen.findByRole("option", { name: "UTI Adulto" }));
+    await escolherLocal("Auditório");
     enviar();
 
     await waitFor(() => expect(agendamentos(chamadas)).toHaveLength(1));

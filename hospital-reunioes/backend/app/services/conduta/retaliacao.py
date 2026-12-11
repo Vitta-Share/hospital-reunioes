@@ -26,9 +26,10 @@ from typing import Any
 
 from postgrest.exceptions import APIError
 
+from app.services import relogio
 from app.services.conduta import afastamento, casos, cifra, membros, trilha
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import FUSO, agora_utc
+from app.services.conduta.ritos import FUSO
 
 TABELA = "conduta_verificacoes_de_retaliacao"
 MARCOS = (30, 90, 180)
@@ -137,7 +138,7 @@ def registrar(supabase, aberto: CasoAberto, *, marco: int, houve: bool, observac
                     "houve": houve,
                     "observacao_cifrada": cifra.cifrar_texto(observacao) if observacao else None,
                     "verificada_por": aberto.autor_id,
-                    "verificada_em": agora_utc().isoformat(),
+                    "verificada_em": relogio.agora().isoformat(),
                 }
             )
             .execute()

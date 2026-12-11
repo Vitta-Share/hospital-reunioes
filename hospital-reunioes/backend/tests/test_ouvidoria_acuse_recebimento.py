@@ -365,8 +365,8 @@ def _acusar(banco, caso, agora, *, despachar: bool = True) -> tuple[str, Backgro
 
 
 @pytest.fixture
-def emails(monkeypatch) -> list[tuple]:
-    """Toda saída de email do módulo passa por `_enviar_email`. Nenhum teste
+def emails(monkeypatch, transporte_falso) -> list[tuple]:
+    """Toda saída de email do módulo passa por `enviar_email`. Nenhum teste
     deste arquivo pode encostar em provedor de verdade."""
     enviados: list[tuple] = []
 
@@ -374,7 +374,7 @@ def emails(monkeypatch) -> list[tuple]:
         enviados.append((destinatario, assunto, html, texto))
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 
@@ -594,7 +594,7 @@ class TestEnderecoForaDoLog:
         monkeypatch.setattr(email_service, "_smtp_configurado", lambda: False)
 
         with caplog.at_level(logging.DEBUG):
-            email_service._enviar_email(
+            email_service.enviar_email(
                 "joana@exemplo.com",
                 "Ouvidoria 2026-0007: recebemos sua manifestacao",
                 "<p>html</p>",
@@ -676,7 +676,7 @@ class TestEnderecoForaDoLogQuandoOEnvioFALHA:
         email_service = (self._falhar_no_resend if provedor == "resend" else self._falhar_no_smtp)(monkeypatch)
 
         with caplog.at_level(logging.DEBUG):
-            entregue = email_service._enviar_email(
+            entregue = email_service.enviar_email(
                 self.ENDERECO,
                 "Ouvidoria 2026-0007: recebemos sua manifestacao",
                 "<p>html</p>",
@@ -698,7 +698,7 @@ class TestEnderecoForaDoLogQuandoOEnvioFALHA:
         email_service = (self._falhar_no_resend if provedor == "resend" else self._falhar_no_smtp)(monkeypatch)
 
         with caplog.at_level(logging.DEBUG):
-            email_service._enviar_email("carlos@hsm.br", "Ouvidoria: nova demanda", "<p>html</p>", "texto")
+            email_service.enviar_email("carlos@hsm.br", "Ouvidoria: nova demanda", "<p>html</p>", "texto")
 
         assert self.ENDERECO in caplog.text, "O log interno perdeu a mensagem do provedor"
 

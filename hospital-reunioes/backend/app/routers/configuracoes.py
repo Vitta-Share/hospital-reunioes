@@ -1,10 +1,10 @@
 import logging
-from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.dependencies import get_current_user, get_participante_for_user, get_supabase_client
 from app.models.schemas import UserPreferencesResponse, UserPreferencesUpdate
+from app.services import relogio
 
 router = APIRouter(prefix="/configuracoes", tags=["configuracoes"])
 logger = logging.getLogger(__name__)
@@ -40,7 +40,7 @@ async def get_configuracoes(
             emails=row.get("emails") or _DEFAULTS["emails"],
         )
 
-    now = datetime.now(UTC).isoformat()
+    now = relogio.agora().isoformat()
     supabase.table("user_preferences").insert(
         {
             "participante_id": pid,
@@ -65,7 +65,7 @@ async def update_configuracoes(
         raise HTTPException(status_code=404, detail="Participante não encontrado")
 
     pid = participante["id"]
-    now = datetime.now(UTC).isoformat()
+    now = relogio.agora().isoformat()
 
     existing = supabase.table("user_preferences").select("notificacoes, emails").eq("participante_id", pid).execute()
 

@@ -18,28 +18,38 @@ Nas faixas A e B, com menção a morte, com evento da lista "possível" ou quand
 quem notificou marcou grave e o agente sugeriu menos, confirmar exige cada
 campo conferido: não existe "aceitar tudo". O banco guarda uma decisão de
 pessoa por notificação (migration 197).
+
+O tipo do caso é o do formulário do Núcleo no Notivisa (issue #2532): tipo,
+sublista com as opções exatas e sistema de destino, que a Presidência corrige
+aqui. O evento da lista "possível" já conta as 72 horas, provisoriamente: a
+Presidência o confirma ou descarta, sempre com o motivo, e o prazo do caso
+sai da faixa que fica.
 """
 
 from __future__ import annotations
 
 import calendar
 from collections.abc import Callable
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Any
 
 from postgrest.exceptions import APIError
 
+from app.services import relogio
 from app.services.seguranca_do_paciente import ao_confirmar, notificacoes, prazos
+from app.services.seguranca_do_paciente import formulario_do_notivisa as notivisa
 from app.services.seguranca_do_paciente.triagem_do_agente import (
     CANAIS,
-    CATEGORIAS,
+    DESTINOS,
     GRAUS_DE_DANO,
     ITENS_DA_LISTA,
     NATUREZAS,
     PROTOCOLOS_BASICOS,
     SITUACOES_DA_LISTA,
+    bloco_do_notivisa_em_formato,
     faixa_esperada,
     menciona_morte,
+    violacoes_do_notivisa,
 )
 
 LOTE_DE_IDS = notificacoes.LOTE_DE_IDS
@@ -54,7 +64,7 @@ CAMPOS_DA_CONFERENCIA = (
     "assunto",
     "natureza",
     "grau_de_dano",
-    "categoria",
+    "notivisa",
     "incidente",
     "evento",
     "iras",
@@ -71,7 +81,7 @@ MOTIVO_EVENTO_POSSIVEL = "evento_possivel"
 MOTIVO_GRAVE_MARCADO = "grave_marcado"
 MOTIVO_AGENTE = "agente"
 
-# A recorrência da tela: "3ª ocorrência desta categoria neste setor em 60 dias".
+# A recorrência da tela: "3ª ocorrência deste tipo neste setor em 60 dias".
 JANELA_DA_RECORRENCIA_DIAS = 60
 
 # Os cortes de frequência (Configuração), com a sugestão da issue #2005 como
@@ -94,6 +104,12 @@ _GRAVIDADE_DA_FAIXA = {"A": "catastrofico", "B": "grave", "C": "moderado", "D": 
 _SEM_DANO = ("circunstancia_de_risco", "quase_erro", "incidente_sem_dano")
 _DANO_DE_EVENTO_ADVERSO = ("leve", "moderado", "grave", "obito")
 _TAMANHO_DO_ASSUNTO = 300
+
+
+POSSIVEL = "possivel"
+MENSAGEM_DO_POSSIVEL = (
+    "Confirme ou descarte o evento que nunca deveria ocorrer marcado como possível, e escreva o motivo."
+)
 
 
 class TriagemRecusadaError(Exception):
@@ -189,7 +205,7 @@ def _nomes_dos_setores(supabase, setor_ids: set[str]) -> dict[str, str]:
 # O relato entra só para a conta de `cabe_no_lote` (menção a morte); a fila
 # não o devolve.
 _CAMPOS_DA_FILA = (
-    "id, protocolo, numero, criado_em, setor_id, data_ocorrencia, grave_ou_morte, relato, "
+    "id, protocolo, numero, criado_em, setor_id, data_ocorrencia, hora_aproximada, grave_ou_morte, relato, "
     "classificar_manualmente, motivo_classificar_manualmente"
 )
 
@@ -203,6 +219,8 @@ def fila(supabase) -> list[dict[str, Any]]:
             supabase.table("nsp_notificacoes")
             .select(_CAMPOS_DA_FILA)
             .in_("estado", list(ESTADOS_DA_FILA))
+            # O vinculado a um caso principal não tem triagem própria (issue #2534).
+            .is_("caso_principal_id", "null")
             .order("criado_em")
         )
     )
@@ -225,6 +243,7 @@ def fila(supabase) -> list[dict[str, Any]]:
                 "grave_ou_morte": linha.get("grave_ou_morte"),
                 "faixa": sugestao["faixa"] if sugestao else None,
                 "assunto": sugestao["assunto"] if sugestao else None,
+                "prazo_provisorio": prazos.prazo_legal_provisorio(linha, sugestao),
                 "classificar_manualmente": bool(linha.get("classificar_manualmente")),
                 "cabe_no_lote": cabe_no_lote(linha, sugestao),
             }
@@ -304,19 +323,28 @@ def salvar_cortes_de_frequencia(supabase, cortes: dict[str, int], *, autor_id: s
             "Os cortes crescem: incomum a partir de 1 ocorrência, ocasional depois do incomum, "
             "frequente depois do ocasional."
         )
-    linha = {**novos, "atualizado_por": autor_id, "atualizado_em": datetime.now(UTC).isoformat()}
+    linha = {**novos, "atualizado_por": autor_id, "atualizado_em": relogio.agora().isoformat()}
     gravadas = supabase.table("nsp_cortes_de_frequencia").update(linha).eq("id", True).execute().data
     if not gravadas:
         supabase.table("nsp_cortes_de_frequencia").insert({"id": True, **linha}).execute()
     return novos
 
 
-def contexto(supabase, notificacao: dict[str, Any], categoria: str | None, faixa: str | None) -> dict[str, Any]:
-    """O que o sistema calcula para o caso, na categoria e na faixa dadas:
-    a recorrência e os casos parecidos (mesmo setor e categoria, 60 dias até
-    a data do incidente), a frequência (ocorrências anteriores na janela dos
-    cortes) e a prioridade. A categoria de cada outro caso é a da triagem
-    confirmada, ou a sugerida enquanto não há confirmação."""
+def tipo_do_caso(linha: dict[str, Any] | None) -> str | None:
+    """O que a recorrência compara: o tipo do Notivisa, ou o destino externo
+    quando o caso não tem tipo (medicamento, infecção, transfusão)."""
+    if not linha:
+        return None
+    destino = linha.get("destino")
+    return linha.get("notivisa_tipo") or (destino if destino in notivisa.DESTINOS_EXTERNOS else None)
+
+
+def contexto(supabase, notificacao: dict[str, Any], tipo: str | None, faixa: str | None) -> dict[str, Any]:
+    """O que o sistema calcula para o caso, no tipo e na faixa dados: a
+    recorrência e os casos parecidos (mesmo setor e tipo do Notivisa, 60 dias
+    até a data do incidente), a frequência (ocorrências anteriores na janela
+    dos cortes) e a prioridade. O tipo de cada outro caso é o da triagem
+    confirmada, ou o sugerido enquanto não há confirmação."""
     cortes = cortes_de_frequencia(supabase)
     vazio = {
         "recorrencia": None,
@@ -328,7 +356,7 @@ def contexto(supabase, notificacao: dict[str, Any], categoria: str | None, faixa
         "cortes": cortes,
     }
     setor_id, quando = notificacao.get("setor_id"), notificacao.get("data_ocorrencia")
-    if not setor_id or not quando or categoria not in CATEGORIAS:
+    if not setor_id or not quando or not tipo:
         return vazio
     dia = date.fromisoformat(str(quando)[:10])
     inicio_da_recorrencia = dia - timedelta(days=JANELA_DA_RECORRENCIA_DIAS)
@@ -342,6 +370,8 @@ def contexto(supabase, notificacao: dict[str, Any], categoria: str | None, faixa
                 .eq("setor_id", setor_id)
                 .gte("data_ocorrencia", min(inicio_da_recorrencia, inicio_da_frequencia).isoformat())
                 .lte("data_ocorrencia", dia.isoformat())
+                # O mesmo incidente conta uma vez, no caso principal (issue #2534).
+                .is_("caso_principal_id", "null")
                 .order("data_ocorrencia")
             )
         )
@@ -351,7 +381,7 @@ def contexto(supabase, notificacao: dict[str, Any], categoria: str | None, faixa
     mesmas = []
     for linha in outros:
         vigente = _vigente(triagens.get(linha["id"], []))
-        if vigente and vigente.get("categoria") == categoria:
+        if tipo_do_caso(vigente) == tipo:
             mesmas.append({**linha, "assunto": vigente.get("assunto")})
     parecidos = sorted(
         (m for m in mesmas if str(m["data_ocorrencia"])[:10] >= inicio_da_recorrencia.isoformat()),
@@ -387,7 +417,6 @@ _CAMPOS_DA_TRIAGEM = (
     "assunto",
     "natureza",
     "grau_de_dano",
-    "categoria",
     "incidente",
     "iras",
     "risco_de_imagem",
@@ -400,7 +429,7 @@ _CAMPOS_DA_TRIAGEM = (
     "confianca",
     "motivo_da_confianca",
     "alertas",
-    "perguntas_ao_notificante",
+    "perguntas_de_esclarecimento",
     "divergencias",
     "frequencia",
     "prioridade",
@@ -412,6 +441,11 @@ def _apresentar(linha: dict[str, Any] | None) -> dict[str, Any] | None:
     if linha is None:
         return None
     apresentada = {campo: linha.get(campo) for campo in _CAMPOS_DA_TRIAGEM}
+    apresentada["notivisa"] = {
+        "tipo": linha.get("notivisa_tipo"),
+        "sublista": linha.get("notivisa_sublista") or {},
+        "destino": linha.get("destino"),
+    }
     apresentada["evento"] = {
         "situacao": linha.get("evento_situacao"),
         "item": linha.get("evento_item"),
@@ -458,18 +492,40 @@ def _notificacao(supabase, notificacao_id: str) -> dict[str, Any] | None:
     return linhas[0] if linhas else None
 
 
-def _opcoes(supabase) -> dict[str, list[dict[str, Any]]]:
-    """As 19 categorias e os 30 eventos da lista, da configuração do banco
-    (migration 188), para a pessoa escolher ao ajustar."""
-    categorias = supabase.table("nsp_categorias").select("codigo, nome, ordem").order("ordem").execute().data or []
+def _opcoes_da_pergunta(opcoes) -> list[str]:
+    textos: list[str] = []
+    for opcao in opcoes:
+        textos.append(opcao.texto)
+        textos.extend(_opcoes_da_pergunta(opcao.sublista))
+    return textos
+
+
+def tipos_do_notivisa() -> list[dict[str, Any]]:
+    """Os 22 tipos do formulário do Núcleo, com as perguntas da sublista e as
+    opções exatas da tela, para a pessoa corrigir."""
+    return [
+        {
+            "nome": t.nome,
+            "sublista": [
+                {"pergunta": c.pergunta, "opcoes": _opcoes_da_pergunta(c.opcoes), "multipla": c.multipla}
+                for c in t.campos
+            ],
+        }
+        for t in notivisa.TIPOS
+    ]
+
+
+def _opcoes(supabase) -> dict[str, list[Any]]:
+    """Os 22 tipos do Notivisa (a tabela do backend), os destinos e os 30
+    eventos da lista (migration 188), para a pessoa escolher ao ajustar."""
     eventos = (
         supabase.table("nsp_eventos_que_nunca_deveriam_ocorrer").select("item, evento").order("item").execute().data
         or []
     )
-    categorias.sort(key=lambda c: c.get("ordem") or 0)
     eventos.sort(key=lambda e: e["item"])
     return {
-        "categorias": [{"codigo": c["codigo"], "nome": c["nome"]} for c in categorias],
+        "tipos": tipos_do_notivisa(),
+        "destinos": list(DESTINOS),
         "eventos": [{"item": e["item"], "evento": e["evento"]} for e in eventos],
     }
 
@@ -498,22 +554,18 @@ def abrir(supabase, notificacao_id: str, *, com_identidade: bool) -> dict[str, A
             "motivos": motivos,
             "campos": list(CAMPOS_DA_CONFERENCIA),
         },
-        "contexto": contexto(
-            supabase,
-            notificacao,
-            vigente.get("categoria") if vigente else None,
-            vigente.get("faixa") if vigente else None,
-        ),
+        "contexto": contexto(supabase, notificacao, tipo_do_caso(vigente), vigente.get("faixa") if vigente else None),
+        "prazo_provisorio": prazos.prazo_legal_provisorio(notificacao, None if decisao else sugestao),
         "opcoes": _opcoes(supabase),
     }
 
 
-def contexto_do_caso(supabase, notificacao_id: str, categoria: str | None, faixa: str | None) -> dict | None:
-    """O cálculo de novo, para a categoria e a faixa que a pessoa escolheu."""
+def contexto_do_caso(supabase, notificacao_id: str, tipo: str | None, faixa: str | None) -> dict | None:
+    """O cálculo de novo, para o tipo e a faixa que a pessoa escolheu."""
     notificacao = _notificacao(supabase, notificacao_id)
     if notificacao is None:
         return None
-    return contexto(supabase, notificacao, categoria, faixa)
+    return contexto(supabase, notificacao, tipo, faixa)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -525,7 +577,9 @@ _CAMPOS_DA_CLASSIFICACAO = (
     "assunto",
     "natureza",
     "grau_de_dano",
-    "categoria",
+    "notivisa_tipo",
+    "notivisa_sublista",
+    "destino",
     "incidente",
     "evento_situacao",
     "evento_item",
@@ -543,7 +597,7 @@ _COLUNAS_DO_CAMPO = {
     "assunto": ("assunto",),
     "natureza": ("natureza",),
     "grau_de_dano": ("grau_de_dano",),
-    "categoria": ("categoria",),
+    "notivisa": ("notivisa_tipo", "notivisa_sublista", "destino"),
     "incidente": ("incidente",),
     "evento": ("evento_situacao", "evento_item"),
     "iras": ("iras",),
@@ -579,9 +633,11 @@ def _texto(valor) -> str | None:
     return " ".join(valor.split()) or None
 
 
-def _validar(classificacao: dict[str, Any]) -> dict[str, Any]:
+def _validar(classificacao: dict[str, Any], sugestao: dict[str, Any] | None = None) -> dict[str, Any]:
     """A classificação da pessoa, conferida pelas mesmas regras que valem para
-    o agente (Anexo B). A faixa sai da natureza, do dano e da lista."""
+    o agente (Anexo B) e pela tabela do Notivisa. A faixa sai da natureza, do
+    dano e da lista. O "possível" é só do agente: a pessoa confirma ou
+    descarta, com o motivo."""
     assunto = _texto(classificacao.get("assunto"))
     if not assunto:
         raise ClassificacaoInvalidaError("Escreva o assunto em uma linha.")
@@ -599,11 +655,16 @@ def _validar(classificacao: dict[str, Any]) -> dict[str, Any]:
             "Circunstância de risco, quase erro e incidente sem dano não têm dano; "
             "evento adverso tem dano de leve a óbito."
         )
-    if classificacao.get("categoria") not in CATEGORIAS:
-        raise ClassificacaoInvalidaError("Escolha a categoria na lista.")
+    bloco = classificacao.get("notivisa")
+    if not bloco_do_notivisa_em_formato(bloco) or violacoes_do_notivisa(natureza, bloco):
+        raise ClassificacaoInvalidaError("Escolha o tipo, as opções da sublista e o destino na tabela do Notivisa.")
     situacao, item = classificacao.get("evento_situacao"), classificacao.get("evento_item")
     if situacao not in SITUACOES_DA_LISTA:
         raise ClassificacaoInvalidaError("Diga se é evento que nunca deveria ocorrer.")
+    if situacao == POSSIVEL:
+        raise ClassificacaoInvalidaError(MENSAGEM_DO_POSSIVEL)
+    if sugestao and sugestao.get("evento_situacao") == POSSIVEL and not _texto(classificacao.get("evento_motivo")):
+        raise ClassificacaoInvalidaError(MENSAGEM_DO_POSSIVEL)
     if situacao == "nao":
         if item is not None:
             raise ClassificacaoInvalidaError("O item da lista só vale quando é evento que nunca deveria ocorrer.")
@@ -623,7 +684,9 @@ def _validar(classificacao: dict[str, Any]) -> dict[str, Any]:
         "assunto": assunto,
         "natureza": natureza,
         "grau_de_dano": dano,
-        "categoria": classificacao["categoria"],
+        "notivisa_tipo": bloco["tipo"].strip() or None,
+        "notivisa_sublista": bloco["sublista"],
+        "destino": bloco["destino"],
         "incidente": _texto(classificacao.get("incidente")),
         "evento_situacao": situacao,
         "evento_item": None if situacao == "nao" else item,
@@ -674,12 +737,19 @@ def decidir(
     if classificacao is None:
         if sugestao is None:
             raise ClassificacaoInvalidaError("Este caso não tem sugestão: preencha a classificação.")
+        if sugestao.get("evento_situacao") == POSSIVEL:
+            raise ClassificacaoInvalidaError(MENSAGEM_DO_POSSIVEL)
         campos = {campo: sugestao.get(campo) for campo in _CAMPOS_DA_CLASSIFICACAO}
+        campos["notivisa_sublista"] = campos["notivisa_sublista"] or {}
+        if campos["destino"] is None:
+            # A sugestão de antes do tipo do Notivisa (issue #2532) só tem a
+            # categoria antiga, que decide o sistema de destino.
+            campos["categoria"] = sugestao.get("categoria")
         divergentes: list[str] | None = []
     else:
-        campos = _validar(classificacao)
+        campos = _validar(classificacao, sugestao)
         divergentes = divergencias(sugestao, campos) if sugestao else None
-    calculo = contexto(supabase, notificacao, campos["categoria"], campos["faixa"])
+    calculo = contexto(supabase, notificacao, tipo_do_caso(campos), campos["faixa"])
     linha = {
         "notificacao_id": notificacao_id,
         "autor_tipo": "pessoa",

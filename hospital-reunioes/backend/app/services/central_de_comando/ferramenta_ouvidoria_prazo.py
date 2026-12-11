@@ -3,7 +3,7 @@ decisão 3).
 
 Só leitura, para quem tem `diretoria_executiva` (o gate mora no
 `conector_mcp`). A ferramenta é casca fina sobre a leitura da fila na tela
-(`routers.ouvidoria.ler_fila`): os mesmos casos (lista de trabalho, sem o
+(`ouvidoria_leitura.ler_fila`): os mesmos casos (lista de trabalho, sem o
 arquivo), o mesmo prazo projetado pela Tabela de prazos e pelo Calendário útil.
 Prazo estourado é a marca que a fila pinta (`classificarPrazoDaManifestacao` em
 `frontend/src/lib/ouvidoria/prazo.ts`): o veredito do motor, mais as guardas da
@@ -20,6 +20,8 @@ para o Claude refinar o filtro.
 from __future__ import annotations
 
 import datetime as dt
+
+from app.services import ouvidoria_leitura, relogio
 
 # O fuso do motor de prazos da Ouvidoria, o mesmo que a fila usa.
 from app.services.ouvidoria_prazos import FUSO as _FUSO
@@ -83,8 +85,6 @@ def definicao() -> dict:
 def executar(argumentos: dict, participante: dict, supabase) -> dict:
     """Os casos que a fila da Ouvidoria mostra a esta pessoa, com o filtro
     pedido. Levanta `PedidoRecusadoError` para argumento inválido."""
-    from app.routers import ouvidoria
-
     estourado = argumentos.get("prazoEstourado")
     if estourado is not None and not isinstance(estourado, bool):
         raise PedidoRecusadoError('"prazoEstourado" é verdadeiro ou falso.')
@@ -95,9 +95,9 @@ def executar(argumentos: dict, participante: dict, supabase) -> dict:
     if situacao is not None and (not isinstance(situacao, str) or situacao not in SITUACOES):
         raise PedidoRecusadoError(f"Situação desconhecida: {situacao}. Use uma de: {', '.join(SITUACOES)}.")
 
-    agora = ouvidoria.agora_utc()
+    agora = relogio.agora()
     hoje = agora.astimezone(_FUSO).date()
-    casos, degradado = ouvidoria.ler_fila(supabase, participante, "nao", agora)
+    casos, degradado = ouvidoria_leitura.ler_fila(supabase, participante, "nao", agora)
     linhas = [row | prazo | {"_estourado": estourado_na_fila(row, prazo, hoje)} for row, prazo in casos]
 
     if estourado is not None:

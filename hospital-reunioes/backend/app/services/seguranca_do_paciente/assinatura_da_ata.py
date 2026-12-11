@@ -23,14 +23,13 @@ Rodar os dois de novo não muda nada: cada passo confere o que já foi feito.
 
 from __future__ import annotations
 
-import io
 import logging
 import os
 from datetime import date, datetime, timedelta
 from typing import Any
 
 from app.config import settings
-from app.services import clicksign_service, storage
+from app.services import clicksign_service, relogio, storage
 from app.services import feriados as servico_de_feriados
 from app.services.paginacao import ler_tudo
 from app.services.seguranca_do_paciente import ata as ata_do_nucleo
@@ -76,10 +75,8 @@ def _bucket() -> str:
 
 def gerar_pdf_da_ata(reuniao: dict, ata: dict) -> bytes:
     """O PDF da ata nos dez blocos (WeasyPrint, como a Ata e o Termo)."""
-    from weasyprint import HTML
-
+    from app.services.pdf import gerar_pdf
     from app.services.pdf_generator import env
-    from app.services.pdf_url_fetcher import criar_pdf_url_fetcher
 
     base = os.path.join(os.path.dirname(__file__), "..", "..", "static")
     logo_path = os.path.abspath(os.path.join(base, "images", "logo_hospital.png"))
@@ -90,10 +87,7 @@ def gerar_pdf_da_ata(reuniao: dict, ata: dict) -> bytes:
     html = env.get_template("nsp_ata_do_nucleo.html").render(
         reuniao=reuniao, ata=ata, logo_path=logo_uri, font_path=font_uri
     )
-    alvo = io.BytesIO()
-    permitidos = frozenset(uri for uri in (logo_uri, font_uri) if uri)
-    HTML(string=html, url_fetcher=criar_pdf_url_fetcher(permitidos)).write_pdf(target=alvo)
-    return alvo.getvalue()
+    return gerar_pdf(html, (logo_uri, font_uri))
 
 
 # ---------------------------------------------------------------------------
@@ -403,7 +397,7 @@ def encerrar_atas(supabase, hoje: date, agora: datetime | None = None) -> dict[s
     """O job diário: tenta de novo o envio que falhou, encerra a ata no
     quinto dia útil e guarda a encerrada nos Documentos. Uma ata que falha
     não segura as outras."""
-    agora = agora or datetime.now(tz=pauta.FUSO)
+    agora = agora or relogio.agora().astimezone(pauta.FUSO)
     contagem = {"enviadas": 0, "encerradas": 0, "documentos": 0}
     for reuniao in _atas_do_nucleo(supabase, ["APROVADA", "AGUARDANDO_ASSINATURA", "ASSINADA"]):
         try:

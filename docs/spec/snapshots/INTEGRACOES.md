@@ -1,6 +1,6 @@
 # INTEGRACOES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-01T21:46+0000 -->
+<!-- last_update: 2026-12-11T03:36+0000 -->
 
 Serviços externos usados pelo Hospital Reuniões. Secrets configurados no Coolify (não no git).
 
@@ -19,7 +19,7 @@ Serviços externos usados pelo Hospital Reuniões. Secrets configurados no Cooli
 **Pra que serve:** Assinatura digital de atas (sandbox em dev, app em prod)
 **Onde aparece no código:** `app/routers/reunioes.py`, `app/routers/conduta_depoimentos.py`, `app/routers/webhooks.py`
 **Secret/env primária:** `CLICKSIGN_API_KEY`
-**Variáveis relacionadas:** `CLICKSIGN_BASE_URL`, `CLICKSIGN_WEBHOOK_SECRET`
+**Variáveis relacionadas:** `CLICKSIGN_BASE_URL`, `CLICKSIGN_PASTA_CONDUTA`, `CLICKSIGN_WEBHOOK_SECRET`
 
 ## Resend
 **Pra que serve:** Emails transacionais e SMTP do Supabase Auth
@@ -29,8 +29,9 @@ Serviços externos usados pelo Hospital Reuniões. Secrets configurados no Cooli
 
 ## Fireflies
 **Pra que serve:** Sync de transcrições via webhook
-**Onde aparece no código:** `app/routers/admin/legacy.py`, `app/config.py`
+**Onde aparece no código:** `app/cron/scheduler.py`, `app/services/conferencia_do_fireflies.py`, `app/services/fireflies_client.py`
 **Secret/env primária:** `FIREFLIES_API_KEY`
+**Variáveis relacionadas:** `FIREFLIES_WEBHOOK_SECRET`
 
 ---
 **Resumo:** 5 integrações externas.

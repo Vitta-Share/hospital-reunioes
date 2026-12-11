@@ -34,7 +34,7 @@ from zoneinfo import ZoneInfo
 from postgrest.exceptions import APIError
 
 from app.config import settings
-from app.services import email_service, storage
+from app.services import email_service, relogio, storage
 from app.services.ouvidoria_anexos import LIMITE_BYTES, LIMITE_LEGIVEL, TIPOS_PERMITIDOS
 from app.services.paginacao import ler_tudo
 from app.utils.text_sanitizer import sanitizar_travessao
@@ -149,7 +149,7 @@ def _linha_nova(dados: dict, lido: email_service.EmailDoResend | None) -> dict:
         "assunto": str(dados.get("subject") or ""),
         # A data de chegada é a do Resend, e não a do processamento: a
         # reentrega de amanhã não pode mudar quando o e-mail chegou.
-        "recebido_em": dados.get("created_at") or datetime.now(UTC).isoformat(),
+        "recebido_em": dados.get("created_at") or relogio.agora().isoformat(),
         "corpo_texto": lido.texto if lido else None,
         "corpo_html": lido.html if lido else None,
         "cabecalhos": lido.cabecalhos if lido else {},
@@ -453,7 +453,7 @@ def listar(supabase, agora: datetime | None = None) -> list[dict]:
     """Os e-mails recebidos, pendentes primeiro e, dentro de cada grupo, na
     ordem de chegada, o mais antigo primeiro: é a ordem em que a triagem se
     faz. O pendente parado há mais de 90 dias vem com `atrasado`."""
-    agora = agora or datetime.now(UTC)
+    agora = agora or relogio.agora()
     linhas = ler_tudo(
         lambda: (
             supabase.table(TABELA)

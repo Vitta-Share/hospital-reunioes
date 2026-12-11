@@ -29,6 +29,7 @@ from postgrest.exceptions import APIError
 from supabase import Client
 
 from app.dependencies import barrar_desligado, get_current_user, get_participante_for_user, get_supabase_client
+from app.services import relogio
 from app.services.conduta import cifra, membros, trilha
 from app.services.conduta.acesso import (
     PERFIS_DA_DIRECAO,
@@ -37,7 +38,6 @@ from app.services.conduta.acesso import (
     caso_se_a_pessoa_abre,
     casos_da_pessoa,
     coordenacao_abre_o_pedido,
-    hoje_em_sao_paulo,
     papel_no_caso,
     pessoa_no_comite,
 )
@@ -238,7 +238,7 @@ async def portao_dos_membros(
     Devolve a pessoa com `pode_cadastrar`. O super admin sem um dos dois
     recebe a mesma recusa."""
     me = await _quem_esta_logado(current_user, supabase)
-    if not membros.ve_os_membros(supabase, me, hoje_em_sao_paulo()):
+    if not membros.ve_os_membros(supabase, me, relogio.hoje()):
         raise _recusar()
     return {**me, "pode_cadastrar": me.get("perfil_conduta") == membros.PERFIL_DE_CADASTRO}
 

@@ -25,6 +25,9 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
+from app.config import settings  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
@@ -55,7 +58,7 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
-def _nunca_envia_email_de_verdade(monkeypatch):
+def _nunca_envia_email_de_verdade(monkeypatch, transporte_falso):
     """O pytest do backend carrega o .env real (Resend de produção). Todo teste
     deste arquivo passa pelo mock, mesmo os que não olham o email."""
     enviados: list[dict] = []
@@ -71,7 +74,7 @@ def _nunca_envia_email_de_verdade(monkeypatch):
         )
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 
@@ -240,7 +243,7 @@ def _client(monkeypatch, supabase: _SupabaseFake, agora: dt.datetime = DENTRO_DO
         return OUVIDOR
 
     monkeypatch.setattr(ouvidoria_router, "get_participante_for_user", _fake_participante)
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: agora)
+    parar_relogio(monkeypatch, lambda: agora)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "u@hsm.br"}
     app.dependency_overrides[get_supabase_client] = lambda: supabase
     return TestClient(app)
@@ -271,7 +274,8 @@ class TestCobrancaPrazoRompido:
 
         faixa = ouvidoria_notificacoes.FAIXAS_GRAVIDADE["alto"]
         html = _nunca_envia_email_de_verdade[0]["html"]
-        assert faixa["cor"] in html
+        # Com a chave VISUAL_NOVO_DOCUMENTOS ligada, a faixa do alto é o Alerta do núcleo (#2548).
+        assert ("#FFE8DA" if settings.visual_novo_documentos else faixa["cor"]) in html
         assert faixa["rotulo"] in html
 
     def test_cobranca_leva_o_link_tokenizado_do_portal_do_setor(self, _nunca_envia_email_de_verdade):
@@ -398,9 +402,9 @@ class TestCobrancaPrazoRompido:
         assert [e["destinatario"] for e in _nunca_envia_email_de_verdade] == ["mesma@hsm.br"]
 
     def test_setor_sem_ninguem_vigente_nao_queima_o_caso(self, _nunca_envia_email_de_verdade):
-        """Sem titular nem substituto vigentes o caso NÃO é carimbado: quando a
-        Diretoria cadastrar alguém, a rodada seguinte cobra (o degrau do gestor
-        é do PRD #318)."""
+        """Sem ninguém vigente no setor e sem Diretoria a alertar, o caso NÃO
+        é carimbado: quando a Diretoria cadastrar alguém, a rodada seguinte
+        cobra."""
         supabase = _SupabaseFake(responsaveis=[_responsavel("titular", vigencia_fim="2026-01-31")])
 
         cobrados = ouvidoria_cobranca.cobrar_prazos_rompidos(supabase, DENTRO_DO_EXPEDIENTE, SEM_FERIADOS)
@@ -548,3 +552,138 @@ class TestJobNoScheduler:
             assert job is not None
         finally:
             cron.stop_scheduler()
+
+
+DIRETORA_EXECUTIVA = {
+    "id": "D01",
+    "nome_completo": "Dra. Diretora",
+    "email": "diretoria@hsm.br",
+    "perfil_ouvidoria": "diretoria_executiva",
+    "ativo": True,
+}
+
+
+class TestVencimentoComGestor:
+    """Issue #2368, ADR 0121: o vencimento cobra titular, substituto e gestor
+    vigentes de uma vez. O degrau de +24h úteis do gestor deixou de existir, e
+    setor sem gestor leva o alerta à Diretoria já no vencimento."""
+
+    def test_vencimento_cobra_titular_substituto_e_gestor(self, _nunca_envia_email_de_verdade):
+        supabase = _SupabaseFake(
+            responsaveis=[_responsavel("titular"), _responsavel("substituto"), _responsavel("gestor")]
+        )
+        supabase.tabelas["participantes"].append(dict(DIRETORA_EXECUTIVA))
+
+        cobrados = ouvidoria_cobranca.cobrar_prazos_rompidos(supabase, DENTRO_DO_EXPEDIENTE, SEM_FERIADOS)
+
+        assert cobrados == 1
+        registros = supabase.tabelas["ouvidoria_notificacoes"]
+        assert [(r["destinatario_email"], r["papel_destinatario"], r["gatilho"]) for r in registros] == [
+            ("titular@hsm.br", "titular", "prazo_rompido"),
+            ("substituto@hsm.br", "substituto", "prazo_rompido"),
+            ("gestor@hsm.br", "gestor", "prazo_rompido"),
+        ]
+        # Com gestor cadastrado a Diretoria não ouve nada no vencimento: ela
+        # continua no degrau de +48h úteis.
+        assert "diretoria@hsm.br" not in {e["destinatario"] for e in _nunca_envia_email_de_verdade}
+        # Cada um com o próprio link do portal do setor.
+        tokens = supabase.tabelas["ouvidoria_setor_tokens"]
+        assert {t["destinatario_email"] for t in tokens} == {"titular@hsm.br", "substituto@hsm.br", "gestor@hsm.br"}
+
+    def test_setor_sem_gestor_alerta_a_diretoria_no_vencimento(self, _nunca_envia_email_de_verdade):
+        supabase = _SupabaseFake()
+        supabase.tabelas["participantes"].append(dict(DIRETORA_EXECUTIVA))
+
+        cobrados = ouvidoria_cobranca.cobrar_prazos_rompidos(supabase, DENTRO_DO_EXPEDIENTE, SEM_FERIADOS)
+
+        assert cobrados == 1
+        registros = supabase.tabelas["ouvidoria_notificacoes"]
+        assert [(r["destinatario_email"], r["gatilho"]) for r in registros] == [
+            ("titular@hsm.br", "prazo_rompido"),
+            ("substituto@hsm.br", "prazo_rompido"),
+            ("diretoria@hsm.br", ouvidoria_notificacoes.GATILHO_ALERTA_CADASTRO_SETOR),
+        ]
+        alerta = next(e for e in _nunca_envia_email_de_verdade if e["destinatario"] == "diretoria@hsm.br")
+        assert "sem gestor cadastrado" in alerta["assunto"].lower()
+        # O texto fala do vencimento, não mais da cobrança de 24 horas úteis.
+        assert "24 horas" not in alerta["texto"]
+
+    def test_alerta_a_diretoria_por_falta_de_gestor_e_reenviavel_com_o_mesmo_motivo(
+        self, monkeypatch, _nunca_envia_email_de_verdade
+    ):
+        """O reenvio remonta o email pelo GATILHO, e o gatilho do alerta de
+        cadastro tem montador próprio: o email refeito explica de novo que o
+        setor não tem gestor. Veio de `test_ouvidoria_escalonamento` junto com o
+        alerta, que saiu do degrau de +24h para o vencimento."""
+        supabase = _SupabaseFake(responsaveis=[_responsavel("titular")])
+        supabase.tabelas["participantes"].append(dict(DIRETORA_EXECUTIVA))
+        ouvidoria_cobranca.cobrar_prazos_rompidos(supabase, DENTRO_DO_EXPEDIENTE, SEM_FERIADOS)
+        alerta = next(
+            r
+            for r in supabase.tabelas["ouvidoria_notificacoes"]
+            if r["gatilho"] == ouvidoria_notificacoes.GATILHO_ALERTA_CADASTRO_SETOR
+        )
+        _nunca_envia_email_de_verdade.clear()
+
+        client = _client(monkeypatch, supabase)
+        resposta = client.post(f"/api/ouvidoria/manifestacoes/uuid-7/notificacoes/{alerta['id']}/reenviar")
+
+        assert resposta.status_code == 201
+        assert supabase.tabelas["ouvidoria_notificacoes"][-1]["gatilho"] == (
+            ouvidoria_notificacoes.GATILHO_ALERTA_CADASTRO_SETOR
+        )
+        assert [e["destinatario"] for e in _nunca_envia_email_de_verdade] == ["diretoria@hsm.br"]
+        assert "sem gestor cadastrado" in _nunca_envia_email_de_verdade[0]["assunto"].lower()
+
+    def test_setor_so_com_gestor_e_cobrado_no_vencimento(self, _nunca_envia_email_de_verdade):
+        """Antes o caso de setor sem titular nem substituto ficava sem cobrança
+        até o degrau de +24h. Agora o gestor é cobrado no próprio vencimento."""
+        supabase = _SupabaseFake(responsaveis=[_responsavel("gestor")])
+
+        cobrados = ouvidoria_cobranca.cobrar_prazos_rompidos(supabase, DENTRO_DO_EXPEDIENTE, SEM_FERIADOS)
+
+        assert cobrados == 1
+        assert [e["destinatario"] for e in _nunca_envia_email_de_verdade] == ["gestor@hsm.br"]
+
+    def test_titular_que_tambem_e_gestor_recebe_uma_cobranca_so(self, _nunca_envia_email_de_verdade):
+        """Pessoa com dois papéis no mesmo setor recebe um envio só, e o setor
+        TEM gestor: o alerta de cadastro à Diretoria não sai."""
+        supabase = _SupabaseFake(
+            responsaveis=[
+                _responsavel("titular", email="mesma@hsm.br"),
+                _responsavel("substituto"),
+                _responsavel("gestor", email="mesma@hsm.br"),
+            ]
+        )
+        supabase.tabelas["participantes"].append(dict(DIRETORA_EXECUTIVA))
+
+        ouvidoria_cobranca.cobrar_prazos_rompidos(supabase, DENTRO_DO_EXPEDIENTE, SEM_FERIADOS)
+
+        assert sorted(e["destinatario"] for e in _nunca_envia_email_de_verdade) == ["mesma@hsm.br", "substituto@hsm.br"]
+
+    def test_caso_com_o_degrau_de_24h_ja_carimbado_nao_cobra_o_gestor_de_novo(self, _nunca_envia_email_de_verdade):
+        """A subida acha casos que o degrau antigo de +24h já levou ao gestor (ou
+        à Diretoria, no setor sem gestor) sem a cobrança do vencimento ter
+        saído: setor que estava sem titular nem substituto, por exemplo. O
+        carimbo `escalonado_gestor_em` diz que aquela notificação já foi, e ela
+        não se repete."""
+        supabase = _SupabaseFake(
+            manifestacoes=[_manifestacao(escalonado_gestor_em="2026-08-25T11:00:00+00:00")],
+            responsaveis=[_responsavel("titular"), _responsavel("gestor")],
+        )
+        supabase.tabelas["participantes"].append(dict(DIRETORA_EXECUTIVA))
+
+        cobrados = ouvidoria_cobranca.cobrar_prazos_rompidos(supabase, DENTRO_DO_EXPEDIENTE, SEM_FERIADOS)
+
+        assert cobrados == 1
+        assert [e["destinatario"] for e in _nunca_envia_email_de_verdade] == ["titular@hsm.br"]
+
+    def test_setor_sem_gestor_com_degrau_de_24h_carimbado_nao_alerta_a_diretoria_de_novo(
+        self, _nunca_envia_email_de_verdade
+    ):
+        supabase = _SupabaseFake(manifestacoes=[_manifestacao(escalonado_gestor_em="2026-08-25T11:00:00+00:00")])
+        supabase.tabelas["participantes"].append(dict(DIRETORA_EXECUTIVA))
+
+        ouvidoria_cobranca.cobrar_prazos_rompidos(supabase, DENTRO_DO_EXPEDIENTE, SEM_FERIADOS)
+
+        assert "diretoria@hsm.br" not in {e["destinatario"] for e in _nunca_envia_email_de_verdade}

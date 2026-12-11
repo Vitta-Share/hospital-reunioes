@@ -175,7 +175,7 @@ class TestMarcaAoAbrirOInicio:
 
 
 class TestRetencao:
-    def test_o_job_das_seis_apaga_as_marcas_com_mais_de_90_dias(self, monkeypatch):
+    def test_o_job_das_seis_apaga_as_marcas_com_mais_de_90_dias(self, monkeypatch, relogio_parado):
         banco = _Banco(
             registro_de_acesso=[
                 {"participante_id": "P_AURORA", "dia": "2026-08-19"},
@@ -184,7 +184,7 @@ class TestRetencao:
             ]
         )
         monkeypatch.setattr(cron, "_supabase", lambda: banco)
-        monkeypatch.setattr(cron, "_hoje", lambda: date(2026, 11, 18))
+        relogio_parado(date(2026, 11, 18))
 
         cron.apagar_registro_de_acesso_antigo()
 

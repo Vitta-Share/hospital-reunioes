@@ -28,7 +28,7 @@ function DestinoDoSetor() {
       titulo="Demanda da Ouvidoria"
       proposito="Cuidar bem."
       apoio="A Ouvidoria acionou o seu setor sobre uma manifestação."
-      classeDoConteudo="flex min-w-0 justify-center px-[var(--espaco-4)] py-[var(--espaco-7)]"
+      classeDoConteudo="flex min-w-0 justify-center"
     >
       <div className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-premium p-8 text-center">
         <SoNoVisualDeHoje>

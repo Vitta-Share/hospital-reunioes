@@ -12,10 +12,18 @@
 
 import { useEffect, useState } from "react";
 
-import { FaixaDeMarca } from "@/components/publico/CascaPublica";
+import { COLUNA, FaixaDeMarca, MoldeDaTelaPublica } from "@/components/publico/CascaPublica";
+import { PortasPublicas } from "@/components/publico/PortasPublicas";
 import { Logo } from "@/components/ui/Logo";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
-import { ROTA_DA_ABERTURA, lerDoCanal } from "@/lib/conduta/publico";
+import {
+  ENDERECO_DA_OUVIDORIA,
+  ENDERECO_DA_PROTECAO,
+  ENDERECO_DO_CODIGO,
+  ENDERECO_DO_DP,
+  ROTA_DA_ABERTURA,
+  lerDoCanal,
+} from "@/lib/conduta/publico";
 
 import { RodapeDoCanal } from "./RodapeDoCanal";
 
@@ -47,16 +55,21 @@ export function MolduraDoCanal({ children }: { children: React.ReactNode }) {
   // rodapé só entra com ela confirmada.
   if (visualNovo) {
     return (
-      <main
-        data-tela-publica
-        className="min-h-screen min-w-0 overflow-x-clip bg-[var(--cor-fundo-tela)] text-[color:var(--cor-texto)]"
+      <MoldeDaTelaPublica
+        faixa={
+          abertura !== false && (
+            <FaixaDeMarca
+              titulo="Canal de Conduta"
+              proposito="Agir certo."
+              apoio="Sigiloso, com proteção contra retaliação. Vai direto ao Comitê de Conduta."
+            />
+          )
+        }
+        depois={aberto && <PortasDoCanalNoVisualNovo />}
+        rodape={aberto}
       >
-        {abertura !== false && (
-          <FaixaDeMarca titulo="Canal de Conduta" proposito="Agir certo." apoio="Este canal existe para isso." />
-        )}
-        <div className="max-w-lg mx-auto px-4 py-8 space-y-5">{children}</div>
-        {aberto && <RodapeDoCanal />}
-      </main>
+        <div className="flex min-w-0 flex-col gap-[var(--espaco-5)]">{children}</div>
+      </MoldeDaTelaPublica>
     );
   }
 
@@ -71,6 +84,26 @@ export function MolduraDoCanal({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       {aberto && <RodapeDoCanal />}
+    </div>
+  );
+}
+
+/**
+ * As quatro portas abaixo do cartão no visual novo (issue #2463, `portas` do
+ * protótipo), ligadas às telas que o app já tem.
+ */
+function PortasDoCanalNoVisualNovo() {
+  return (
+    <div className={`${COLUNA} px-[var(--espaco-4)] pb-[var(--espaco-5)]`}>
+      <PortasPublicas
+        rotulo="Outros caminhos"
+        portas={[
+          { href: ENDERECO_DO_DP, titulo: "Departamento Pessoal", descricao: "Salário, férias, ponto e benefícios ficam com o DP." },
+          { href: ENDERECO_DA_OUVIDORIA, titulo: "Ouvidoria", descricao: "Atendimento a paciente e acompanhante fica com a Ouvidoria." },
+          { href: ENDERECO_DA_PROTECAO, titulo: "Proteção contra retaliação", descricao: "O que o hospital garante a quem relata." },
+          { href: ENDERECO_DO_CODIGO, titulo: "Código de Conduta", descricao: "A versão que vale hoje.", novaAba: true },
+        ]}
+      />
     </div>
   );
 }

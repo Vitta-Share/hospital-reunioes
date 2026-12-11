@@ -22,6 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from anthropic_apoio import trocar_o_agente
 from conduta_apoio import Banco
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -36,6 +37,7 @@ from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
 from app.routers import conduta_publico  # noqa: E402
 from app.services.conduta import agente_de_triagem, aviso_fora_do_canal  # noqa: E402
+from app.services.prompt_loader import load_prompt  # noqa: E402
 
 AVISO = "/api/conduta/relatos/aviso"
 KIT = Path(__file__).resolve().parents[1] / "app" / "conhecimento" / "canal-de-conduta.md"
@@ -97,7 +99,7 @@ def _ambiente(monkeypatch):
 @pytest.fixture
 def modelo(monkeypatch) -> Modelo:
     duble = Modelo()
-    monkeypatch.setattr(aviso_fora_do_canal, "_cliente", lambda: duble)
+    trocar_o_agente(monkeypatch, duble)
     return duble
 
 
@@ -218,6 +220,18 @@ def test_com_o_teto_estourado_nao_ha_aviso_e_o_modelo_nao_e_chamado(modelo):
     assert _aviso(banco, CONTRACHEQUE) == {"aviso": None}
     assert banco.reservas == 1
     assert modelo.chamadas == []
+
+
+def test_o_prompt_do_aviso_vai_com_o_cache_no_fim(banco, modelo):
+    _aviso(banco, CONTRACHEQUE)
+
+    assert modelo.chamadas[0]["system"] == [
+        {
+            "type": "text",
+            "text": load_prompt(aviso_fora_do_canal.PROMPT),
+            "cache_control": {"type": "ephemeral"},
+        }
+    ]
 
 
 def test_com_o_agente_fora_do_ar_nao_ha_aviso(banco, modelo):

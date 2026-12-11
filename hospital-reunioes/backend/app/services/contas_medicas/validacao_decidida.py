@@ -21,10 +21,10 @@ from __future__ import annotations
 
 import logging
 import threading
-from datetime import UTC, datetime
 from typing import Any
 
 from app.config import settings
+from app.services import relogio
 from app.services.contas_medicas import ia
 from app.services.contas_medicas.memoria_edicao import (
     MudancaRecusadaError,
@@ -78,10 +78,6 @@ _ROTULO_DO_TIPO = {
 
 # O que a decisão leva de texto: a regra editada ou a resposta ao time.
 _COM_TEXTO = (EDITAR_REGRA, RESPONDER)
-
-
-def _agora() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 def _sem_recomendacao(supabase) -> list[dict[str, Any]]:
@@ -167,7 +163,7 @@ def _recomendar(supabase, cartao: dict[str, Any], tema: dict[str, Any], modelo: 
             "recomendacao_motivo": (
                 juntar_motivo(sanitizar_travessao(resposta.motivo), sanitizar_travessao(texto)) if cabe else None
             ),
-            "recomendado_em": _agora(),
+            "recomendado_em": relogio.agora().isoformat(),
         }
     ).eq("id", tema["id"]).eq("estado", ABERTO).execute()
     return cabe

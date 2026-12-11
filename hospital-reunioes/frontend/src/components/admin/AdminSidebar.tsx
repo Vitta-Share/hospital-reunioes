@@ -22,6 +22,7 @@ import {
   LayoutDashboard,
   LucideIcon,
   MapPinned,
+  Network,
   Palette,
   Target,
 } from "lucide-react";
@@ -45,6 +46,8 @@ const SECTIONS: Section[] = [
       { href: "/admin/setores", label: "Setores", icon: Building2 },
       // Reuniões e responsáveis sem setor (issue #1861).
       { href: "/admin/acertos-de-setor", label: "Acertos de setor", icon: MapPinned },
+      // A árvore de Setores e os Líderes (issue #2607, ADR 0126).
+      { href: "/admin/organograma", label: "Organograma", icon: Network },
       { href: "/admin/cargos", label: "Cargos", icon: BadgeCheck },
       {
         href: "/admin/tipos-reuniao",

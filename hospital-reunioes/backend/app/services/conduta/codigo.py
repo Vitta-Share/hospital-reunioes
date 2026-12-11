@@ -19,10 +19,10 @@ rota pública (a vigente) ou na da coordenação (qualquer versão).
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Any
 
-from app.services import storage
+from app.services import relogio, storage
 
 TABELA = "conduta_codigo_versoes"
 BUCKET = "conduta-codigo"
@@ -161,7 +161,7 @@ def publicar(
                     "nome_arquivo": (nome_arquivo or "codigo-de-conduta.pdf")[:255],
                     "tamanho_bytes": len(conteudo),
                     "autor_id": autor_id,
-                    "criado_em": datetime.now(UTC).isoformat(),
+                    "criado_em": relogio.agora().isoformat(),
                 }
             )
             .execute()

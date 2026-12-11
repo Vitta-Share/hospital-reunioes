@@ -516,32 +516,29 @@ main:has([data-guia]) {
   border-radius: 4px;
 }
 
-/* ─── O menu lateral do design system (issue #2401, PLATAFORMA.md 3.2) ────
-   Só sob a chave do visual novo: o Sidebar marca as partes com data-menu-*
-   e data-item-menu apenas quando a chave está ligada, e as regras abaixo só
-   valem sob o data-visual do <html>. Ficam fora de camada para vencer as
-   classes de hoje do componente, que continuam sendo o menu sem a chave. O
-   teste é components/layout/menuDoVisualNovo.test.tsx. */
+/* ─── A casca do design system (issues #2401 e #2462, PLATAFORMA.md 3.1 a 3.3) ───
+   Só sob a chave do visual novo: o menu em seções (MenuDoVisualNovo), o topo
+   (Header) e a gaveta marcam as partes com data-* apenas quando a chave está
+   ligada, e as regras abaixo só valem sob o data-visual do <html>. Ficam fora
+   de camada para vencer as classes utilitárias dos componentes. A medida e a
+   cor seguem as seções 4 e 5 do hsm.css do site de referência. Os testes são
+   components/layout/menuDoVisualNovo.test.tsx e menuRecolhivel.test.tsx. */
 :root[data-visual="hsm"] [data-menu-lateral] {
   background: var(--cor-superficie-marca);
   border-color: var(--cor-menu-divisoria);
-  color: var(--cor-texto-sobre-marca);
+  color: var(--cor-texto-sobre-marca-secundario);
+  gap: 4px;
+  padding: 20px 12px 12px;
 }
 
 :root[data-visual="hsm"] aside[data-menu-lateral]:not([data-recolhido]) {
   width: var(--largura-menu);
 }
 
-:root[data-visual="hsm"] [data-menu-lateral] :is([data-menu-topo], [data-rodape-do-menu]) {
-  border-color: var(--cor-menu-divisoria);
-}
-
-/* O logotipo branco no topo, com 60 px de altura e a ponta do arco na
-   linha-guia do rótulo dos itens, a 24 px da borda. */
-:root[data-visual="hsm"] [data-menu-topo] {
-  min-height: 60px;
-  padding-inline: 24px;
-  justify-content: flex-start;
+/* Recolhido: 76 px, só ícones. */
+:root[data-visual="hsm"] aside[data-menu-lateral][data-recolhido] {
+  width: 76px;
+  padding-inline: 10px;
 }
 
 /* O menu do computador fica preso à altura da tela enquanto a página rola:
@@ -556,12 +553,132 @@ main:has([data-guia]) {
   min-height: 0;
 }
 
+/* A gaveta do celular é o mesmo menu, na mesma superfície de marca. */
+:root[data-visual="hsm"] [data-gaveta-do-menu] {
+  background: var(--cor-superficie-marca);
+  border-color: var(--cor-menu-divisoria);
+}
+
+/* O logotipo branco, 112 px, na linha-guia dos rótulos. Recolhido, o
+   símbolo dos dois arcos no centro. */
+:root[data-visual="hsm"] [data-menu-topo] {
+  padding: 4px 12px 0;
+}
+
+:root[data-visual="hsm"] [data-menu-topo] [data-logo] {
+  width: 112px;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral][data-recolhido] [data-menu-topo] {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+:root[data-visual="hsm"] [data-simbolo-da-marca] {
+  color: var(--cor-texto-sobre-marca);
+}
+
 /* Nas duas pontas da área que rola, os itens somem aos poucos em vez de
    aparecerem cortados ao meio. O piso zero deixa o item flex encolher, senão
    ele cresce com a lista e nunca rola. */
 :root[data-visual="hsm"] [data-menu-rolagem] {
   min-height: 0;
+  padding-block: 12px 16px;
   mask-image: linear-gradient(to bottom, transparent, black 16px, black calc(100% - 16px), transparent);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] ul[hidden] {
+  display: none;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu] {
+  border-left: 0;
+  border-radius: var(--raio);
+  background-color: transparent;
+  color: var(--cor-texto-sobre-marca-secundario);
+  white-space: normal;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: var(--entreletra-caixa-alta);
+  cursor: pointer;
+  transition: background-color var(--tempo-hover) var(--curva);
+}
+
+/* Item, grupo, Buscar e Notificar incidente: 40 px, texto 14/20 que quebra em
+   duas linhas se precisar, nunca cortado. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu="item"] {
+  min-height: var(--altura-item-menu);
+  padding: 8px 12px;
+  font: var(--texto-botao);
+}
+
+/* Subitem, Em breve e Manual: 32 px, texto 12/16. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu="subitem"] {
+  min-height: 32px;
+  padding: 8px 12px;
+  font: var(--texto-rotulo);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu]:hover {
+  background-color: var(--cor-menu-hover);
+  color: var(--cor-texto-sobre-marca);
+}
+
+/* Buscar: o realce sobre a marca e a caixa do atalho. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-botao-buscar] {
+  margin-bottom: 4px;
+  background-color: var(--cor-realce-sobre-marca);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-botao-buscar] kbd {
+  padding: 2px 6px;
+  border: var(--espessura-borda) solid var(--cor-borda-sobre-marca);
+  border-radius: var(--raio-caixa-selecao);
+  font: var(--texto-rotulo);
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--cor-texto-sobre-marca-secundario);
+}
+
+/* O título da seção: 12/16 em azul claro, 24 px, com a seta que recolhe. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-titulo-da-secao] {
+  min-height: 24px;
+  margin: 12px 0 4px;
+  padding: 4px 12px;
+  border-radius: var(--raio-pequeno);
+  font: var(--texto-rotulo);
+  letter-spacing: var(--entreletra-caixa-alta);
+  text-transform: uppercase;
+  color: var(--azul-300);
+  cursor: pointer;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-titulo-da-secao]:hover {
+  background-color: var(--cor-menu-hover);
+}
+
+/* Recolhido, o título vira uma linha que separa as seções. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-divisa-da-secao] {
+  height: 1px;
+  margin: 10px 8px;
+  border: 0;
+  background: var(--cor-menu-divisoria);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral][data-recolhido] [data-item-menu] {
+  position: relative;
+  justify-content: center;
+  gap: 0;
+  padding-inline: 0;
 }
 
 /* A seta que abre e fecha a lista do grupo, sem trocar de tela. */
@@ -573,42 +690,56 @@ main:has([data-guia]) {
   color: var(--cor-menu-ativo-texto);
 }
 
-:root[data-visual="hsm"] [data-menu-lateral] [data-abre-grupo]:focus-visible {
-  outline: 2px solid var(--cor-foco-sobre-marca);
-  outline-offset: 2px;
+/* Os subitens do grupo: um fio à esquerda, 20 px para dentro. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-subitens-do-menu] {
+  margin: 4px 0 4px 20px;
+  padding-left: 8px;
+  border-left: var(--espessura-borda) solid var(--cor-menu-divisoria);
 }
 
-:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu] {
-  border-left: 0;
-  border-radius: var(--raio);
-  background-color: transparent;
+/* O grupo com a tela aberta dentro dele: aberto, só o rótulo fica claro. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-grupo-com-ativo] {
   color: var(--cor-texto-sobre-marca);
-  white-space: normal;
-  text-align: left;
-  transition: background-color var(--tempo-hover) var(--curva);
 }
 
-/* Item, grupo e Notificar incidente: 40 px, texto 14/20 que quebra em duas
-   linhas se precisar, nunca cortado. */
-:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu="item"] {
-  min-height: var(--altura-item-menu);
-  padding-block: 10px;
-  padding-inline: 12px;
-  font-size: 14px;
-  line-height: 20px;
+/* O contador e o selo "Em breve": só preenchimento, sem contorno. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-contador-do-menu] {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--raio-pequeno);
+  font: var(--texto-rotulo);
+  letter-spacing: 0;
+  background: var(--cor-realce-sobre-marca);
+  color: var(--cor-texto-sobre-marca);
 }
 
-/* Subitem, Em breve e Manual: 32 px, texto 12/16. */
-:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu="subitem"] {
-  min-height: 32px;
-  padding-block: 8px;
-  padding-inline: 12px;
-  font-size: 12px;
-  line-height: 16px;
+:root[data-visual="hsm"] [data-menu-lateral] [data-contador-do-menu="vermelho"] {
+  background: var(--cor-critico-solido);
+  color: var(--cor-critico-sobre-solido);
 }
 
-:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu]:hover {
-  background-color: var(--cor-menu-hover);
+:root[data-visual="hsm"] [data-menu-lateral] [data-menu-ativo] [data-contador-do-menu]:not([data-contador-do-menu="vermelho"]) {
+  background: var(--azul-100);
+  color: var(--marinho-900);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral][data-recolhido] [data-contador-do-menu] {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-selo-em-breve] {
+  padding: 0 4px;
+  border-radius: var(--raio-caixa-selecao);
+  font: var(--texto-rotulo);
+  letter-spacing: 0;
+  background: var(--cor-realce-sobre-marca);
+  color: var(--cor-texto-sobre-marca);
 }
 
 :root[data-visual="hsm"] [data-menu-lateral] [data-em-breve],
@@ -616,6 +747,7 @@ main:has([data-guia]) {
 :root[data-visual="hsm"] [data-menu-lateral] [data-explicacao-do-menu] {
   background-color: transparent;
   color: var(--cor-texto-sobre-marca-secundario);
+  cursor: default;
 }
 
 /* Um só elemento branco por vez: o item da tela aberta, ou o grupo fechado
@@ -627,10 +759,192 @@ main:has([data-guia]) {
 
 :root[data-visual="hsm"] [data-menu-lateral] [data-menu-ativo]:hover {
   background-color: var(--cor-menu-ativo);
+  color: var(--cor-menu-ativo-texto);
 }
 
 /* O anel azul não dá contraste sobre o azul-escuro: no menu, o foco é branco. */
-:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu]:focus-visible {
+:root[data-visual="hsm"] [data-menu-lateral] :is(a, button):focus-visible {
   outline: 2px solid var(--cor-foco-sobre-marca);
-  outline-offset: 2px;
+  outline-offset: -2px;
+}
+
+/* A busca no menu: o campo sobre o realce da marca e os grupos de resultado. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-campo-da-busca] {
+  min-height: var(--altura-item-menu);
+  padding: 0 12px;
+  border-radius: var(--raio);
+  background: var(--cor-realce-sobre-marca);
+  color: var(--cor-texto-sobre-marca);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-campo-da-busca] input {
+  font: var(--texto-corpo);
+  color: var(--cor-texto-sobre-marca);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-campo-da-busca] input::placeholder {
+  color: var(--cor-texto-sobre-marca-secundario);
+  opacity: 1;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] :is([data-titulo-do-resultado], [data-dica-da-busca], [data-origem-do-resultado]) {
+  font: var(--texto-rotulo);
+  color: var(--cor-texto-sobre-marca-secundario);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-titulo-do-resultado] {
+  text-transform: uppercase;
+  letter-spacing: var(--entreletra-caixa-alta);
+}
+
+/* O título do item da fila é o que a equipe digitou: maiúsculas e minúsculas. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-busca-do-menu] [data-item-menu]:has([data-origem-do-resultado]) {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] :is([data-titulo-do-resultado], [data-dica-da-busca], [data-busca-sem-resultado]) {
+  padding: 8px 12px 4px;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-busca-sem-resultado] {
+  font: var(--texto-corpo);
+}
+
+/* O pé do menu, que não rola com a lista. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-rodape-do-menu] {
+  gap: 4px;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] :is([data-desenvolvido-por], [data-versao-do-app]) {
+  margin: 0;
+  padding: 0 12px;
+  color: var(--cor-texto-sobre-marca-secundario);
+  text-transform: none;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-desenvolvido-por] {
+  margin-top: 8px;
+  opacity: 0.75;
+  font: var(--texto-rotulo);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-versao-do-app] {
+  font: var(--texto-legenda);
+}
+
+/* O cartão da pessoa: separado por uma linha, avatar, nome 14/20 e cargo. */
+:root[data-visual="hsm"] [data-menu-lateral] [data-cartao-da-pessoa] {
+  margin-top: 8px;
+  padding: 12px 12px 0;
+  border-top: var(--espessura-borda) solid var(--cor-menu-divisoria);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral][data-recolhido] [data-cartao-da-pessoa] {
+  padding-inline: 0;
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-cartao-da-pessoa] > button [role="img"] {
+  width: 40px;
+  height: 40px;
+  background: var(--cor-realce-sobre-marca);
+  color: var(--cor-texto-sobre-marca);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-nome-da-pessoa] {
+  font: var(--texto-corpo);
+  color: var(--cor-texto-sobre-marca);
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-cargo-da-pessoa] {
+  font: var(--texto-legenda);
+  color: var(--cor-texto-sobre-marca-secundario);
+}
+
+/* O menu da pessoa mora no fim da tela: a caixa abre para cima do cartão. */
+:root[data-visual="hsm"] [data-abre-para-cima] > [role="menu"] {
+  top: auto !important;
+  bottom: calc(100% + var(--espaco-1)) !important;
+}
+
+/* A barra do topo (a .topo do site de referência): 56 px, o nome da tela à
+   esquerda, o sino e a data à direita. */
+:root[data-visual="hsm"] [data-topo] {
+  min-height: 56px;
+  padding: 8px 32px;
+  background: var(--cor-fundo-tela);
+  border-bottom: var(--espessura-borda) solid var(--cor-borda-sutil);
+}
+
+:root[data-visual="hsm"] [data-nome-da-tela] {
+  font: var(--texto-rotulo);
+  letter-spacing: var(--entreletra-caixa-alta);
+  text-transform: uppercase;
+  color: var(--cor-texto-secundario);
+}
+
+:root[data-visual="hsm"] [data-data-de-hoje] {
+  font: var(--texto-legenda);
+  color: var(--cor-texto-secundario);
+}
+
+/* No celular: o topo com 16 px de margem e os itens do menu com 44 px de
+   toque. O ponto de quebra vem do @theme pela variante max-md (a regra do
+   pontosDeQuebra.test.ts): a largura não se escreve à mão. */
+:root[data-visual="hsm"] [data-topo] {
+  @variant max-md {
+    padding: 8px 16px;
+  }
+}
+
+:root[data-visual="hsm"] [data-menu-lateral] [data-item-menu] {
+  @variant max-md {
+    min-height: var(--altura-toque-min);
+  }
+}
+
+/* ─── O Comitê de Conduta no design system (issue #2410, PLATAFORMA.md 4.1) ──
+   As telas do Comitê levam data-modulo="conduta" (ModuloDaConduta, nos
+   layouts). Só sob o data-visual do <html>; sem a chave, as telas ficam como
+   hoje. Fora de camada, para vencer as classes de hoje dos botões e selos do
+   módulo. O teste é components/conduta/visualNovo.test.tsx. */
+
+/* O desabilitado é um desenho só: o cinza do design system, sem a opacidade
+   nem o cinza próprio de cada botão do módulo, e sem reagir ao ponteiro. */
+:root[data-visual="hsm"] [data-modulo="conduta"] button:disabled {
+  background: var(--cor-acao-desabilitado);
+  border-color: var(--cor-acao-desabilitado);
+  color: var(--cor-texto-sobre-desabilitado);
+  opacity: 1;
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+/* Só o avatar é redondo (PLATAFORMA.md 4.16 e 9.3, item 3): os selos e chips
+   que o módulo ainda desenha com o rounded-full ganham o raio de 8 px. */
+:root[data-visual="hsm"] [data-modulo="conduta"] .rounded-full:not([role="img"]) {
+  border-radius: var(--raio-pequeno);
+}
+
+/* ─── A Tecnologia e a Central de Comando no design system (issue #2414) ───
+   As telas levam data-modulo="tecnologia" (ModuloDaTecnologia, na aba e no
+   layout da Central). Só sob o data-visual do <html>; sem a chave, as telas
+   ficam como hoje. Fora de camada, para vencer as classes de hoje dos botões
+   e selos do módulo. O teste é components/tecnologia/visualNovo.test.tsx. */
+
+/* O desabilitado é um desenho só: o cinza do design system, sem a opacidade
+   nem o cinza próprio de cada botão do módulo, e sem reagir ao ponteiro. */
+:root[data-visual="hsm"] [data-modulo="tecnologia"] button:disabled {
+  background: var(--cor-acao-desabilitado);
+  border-color: var(--cor-acao-desabilitado);
+  color: var(--cor-texto-sobre-desabilitado);
+  opacity: 1;
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+/* Só o avatar é redondo (PLATAFORMA.md 4.16 e 9.3, item 3): os chips, pontos
+   e barras que o módulo ainda desenha com o rounded-full ganham o raio de 8 px. */
+:root[data-visual="hsm"] [data-modulo="tecnologia"] .rounded-full:not([role="img"]) {
+  border-radius: var(--raio-pequeno);
 }

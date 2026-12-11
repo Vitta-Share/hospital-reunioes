@@ -30,6 +30,8 @@ import { comFiltros } from "@/lib/pendencias/filtrosNaUrl";
 import { isSuperAdmin } from "@/lib/auth";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { useFacilitadores } from "@/hooks/useFacilitadores";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { ListaDoModulo } from "@/components/pendencias/modulo/ListaDoModulo";
 
 // ─── Indicador de prazo ───────────────────────────────────────────────────────
 
@@ -328,6 +330,16 @@ function PendenciaRow({
 // ─── Página Principal ─────────────────────────────────────────────────────────
 
 export default function PendenciasPage() {
+  // Com a chave do visual novo, a Lista do site do diretor (issue #2406); sem
+  // ela, a tela de hoje.
+  const visualNovo = useVisualNovo();
+  if (visualNovo) {
+    return (
+      <Suspense fallback={null}>
+        <ListaDoModulo />
+      </Suspense>
+    );
+  }
   return (
     <Suspense fallback={
       <div className="flex justify-center items-center py-20">

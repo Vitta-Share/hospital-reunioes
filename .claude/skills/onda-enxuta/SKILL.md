@@ -35,13 +35,13 @@ O que o `notas` imprimir vale por cima desta skill. A "decisão do fluxo" citada
 
 ## Papéis (`.claude/agents/`)
 
-| Agente | Esforço | Quando |
-|---|---|---|
-| `onda-implementador` | high | 1 por issue, `isolation: worktree` |
-| `onda-revisor` | xhigh | PR do app (`fluxo.py classe` diz `app`), uma vez só |
-| `onda-corretor` | high (`effort: max` na segunda falha de CI) | must-fix, CI vermelho, conflito, retomada |
+| Agente | Quando |
+|---|---|
+| `onda-implementador` | 1 por issue, `isolation: worktree` |
+| `onda-revisor` | PR do app (`fluxo.py classe` diz `app`), uma vez só |
+| `onda-corretor` | must-fix, CI vermelho, conflito, retomada |
 
-O esforço é medido: de `high` para `xhigh`, o implementador foi de 10 para 15 minutos por Fatia e o corretor de 2 para 5, sem menos rodadas de CI (248 Ondas, de 21/10 a 15/11/2026). Só o revisor fica em `xhigh`: é a barreira de qualidade e roda junto com o CI.
+Nenhum papel fixa modelo ou esforço: todos herdam o padrão do `settings.json` (esforço medium, com teto `maxEffortLevel`). Não passe `effort` nem `model` ao Agent.
 
 Você, orquestrador, **não lê código, diff, PRD nem spec**: mantém a tabela da fila e delega. Prompts em [references/prompts.md](references/prompts.md), literais.
 
@@ -98,7 +98,7 @@ Por notificação:
 
 - **`VEREDITO: MUST-FIX`** → `onda-corretor` motivo `revisao` com o comentário inteiro (`--status correcao`). Sem re-revisão: depois do corretor, quem confere é o CI. Corretor com `pendente`: baixa.
 - **Revisor sem veredito:** baixa.
-- **CI vermelho:** `python3 .claude/skills/onda-enxuta/scripts/ci_sem_runner.py <PR>`. Saída 0 = falta de runner, o script já pediu o rerun: outro `--watch`, sem tentativa. Saída 1 = `onda-corretor` motivo `ci` com `gh run view <id> --log-failed | tail -60`; na segunda falha, `effort: max`. Depois, `--watch` de novo.
+- **CI vermelho:** `python3 .claude/skills/onda-enxuta/scripts/ci_sem_runner.py <PR>`. Saída 0 = falta de runner, o script já pediu o rerun: outro `--watch`, sem tentativa. Saída 1 = `onda-corretor` motivo `ci` com `gh run view <id> --log-failed | tail -60`. Depois, `--watch` de novo.
 
 PR verde = CI verde e, no app, `VEREDITO: LIMPO` ou corretor sem `pendente` (`--status verde`, evento `pr-pronto`). Issue que não fecha em **3 tentativas** (somadas): baixa.
 
@@ -127,7 +127,7 @@ Cada PR que entrou: `E issue ... --status mergeado`. Saída 0 depois de um `pron
 
 ### 6. Fim
 
-Relatório de até 15 linhas (linha final da subida, issue · PR · versão, baixas, medição, intervalo entre os PRs verdes da onda anterior e o primeiro implementador desta; meta: menos de 2 min; última linha `retro: recomendada (<motivo>)` se houve baixa, rollback, revert, conflito na subida ou corretor em `effort: max`, senão `retro: dispensável`; quem roda é o humano, com `/retro-onda <nome>-onda<N>`), comentado em cada PRD da onda (issue sem PRD: no PR) com `<!-- automacao -->` e `## Onda <nome> <N>`. Passagem que ficou para depois da subida (passo 4): lance agora. Fila vazia: **Sinal final** (fechadas, ready-for-human, bloqueadas, deploys); com issue `ready-for-human` sobrando, evento `pronto-para-voce` "fila vazia, <n> issues com você" com `--espera-issue` dessas issues. Por último, `E fim ... --proxima <N+1> --retro "<a linha retro:>"` quando a onda seguinte foi lançada, ou `--ultima` no lugar de `--proxima` com a fila vazia (o PedroOS fala qual dos dois). Encerre depois do comentário.
+Relatório de até 15 linhas (linha final da subida, issue · PR · versão, baixas, medição, intervalo entre os PRs verdes da onda anterior e o primeiro implementador desta; meta: menos de 2 min; última linha `retro: recomendada (<motivo>)` se houve baixa, rollback, revert, conflito na subida ou segunda falha de CI na mesma fatia, senão `retro: dispensável`; quem roda é o humano, com `/retro-onda <nome>-onda<N>`), comentado em cada PRD da onda (issue sem PRD: no PR) com `<!-- automacao -->` e `## Onda <nome> <N>`. Passagem que ficou para depois da subida (passo 4): lance agora. Fila vazia: **Sinal final** (fechadas, ready-for-human, bloqueadas, deploys); com issue `ready-for-human` sobrando, evento `pronto-para-voce` "fila vazia, <n> issues com você" com `--espera-issue` dessas issues. Por último, `E fim ... --proxima <N+1> --retro "<a linha retro:>"` quando a onda seguinte foi lançada, ou `--ultima` no lugar de `--proxima` com a fila vazia (o PedroOS fala qual dos dois). Encerre depois do comentário.
 
 ## Scripts
 

@@ -14,6 +14,8 @@ import {
   CalendarDays,
   BookOpenCheck,
   Library,
+  ReceiptText,
+  Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -25,7 +27,9 @@ import {
   isSecretaria,
   isSuperAdmin,
   papelNaOuvidoria,
+  temAcessoContasMedicas,
   temAcessoReunioes,
+  temPapelNaOuvidoria,
   temPerfilPop,
 } from "@/lib/auth";
 import { DistintivoDeNovidades } from "@/components/layout/DistintivoDeNovidades";
@@ -187,14 +191,10 @@ interface Destino {
 export const DESTINOS_NA_BARRA = 4;
 
 const inicio: Destino = { href: "/inicio", label: "Início", icon: Home };
-const reunioes: Destino = {
-  href: "/reunioes/calendario",
-  label: "Reuniões",
-  icon: FileText,
-  raiz: "/reunioes",
-};
+// A lista de Reuniões (issue #2462): enquanto ela não existe, `/reunioes`
+// leva ao calendário. O Calendário, mais específico, acende no calendário.
+const reunioes: Destino = { href: "/reunioes", label: "Reuniões", icon: Users };
 const pendencias: Destino = { href: "/pendencias", label: "Pendências", icon: Clock };
-const perfil: Destino = { href: "/perfil", label: "Perfil", icon: User };
 const ouvidoria: Destino = { href: "/ouvidoria", label: "Ouvidoria", icon: Megaphone };
 const inicioDaSecretaria: Destino = { href: "/secretaria", label: "Início", icon: Home };
 const novaReuniao: Destino = {
@@ -208,6 +208,7 @@ const calendario: Destino = {
   icon: CalendarDays,
 };
 const pops: Destino = { href: "/pops", label: "POPs", icon: BookOpenCheck };
+const contasMedicas: Destino = { href: "/contas-medicas", label: "Contas", icon: ReceiptText };
 // A Biblioteca dos POPs publicados (issue #87) completa a barra de quem só tem
 // POPs. O botão do NSP não entra aqui: mora só no menu (Ajuste do plano #2045).
 const biblioteca: Destino = {
@@ -220,8 +221,9 @@ const biblioteca: Destino = {
  * Os quatro destinos da barra do visual novo, pelo cargo (issue #2403,
  * PLATAFORMA.md 3.3: "os 4 mais usados pelo cargo"). Cada perfil tem a sua
  * lista em ordem de uso; a barra fica com os quatro primeiros e o resto mora
- * no Menu. O Perfil fecha toda lista, para nenhum perfil ficar com menos de
- * quatro.
+ * no Menu. Quem tem Reuniões tem Início, Pendências, Calendário e Reuniões,
+ * como nas capturas da referência (issue #2462). O Perfil deixou de ser
+ * destino: a pessoa está no cartão do pé do menu.
  */
 export function destinosDaBarra(
   participante: CurrentParticipante | null
@@ -239,11 +241,15 @@ export function destinosDaBarra(
     participante != null &&
     !temAcessoReunioes(participante);
 
+  // A Secretária chega à Ouvidoria pelo índice geral; a Faturista, às contas.
+  const daOuvidoria = temPapelNaOuvidoria(participante) ? [ouvidoria] : [];
+  const contas = temAcessoContasMedicas(participante) ? [contasMedicas] : [];
+
   const candidatos: Destino[] = soPops
-    ? [inicio, pops, ...filaDaOuvidoria, biblioteca, perfil]
+    ? [inicio, pops, ...filaDaOuvidoria, ...contas, biblioteca]
     : isSecretaria(participante)
-    ? [inicioDaSecretaria, novaReuniao, calendario, ...filaDaOuvidoria, perfil]
-    : [inicio, reunioes, pendencias, ...filaDaOuvidoria, perfil];
+    ? [inicioDaSecretaria, novaReuniao, calendario, ...daOuvidoria]
+    : [inicio, pendencias, calendario, reunioes];
   return candidatos.slice(0, DESTINOS_NA_BARRA);
 }
 

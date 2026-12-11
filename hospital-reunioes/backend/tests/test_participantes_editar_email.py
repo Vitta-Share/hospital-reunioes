@@ -121,7 +121,7 @@ async def _patch(sb: _SupabaseMock, body: ParticipanteUpdate, participante_id: s
     return await participantes_router.update_participante(
         participante_id=participante_id,
         body=body,
-        _=_user(),
+        me=_user(),
         supabase=sb,
     )
 

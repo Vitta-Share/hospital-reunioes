@@ -1,8 +1,11 @@
 "use client";
 
+import { useState } from "react";
+
 import { Logo } from "@/components/ui/Logo";
 import { CascaPublica, SoNoVisualDeHoje } from "@/components/publico/CascaPublica";
 import { FormularioDeNotificacao } from "@/components/seguranca-do-paciente/FormularioDeNotificacao";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 /**
  * A página pública da notificação de incidente (issue #1987), sem login. A
@@ -10,6 +13,22 @@ import { FormularioDeNotificacao } from "@/components/seguranca-do-paciente/Form
  * computadores do hospital) abre `/notificar`.
  */
 export function NotificacaoPublica({ porta }: { porta: "qr" | "endereco" }) {
+  // "Notificar outro incidente" monta o formulário de novo, do zero (issue #2463).
+  const [vez, setVez] = useState(0);
+
+  if (useVisualNovo()) {
+    return (
+      <CascaPublica
+        classeDeHoje=""
+        titulo="Notificar incidente"
+        proposito="Cuidar bem."
+        apoio="Núcleo de Segurança do Paciente. Toda notificação ajuda a evitar o próximo erro."
+      >
+        <FormularioDeNotificacao key={vez} porta={porta} aoRecomecar={() => setVez((v) => v + 1)} />
+      </CascaPublica>
+    );
+  }
+
   return (
     <CascaPublica
       classeDeHoje="min-h-screen bg-bg"

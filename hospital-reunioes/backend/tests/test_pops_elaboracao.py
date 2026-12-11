@@ -30,7 +30,6 @@ from anthropic_apoio import resposta_de_texto  # noqa: E402
 
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.routers.pops import elaboracao as elaboracao_router  # noqa: E402
-from app.services import pops_email_service  # noqa: E402
 
 # ─── Mock Supabase (padrão do test_pops_criar) ────────────────────────────────
 
@@ -207,7 +206,7 @@ def _mock_llm_by_default(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def emails_enviados(monkeypatch) -> list[dict]:
+def emails_enviados(monkeypatch, transporte_falso) -> list[dict]:
     """Captura emails no boundary de IO — template e montagem rodam de verdade."""
     capturados: list[dict] = []
 
@@ -217,7 +216,7 @@ def emails_enviados(monkeypatch) -> list[dict]:
         )
         return True
 
-    monkeypatch.setattr(pops_email_service, "_enviar_email", _fake_enviar)
+    transporte_falso.responde(_fake_enviar)
     return capturados
 
 
@@ -1076,14 +1075,14 @@ class TestAprovarVersaoFinal:
         assert sb.tables["pops_versoes"][0]["estado"] == "EM_ELABORACAO"
         assert emails_enviados == []
 
-    def test_aprovar_email_falho_nao_desfaz_transicao(self, monkeypatch):
+    def test_aprovar_email_falho_nao_desfaz_transicao(self, monkeypatch, transporte_falso):
         """Email é best-effort (padrão pops_email_service): falha de envio não
         desfaz a transição nem vira 500."""
 
         def _explode(*_a, **_kw):
             raise RuntimeError("SMTP fora do ar")
 
-        monkeypatch.setattr(pops_email_service, "_enviar_email", _explode)
+        transporte_falso.responde(_explode)
         sb = _sb(versao=_versao(estado="EM_ELABORACAO", rascunho={"objetivo": "x"}))
         client = _client_para(ELABORADOR, sb)
 

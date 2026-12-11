@@ -20,7 +20,7 @@ from test_tecnologia_webhook_github import (  # noqa: E402
     _SupabaseMock,
 )
 
-from app.services import email_service, github_client, tecnologia_carga_historico  # noqa: E402
+from app.services import github_client, tecnologia_carga_historico  # noqa: E402
 from app.services.tecnologia_carga_historico import carregar  # noqa: E402
 from app.services.tecnologia_sincronizacao import sincronizar_demanda  # noqa: E402
 from app.services.tecnologia_vinculo import ETAPA_EM_PRODUCAO, ETAPA_ENTREGUE  # noqa: E402
@@ -358,9 +358,7 @@ class TestSoARaizDoApp:
 
 
 class TestSemAviso:
-    def test_carga_nao_cria_notificacao_nem_manda_email(self, monkeypatch):
-        enviados: list[tuple] = []
-        monkeypatch.setattr(email_service, "_enviar_email", lambda *a, **kw: enviados.append(a) or True)
+    def test_carga_nao_cria_notificacao_nem_manda_email(self, monkeypatch, transporte_falso):
         existente = _demanda("D1", github_issue_numero=1800, etapa=ETAPA_ENTREGUE, autor_id="P1")
         cenario = _Cenario(
             monkeypatch,
@@ -375,14 +373,12 @@ class TestSemAviso:
 
         assert relatorio.datas.keys() == {1600, 1800}
         assert cenario.sb.tabelas["notificacoes"] == []
-        assert enviados == []
+        assert transporte_falso.enviados == []
 
-    def test_carga_com_demonstracao_e_diretoria_cadastrada_nao_avisa(self, monkeypatch):
+    def test_carga_com_demonstracao_e_diretoria_cadastrada_nao_avisa(self, monkeypatch, transporte_falso):
         """Issue #1560: a entrega antiga que a carga cria e promove a Em
         produção traz o link de Demonstração, e há diretoria para avisar no
         card da Vitta. Nem o sino nem o e-mail saem."""
-        enviados: list[tuple] = []
-        monkeypatch.setattr(email_service, "_enviar_email", lambda *a, **kw: enviados.append(a) or True)
         corpo = f"{CORPO_DE_RAIZ}\n\n<!-- demonstracao: https://youtu.be/demo-antiga -->"
         cenario = _Cenario(monkeypatch, fechadas=[_fechada(1600, fechada_em="2026-10-08T15:00:00Z", corpo=corpo)])
         cenario.sb.tabelas["participantes"].append(
@@ -402,7 +398,7 @@ class TestSemAviso:
         assert demanda["demonstracao_url"] == "https://youtu.be/demo-antiga"
         assert demanda["etapa"] == ETAPA_EM_PRODUCAO
         assert cenario.sb.tabelas["notificacoes"] == []
-        assert enviados == []
+        assert transporte_falso.enviados == []
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -541,11 +537,9 @@ class TestDataDoPedido:
         assert "1 com a data do pedido" in impresso
         assert cenario.demandas == antes
 
-    def test_carga_da_data_do_pedido_nao_avisa_ninguem(self, monkeypatch):
+    def test_carga_da_data_do_pedido_nao_avisa_ninguem(self, monkeypatch, transporte_falso):
         """Com o autor e a diretoria cadastrados, ha para quem avisar: nem o
         sino nem o e-mail saem."""
-        enviados: list[tuple] = []
-        monkeypatch.setattr(email_service, "_enviar_email", lambda *a, **kw: enviados.append(a) or True)
         cenario = self._cenario_da_carga(monkeypatch)
         cenario.sb.tabelas["participantes"].extend(
             {
@@ -563,7 +557,7 @@ class TestDataDoPedido:
 
         assert relatorio.criada_em == {1600: CRIADA_EM}
         assert cenario.sb.tabelas["notificacoes"] == []
-        assert enviados == []
+        assert transporte_falso.enviados == []
 
 
 # ═══════════════════════════════════════════════════════════════════════════

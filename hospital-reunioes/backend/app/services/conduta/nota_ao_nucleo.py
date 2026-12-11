@@ -25,9 +25,9 @@ from typing import Any
 import httpx
 from postgrest.exceptions import APIError
 
+from app.services import relogio
 from app.services.conduta import cifra, trilha
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import agora_utc
 from app.services.conduta.triagem import AcaoRecusadaError
 
 logger = logging.getLogger(__name__)
@@ -60,7 +60,7 @@ def escrever_nota(supabase, aberto: CasoAberto, *, texto: str) -> dict:
     campos = {
         "texto_cifrado": cifra.cifrar_texto(texto),
         "escrita_por": aberto.autor_id,
-        "escrita_em": agora_utc().isoformat(),
+        "escrita_em": relogio.agora().isoformat(),
     }
     pendente = _pendente(supabase, caso["id"])
     if pendente:
@@ -83,7 +83,7 @@ def enviar_nota(supabase, aberto: CasoAberto) -> dict:
     trilha.registrar(supabase, caso["id"], aberto.autor_id, "nota_ao_nsp_enviada", "enviou a nota ao Núcleo")
     marcada = (
         supabase.table(_DO_COMITE)
-        .update({"enviada_por": aberto.autor_id, "enviada_em": agora_utc().isoformat()})
+        .update({"enviada_por": aberto.autor_id, "enviada_em": relogio.agora().isoformat()})
         .eq("id", pendente["id"])
         .is_("enviada_em", "null")
         .execute()

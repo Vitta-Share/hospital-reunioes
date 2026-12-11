@@ -49,7 +49,7 @@ _VARREDURA = _ler_varredura() or {}
 # Sem varredura, nenhum caminho começa com estes prefixos: só a lista decide.
 APP = (_VARREDURA.get("backend") or "\0sem-backend").rstrip("/")
 FRONT = (_VARREDURA.get("frontend") or "\0sem-frontend").rstrip("/")
-# A lista é do Projeto: o instalador do PedroOS a grava aqui a partir de projetos/<nome>/.
+# A lista é do Projeto e mora neste repositório.
 LISTA = Path(__file__).resolve().parent.parent / "revisao-sensivel.txt"
 METODOS_DE_ROTA = {"get", "post", "put", "patch", "delete", "head", "options", "api_route", "websocket"}
 # Rota sem login que não precisa do revisor de segurança por PR (caminho relativo a APP).
@@ -192,7 +192,7 @@ def main() -> int:
         print(f"sensivel.py exige Python 3.12 ou mais novo (este é {sys.version.split()[0]})", file=sys.stderr)
         return 2
     if _ler_varredura() is None:  # falha fechada: sem configuração não vira "não sensível"
-        print(f"sensivel.py: {FLUXO_JSON} não existe; rode o instalador do PedroOS", file=sys.stderr)
+        print(f"sensivel.py: {FLUXO_JSON} não existe; crie o arquivo neste repositório", file=sys.stderr)
         return 2
     ap = argparse.ArgumentParser()
     ap.add_argument("pr", type=int)

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { createClient } from "@/lib/supabase/client";
 
 /** Uma entrega dos últimos 7 dias. */
@@ -48,13 +49,12 @@ function Numero({ valor, rotulo, testId }: { valor: number; rotulo: string; test
 }
 
 /**
- * Os próprios números dos últimos 90 dias (issue #1946, ADR 0104 decisões 7
- * e 9): as entregas no prazo e fora, com a régua do ranking, só de quem está
- * olhando. Quem está em dia (`emDia`, que vem do Início) vê também o que
- * entregou nos últimos 7 dias. Vem num pedido separado do resto do Início, e
- * a falha fica neste bloco. Quem não tem número recebe `null` e não vê nada.
+ * Os números de 90 dias e as entregas de 7 dias de quem está olhando, num
+ * pedido próprio: `undefined` enquanto carrega, `null` para quem não tem
+ * número. A falha fica com quem mostra (o bloco de hoje, ou o 4º cartão do
+ * Início no visual novo, issue #2405).
  */
-export function MeusNumeros({ emDia }: { emDia: boolean | null }) {
+export function useMeusNumeros(): { dados: MeusNumerosDaPessoa | null | undefined; falhou: boolean } {
   const [dados, setDados] = useState<MeusNumerosDaPessoa | null | undefined>(undefined);
   const [falhou, setFalhou] = useState(false);
 
@@ -75,10 +75,32 @@ export function MeusNumeros({ emDia }: { emDia: boolean | null }) {
     };
   }, []);
 
+  return { dados, falhou };
+}
+
+/**
+ * Os próprios números dos últimos 90 dias (issue #1946, ADR 0104 decisões 7
+ * e 9): as entregas no prazo e fora, com a régua do ranking, só de quem está
+ * olhando. Quem está em dia (`emDia`, que vem do Início) vê também o que
+ * entregou nos últimos 7 dias. Vem num pedido separado do resto do Início, e
+ * a falha fica neste bloco. Quem não tem número recebe `null` e não vê nada.
+ */
+export function MeusNumeros({ emDia }: { emDia: boolean | null }) {
+  const { dados, falhou } = useMeusNumeros();
+  const visualNovo = useVisualNovo();
+
   if (!falhou && !dados) return null;
 
   return (
-    <section aria-label={TITULO} className="bg-white rounded-2xl border border-border px-4 sm:px-8 py-6">
+    <section
+      aria-label={TITULO}
+      className={
+        // No visual novo o fundo é o token da superfície (issue #2405).
+        visualNovo
+          ? "bg-surface rounded-(--raio) border border-border px-5 md:px-6 lg:px-8 py-6"
+          : "bg-white rounded-2xl border border-border px-4 sm:px-8 py-6"
+      }
+    >
       <h2 className="pb-2 border-b border-border text-xs text-text-secondary">{TITULO}</h2>
       {falhou || !dados ? (
         <p role="status" className="mt-3 text-sm text-text-secondary">

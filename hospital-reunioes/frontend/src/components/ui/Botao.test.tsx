@@ -15,7 +15,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { Botao } from "./Botao";
+import { Botao, classeDoBotao } from "./Botao";
 
 afterEach(() => {
   cleanup();
@@ -75,7 +75,30 @@ const CORES = {
     hover: ["bg-[var(--cor-critico-fundo)]", "border-[color:var(--cor-critico-texto)]"],
     pressionado: ["bg-[var(--cor-critico-fundo-pressionado)]", "border-[color:var(--cor-critico-texto)]"],
   },
+  // Sobre a faixa do topo (issue #2464, `PLATAFORMA.md` 3.4): as regras
+  // `.cab-modulo .btn.claro` e `.cab-modulo .btn.vidro` do `hsm.css`. O anel
+  // do foco é o claro, que aparece sobre o azul.
+  clara: {
+    padrao: ["bg-[var(--branco)]", "border-[color:var(--branco)]"],
+    texto: "text-[color:var(--marinho-900)]",
+    hover: ["bg-[var(--cor-acao-suave-hover)]", "border-[color:var(--cor-acao-suave-hover)]"],
+    pressionado: ["bg-[var(--cor-acao-suave-pressionado)]", "border-[color:var(--cor-acao-suave-pressionado)]"],
+    anel: "outline-[color:var(--cor-foco-sobre-marca)]",
+  },
+  vidro: {
+    padrao: ["bg-[var(--cor-realce-sobre-marca)]", "border-[color:var(--cor-borda-sobre-marca)]"],
+    texto: "text-[color:var(--cor-texto-sobre-marca)]",
+    hover: ["bg-[var(--cor-borda-sobre-marca)]", "border-[color:var(--cor-borda-sobre-marca)]"],
+    pressionado: ["bg-[var(--cor-borda-sobre-marca)]", "border-[color:var(--cor-borda-sobre-marca)]"],
+    anel: "outline-[color:var(--cor-foco-sobre-marca)]",
+  },
 } as const;
+
+/** O anel do foco: o de `cor-foco`, ou o claro nas variantes sobre a faixa. */
+function anelDa(variante: keyof typeof CORES): string {
+  const cores = CORES[variante];
+  return "anel" in cores ? cores.anel : "outline-[color:var(--cor-foco)]";
+}
 
 const VARIANTES = Object.keys(CORES) as (keyof typeof CORES)[];
 
@@ -84,6 +107,16 @@ const DESABILITADO = [
   "border-[color:var(--cor-acao-desabilitado)]",
   "text-[color:var(--cor-texto-sobre-desabilitado)]",
 ];
+
+describe("o link com cara de botão", () => {
+  it("usa as mesmas classes do botão, para o link que leva a outra tela", () => {
+    render(<Botao variante="clara">Agendar Reunião</Botao>);
+    const botao = screen.getByRole("button", { name: "Agendar Reunião" });
+
+    expect(classeDoBotao({ variante: "clara" })).toBe(botao.className);
+    expect(botao.getAttribute("data-variante")).toBe("clara");
+  });
+});
 
 describe("as alturas do botão", () => {
   it("40 px no padrão, 32 px na linha da lista e 48 px no celular", () => {
@@ -204,12 +237,16 @@ describe.each(VARIANTES)("os seis estados do botão %s", (variante) => {
     expect(classes(naVitrine)).not.toContain(cores.padrao[0]);
   });
 
-  it("foco: o anel de 2 px em cor-foco, afastado 2 px", () => {
+  it("foco: o anel de 2 px, afastado 2 px, de verdade e na vitrine", () => {
+    render(<Botao variante={variante}>Agir</Botao>);
+    expect(classes(screen.getByRole("button", { name: "Agir" }))).toContain(`focus-visible:${anelDa(variante)}!`);
+    cleanup();
+
     render(<Botao variante={variante} mostrarEstado="foco">Agir</Botao>);
     const naVitrine = screen.getByRole("button", { name: "Agir" });
 
     expect(classes(naVitrine)).toEqual(
-      expect.arrayContaining(["outline-2", "outline-solid", "outline-offset-2", "outline-[color:var(--cor-foco)]"]),
+      expect.arrayContaining(["outline-2", "outline-solid", "outline-offset-2", anelDa(variante)]),
     );
   });
 

@@ -18,9 +18,10 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from typing import Any
-from zoneinfo import ZoneInfo
+
+from app.services import relogio
 
 # O slug do Comitê na tabela `colegiados` (a migration 175 o cria).
 SLUG_DO_COMITE = "conduta"
@@ -80,10 +81,6 @@ class PessoaNoComite:
         return self.papel in PAPEIS_DA_FILA_COMUM and self.termo_valido
 
 
-def hoje_em_sao_paulo() -> date:
-    return datetime.now(tz=ZoneInfo("America/Sao_Paulo")).date()
-
-
 def _atribuicao_vale(atribuicao: dict[str, Any], pessoa: PessoaNoComite) -> bool:
     """Não revogada, e com o Termo assinado: o da atribuição ou o da
     Participação vigente."""
@@ -116,7 +113,7 @@ def pode_abrir(caso: dict[str, Any], pessoa: PessoaNoComite, atribuicoes: list[d
 
 
 def pessoa_no_comite(supabase, participante_id: str, hoje: date | None = None) -> PessoaNoComite:
-    hoje = hoje or hoje_em_sao_paulo()
+    hoje = hoje or relogio.hoje()
     comite = supabase.table("colegiados").select("id").eq("slug", SLUG_DO_COMITE).limit(1).execute().data or []
     linhas = (
         (
