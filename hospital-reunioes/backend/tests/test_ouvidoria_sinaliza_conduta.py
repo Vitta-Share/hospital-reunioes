@@ -93,6 +93,10 @@ def _manifestacao(**campos) -> dict[str, Any]:
         "anonimizada_em": None,
         "apagamento_pedido_em": None,
         "conduta_sinalizada_em": None,
+        # Os Dados mínimos do Canal, que o Encaminhar confere desde a #2371.
+        "profissionais": "Enfermeiro do plantão da noite",
+        "data_ocorrencia": "2026-10-20",
+        "local_informado": "Enfermaria do 3o andar",
         **campos,
     }
 
@@ -284,3 +288,32 @@ class TestODossie:
         assert (
             dossie.json()["conduta_sinalizada_em"] == banco.tabelas["ouvidoria_protocolos"][0]["conduta_sinalizada_em"]
         )
+
+
+class TestOComiteVeOQueChegou:
+    """O caso encaminhado com o aceite (issue #2371, ADR 0125, decisão 7): o
+    Comitê vê os Dados mínimos e, só com o "Sim", o nome e o contato."""
+
+    def test_com_o_aceite_o_comite_ve_o_nome_o_contato_e_os_dados_minimos(self):
+        banco = _banco()
+        _cliente(banco, OUVIDOR).post(ROTA, json={"aceite_contato": True})
+        (caso,) = _casos(banco)
+
+        resposta = _cliente(banco, MEMBRO_DO_COMITE).get(f"/api/comite-de-conduta/casos/{caso['id']}")
+
+        assert resposta.status_code == 200, resposta.text
+        corpo = resposta.json()
+        assert corpo["relator_nome"] == NOME
+        assert TELEFONE in corpo["relator_contato"]
+        assert corpo["dados_da_ouvidoria"]["preenchidos"]["profissional"] == "Enfermeiro do plantão da noite"
+
+    def test_sem_o_aceite_o_comite_nao_ve_a_identidade(self):
+        banco = _banco()
+        _cliente(banco, OUVIDOR).post(ROTA)
+        (caso,) = _casos(banco)
+
+        corpo = _cliente(banco, MEMBRO_DO_COMITE).get(f"/api/comite-de-conduta/casos/{caso['id']}").json()
+
+        assert corpo["relator_nome"] is None
+        assert corpo["relator_contato"] is None
+        assert corpo["dados_da_ouvidoria"]["preenchidos"]["data"] == "2026-10-20"

@@ -1,19 +1,24 @@
 "use client";
 
 /**
- * A sinalização ao Canal de Conduta no Dossiê (issue #1849, ADR 0097 decisão 14).
+ * O Encaminhar ao Canal de Conduta no Dossiê (issue #1849, ADR 0097 decisão
+ * 14; issue #2371, ADR 0125, decisões 1, 4, 7 e 10).
  *
  * Manifestação de paciente sobre conduta grave de um profissional continua na
- * Ouvidoria. O botão abre um caso no Canal, com o relato integral e sem o nome
- * nem o contato de quem manifestou, e pede uma confirmação antes. Depois de
- * sinalizado, o bloco diz isso e o botão some: nada do caso do Canal volta
- * para o ouvidor.
+ * Ouvidoria. O botão abre um caso no Canal com o relato integral e os Dados
+ * mínimos, e pede uma confirmação antes. Faltando dado, ou com a pergunta de
+ * contato, abre a janela COMPLETAR PARA ENCAMINHAR. O nome e o contato de quem
+ * manifestou só vão com o aceite. Depois de encaminhado, o bloco mostra o selo
+ * e o botão some: nada do caso do Canal volta para o ouvidor.
  */
 
 import { useState } from "react";
 import { AlertCircle, Loader2, Scale } from "lucide-react";
+import { conferirEncaminhamento, type CampoQueFalta, type DadosMinimos } from "@/lib/ouvidoria/dados-minimos";
+import { CompletarParaEncaminhar } from "./CompletarParaEncaminhar";
 
-const FALHA = "Não foi possível sinalizar o caso ao Canal de Conduta agora. Tente novamente.";
+const FALHA = "Não foi possível encaminhar o caso ao Canal de Conduta agora. Tente novamente.";
+export const SELO_DO_CANAL = "Encaminhado ao Canal de Conduta";
 
 export interface CamposDoCanalDeConduta {
   /** Quando o ouvidor sinalizou o caso ao Canal (migration 202). */
@@ -31,18 +36,38 @@ export function BlocoDoCanalDeConduta({ caso, token, onSinalizado }: BlocoDoCana
   const [confirmando, setConfirmando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [janela, setJanela] = useState<{ faltando: CampoQueFalta[]; perguntaContato: boolean } | null>(null);
 
-  async function sinalizar() {
+  /** A conferência dos Dados mínimos do Canal vem antes do envio (ADR 0125, decisão 4). */
+  async function confirmar() {
+    if (!token) return;
+    setEnviando(true);
+    setErro(null);
+    const conferido = await conferirEncaminhamento(caso.id, token, { destinos: ["canal"] });
+    setEnviando(false);
+    if (conferido && (conferido.faltando.length > 0 || conferido.perguntaContato)) {
+      setJanela(conferido);
+      return;
+    }
+    await sinalizar(null, false);
+  }
+
+  async function sinalizar(dadosMinimos: DadosMinimos | null, aceiteContato: boolean) {
     if (!token) return;
     setEnviando(true);
     setErro(null);
     try {
       const res = await fetch(`/api/ouvidoria/manifestacoes/${caso.id}/canal-de-conduta`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(dadosMinimos ? { dados_minimos: dadosMinimos } : {}),
+          aceite_contato: aceiteContato,
+        }),
       });
       if (res.ok) {
         setConfirmando(false);
+        setJanela(null);
         onSinalizado();
         return;
       }
@@ -61,11 +86,10 @@ export function BlocoDoCanalDeConduta({ caso, token, onSinalizado }: BlocoDoCana
         <Scale className="w-4 h-4 shrink-0 mt-0.5" />
         <div className="min-w-0">
           <p data-testid="sinalizado-ao-canal" className="font-semibold">
-            Sinalizado ao Canal de Conduta
+            {SELO_DO_CANAL}
           </p>
           <p className="text-xs mt-0.5 text-slate-600">
-            O Comitê de Conduta recebeu o relato, sem o nome nem o contato de quem manifestou. A
-            manifestação segue aberta na Ouvidoria.
+            O Comitê de Conduta recebeu o caso. A manifestação segue aberta na Ouvidoria.
           </p>
         </div>
       </div>
@@ -85,28 +109,32 @@ export function BlocoDoCanalDeConduta({ caso, token, onSinalizado }: BlocoDoCana
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wide bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition-colors"
           >
             <Scale className="w-3.5 h-3.5" />
-            Sinalizar ao Canal de Conduta
+            Encaminhar ao Canal de Conduta
           </button>
         ) : (
           <div className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 space-y-2">
             <p>
-              Abre um caso no Canal de Conduta com o relato integral, sem o nome nem o contato de quem
-              manifestou. O Comitê apura a conduta do profissional, e a manifestação continua aberta
-              aqui. Você não vê o caso do Canal depois.
+              Abre um caso no Canal de Conduta com o relato integral, o profissional citado, a data, o
+              setor e o fato. O nome e o contato de quem manifestou só vão se a pessoa aceitar ser
+              procurada pelo Comitê. O Comitê apura a conduta do profissional, e a manifestação
+              continua aberta aqui. Você não vê o caso do Canal depois.
             </p>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => void sinalizar()}
-                disabled={enviando}
+                onClick={() => void confirmar()}
+                disabled={enviando || Boolean(janela)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wide bg-marca text-white hover:opacity-90 disabled:opacity-60 transition-colors"
               >
                 {enviando && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
-                Confirmar sinalização
+                Confirmar encaminhamento
               </button>
               <button
                 type="button"
-                onClick={() => setConfirmando(false)}
+                onClick={() => {
+                  setConfirmando(false);
+                  setJanela(null);
+                }}
                 className="px-3 py-1.5 rounded-lg text-xs font-medium uppercase tracking-wide text-slate-600 hover:bg-slate-100 transition-colors"
               >
                 Cancelar
@@ -115,6 +143,17 @@ export function BlocoDoCanalDeConduta({ caso, token, onSinalizado }: BlocoDoCana
           </div>
         )}
       </div>
+
+      {janela && (
+        <CompletarParaEncaminhar
+          faltando={janela.faltando}
+          destinos={["canal"]}
+          perguntaContato={janela.perguntaContato}
+          enviando={enviando}
+          onEncaminhar={(dados, aceite) => void sinalizar(dados, aceite)}
+          onCancelar={() => setJanela(null)}
+        />
+      )}
 
       {erro && (
         <div
