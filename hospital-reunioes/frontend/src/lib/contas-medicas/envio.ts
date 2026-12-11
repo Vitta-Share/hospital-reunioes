@@ -96,6 +96,11 @@ export interface ItemDaFila {
   paciente_rotulo?: string | null;
   numero_conta: string | null;
   situacao: SituacaoDaConta;
+  /**
+   * O Nível do prazo do selo (issue #2411). A conta ainda não tem prazo e o
+   * servidor não manda: o selo fica cinza. Se um dia mandar, a tela já pinta.
+   */
+  nivel_do_prazo?: number;
   falta: "prontuario" | "conta" | null;
   periodo_inicio: string | null;
   periodo_fim: string | null;

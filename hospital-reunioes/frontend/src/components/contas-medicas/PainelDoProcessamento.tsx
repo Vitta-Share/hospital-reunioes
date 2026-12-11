@@ -128,7 +128,7 @@ export function PainelDoProcessamento({
                     : "";
                 return (
                   <li key={etapa.etapa} data-estado={etapa.estado} className="flex items-center gap-3 text-sm">
-                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${COR_DO_ESTADO[etapa.estado]}`} aria-hidden="true" />
+                    <span className={`h-2.5 w-2.5 shrink-0 rounded-pilula-baixa ${COR_DO_ESTADO[etapa.estado]}`} aria-hidden="true" />
                     <span className={`flex-1 ${etapa.estado === "falta" ? "text-slate-500" : "text-slate-900"}`}>
                       {nomeDaEtapa(etapa.etapa) + parte}
                     </span>

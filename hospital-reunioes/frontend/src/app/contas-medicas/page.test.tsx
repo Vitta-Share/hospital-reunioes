@@ -731,7 +731,6 @@ describe("o cartão do envio (issue #1336)", () => {
     const daConta = quadrado(chegou, "Conta");
     const doProntuario = quadrado(chegou, "Prontuário");
     expect(daConta.getAttribute("data-estado")).toBe("chegou");
-    expect(daConta.className).toContain("bg-emerald-50");
     expect(daConta.textContent).toContain("48001");
     expect(daConta.textContent).toContain("01/10 a 05/10");
     expect(doProntuario.getAttribute("data-estado")).toBe("chegou");
@@ -776,14 +775,23 @@ describe("o cartão do envio (issue #1336)", () => {
     abrir.mockRestore();
   });
 
-  it("a borda do cartão segue a situação, nas cores da Ouvidoria", async () => {
-    const itens = await cartoes();
-    const borda = (cartao: HTMLElement) => cartao.querySelector("article")?.className ?? "";
+  it("no visual novo cada cartão abre com o selo cinza da situação, sem borda colorida (issue #2411)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    try {
+      const itens = await cartoes();
 
-    expect(borda(itens[0])).toContain("border-l-slate-300");
-    expect(borda(itens[1])).toContain("border-l-amber-500");
-    expect(borda(itens[3])).toContain("border-l-emerald-500");
-    expect(borda(itens[4])).toContain("border-l-red-500");
+      for (const cartao of itens) {
+        const selo = cartao.querySelector("[data-nivel]");
+        expect(selo?.getAttribute("data-nivel")).toBe("0");
+        expect(cartao.querySelector("article")?.className ?? "").not.toMatch(/border-l-/);
+      }
+      expect(itens[4].querySelector("[data-nivel]")?.textContent).toBe("Erro");
+      const larguras = itens.map((cartao) => (cartao.querySelector("[data-nivel]") as HTMLElement).style.width);
+      expect(new Set(larguras).size).toBe(1);
+      expect(larguras[0]).toMatch(/px$/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("no celular os quadrados ficam um embaixo do outro, lado a lado só da tela pequena para cima", async () => {
@@ -957,7 +965,6 @@ describe("o Código do erro no cartão (issue #1337)", () => {
     const [daIA, daConta] = await cartoes();
 
     expect(quadrado(daIA, "Prontuário").getAttribute("data-estado")).toBe("erro");
-    expect(quadrado(daIA, "Prontuário").className).toContain("bg-red-50");
     expect(quadrado(daIA, "Prontuário").textContent).toContain("212 páginas");
     expect(quadrado(daIA, "Conta").getAttribute("data-estado")).toBe("chegou");
     expect(quadrado(daConta, "Conta").getAttribute("data-estado")).toBe("erro");
@@ -1481,9 +1488,9 @@ describe("a Previsão e a barra de tempos (issue #1417)", () => {
     const [rodando, demorando] = await cartoes();
 
     expect(pilula(rodando).textContent).toBe("Processando, Conferindo, faltam ~8 min");
-    expect(pilula(rodando).className).not.toContain("amber");
+    expect(pilula(rodando).getAttribute("data-tom")).not.toBe("ambar");
     expect(pilula(demorando).textContent).toBe("Processando, Conferindo, há 30 min, demorando mais que o normal");
-    expect(pilula(demorando).className).toContain("bg-amber-100");
+    expect(pilula(demorando).getAttribute("data-tom")).toBe("ambar");
   });
 
   it("a conta Na fila mostra a posição e as duas horas previstas", async () => {
