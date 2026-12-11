@@ -2,6 +2,51 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-11T03:28:27-03:00",
+      "sha": "4cf583dc300a85466b91d7da93e3b5994c98ba81",
+      "app_version": "0.439.1",
+      "subject": "PR #2653, issue #2652: Apurador convidado e CIPA não veem o contato de quem manifestou",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2653)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2367
+      ],
+      "result": "healthy",
+      "duration_seconds": 59,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2653, issue #2652. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 26
+        },
+        "health_s": 10
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-11T03:24:20-03:00",
       "sha": "fd30e780f4ab131db35a3789c1b5432f98837511",
       "app_version": "0.439.0",
