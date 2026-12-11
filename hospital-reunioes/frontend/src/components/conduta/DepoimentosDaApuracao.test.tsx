@@ -314,3 +314,36 @@ describe("adicionar pessoa a ouvir e o avanço da Apuração", () => {
     expect(screen.getByText("A Apuração só avança com todos os depoimentos concluídos. Falta 1.")).toBeTruthy();
   });
 });
+
+describe("o Código da gravação no cartão do depoimento (issue #2602)", () => {
+  it("o depoimento em aberto mostra o código e copia", async () => {
+    const escrever = vi.fn(async () => {});
+    vi.stubGlobal("navigator", { clipboard: { writeText: escrever } });
+    const { cartao } = desenhar({ codigo_gravacao: "C-48272" });
+
+    expect(within(cartao).getByTestId("codigo-da-gravacao").textContent).toBe("C-48272");
+    fireEvent.click(within(cartao).getByRole("button", { name: "Copiar código" }));
+
+    await waitFor(() => expect(escrever).toHaveBeenCalledWith("C-48272"));
+  });
+
+  it("sem código (o concluído chega sem ele) o cartão não mostra o código", () => {
+    const { cartao } = desenhar({ codigo_gravacao: null });
+
+    expect(within(cartao).queryByTestId("codigo-da-gravacao")).toBeNull();
+    expect(within(cartao).queryByRole("button", { name: "Copiar código" })).toBeNull();
+  });
+});
+
+describe("BUSCAR NA FILA (issue #2608)", () => {
+  it("o cartão em aberto tem BUSCAR NA FILA; o registrado sem gravação não", () => {
+    const { cartao } = desenhar();
+    expect(within(cartao).getByRole("button", { name: "BUSCAR NA FILA" })).toBeTruthy();
+    cleanup();
+
+    const semGravacao = desenhar({
+      sem_gravacao: { motivo: "Não aceitou.", pontos: "Pontos.", registrado_por: "Bruno Membro" },
+    }).cartao;
+    expect(within(semGravacao).queryByRole("button", { name: "BUSCAR NA FILA" })).toBeNull();
+  });
+});

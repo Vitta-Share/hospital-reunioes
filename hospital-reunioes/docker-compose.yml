@@ -13,6 +13,9 @@ services:
       - "host.docker.internal:host-gateway"
     environment:
       - SUPABASE_URL=http://host.docker.internal:54351
+      # Visual novo dos PDFs e e-mails (ADR 0124): ligado aqui para gerar a
+      # amostra; em produção fica desligado até a conferência do diretor.
+      - VISUAL_NOVO_DOCUMENTOS=${VISUAL_NOVO_DOCUMENTOS:-1}
     volumes:
       - ./backend/app:/app/app
     # Sobrescreve o CMD do Dockerfile (por causa do --reload), então as flags de

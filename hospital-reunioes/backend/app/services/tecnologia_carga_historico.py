@@ -43,10 +43,9 @@ from __future__ import annotations
 import argparse
 import logging
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from typing import Any
 
-from app.services import github_client
+from app.services import github_client, relogio
 from app.services.github_client import PROJETO_HOSPITAL
 from app.services.registro_do_deploy import subidas_de_cada_issue, versao_rotulada
 from app.services.tecnologia import ESTADOS_ABERTOS, ESTADOS_FECHADOS, TABELA_DEMANDAS
@@ -141,7 +140,7 @@ def carregar(supabase, *, dry_run: bool) -> Relatorio:
 
     guardados = supabase.table(TABELA_ANEXOS).select("demanda_id, apagado_em").execute().data or []
     com_anexo = {str(a["demanda_id"]) for a in guardados if not a.get("apagado_em")}
-    agora = datetime.now(UTC)
+    agora = relogio.agora()
 
     relatorio = Relatorio()
     # Antes das datas: a linha regravada aqui (com o `atualizado_em` novo) e a

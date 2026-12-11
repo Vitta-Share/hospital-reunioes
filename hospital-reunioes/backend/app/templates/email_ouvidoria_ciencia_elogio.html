@@ -1,4 +1,5 @@
 {% extends "email_base.html" %}
+{% import "_email_visual.html" as e %}
 
 {# O elogio enviado ao setor só para ele confirmar que recebeu (issue #1618,
    ADR 0088, decisao 2). Nao estende o cabecalho estratificado dos emails do
@@ -10,30 +11,30 @@
 {% block title %}Ouvidoria {{ protocolo }}: um elogio para o setor {{ setor }} - Hospital São Matheus{% endblock %}
 
 {% block body %}
-  <p style="color:#475569;font-size:15px;margin:0 0 16px;">
-    Olá, <strong style="color:#1e293b;">{{ destinatario_nome }}</strong>!
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:15px;margin:0 0 16px;">
+    Olá, <strong style="color:{{ e.cor('#1e293b', 'cor_texto') }};{{ e.forte() }}">{{ destinatario_nome }}</strong>!
   </p>
 
-  <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 20px;">
-    A Ouvidoria recebeu um elogio para a equipe do setor <strong>{{ setor }}</strong>.
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:14px;line-height:1.6;margin:0 0 20px;">
+    A Ouvidoria recebeu um elogio para a equipe do setor <strong{{ e.estilo_forte() }}>{{ setor }}</strong>.
   </p>
 
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
     <tr>
-      <td style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:18px 22px;">
-        <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#047857;margin:0 0 6px;">
+      <td style="background:{{ e.estado('#ecfdf5', 'sucesso', 'fundo') }};border:1px solid {{ e.estado('#a7f3d0', 'sucesso', 'borda') }};border-radius:{{ e.raio('10px') }};padding:18px 22px;">
+        <p style="font-size:10px;font-weight:{{ e.peso(700) }};text-transform:uppercase;letter-spacing:.8px;color:{{ e.estado('#047857', 'sucesso', 'texto') }};margin:0 0 6px;">
           O elogio
         </p>
-        <p style="font-size:15px;color:#064e3b;line-height:1.6;margin:0;white-space:pre-line;">{{ nota }}</p>
+        <p style="font-size:15px;color:{{ e.estado('#064e3b', 'sucesso', 'texto') }};line-height:1.6;margin:0;white-space:pre-line;">{{ nota }}</p>
       </td>
     </tr>
   </table>
 
-  <p style="font-size:12px;color:#64748b;margin:0 0 20px;">
+  <p style="font-size:12px;color:{{ e.cor('#64748b', 'cor_texto_secundario') }};margin:0 0 20px;">
     Protocolo {{ protocolo }}
   </p>
 
-  <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 16px;">
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:14px;line-height:1.6;margin:0 0 16px;">
     Não é preciso responder. Compartilhe com a equipe e confirme que o elogio chegou:
   </p>
 
@@ -44,9 +45,9 @@
            Gmail), como os outros botoes da Ouvidoria (issue #1583). #}
         <table cellpadding="0" cellspacing="0" role="presentation">
           <tr>
-            <td align="center" bgcolor="#2B2E7E" style="background-color:#2B2E7E;border-radius:10px;">
+            <td align="center" bgcolor="{{ e.cor('#2B2E7E', 'cor_acao') }}" style="background-color:{{ e.cor('#2B2E7E', 'cor_acao') }};border-radius:{{ e.raio('10px') }};">
               <a href="{{ link }}"
-                 style="display:inline-block;background-color:#2B2E7E;background-image:linear-gradient(135deg,#2B2E7E,#2558A0);color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;padding:13px 36px;border-radius:10px;">
+                 style="display:inline-block;{{ e.fundo_do_botao('background-color:#2B2E7E;background-image:linear-gradient(135deg,#2B2E7E,#2558A0)') }};color:{{ e.cor('#ffffff', 'cor_texto_sobre_cor') }};font-size:14px;font-weight:{{ e.peso(700) }};text-decoration:none;padding:13px 36px;border-radius:{{ e.raio('10px') }};">
                 Elogio recebido
               </a>
             </td>
@@ -56,7 +57,7 @@
     </tr>
   </table>
 
-  <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;text-align:center;">
+  <p style="color:{{ e.cor('#94a3b8', 'cor_texto_secundario') }};font-size:12px;line-height:1.6;margin:0;text-align:center;">
     O botão abre sem senha e vale uma vez.
   </p>
 {% endblock %}

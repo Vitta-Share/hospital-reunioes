@@ -18,14 +18,13 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from typing import Any
-from zoneinfo import ZoneInfo
 
 import httpx
 from postgrest.exceptions import APIError
 
-from app.services import colegiados
+from app.services import colegiados, relogio
 from app.services.colegiados import Colegiado
 
 logger = logging.getLogger(__name__)
@@ -69,6 +68,9 @@ RECURSOS_NSP = (
     "casos",
     # Quem notificou: só a Presidência e o Acesso pleno (seção 3).
     "identidade_notificante",
+    # O Paciente da notificação: a Presidência e o Acesso pleno; quem investiga
+    # o caso também, pela designação (ADR 0119, decisão 2; `ve_o_paciente`).
+    "paciente_da_notificacao",
     # Confirmar ou ajustar a triagem: só a Presidência e o Acesso pleno (issue #1992).
     "triagem",
     # As notas do Comitê de Conduta ao Núcleo (issue #1850): só a Presidência
@@ -139,8 +141,11 @@ def recursos_nsp(situacao: SituacaoNsp) -> frozenset[str]:
     return frozenset(recursos)
 
 
-def hoje_em_sao_paulo() -> date:
-    return datetime.now(tz=ZoneInfo("America/Sao_Paulo")).date()
+def ve_o_paciente(recursos: frozenset[str], *, investiga_o_caso: bool) -> bool:
+    """Se a pessoa vê o Paciente da notificação (ADR 0119, decisão 2): a
+    Presidência e o Acesso pleno pelo recurso; quem investiga o caso pela
+    designação, mesmo sem ser do Núcleo. O membro comum e a Diretoria não."""
+    return investiga_o_caso or "paciente_da_notificacao" in recursos
 
 
 def id_do_nucleo(supabase) -> str | None:
@@ -161,7 +166,7 @@ def situacao_da_pessoa(
     migration, ou o PostgREST fora do ar) vale como "sem Participação": o
     módulo fica fechado e o resto do app segue de pé.
     """
-    hoje = hoje or hoje_em_sao_paulo()
+    hoje = hoje or relogio.hoje()
     try:
         papel, termo = colegiados.vinculo_vigente(supabase, NUCLEO, participante["id"], hoje)
     except (APIError, httpx.HTTPError) as erro:

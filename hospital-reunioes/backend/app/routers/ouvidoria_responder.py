@@ -24,7 +24,13 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from app.dependencies import barrar_desligado, get_current_user, get_participante_for_user, get_supabase_client
 from app.limiter import limiter
 from app.routers.ouvidoria_setor import DevolucaoAOuvidoria, PedidoDeProrrogacao
-from app.services import ouvidoria_papel, ouvidoria_porta, ouvidoria_setor_tokens, ouvidoria_tela_do_responsavel
+from app.services import (
+    ouvidoria_papel,
+    ouvidoria_porta,
+    ouvidoria_setor_tokens,
+    ouvidoria_tela_do_responsavel,
+    relogio,
+)
 from app.services.ouvidoria_prazos import FUSO as FUSO_HOSPITAL
 from app.services.ouvidoria_tela_do_responsavel import FALHAS_DO_POSTGREST, indisponivel
 
@@ -39,17 +45,13 @@ _CAMPOS = ouvidoria_tela_do_responsavel.CAMPOS_DO_CASO + ", validada_em"
 FORA_DO_SETOR = "Este caso não está com um setor pelo qual você responde"
 
 
-def agora_utc() -> dt.datetime:
-    return dt.datetime.now(dt.UTC)
-
-
 async def _caso_e_ator(
     supabase, current_user: dict, manifestacao_id: str, agora: dt.datetime
 ) -> tuple[dict, ouvidoria_tela_do_responsavel.Ator]:
     """O caso do setor de quem está logado, e o ator dele. Recusa com 403 tudo
     o que não é caso acionado para um setor em que a pessoa está vigente, sem
     dizer se o caso existe."""
-    from app.routers.ouvidoria import ESTADOS_ACIONADOS
+    from app.services.ouvidoria_leitura import ESTADOS_ACIONADOS
 
     me = await get_participante_for_user(current_user, supabase)
     barrar_desligado(me)
@@ -111,7 +113,7 @@ async def abrir(
     supabase=Depends(get_supabase_client),
 ):
     """A Tela do responsável aberta pelo app, com o mesmo conteúdo do link."""
-    agora = agora_utc()
+    agora = relogio.agora()
     caso, ator = await _caso_e_ator(supabase, current_user, manifestacao_id, agora)
     return await ouvidoria_tela_do_responsavel.abrir(supabase, caso=caso, ator=ator, agora=agora)
 
@@ -127,7 +129,7 @@ async def responder(
     supabase=Depends(get_supabase_client),
 ):
     """A resposta da área pelo app. Consome os links vivos do caso."""
-    agora = agora_utc()
+    agora = relogio.agora()
     caso, ator = await _caso_e_ator(supabase, current_user, manifestacao_id, agora)
     return await ouvidoria_tela_do_responsavel.responder(
         supabase,
@@ -150,7 +152,7 @@ async def devolver_a_ouvidoria(
     supabase=Depends(get_supabase_client),
 ):
     """A Devolução à Ouvidoria pelo app. Consome os links vivos do caso."""
-    agora = agora_utc()
+    agora = relogio.agora()
     caso, ator = await _caso_e_ator(supabase, current_user, manifestacao_id, agora)
     return await ouvidoria_tela_do_responsavel.devolver_a_ouvidoria(
         supabase,
@@ -174,7 +176,7 @@ async def pedir_prorrogacao(
     """O pedido de mais prazo pelo app. Como no link, não gasta o uso único:
     quem pede prazo ainda precisa responder depois."""
     justificativa = ouvidoria_tela_do_responsavel.justificativa_valida(pedido.justificativa)
-    agora = agora_utc()
+    agora = relogio.agora()
     caso, ator = await _caso_e_ator(supabase, current_user, manifestacao_id, agora)
     return await ouvidoria_tela_do_responsavel.pedir_prorrogacao(
         supabase,

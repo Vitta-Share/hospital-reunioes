@@ -38,9 +38,11 @@ from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import JsonFormatter, RequestContextMiddleware  # noqa: E402
 from app.routers import conduta_acompanhamento, conduta_comite, conduta_mensagens, conduta_trilha  # noqa: E402
-from app.services import ouvidoria_acompanhamento  # noqa: E402
+from app.services import (
+    ouvidoria_acompanhamento,  # noqa: E402
+    relogio,  # noqa: E402
+)
 from app.services.conduta import acompanhamento, casos, cifra  # noqa: E402
-from app.services.conduta.acesso import hoje_em_sao_paulo  # noqa: E402
 
 ACOMPANHAR = "/api/conduta/acompanhamento"
 COMPLEMENTO = "/api/conduta/acompanhamento/complemento"
@@ -51,7 +53,7 @@ PERGUNTA = "Em que dia e em que setor isso aconteceu?"
 COMPLEMENTO_TEXTO = "Foi na oficina, numa terça de manhã, na frente de três técnicos."
 RECUSA = {"detail": "Não encontramos um relato com esse protocolo e esse código. Confira os dois e tente de novo."}
 
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 COMITE = {"id": "col-conduta", "slug": "conduta", "nome": "Comitê de Conduta"}
 COORDENACAO = "P1"
 MEMBRO = "P2"

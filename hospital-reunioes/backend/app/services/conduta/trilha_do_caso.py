@@ -110,7 +110,9 @@ def documentos_do_caso(supabase, caso: dict) -> list[Documento]:
         saida.append(
             Documento(
                 titulo=titulo,
-                origem=UPLOAD,
+                origem=depoimentos.AUTOR_DO_FIREFLIES
+                if arquivo["storage_path"].startswith(depoimentos.PASTA_DO_FIREFLIES)
+                else UPLOAD,
                 autor=nomes.get(arquivo["enviado_por"], ""),
                 data=arquivo.get("enviado_em"),
                 codigo=arquivo.get("codigo_integridade"),
@@ -169,6 +171,12 @@ def linhas_da_trilha(supabase, caso_id: str) -> list[dict]:
     return sorted(linhas, key=lambda x: x["seq"])
 
 
+def _sem_pessoa(acao: str) -> str:
+    """O autor do ato sem pessoa: o Fireflies, quando a gravação chegou dele
+    (ADR 0115, decisão 13), ou a Aplicação."""
+    return depoimentos.AUTOR_DO_FIREFLIES if acao in depoimentos.ACOES_DO_FIREFLIES else APLICACAO
+
+
 def linha_do_tempo(supabase, caso: dict, linhas: list[dict]) -> list[dict]:
     """Os atos da trilha e os documentos, juntos, na ordem do tempo."""
     nomes = membros.nomes(supabase, sorted({x["autor_id"] for x in linhas if x.get("autor_id")}))
@@ -177,7 +185,7 @@ def linha_do_tempo(supabase, caso: dict, linhas: list[dict]) -> list[dict]:
             "tipo": "ato",
             "acao": linha["acao"],
             "titulo": linha.get("detalhe") or linha["acao"],
-            "autor": nomes.get(linha["autor_id"], "") if linha.get("autor_id") else APLICACAO,
+            "autor": nomes.get(linha["autor_id"], "") if linha.get("autor_id") else _sem_pessoa(linha["acao"]),
             "data": linha["registrado_em"],
             "origem": APLICACAO,
             "codigo": linha["codigo"],

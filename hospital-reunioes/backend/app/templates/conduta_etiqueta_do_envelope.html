@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% import "_email_visual.html" as v %}<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -11,12 +11,12 @@
             font-weight: 400;
             font-style: normal;
         }
-        @font-face {
+        {% if not visual.novo %}@font-face {
             font-family: "HP Simplified";
             src: url("{{ font_path }}") format("truetype");
             font-weight: 700;
             font-style: normal;
-        }
+        }{% endif %}
         {% endif %}
 
         @page { size: A4; margin: 2cm 1.8cm; }
@@ -24,22 +24,23 @@
         body {
             font-family: "HP Simplified", sans-serif;
             font-synthesis: weight style;
-            color: #1E293B;
+            color: {{ v.cor("#1E293B", "cor_texto") }};
             line-height: 1.5;
             margin: 0;
             font-size: 12pt;
         }
 
-        h1 { color: #2B2E7E; font-size: 20pt; text-transform: uppercase; margin: 0 0 6px 0; line-height: 1.15; }
-        .aviso { font-size: 13pt; font-weight: 700; text-transform: uppercase; border: 2px solid #1E293B; padding: 10px 12px; margin: 12px 0 18px 0; }
+        h1 { color: {{ v.cor("#2B2E7E", "cor_texto_titulo") }}; font-size: 20pt; text-transform: uppercase; margin: 0 0 6px 0; line-height: 1.15; }
+        .aviso { font-size: 13pt; font-weight: {{ v.peso(700) }}; text-transform: uppercase; border: 2px solid {{ v.cor("#1E293B", "cor_texto") }}; padding: 10px 12px; margin: 12px 0 18px 0; }
         table { width: 100%; border-collapse: collapse; }
-        th { text-align: left; width: 32%; padding: 8px 10px; border: 1px solid #CBD5E1; background: #F1F5F9; font-weight: 700; vertical-align: top; }
-        td { padding: 8px 10px; border: 1px solid #CBD5E1; vertical-align: top; }
-        .protocolo { font-size: 16pt; font-weight: 700; }
-        .linha { border-bottom: 1px solid #1E293B; height: 26px; margin-bottom: 10px; }
-        .rotulo { font-size: 10pt; color: #475569; }
-        .lacre { border: 2px dashed #64748B; padding: 12px; margin-top: 18px; }
-    </style>
+        th { text-align: left; width: 32%; padding: 8px 10px; border: 1px solid {{ v.cor("#CBD5E1", "cor_borda") }}; background: {{ v.cor("#F1F5F9", "cor_superficie_rebaixada") }}; font-weight: {{ v.peso(700) }}; vertical-align: top; }
+        td { padding: 8px 10px; border: 1px solid {{ v.cor("#CBD5E1", "cor_borda") }}; vertical-align: top; }
+        .protocolo { font-size: 16pt; font-weight: {{ v.peso(700) }}; }
+        .linha { border-bottom: 1px solid {{ v.cor("#1E293B", "cor_texto") }}; height: 26px; margin-bottom: 10px; }
+        .rotulo { font-size: 10pt; color: {{ v.cor("#475569", "cor_texto_secundario") }}; }
+        .lacre { border: 2px dashed {{ v.cor("#64748B", "cor_texto_secundario") }}; padding: 12px; margin-top: 18px; }
+    {% if visual.novo %}h1, h2, h3, th, strong, b { font-weight: {{ visual.peso_forte }}; }
+    {% endif %}</style>
 </head>
 <body>
     <h1>Canal de Conduta: documentos originais</h1>

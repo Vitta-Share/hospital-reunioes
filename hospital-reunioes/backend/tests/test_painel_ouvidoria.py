@@ -281,6 +281,10 @@ CAMPOS_DO_INDICE = {
     # resposta (test_ouvidoria_agente_triagem.py). Uma linha sem nome de
     # pessoa, mas descreve o caso.
     "assunto",
+    # A Tela do responsável em modo leitura (issue #2366, ADR 0099): a fila
+    # LÊ este carimbo para dizer se o caso acionado abre a tela, e NÃO o
+    # devolve, como o visto logo acima. Timestamp, sem dado pessoal.
+    "validada_em",
 }
 
 

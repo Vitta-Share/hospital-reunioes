@@ -39,9 +39,9 @@ from dataclasses import dataclass, field
 from html import escape
 
 from app.config import settings
-from app.services import ai_processor
+from app.services import agente_de_texto, ai_processor
+from app.services.agente_de_texto import AgenteDeTextoError
 from app.services.conduta import cifra, membros, rota_especial, trilha
-from app.services.ia_chaves import ClienteDaAnthropic
 from app.services.ouvidoria_pseudonimizacao import MARCADOR_NOME, pseudonimizar
 from app.services.prompt_loader import load_prompt
 from app.utils.text_sanitizer import sanitizar_travessao
@@ -255,22 +255,22 @@ class Leitura:
     violacoes: list[str] = field(default_factory=list)
 
 
-def _perguntar(cliente, modelo: str, mensagem: str):
-    resposta = cliente.messages.create(
-        model=modelo,
-        max_tokens=MAX_TOKENS,
-        system=[{"type": "text", "text": load_prompt(PROMPT), "cache_control": {"type": "ephemeral"}}],
-        messages=[{"role": "user", "content": mensagem}],
-    )
-    if resposta.stop_reason in ("refusal", "max_tokens"):
-        return None
-    bruto = "".join(bloco.text for bloco in resposta.content if bloco.type == "text")
-    inicio, fim = bruto.find("{"), bruto.rfind("}")
+def _perguntar(modelo: str, mensagem: str):
+    """O objeto da resposta, ou None quando ela veio fora do formato (recusa,
+    corte no teto, JSON ilegível). O agente fora do ar sobe."""
     try:
-        objeto = json.loads(bruto[inicio : fim + 1] if 0 <= inicio < fim else bruto)
-    except ValueError:
+        return agente_de_texto.pedir_json(
+            PROMPT,
+            mensagem,
+            modelo=modelo,
+            max_tokens=MAX_TOKENS,
+            tempo_limite=TEMPO_LIMITE_S,
+            cache=True,
+        )
+    except AgenteDeTextoError as erro:
+        if erro.motivo in agente_de_texto.FORA_DO_AR:
+            raise
         return None
-    return objeto if isinstance(objeto, dict) else None
 
 
 def _sanitizada(valor):
@@ -283,13 +283,13 @@ def _sanitizada(valor):
     return valor
 
 
-def ler_o_relato(cliente, mensagem: str, *, modelo: str, reservar: Callable[[], bool] = lambda: True) -> Leitura:
+def ler_o_relato(mensagem: str, *, modelo: str, reservar: Callable[[], bool] = lambda: True) -> Leitura:
     """Uma leitura do agente, com uma vaga da cota antes. É a mesma função que
     o comando do teste de aceite usa (`scripts/conduta_teste_de_aceite.py`)."""
     if not reservar():
         return Leitura(motivo_manual=TETO)
     try:
-        saida = _perguntar(cliente, modelo, mensagem)
+        saida = _perguntar(modelo, mensagem)
     except Exception as exc:
         logger.warning("[CONDUTA] Agente de triagem não respondeu (%s)", type(exc).__name__)
         return Leitura(motivo_manual=AGENTE_FORA)
@@ -377,11 +377,7 @@ def _casos_anteriores(supabase, caso_id: str) -> list[dict]:
     ][:CASOS_ANTERIORES]
 
 
-def _cliente() -> ClienteDaAnthropic:
-    return ClienteDaAnthropic(max_retries=0, timeout=TEMPO_LIMITE_S)
-
-
-def _ler_o_caso(supabase, caso_id: str, cliente) -> tuple[Leitura, str]:
+def _ler_o_caso(supabase, caso_id: str) -> tuple[Leitura, str]:
     modelo = settings.conduta_agente_modelo
     if not agente_ligado():
         return Leitura(motivo_manual=DESLIGADO), modelo
@@ -393,11 +389,11 @@ def _ler_o_caso(supabase, caso_id: str, cliente) -> tuple[Leitura, str]:
         anteriores=_casos_anteriores(supabase, caso_id),
         nomes_conhecidos=_nomes_dos_membros(supabase),
     )
-    leitura = ler_o_relato(cliente or _cliente(), mensagem, modelo=modelo, reservar=lambda: _reservar_chamada(supabase))
+    leitura = ler_o_relato(mensagem, modelo=modelo, reservar=lambda: _reservar_chamada(supabase))
     return leitura, modelo
 
 
-def triar_caso(supabase, caso_id: str, *, cliente=None) -> None:
+def triar_caso(supabase, caso_id: str) -> None:
     """A leitura do caso recém-registrado, uma única vez. Nunca levanta: o
     caso já existe e já tem protocolo. Sem sugestão, ele segue na fila para
     triagem manual, e a trilha diz por quê."""
@@ -405,7 +401,7 @@ def triar_caso(supabase, caso_id: str, *, cliente=None) -> None:
         if _ja_lido(supabase, caso_id):
             return
         try:
-            leitura, modelo = _ler_o_caso(supabase, caso_id, cliente)
+            leitura, modelo = _ler_o_caso(supabase, caso_id)
         except Exception as exc:
             logger.warning("[CONDUTA] Leitura do caso %s falhou (%s)", caso_id, type(exc).__name__)
             leitura, modelo = Leitura(motivo_manual=AGENTE_FORA), settings.conduta_agente_modelo

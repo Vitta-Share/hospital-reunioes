@@ -50,14 +50,14 @@ from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 from time import perf_counter
 from typing import Any
 
 from app.config import settings
-from app.services import storage
+from app.services import relogio, storage
 from app.services import transcricao_extractor as orcamento
 from app.services.contas_medicas import dicionario_ia, passo_a, passo_b, passo_c
 from app.services.contas_medicas import prontuario as leitura_do_prontuario
@@ -183,7 +183,7 @@ def _gravar_erro(supabase, conta: dict, erro: ErroDaConta) -> None:
             "situacao": "ERRO",
             "erro_motivo": erro.frase,
             "erro_codigo": erro.codigo,
-            "erro_detalhe": {**erro.detalhe, "em": datetime.now(UTC).isoformat()},
+            "erro_detalhe": {**erro.detalhe, "em": relogio.agora().isoformat()},
             "processando_desde": None,
             **SEM_ETAPA,
         },
@@ -322,7 +322,7 @@ def _marcar_etapa(supabase, conta: dict, etapa: str, anterior: str | None, tempo
     if anterior is None or ETAPA_DA_TELA[etapa] != ETAPA_DA_TELA[anterior]:
         campos |= {
             "etapa_atual": ETAPA_DA_TELA[etapa],
-            "etapa_desde": datetime.now(UTC).isoformat(),
+            "etapa_desde": relogio.agora().isoformat(),
             "etapa_parte": None,
             "etapa_partes": None,
         }
@@ -617,7 +617,7 @@ def _pipeline(supabase, conta: dict, cronometro: _Cronometro) -> None:
                 **({MARCA_ASSIM_MESMO: arquivo_do_prontuario["id"]} if assim_mesmo else {}),
             },
             "memoria_versao_id": memoria["memoria_versao_id"],
-            "pronta_em": datetime.now(UTC).isoformat(),
+            "pronta_em": relogio.agora().isoformat(),
             **SEM_ETAPA,
         },
     )

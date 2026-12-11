@@ -16,10 +16,11 @@ from datetime import date, datetime
 from typing import Any
 
 from app.dependencies import recursos_nsp_da_pessoa
+from app.services import relogio
 from app.services.inicio.regras import FUSO
 from app.services.seguranca_do_paciente import capacitacoes, termo
 from app.services.seguranca_do_paciente.assinatura_dos_documentos import ROTULO_DO_TIPO
-from app.services.seguranca_do_paciente.permissao import hoje_em_sao_paulo, id_do_nucleo, participacoes_vigentes
+from app.services.seguranca_do_paciente.permissao import id_do_nucleo, participacoes_vigentes
 
 ROTULO = "o que o Núcleo espera de você"
 
@@ -52,7 +53,7 @@ def _termo_pendente(supabase, me: dict) -> list[dict]:
     nucleo_id = id_do_nucleo(supabase)
     if not nucleo_id:
         return []
-    hoje = hoje_em_sao_paulo()
+    hoje = relogio.hoje()
     linhas = participacoes_vigentes(supabase, nucleo_id, hoje).eq("participante_id", me["id"]).execute()
     linhas = linhas.data or []
     if not linhas:
@@ -177,7 +178,7 @@ def _presencas_a_confirmar(supabase, me: dict) -> list[dict]:
         supabase.table(capacitacoes.TABELA)
         .select("id, titulo, data")
         .in_("id", sorted({linha["capacitacao_id"] for linha in minhas}))
-        .lte("data", hoje_em_sao_paulo().isoformat())
+        .lte("data", relogio.hoje().isoformat())
         .execute()
         .data
     ) or []

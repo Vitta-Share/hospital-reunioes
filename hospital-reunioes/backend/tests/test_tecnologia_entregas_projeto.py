@@ -18,12 +18,12 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_tecnologia_chat import _cenario  # noqa: E402
 from test_tecnologia_entregas import AGORA, ENTREGAS, _entregue, _kit, _secao  # noqa: E402
 from test_tecnologia_vinculo import DIRETOR, PEDRO, _demanda  # noqa: E402
 
 from app.limiter import limiter  # noqa: E402
-from app.routers.admin import tecnologia as tecnologia_router  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -110,7 +110,7 @@ def _demandas() -> list[dict]:
 
 @pytest.fixture
 def entregas(monkeypatch):
-    monkeypatch.setattr(tecnologia_router, "agora_utc", lambda: AGORA)
+    parar_relogio(monkeypatch, AGORA)
 
     def pedir(consulta: str = ""):
         client, _, _ = _cenario(monkeypatch, logado=PEDRO, participantes=[PEDRO, DIRETOR], demandas=_demandas())
@@ -176,7 +176,7 @@ class TestFiltroProjeto:
         assert corpo["proximo_corte"] is None
 
     def test_projeto_fora_do_formato_e_recusado(self, monkeypatch):
-        monkeypatch.setattr(tecnologia_router, "agora_utc", lambda: AGORA)
+        parar_relogio(monkeypatch, AGORA)
         client, _, _ = _cenario(monkeypatch, logado=PEDRO, participantes=[PEDRO], demandas=_demandas())
 
         # Projeto novo (issue #1967) passa; o nome fora do formato, nao.

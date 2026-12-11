@@ -38,10 +38,9 @@ from postgrest.exceptions import APIError
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject
 
-from app.services import storage
+from app.services import relogio, storage
 from app.services.conduta import cifra, trilha
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import agora_utc
 
 logger = logging.getLogger(__name__)
 # O Pillow escreve no log, em DEBUG, cada etiqueta EXIF que lê: o fabricante,
@@ -339,7 +338,7 @@ def guardar(supabase, caso_id: str, dados: bytes, origem: str = "relato") -> dic
         "tamanho_bytes": len(limpo.conteudo),
         "storage_path": caminho,
         "codigo_integridade": trilha.codigo_de_integridade(limpo.conteudo),
-        "enviado_em": agora_utc().isoformat(),
+        "enviado_em": relogio.agora().isoformat(),
     }
     try:
         gravada = supabase.table(TABELA).insert(linha).execute().data[0]

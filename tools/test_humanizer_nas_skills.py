@@ -38,8 +38,6 @@ TEXTO_PARA_FORA = {
     "onda-enxuta",
     # O card que o Claude do diretor abre e o passo a passo que ele lê (/setup-diretor).
     "setup-diretor",
-    # A descrição funcional de cada card na página do pareamento, que o diretor lê.
-    "pareamento",
     # O Teste de correção, o card que o diretor recebe para conferir um bug corrigido.
     "pegar-issue",
 }
@@ -77,7 +75,6 @@ def passos_do_humanizer(trecho: str) -> list[str]:
         ("triage", "Triage a specific issue"),
         ("to-issues", "5. Publish the issues"),
         ("setup-diretor", "Parte 9: o card"),
-        ("pareamento", "Fluxo"),
         ("pegar-issue", "Fechar o loop"),
     ],
 )

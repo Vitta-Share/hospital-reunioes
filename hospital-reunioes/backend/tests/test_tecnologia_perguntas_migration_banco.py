@@ -158,7 +158,16 @@ def test_estado_fora_dos_quatro_e_recusado(banco):
 
 
 def test_o_me_explique_tem_uma_conversa_por_pergunta_e_por_pessoa(banco):
-    pergunta = banco.ok(f"SELECT id FROM {PERGUNTAS} LIMIT 1;")
+    # Grava a própria Pergunta: no pytest -n auto este teste pode cair num
+    # worker onde o teste que grava a linha não rodou antes. A mensagem é
+    # própria porque a mensagem_id da Pergunta é única.
+    mensagem = banco.ok(
+        "INSERT INTO tecnologia_conversa_da_demanda (demanda_id, texto) VALUES "
+        "('7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d', 'Quem explica?') RETURNING id;"
+    ).splitlines()[0]
+    r = _pergunta(banco, mensagem=mensagem)
+    assert r.returncode == 0, r.stderr
+    pergunta = r.stdout.strip().splitlines()[0]
     inserir = f"INSERT INTO {ME_EXPLIQUE} (pergunta_id, participante_id) VALUES ('{pergunta}', 'P004');"
     assert banco.sql(inserir, papel="service_role").returncode == 0
     repetida = banco.sql(inserir, papel="service_role")

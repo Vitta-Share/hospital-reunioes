@@ -21,10 +21,11 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from anthropic_apoio import ClienteFalso  # noqa: E402
+from anthropic_apoio import ClienteFalso, trocar_o_agente  # noqa: E402
 from test_ouvidoria_avaliacao import ROTA_AVALIACAO, _BancoComAvaliacoes, _QueryComAvaliacoes  # noqa: E402
 from test_ouvidoria_formulario_publico import _make_app  # noqa: E402
 
+from app.config import settings  # noqa: E402
 from app.dependencies import get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.services import ouvidoria_agente_triagem  # noqa: E402
@@ -104,7 +105,7 @@ def modelo(monkeypatch):
     """O cliente da Anthropic simulado. O teste troca `modelo.texto` para mudar
     o que o agente responde."""
     cliente = ClienteFalso(RESPOSTA_COM_NUCLEO)
-    monkeypatch.setattr(ouvidoria_agente_triagem, "_cliente", lambda: cliente)
+    trocar_o_agente(monkeypatch, cliente)
     return cliente
 
 
@@ -226,6 +227,18 @@ class TestFalhaETetoNaoTravamOCaso:
         assert banco.movimentos[-1]["observacao"] == (
             "Assunto não gerado: o limite de 300 leituras por dia foi atingido."
         )
+
+    def test_sem_chave_o_caso_entra_sem_gastar_a_cota_e_sem_movimento(self, modelo, monkeypatch):
+        monkeypatch.setattr(settings, "anthropic_api_key", "")
+        client, banco = _app()
+
+        r = _enviar(client)
+
+        assert r.status_code == 201
+        assert modelo.chamadas == []
+        assert banco.reservas == 0
+        assert banco.updates_do_caso == []
+        assert not any(m.get("autor_nome") == "Agente de triagem" for m in banco.movimentos)
 
     def test_cada_caso_gasta_uma_chamada_da_cota(self, modelo):
         client, banco = _app()

@@ -730,8 +730,10 @@ export function TelaDoResponsavel({
           {/* 10 da RN-59, segundo botão: ele fica na tela mesmo quando o pedido
               não cabe mais, desabilitado e com o motivo acima. Sumir com o
               botão deixaria o responsável procurando um recurso que existe e
-              não está disponível (issue #483, RN-62). */}
-          {!pedindoPrazo && (
+              não está disponível (issue #483, RN-62). O caso que já saiu da
+              área abre só para leitura (issue #2366) e fica sem o botão: o
+              recurso é da janela da área, e lá ele segue à vista. */}
+          {!pedindoPrazo && caso.aceita_resposta && (
             <button
               type="button"
               onClick={() => setPedindoPrazo(true)}

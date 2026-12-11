@@ -21,9 +21,11 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from anthropic_apoio import trocar_o_agente
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from app.services import agente_de_texto  # noqa: E402
 from app.services.seguranca_do_paciente import agente_de_triagem, triagem_do_agente  # noqa: E402
 from scripts import nsp_teste_de_aceite as comando  # noqa: E402
 
@@ -42,7 +44,11 @@ def _gabarito_como_saida(caso: dict) -> dict:
         "assunto": f"Caso {caso['id']}",
         "natureza": gabarito["natureza"],
         "grau_de_dano": gabarito["grau_de_dano"],
-        "categoria": gabarito["categoria"],
+        "notivisa": {
+            "tipo": gabarito["notivisa"]["tipo"] or "",
+            "sublista": {},
+            "destino": gabarito["notivisa"]["destino"],
+        },
         "incidente": caso["tema"],
         "evento_que_nunca_deveria_ocorrer": evento,
         "iras": gabarito["iras"],
@@ -56,7 +62,7 @@ def _gabarito_como_saida(caso: dict) -> dict:
         "confianca": "alta",
         "motivo_da_confianca": "Relato claro.",
         "alertas": [],
-        "perguntas_ao_notificante": [],
+        "perguntas_de_esclarecimento": [],
     }
 
 
@@ -85,7 +91,9 @@ class _ModeloQueSabeOGabarito:
 
 def _metas(trocas: dict[str, dict] | None = None) -> dict[str, dict]:
     casos = comando.carregar_casos()
-    resultados = comando.rodar(_ModeloQueSabeOGabarito(casos, trocas), casos, modelo="modelo-teste")
+    with pytest.MonkeyPatch.context() as troca:
+        trocar_o_agente(troca, _ModeloQueSabeOGabarito(casos, trocas))
+        resultados = comando.rodar(casos, modelo="modelo-teste")
     return {linha["criterio"]: linha for linha in comando.metricas(casos, resultados)}
 
 
@@ -99,6 +107,40 @@ def test_os_144_casos_estao_no_repositorio():
     assert len({caso["id"] for caso in casos}) == 144
 
 
+def test_o_gabarito_dos_144_casos_tem_o_tipo_do_notivisa():
+    """Issue #2532: o gabarito é o tipo do Notivisa, e a categoria antiga saiu.
+    Medicamento, infecção e transfusão vão ao destino externo, sem tipo."""
+    from app.services.seguranca_do_paciente import formulario_do_notivisa
+
+    tipos = {t.nome for t in formulario_do_notivisa.TIPOS}
+    por_id = {caso["id"]: caso for caso in comando.carregar_casos()}
+    for caso in por_id.values():
+        gabarito = caso["gabarito"]
+        assert "categoria" not in gabarito, caso["id"]
+        assert gabarito["notivisa"]["destino"] in triagem_do_agente.DESTINOS, caso["id"]
+        if gabarito["notivisa"]["destino"] == "notivisa":
+            assert gabarito["notivisa"]["tipo"] in tipos, caso["id"]
+        else:
+            assert gabarito["notivisa"]["tipo"] is None, caso["id"]
+        assert set(caso["aceitavel"]["notivisa_tipo"]) <= tipos, caso["id"]
+    # Exemplos lidos à mão: queda, extubação, troca de bebês, medicamento, fora do Núcleo.
+    assert por_id["N035"]["gabarito"]["notivisa"]["tipo"] == "Queda do paciente"
+    assert por_id["N046"]["gabarito"]["notivisa"]["tipo"] == "Incidentes envolvendo intubação traqueal"
+    assert (
+        por_id["N090"]["gabarito"]["notivisa"]["tipo"]
+        == "Incidentes relacionados a falhas na assistência ao parto e nascimento"
+    )
+    assert por_id["N010"]["gabarito"]["notivisa"] == {"tipo": None, "destino": "medicamento"}
+    assert por_id["N094"]["gabarito"]["notivisa"] == {"tipo": None, "destino": "nenhum"}
+
+
+def test_tipo_do_notivisa_errado_derruba_o_acerto_do_tipo():
+    errado = {"tipo": "Queda do paciente", "sublista": {}, "destino": "notivisa"}
+    trocas = {caso["id"]: {"notivisa": errado} for caso in comando.carregar_casos()[:30]}
+    metas = _metas(trocas)
+    assert metas["Acerto do tipo do Notivisa"]["bateu"] is False
+
+
 def test_o_comando_nao_entra_no_ci():
     assert not comando.__file__.split("/")[-1].startswith("test_")
     for workflow in (RAIZ / ".github" / "workflows").glob("*.yml"):
@@ -109,7 +151,7 @@ def test_sem_a_confirmacao_o_comando_nao_chama_a_ia(monkeypatch, capsys):
     def _nao_pode(*_a, **_kw):
         raise AssertionError("o cliente da IA foi criado sem confirmação")
 
-    monkeypatch.setattr(comando, "ClienteDaAnthropic", _nao_pode)
+    monkeypatch.setattr(agente_de_texto, "_cliente", _nao_pode)
     # Com chave: sem ela o comando pararia por outro motivo, e o teste não diria nada.
     monkeypatch.setattr(comando.settings, "anthropic_api_key", "chave-de-teste")
 
@@ -133,8 +175,7 @@ def test_com_a_confirmacao_o_comando_roda_pela_funcao_do_app(monkeypatch, tmp_pa
         return original(*args, **kwargs)
 
     monkeypatch.setattr(agente_de_triagem, "classificar_pelo_agente_do_nucleo", _espia)
-    monkeypatch.setattr(comando, "ClienteDaAnthropic", lambda **_kw: modelo)
-    monkeypatch.setattr(comando.settings, "anthropic_api_key", "chave-de-teste")
+    trocar_o_agente(monkeypatch, modelo)
 
     saida = comando.main(["--saida", str(tmp_path / "r.json")], perguntar=lambda _pergunta: "rodar")
 
@@ -186,7 +227,7 @@ def test_o_tambem_aceito_conta_como_acerto(caso):
                 "grau_de_dano": "leve",
                 "faixa": "D",
                 "revisao": "campo_a_campo",
-                "evento_que_nunca_deveria_ocorrer": {"situacao": "possivel", "item": 8, "motivo": "Fronteira."},
+                "evento_que_nunca_deveria_ocorrer": {"situacao": "nao", "item": 0, "motivo": "Fora da lista."},
             },
         ),
         # N020: lado errado, item 24, faixa A pela lista; aceita dano leve.

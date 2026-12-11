@@ -33,9 +33,9 @@ import copy
 import json
 import logging
 import re
-from datetime import UTC, datetime
 from typing import Any
 
+from app.services import relogio
 from app.services.contas_medicas import ia, validacao
 from app.services.contas_medicas.contratos import (
     TETO_DO_TEXTO,
@@ -86,10 +86,6 @@ VALIDAR, ALTERAR, DESCARTAR = "VALIDAR", "ALTERAR", "DESCARTAR"
 
 class LoteRecusadoError(ValueError):
     """O ok ou a correção não cabem no lote como ele está; a mensagem é para quem pediu."""
-
-
-def _agora() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 # ─── A conversa ─────────────────────────────────────────────────────────────
@@ -457,7 +453,12 @@ def _regra_pendente(supabase, proposta: dict[str, Any], autor_id: str | None, co
     )
     lote = _lote_novo(supabase, operadora_id, conversa_da_conta, None, "FALTOU_ISTO", autor_id)
     supabase.table("cm_lote").update(
-        {"estado": "APLICADO", "memoria_versao_id": versao["id"], "aplicado_por": autor_id, "aplicado_em": _agora()}
+        {
+            "estado": "APLICADO",
+            "memoria_versao_id": versao["id"],
+            "aplicado_por": autor_id,
+            "aplicado_em": relogio.agora().isoformat(),
+        }
     ).eq("id", lote["id"]).execute()
     gravado = (
         supabase.table("cm_lote_item")
@@ -638,7 +639,9 @@ def _corrigir(supabase, sigla: str, numero: int, pedido: str, texto: str, autor_
     if mesma_chave and antes.get("arquivo"):
         refeito["proposta_json"]["arquivo"] = antes["arquivo"]
     _falar(supabase, conversa["id"], "PESSOA", texto, autor_id)
-    supabase.table("cm_lote_item").update({**refeito, "atualizado_em": _agora()}).eq("id", alvo["id"]).execute()
+    supabase.table("cm_lote_item").update({**refeito, "atualizado_em": relogio.agora().isoformat()}).eq(
+        "id", alvo["id"]
+    ).execute()
     _falar(supabase, conversa["id"], "AUDITOR", sanitizar_estrutura(resposta.resposta).strip())
 
 
@@ -652,7 +655,7 @@ def _aplicar(supabase, sigla: str, texto: str, autor_id: str | None) -> dict[str
     itens = _itens(supabase, lote["id"])
     regras = _regras_da_versao(supabase, vigente["id"])
     por_codigo = {r["codigo"]: r for r in regras}
-    agora = _agora()
+    agora = relogio.agora().isoformat()
     validacao = {"status": "VIGENTE", "validado_por": autor_id, "validado_em": agora}
 
     novas: list[dict[str, Any]] = []
@@ -755,7 +758,7 @@ def _aplicar(supabase, sigla: str, texto: str, autor_id: str | None) -> dict[str
             operadora_id,
             {**contrato_do_bloco(contrato["depois"]), "arquivo": contrato.get("arquivo")},
             autor_id,
-            datetime.now(UTC),
+            relogio.agora(),
         )
 
     # A Regra pendente que o lote decidiu sai da fila de Validação (#1494). A

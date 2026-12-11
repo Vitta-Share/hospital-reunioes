@@ -25,9 +25,11 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
 from app.config import settings  # noqa: E402
 from app.services import clicksign_service, colegiados  # noqa: E402
-from app.services.seguranca_do_paciente import permissao, termo  # noqa: E402
+from app.services.seguranca_do_paciente import termo  # noqa: E402
 from app.services.seguranca_do_paciente.permissao import NUCLEO  # noqa: E402
 
 HOJE = date(2026, 11, 20)
@@ -220,7 +222,7 @@ def modelos(monkeypatch) -> list[str]:
         return b"%PDF-1.4 termo"
 
     monkeypatch.setattr(termo, "gerar_pdf_do_termo", _pdf)
-    monkeypatch.setattr(permissao, "hoje_em_sao_paulo", lambda: HOJE)
+    parar_relogio(monkeypatch, HOJE)
     return usados
 
 

@@ -128,6 +128,30 @@ describe("a porta do login", () => {
   });
 });
 
+describe("o histórico do setor, só para leitura (issue #2366)", () => {
+  it("o caso que não aceita mais resposta abre sem responder, pedir prorrogação e devolver", async () => {
+    servidor(
+      caso({
+        aceita_resposta: false,
+        prorrogacao: {
+          regras: ["Uma vez por manifestação."],
+          max_dias_uteis: 30,
+          permitida: false,
+          motivo: "O caso não está mais com a área.",
+          pedido: null,
+        },
+      })
+    );
+    await abrirTela();
+
+    expect(screen.getByTestId("bloco-relato_integral")).toBeTruthy();
+    expect(screen.queryByLabelText(/o que foi feito/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^responder/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /solicitar prorrogação/i })).toBeNull();
+    expect(screen.queryByTestId("abrir-devolucao")).toBeNull();
+  });
+});
+
 describe("a ordem da RN-59, igual à da página do link", () => {
   it("apresenta os elementos de cima para baixo, na ordem que faz responder rápido", async () => {
     await abrirTela();

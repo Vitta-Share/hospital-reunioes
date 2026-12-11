@@ -57,10 +57,6 @@ DIAS_DA_ATA_PARADA = 3
 DIAS_DO_RANKING = 90
 
 
-def agora_utc() -> datetime:
-    return datetime.now(UTC)
-
-
 class CardsDoPainel(BaseModel):
     atas_paradas: int = 0
     aguardam_assinatura: int = 0
@@ -483,7 +479,7 @@ def montar_painel(
     def _consulta_de_pendencias():
         return no_recorte(
             supabase.table("pendencias")
-            .select("id_acao, status, prazo, responsavel_id, co_responsavel_id, id_reuniao")
+            .select(recorte.colunas("id_acao, status, prazo, responsavel_id, co_responsavel_id, id_reuniao"))
             .is_("deleted_at", "null")
             .not_.is_("id_reuniao", "null"),
             recorte,

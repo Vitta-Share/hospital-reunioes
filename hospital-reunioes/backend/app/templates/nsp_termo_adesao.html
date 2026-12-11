@@ -3,7 +3,69 @@
 <head>
     <meta charset="UTF-8">
     <title>Termo de Adesão e Compromisso, {{ membro.nome }}</title>
-    <style>
+    <style>{% if visual.novo %}
+        {# Núcleo da marca (ADR 0124): cor, peso, raio e fonte vêm de `visual`.
+           A HP Simplified só tem o Regular e o núcleo não usa negrito: um
+           @font-face só, no peso 400. O <strong> fica no HTML e só o peso muda. #}
+        {% if font_path %}
+        @font-face {
+            font-family: "HP Simplified";
+            src: url("{{ font_path }}") format("truetype");
+            font-weight: 400;
+            font-style: normal;
+        }
+        {% endif %}
+
+        @page {
+            size: A4;
+            margin: 2cm 1.8cm 1.8cm 1.8cm;
+            @bottom-right {
+                content: "Página " counter(page) " de " counter(pages);
+                font-family: {{ visual.fonte|safe }};
+                font-size: 8.5pt;
+                color: {{ visual.cor_texto_secundario }};
+            }
+            @bottom-left {
+                content: "Termo de Adesão · Documento {{ documento.identificador }}";
+                font-family: {{ visual.fonte|safe }};
+                font-size: 8pt;
+                color: {{ visual.cor_texto_secundario }};
+            }
+        }
+
+        body {
+            font-family: {{ visual.fonte|safe }};
+            font-synthesis: style;
+            color: {{ visual.cor_texto }};
+            line-height: 1.55;
+            margin: 0;
+            font-size: 10.5pt;
+        }
+
+        strong, b, th, h1, h2 {
+            font-weight: {{ visual.peso_forte }};
+        }
+
+        .header { display: table; width: 100%; border-bottom: 1px solid {{ visual.cor_borda_sutil }}; padding-bottom: 16px; margin-bottom: 14px; }
+        .header-logo { display: table-cell; vertical-align: middle; width: 110px; }
+        .header-logo img { max-width: 96px; height: auto; }
+        .header-title { display: table-cell; vertical-align: middle; padding-left: 12px; }
+        .header-title h1 { color: {{ visual.cor_texto_titulo }}; margin: 0 0 4px 0; font-size: 18pt; text-transform: uppercase; line-height: 1.15; }
+        .header-title p { margin: 0; font-size: 10.5pt; font-weight: {{ visual.peso_forte }}; }
+        .header-title .instituicao { color: {{ visual.cor_texto_secundario }}; font-size: 9pt; font-weight: 400; }
+
+        h2 { color: {{ visual.cor_texto_titulo }}; font-size: 11.5pt; text-transform: uppercase; margin: 18px 0 6px 0; break-after: avoid; }
+        p { margin: 0 0 6px 0; text-align: justify; }
+
+        table.identificacao { width: 100%; border-collapse: collapse; margin: 4px 0 8px 0; }
+        table.identificacao th, table.identificacao td { border: 1px solid {{ visual.cor_borda_sutil }}; padding: 5px 8px; text-align: left; vertical-align: top; }
+        table.identificacao th { background: {{ visual.cor_superficie_rebaixada }}; width: 34%; font-weight: {{ visual.peso_forte }}; }
+
+        .assinatura { border: 1px solid {{ visual.cor_borda_sutil }}; border-radius: {{ visual.raio_pequeno }}; padding: 10px 12px; margin-top: 10px; }
+
+        .regimento { break-before: page; }
+        .regimento .texto { white-space: pre-wrap; text-align: left; }
+    {% else %}
         {% if font_path %}
         @font-face {
             font-family: "HP Simplified";
@@ -64,7 +126,7 @@
 
         .regimento { break-before: page; }
         .regimento .texto { white-space: pre-wrap; text-align: left; }
-    </style>
+{% endif %}    </style>
 </head>
 <body>
     <div class="header">

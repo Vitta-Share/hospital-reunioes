@@ -145,11 +145,12 @@ class TestCarregadorDeFeriadosComum:
 
     def test_a_ouvidoria_carrega_os_feriados_pelo_servico_comum(self):
         """O router da Ouvidoria não tem cópia própria: os nomes que os jobs e
-        a tela do responsável importam de lá são os do serviço."""
+        a tela do responsável importam de lá são os do serviço. A leitura da
+        Manifestação, que saiu do router (issue #2501), lê pelo mesmo lugar."""
         from app.routers import ouvidoria as ouvidoria_router
-        from app.services import feriados
+        from app.services import feriados, ouvidoria_leitura
 
-        assert ouvidoria_router.carregar_feriados_ou_degradado is feriados.carregar_feriados_ou_degradado
+        assert ouvidoria_leitura.carregar_feriados_ou_degradado is feriados.carregar_feriados_ou_degradado
         assert ouvidoria_router.carregar_feriados is feriados.carregar_feriados
 
     def test_o_servico_le_os_feriados_cadastrados_no_intervalo(self):

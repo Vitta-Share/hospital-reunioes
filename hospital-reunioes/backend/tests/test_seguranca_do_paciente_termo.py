@@ -21,7 +21,7 @@ import os
 import re
 import sys
 import uuid
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from types import SimpleNamespace
 from typing import Any
 
@@ -33,6 +33,8 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
 from app.config import settings  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
@@ -40,14 +42,16 @@ from app.routers import seguranca_do_paciente_documentos as documentos_router  #
 from app.routers import seguranca_do_paciente_membros as membros_router  # noqa: E402
 from app.routers import seguranca_do_paciente_termo as termo_router  # noqa: E402
 from app.routers import webhooks as webhooks_router  # noqa: E402
-from app.services import clicksign_service  # noqa: E402
-from app.services.seguranca_do_paciente import permissao  # noqa: E402
+from app.services import (
+    clicksign_service,  # noqa: E402
+    relogio,
+)
 
 ROTA = "/api/nsp/membros"
 RECUSA_DO_CONTEUDO = {"detail": "Conteúdo restrito ao Núcleo de Segurança do Paciente"}
 SEGREDO_DO_WEBHOOK = "segredo-de-teste"
 
-HOJE = permissao.hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 NUCLEO = {"id": "col-nsp", "slug": "nsp", "nome": "Núcleo de Segurança do Paciente", "setor_id": None}
 ASSINADO = "2026-01-10T12:00:00+00:00"
 
@@ -70,9 +74,16 @@ def _reset_rate_limiter():
 
 @pytest.fixture(autouse=True)
 def _dia_fixo(monkeypatch):
-    monkeypatch.setattr(membros_router, "hoje_em_sao_paulo", lambda: HOJE)
-    monkeypatch.setattr(termo_router, "hoje_em_sao_paulo", lambda: HOJE)
-    monkeypatch.setattr(permissao, "hoje_em_sao_paulo", lambda: HOJE)
+    # O dia fica parado e os segundos andam: a assinatura e o Termo novo,
+    # carimbados um depois do outro, saem em instantes diferentes, como em
+    # produção.
+    instante = {"agora": datetime.combine(HOJE, time(12), tzinfo=relogio.FUSO)}
+
+    def _anda() -> datetime:
+        instante["agora"] += timedelta(seconds=1)
+        return instante["agora"]
+
+    parar_relogio(monkeypatch, _anda)
 
 
 @pytest.fixture(autouse=True)

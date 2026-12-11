@@ -7,7 +7,7 @@ import { AlertCircle, FileText, Image as IconeDeFoto, Inbox, Loader2 } from "luc
 import { tamanhoLegivel } from "@/lib/seguranca-do-paciente/anexos";
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
 import { createClient } from "@/lib/supabase/client";
-import { CHEGOU_AO_PACIENTE, TURNOS } from "@/lib/seguranca-do-paciente/notificacao";
+import { CHEGOU_AO_PACIENTE, rotuloDoTurno } from "@/lib/seguranca-do-paciente/notificacao";
 import { SeloDaOuvidoria } from "./SeloDaOuvidoria";
 
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
@@ -20,7 +20,7 @@ export interface Caso {
   relato: string;
   leito_ou_atendimento: string | null;
   setor: string | null;
-  data_ocorrencia: string;
+  data_ocorrencia: string | null;
   turno: string | null;
   chegou_ao_paciente: string | null;
   grave_ou_morte: boolean | null;
@@ -32,6 +32,35 @@ export interface Caso {
   ouvidoria?: { estado: string | null };
   /** Os arquivos que vieram com a notificação (issue #1988), sem o nome original. */
   anexos?: Anexo[];
+  /** O encaminhamento da notificação externa (issue #2533), quando há. */
+  encaminhamento_externo?: EncaminhamentoExterno | null;
+}
+
+export interface EncaminhamentoExterno {
+  id: string;
+  rotulo: string;
+  sistema: string;
+  status: "enviado" | "ok" | "atrasado";
+  numero: string | null;
+}
+
+const COR_DO_STATUS: Record<EncaminhamentoExterno["status"], string> = {
+  enviado: "bg-slate-100 text-slate-700",
+  ok: "bg-emerald-100 text-emerald-800",
+  atrasado: "bg-red-100 text-red-700",
+};
+
+/** O status do encaminhamento da notificação externa, para a Presidência. */
+export function StatusDaNotificacaoExterna({ externo }: { externo: EncaminhamentoExterno }) {
+  const status = externo.status === "ok" ? `ok, nº ${externo.numero ?? ""}` : externo.status;
+  return (
+    <span
+      data-testid="status-da-notificacao-externa"
+      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${COR_DO_STATUS[externo.status] ?? COR_DO_STATUS.enviado}`}
+    >
+      {`${externo.rotulo} (${externo.sistema}): ${status}`}
+    </span>
+  );
 }
 
 interface Anexo {
@@ -61,7 +90,9 @@ export const ORIGENS: Record<string, string> = {
   outra: "Outra",
 };
 
-export function formatarData(iso: string): string {
+export function formatarData(iso: string | null): string {
+  // A Ouvidoria pode mandar o caso sem a data do ocorrido (issue #2531).
+  if (!iso) return "data não informada";
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
@@ -196,7 +227,7 @@ export function NotificacoesDoNucleo() {
       {casos.map((caso) => {
         const idDoTitulo = `caso-${caso.id}`;
         const chegou = CHEGOU_AO_PACIENTE.find((c) => c.valor === caso.chegou_ao_paciente)?.rotulo;
-        const turno = TURNOS.find((t) => t.valor === caso.turno)?.rotulo;
+        const turno = rotuloDoTurno(caso.turno);
         return (
           <li key={caso.id}>
             <article aria-labelledby={idDoTitulo} className={`${CARTAO} px-4 py-4 space-y-2`}>
@@ -214,6 +245,7 @@ export function NotificacoesDoNucleo() {
                 ) : (
                   <span className="text-xs text-slate-500">{ORIGENS[caso.origem] ?? caso.origem}</span>
                 )}
+                {caso.encaminhamento_externo && <StatusDaNotificacaoExterna externo={caso.encaminhamento_externo} />}
                 {caso.grave_ou_morte && (
                   <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
                     Grave ou houve morte

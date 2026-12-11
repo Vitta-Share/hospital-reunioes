@@ -74,7 +74,7 @@ checa_claude_versao() { # OK se claude --version >= CLAUDE_MIN; FALTA abaixo ou 
   else falta "claude >= $CLAUDE_MIN" "tem $v; atualize: curl -fsSL https://claude.ai/install.sh | bash"; fi
 }
 # Fluxo automático (ADR 0068): o settings DO USUÁRIO precisa do deny de force push contra a main e
-# do autoMode (o modo auto não lê autoMode do settings do projeto). A subida, a /minhas-issues e a
+# do autoMode (o modo auto não lê autoMode do settings do projeto). A subida, a /tarefas e a
 # escrituração em issue e PR vão em autoMode.allow, em prosa, para o classificador seguir olhando
 # destino e conteúdo; em permissions.allow eles pulariam o classificador, e esse allow vale também
 # no settings do projeto, então os do projeto entram na varredura. Só pergunta ao jq se a regra
@@ -119,7 +119,7 @@ DENY
 environment|repositório|vitta-share/hospital-reunioes
 environment|Coolify|coolify
 allow|fechar_onda.py|fechar_onda.py
-allow|minhas_issues.py|minhas_issues.py
+allow|tarefas.py|tarefas/scripts/tarefas.py
 allow|gh issue|gh issue
 allow|gh pr|gh pr
 AUTO
@@ -404,8 +404,8 @@ else
   falta "hospital-reunioes/.env existe" "printf '%s\\n' $ENV_MIN > hospital-reunioes/.env (três valores fictícios; nada real)"
 fi
 
-# O frontend builda com `corepack pnpm@9` e Node >= 22.12, e as Falas da /express
-# --voz passam pelo ffmpeg.
+# O frontend builda com `corepack pnpm@9` e Node >= 22.12, e o vídeo da /divulgar
+# passa pelo ffmpeg.
 NODE_MIN=22.12
 if no_path_do_shell node; then
   nodev="$(PATH="$PATH_SHELL" node -v 2>/dev/null)"; nodev="${nodev#v}"
@@ -425,7 +425,7 @@ if PATH="$PATH_SHELL" COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm@9 --versio
 else
   falta "pnpm (corepack)" "o corepack não entregou o pnpm: rode COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm@9 --version e chame o pnpm sempre assim"
 fi
-bin_ok ffmpeg "brew install ffmpeg (as Falas da /express --voz)"
+bin_ok ffmpeg "brew install ffmpeg (o vídeo da /divulgar)"
 
 fi
 
@@ -447,7 +447,7 @@ fi
 # ---------------------------------------------------------------- Nível 4
 if [ "$NIVEL" -ge 4 ]; then
 titulo "Nível 4: página da /divulgar e print (opcional)"
-# Verificação de tela pelo agente (/express e fatias de frontend): Playwright CLI.
+# Verificação de tela pelo agente (fatias de frontend): Playwright CLI.
 PATH="$PATH_SHELL" command -v playwright-cli >/dev/null 2>&1 && ok "playwright-cli (verificar tela)" || opc "playwright-cli (verificar tela)" "npm i -g @playwright/cli && playwright-cli install --skills"
 fi
 

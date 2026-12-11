@@ -36,7 +36,7 @@ from test_conduta_triagem import (  # noqa: E402
 from test_ouvidoria_pagina_do_caso import OUVIDOR, _abrir, _client, _manifestacao, _SupabaseFake  # noqa: E402
 from test_seguranca_do_paciente_notificacoes import PRESIDENTE  # noqa: E402
 from test_seguranca_do_paciente_suplente_em_exercicio import DIRETOR, _banco, _cliente  # noqa: E402
-from test_seguranca_do_paciente_triagem import OBITO, _notificacao, _sugestao  # noqa: E402
+from test_seguranca_do_paciente_triagem import CLINICO, OBITO, _notificacao, _sugestao  # noqa: E402
 
 from app.routers import seguranca_do_paciente_notificacoes as nsp_router  # noqa: E402
 
@@ -100,7 +100,7 @@ def _abrir_no_nucleo(monkeypatch, caso: dict, prazos: list[tuple[str, str]]) -> 
         }
         for marco, vence_em in prazos
     ]
-    monkeypatch.setattr(nsp_router, "agora_utc", lambda: AGORA_DO_NUCLEO)
+    monkeypatch.setattr(nsp_router.relogio, "agora", lambda: AGORA_DO_NUCLEO)
     resposta = _cliente(banco, PRESIDENTE).get(f"/api/nsp/notificacoes/{caso['id']}")
     assert resposta.status_code == 200, resposta.text
     return resposta.json()
@@ -206,7 +206,7 @@ def test_o_caso_em_triagem_traz_a_faixa_sugerida_e_o_tipo_do_incidente():
 
     assert corpo["faixa_sugerida"] == "A"
     assert corpo["faixa"] is None
-    assert corpo["categoria"] == "Equipamentos e materiais"
+    assert corpo["categoria"] == CLINICO
     assert corpo["linha_do_tempo"] == [
         {"marco": "registrada", "em": caso["criado_em"], "origem": "qr"},
         {"marco": "sugestao", "em": "2026-11-03T10:05:00+00:00", "faixa": "A"},
@@ -247,7 +247,7 @@ def test_a_diretoria_recebe_os_mesmos_campos_sem_quem_notificou_nem_quem_decidiu
     corpo = _abrir_o_caso(DIRETOR, caso, [_sugestao(caso, **OBITO), decisao])
 
     assert corpo["faixa"] == "A"
-    assert corpo["categoria"] == "Equipamentos e materiais"
+    assert corpo["categoria"] == CLINICO
     assert [m["marco"] for m in corpo["linha_do_tempo"]] == ["registrada", "sugestao", "triagem"]
     assert "quem" not in corpo["linha_do_tempo"][-1]
     assert "notificante" not in corpo

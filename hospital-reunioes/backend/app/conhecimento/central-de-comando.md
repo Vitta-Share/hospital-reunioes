@@ -19,6 +19,12 @@ Só quem é Super admin no aplicativo. Secretária e facilitador não veem a se�
 
 O período se escolhe na tela: 7, 28 ou 90 dias, sempre terminando ontem, porque o dia de hoje ainda está pela metade. No Instagram, e nos Objetivos do Instagram, só existem 7 ou 28 dias, porque a fonte não entrega mais que 30 dias de números. Quando um número ainda não é medido, a tela diz que não é medido, em vez de mostrar zero.
 
+No visual novo do hospital, ainda em conferência e desligado no endereço de uso, a Central de Comando muda assim:
+
+- o botão Atualizar agora vira o botão de contorno do design system, que gira enquanto busca os números e não aceita um segundo clique;
+- em Melhorar a nota no Google, a tabela do convite ao Google vira cartões no celular, um por ponto e um para o total;
+- fora das iniciais nada tem ponta totalmente redonda, e nenhuma tela da Central rola de lado no celular.
+
 ## Ao vivo e Atualizar agora
 
 **Ao vivo** é quantas pessoas estão no Site neste momento. É o único número em tempo real da Central: aparece na Visão Geral, se renova sozinho a cada 30 segundos enquanto a tela está aberta e nunca é guardado. Se a consulta falha, o último número fica na tela em vez de virar zero.

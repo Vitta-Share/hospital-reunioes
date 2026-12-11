@@ -18,16 +18,13 @@ cancelado (pelo reenvio ou por uma versão mais nova) não muda nada.
 
 from __future__ import annotations
 
-import io
 import logging
 import os
 from collections.abc import Callable
-from datetime import UTC, datetime
 
 from app.config import settings
-from app.services import clicksign_service, storage
+from app.services import clicksign_service, relogio, storage
 from app.services.seguranca_do_paciente.permissao import (
-    hoje_em_sao_paulo,
     id_do_nucleo,
     participacoes_vigentes,
 )
@@ -82,10 +79,6 @@ class AssinaturaIndisponivelError(Exception):
     """A assinatura eletrônica não respondeu à reconsulta."""
 
 
-def _agora() -> str:
-    return datetime.now(UTC).isoformat()
-
-
 def _bucket() -> str:
     return settings.supabase_storage_bucket_nsp_documentos
 
@@ -114,8 +107,7 @@ def _presidencia(supabase) -> list[dict]:
     ids = [
         linha["participante_id"]
         for linha in (
-            participacoes_vigentes(supabase, nucleo_id, hoje_em_sao_paulo()).eq("papel", "presidencia").execute().data
-            or []
+            participacoes_vigentes(supabase, nucleo_id, relogio.hoje()).eq("papel", "presidencia").execute().data or []
         )
     ]
     if not ids:
@@ -176,10 +168,8 @@ def signatarios_do_tipo(supabase, tipo: str) -> list[dict]:
 def _pdf(documento: dict, signatarios: list[dict], envio_id: str) -> bytes:
     """O PDF da versão (WeasyPrint, como a Ata, o POP e o Termo). O texto vem
     de quem digitou e passa pelo sanitizador: o PDF não sai com travessão."""
-    from weasyprint import HTML
-
+    from app.services.pdf import gerar_pdf
     from app.services.pdf_generator import env
-    from app.services.pdf_url_fetcher import criar_pdf_url_fetcher
 
     dados = sanitizar_estrutura(
         {
@@ -202,10 +192,7 @@ def _pdf(documento: dict, signatarios: list[dict], envio_id: str) -> bytes:
     html = env.get_template("nsp_documento_para_assinatura.html").render(
         **dados, logo_path=logo_uri, font_path=font_uri
     )
-    alvo = io.BytesIO()
-    permitidos = frozenset(uri for uri in (logo_uri, font_uri) if uri)
-    HTML(string=html, url_fetcher=criar_pdf_url_fetcher(permitidos)).write_pdf(target=alvo)
-    return alvo.getvalue()
+    return gerar_pdf(html, (logo_uri, font_uri))
 
 
 def _mandar_envelope(pdf: bytes, documento: dict, envio_id: str, signatarios: list[dict]) -> tuple | None:
@@ -242,9 +229,9 @@ def _cancelar(supabase, envios: list[dict]) -> None:
     for envio in envios:
         if envio.get("envelope_id"):
             clicksign_service.cancel_envelope(envio["envelope_id"])
-        supabase.table("nsp_documentos_envios").update({"situacao": "cancelado", "cancelado_em": _agora()}).eq(
-            "id", envio["id"]
-        ).execute()
+        supabase.table("nsp_documentos_envios").update(
+            {"situacao": "cancelado", "cancelado_em": relogio.agora().isoformat()}
+        ).eq("id", envio["id"]).execute()
 
 
 def _abertos(supabase, documento_ids: list[str]) -> list[dict]:
@@ -291,7 +278,7 @@ def _novo_envio(supabase, documento: dict, signatarios: list[dict], autor_id: st
             "situacao": "enviado",
             "envelope_id": envelope_id,
             "documento_key": documento_key,
-            "enviado_em": _agora(),
+            "enviado_em": relogio.agora().isoformat(),
         }
         for participante_id, signatario_id in ids.items():
             supabase.table("nsp_documentos_signatarios").update({"signatario_id": signatario_id}).eq(
@@ -346,9 +333,9 @@ def _signatarios_do_envio(supabase, envio_id: str) -> list[dict]:
 
 
 def _marcar(supabase, linha: dict, quando: str | None) -> None:
-    supabase.table("nsp_documentos_signatarios").update({"assinado_em": quando or _agora()}).eq("id", linha["id"]).is_(
-        "assinado_em", "null"
-    ).execute()
+    supabase.table("nsp_documentos_signatarios").update({"assinado_em": quando or relogio.agora().isoformat()}).eq(
+        "id", linha["id"]
+    ).is_("assinado_em", "null").execute()
 
 
 def _achar_signatario(supabase, linhas: list[dict], *, chave: str | None, email: str | None) -> dict | None:
@@ -415,7 +402,7 @@ def _concluir(
     Termo novo dos membros sai uma vez por versão, como no Publicar. O
     retorno repetido acha a versão já vigente e não avisa de novo."""
     if envio.get("situacao") == "enviado":
-        agora = _agora()
+        agora = relogio.agora().isoformat()
         if todos_assinaram:
             for linha in _signatarios_do_envio(supabase, envio["id"]):
                 if not linha.get("assinado_em"):

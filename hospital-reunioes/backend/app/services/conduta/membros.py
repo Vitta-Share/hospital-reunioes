@@ -19,7 +19,7 @@ from typing import Any
 
 from app.config import settings
 from app.services.conduta.acesso import SLUG_DO_COMITE
-from app.services.email_service import _enviar_email, jinja_env
+from app.services.email_service import enviar_email, jinja_env
 
 logger = logging.getLogger(__name__)
 
@@ -254,6 +254,6 @@ def enviar_emails(supabase, destinatarios: list[str]) -> None:
         if not linha.get("email"):
             continue
         try:
-            _enviar_email(linha["email"], TITULO_DO_AVISO, html, texto, endereco_fora_do_log=True)
+            enviar_email(linha["email"], TITULO_DO_AVISO, html, texto, endereco_fora_do_log=True)
         except Exception as erro:  # noqa: BLE001
             logger.warning("[conduta_membros] E-mail do aviso para %s não saiu: %s", linha["id"], erro)

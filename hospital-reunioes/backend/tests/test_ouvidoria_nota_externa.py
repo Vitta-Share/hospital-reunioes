@@ -33,6 +33,8 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
@@ -146,7 +148,7 @@ def _client(monkeypatch, supabase: _SupabaseFake, participante: dict = OUVIDOR) 
     # deixaria de ter resposta: o teste passaria ou falharia por sorte da
     # ordenação, e a coluna que ordena a leitura ficaria sem prova.
     tique = iter(range(1, 1000))
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: AGORA + dt.timedelta(seconds=next(tique)))
+    parar_relogio(monkeypatch, lambda: AGORA + dt.timedelta(seconds=next(tique)))
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "u@hsm.br"}
     app.dependency_overrides[get_supabase_client] = lambda: supabase
     return TestClient(app)

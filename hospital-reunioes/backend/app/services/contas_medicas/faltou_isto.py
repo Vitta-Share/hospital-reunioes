@@ -17,10 +17,10 @@ from __future__ import annotations
 import json
 import re
 import threading
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Any
 
-from app.services import github_client
+from app.services import github_client, relogio
 from app.services.contas_medicas import auditor, ia
 from app.services.contas_medicas.desidentificacao import Identificacao, desidentificar
 from app.services.contas_medicas.memoria_texto import gerar_texto_memoria
@@ -65,10 +65,6 @@ def separar(texto: str | None) -> tuple[str, str]:
     """A explicação e o esperado, como `_juntar` os gravou."""
     explicacao, _, esperado = (texto or "").partition(f"\n\n{ROTULO_DO_ESPERADO}")
     return explicacao.strip(), esperado.strip()
-
-
-def _agora() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 def _eventos_guardados(supabase, atendimento_id: str) -> dict[str, Any]:
@@ -239,7 +235,7 @@ def apontar(
                 "conversa_id": conversa_id,
                 "classificacao": diagnostico.classificacao,
                 "explicacao": explicacao,
-                "classificado_em": _agora(),
+                "classificado_em": relogio.agora().isoformat(),
             }
         )
         .execute()

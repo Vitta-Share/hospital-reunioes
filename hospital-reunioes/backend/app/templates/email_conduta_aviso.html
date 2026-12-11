@@ -1,11 +1,12 @@
 {% extends "email_base.html" %}
+{% import "_email_visual.html" as e %}
 
 {% block title %}Aviso do Canal de Conduta, Hospital São Matheus{% endblock %}
 
 {% block header_subtitle %}Canal de Conduta{% endblock %}
 
 {% block body %}
-  <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 16px;">
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:14px;line-height:1.6;margin:0 0 16px;">
     {{ frase }}
   </p>
 
@@ -13,7 +14,7 @@
     <tr>
       <td align="center">
         <a href="{{ link }}"
-           style="display:inline-block;background:linear-gradient(135deg,#2B2E7E,#2558A0);color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;padding:13px 36px;border-radius:10px;">
+           style="display:inline-block;{{ e.fundo_do_botao('background:linear-gradient(135deg,#2B2E7E,#2558A0)') }};color:{{ e.cor('#ffffff', 'cor_texto_sobre_cor') }};font-size:14px;font-weight:{{ e.peso(700) }};text-decoration:none;padding:13px 36px;border-radius:{{ e.raio('10px') }};">
           Abrir no aplicativo
         </a>
       </td>

@@ -1,6 +1,6 @@
 # Notas do fluxo: Hospital
 
-O que só o Hospital tem, por cima do pacote do fluxo. Cada seção `## <skill>` é lida por `python3 .claude/skills/onda-enxuta/scripts/fluxo.py notas <skill>`. Fonte: PedroOS, `projetos/hospital/fluxo-notas.md`; o instalador copia para `.claude/fluxo-notas.md`. Edite lá, não aqui.
+O que só o Hospital tem, por cima do pacote do fluxo. Cada seção `## <skill>` é lida por `python3 .claude/skills/onda-enxuta/scripts/fluxo.py notas <skill>`. Este arquivo é a fonte: edite aqui mesmo.
 
 Vocabulário do domínio: Reunião, Ata, Pendência, Facilitador, Colaborador, Envelope (o `CONTEXT.md` é a referência de tom).
 
@@ -112,16 +112,19 @@ Depois da página publicada, registre o link no PRD com <!-- automacao --> na pr
 5. No passo a passo (6), a divulgação entra como item próprio: em qual momento colar cada prompt e a quem mandar o link depois (diretor, usuários do módulo). O envio do link é "precisa de você".
 6. **Mensagem de WhatsApp:** não entra no plano. A `/onda-enxuta` que fecha a última filha do PRD roda o `/mensagem-prd` sozinha depois da subida (nota da `onda-enxuta`). Se a página do `/divulgar` sair depois, o Pedro manda o link à parte.
 
-## minhas-issues
+## tarefas
 
+- Também: Ana em `~/PedroDev/Ana` (o `/tarefas` do Hospital mostra depois o roteiro do Programa Ana, no mesmo formato).
 - *decisão de domínio*: o insumo externo costuma ser organograma, número ou resposta do diretor.
 - O PRD do leitor aqui é a melhoria que o diretor criou na aba Tecnologia (ADR 0077), reconhecida pelo marcador da Demanda (`prd_do_leitor` no `fluxo.json`). "Grill técnico pendente" é a que ainda não tem a marca de Refino: o próximo passo é o Refino (`/grill-with-docs #N`, o botão Refinar do PedroOS).
 - *divulgação* (`type:divulgacao`): a pessoa aprova a página; o resto é `/divulgar`.
+- *--visual* (só quando a pessoa pedir com essas palavras): soma o caminho das tarefas em Mermaid (Triagem, Fila de agente, Humana, Em andamento, PR aberto e Entregue nos últimos 14 dias), a árvore de cada PRD com os bloqueios nativos, os selos `[Humana]` e `[Diretor]` e a seção "Chegou da Tecnologia", com as tarefas do diretor separadas em Bug (`type:fix` ou `type:bug`) e Melhoria. A origem vem do marcador `<!-- demanda-vitta id="..." -->` que a aba grava no corpo; a aba também aplica a label `origem:diretor` (ADR 0083), mas o script reconhece a tarefa pelo marcador.
+- *cobrar o diretor*: a tarefa vai para o card no nome dele, com a passagem do `/tarefas` (o `passagem.py`, ADR 0113 do Hospital), nunca por WhatsApp.
 - *as três paradas*: migration copiada pelo botão do painel (ou `pbcopy`) e colada no Studio, segredo só na tela do Coolify.
 
 ## grill-with-docs
 
-Porta A também quando o diretor precisa saber. Porta B só sem diretor. Dúvida de documentação de serviço externo (ClickSign, Supabase e PostgREST, Coolify, WeasyPrint) vai para a skill `research` em segundo plano. O "porta" é o mesmo do `/ask-pedro` ("Qual porta?").
+Porta A também quando o diretor precisa saber. Porta B só sem diretor. Dúvida de documentação de serviço externo (ClickSign, Supabase e PostgREST, Coolify, WeasyPrint) vai para um subagente em segundo plano, que confirma na documentação oficial. O "porta" é o mesmo do `/ask-pedro` ("Qual porta?").
 
 ### Primeira resposta numa Demanda (`/grill-with-docs #N`)
 
@@ -147,23 +150,18 @@ O script reconhece a **Demanda** pelo marcador do diretor ou pela label `origem:
 
 **Contradição.** Se uma decisão técnica contradiz o que o diretor decidiu, pare e diga qual, em uma linha. A decisão dele não se reescreve por conta própria: o Pedro escolhe com ele, e a dúvida vira uma pergunta da lista.
 
-**`/express --voz` no meio do Refino:** a Leitura e o Veredito viram a primeira Fala do painel, antes dos Pacotes de perguntas (nota do `express`).
-
 **O Refino lê só a issue.** A conversa do diretor fica no banco do Hospital. O repositório é público: o que você grava na issue não leva dado de paciente nem de outro Facilitador.
 
 **Fechamento.** A porta já é A e a issue já existe: não classifique a porta nem crie issue nova. Grave o Refino na mesma issue:
 
 1. Escreva um arquivo no scratchpad com `## Refino` (as subseções `### Leitura`, `### Veredito` e, na melhoria, `### Escolhas`, com o que o Pedro decidiu), `## O que muda` (o Veredito numa frase em palavras simples, para o diretor: é o que o app mostra a ele no lugar da frase de hoje) e, quando há, `## Perguntas para o diretor` (uma por linha, com `- `). No card antigo, sem "Decisões de implementação", o arquivo traz também `## Decisões de implementação` e `## Decisões de teste`.
 2. Passe o "O que muda" e as perguntas pela Skill tool com `humanizer`, em modo embutido.
-3. Grave, com o link do painel do `/express` quando houver:
+3. Grave:
 
    ```bash
-   python3 .claude/skills/to-prd/scripts/prd_do_diretor.py completar <N> <arquivo> [--painel <url>]
+   python3 .claude/skills/to-prd/scripts/prd_do_diretor.py completar <N> <arquivo>
    ```
 
    O script escreve a seção do Refino e a lista de perguntas antes da Origem, troca a linha "O que muda" do bloco do diretor pelo Veredito, grava a marca de Refino (o PedroOS troca o Refinar pela indicação Refinada) e deixa o resto do corpo byte a byte. Refinar de novo, depois da resposta do diretor, troca o Refino anterior.
 4. Com pergunta aberta, o mesmo comando comenta na issue (primeira linha `<!-- automacao -->`) com a menção ao login do diretor, lido de `DIRETOR_LOGINS` (o ambiente ou a variável do repositório; vale quem abriu o card, senão o primeiro da lista), troca a issue para `needs-info` e põe o card no nome dele. O GitHub avisa o diretor por e-mail. Ele responde num comentário e devolve o card a quem perguntou; o Refino seguinte grava o que o Pedro decidir com a resposta. Sem pergunta, o próximo passo é o `/to-issues #N` na melhoria; o bug já está na Fila.
 
-## express
-
-**Refino da Demanda:** com `--voz` no meio de um `/grill-with-docs #N` sobre uma Demanda (nota "Refino da Demanda" do `/grill-with-docs`), o primeiro Pacote do painel é "Leitura e Veredito": a Fala diz o pedido em palavras simples e o Veredito (viável, viável com mudança ou não viável), no mesmo teto de 30 segundos, e o Pacote tem uma decisão só, "O Veredito está certo?". Os Pacotes de perguntas vêm depois. A aprovação não chama o `/to-prd`: o Refino fecha pelo `prd_do_diretor.py completar`, com o link do painel em `--painel`.

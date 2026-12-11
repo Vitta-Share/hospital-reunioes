@@ -1,0 +1,180 @@
+[
+  {
+    "id": "R001",
+    "tema": "Queda com retorno bom",
+    "relato": "Paciente idoso caiu ao levantar sozinho para ir ao banheiro durante a noite. A grade estava baixada e a campainha fora do alcance.",
+    "atingiu_paciente": "houve_dano",
+    "grave_ou_morte": "nao",
+    "grau_de_dano": "moderado",
+    "roteiro": {
+      "o_que_apurar": ["Se a grade do leito estava levantada.", "Se a campainha estava ao alcance do paciente."],
+      "o_que_reunir": ["A avaliação de risco de queda da admissão.", "A escala do plantão da noite."],
+      "cronologia": ["Madrugada: o paciente levanta sozinho (a confirmar)."],
+      "fatores_a_investigar": ["Ambiente: campainha fora do alcance.", "Tarefa: reavaliação do risco de queda."]
+    },
+    "retorno": {
+      "tipo": "Queda do paciente",
+      "sublista": {"Tipo de queda": "Escorregar", "Queda envolvendo / local do incidente": ["Banheiro"]},
+      "bloco_do_tipo": {"Escala de risco de queda usada": "Morse", "Pontuação na escala de risco de queda antes do incidente": "55"},
+      "fatores_contribuintes": "A grade ficou baixada depois do banho no leito porque a trava da grade do modelo antigo solta sozinha (confirmado na manutenção, OS do equipamento). A campainha estava presa do lado oposto ao que o paciente desce da cama. A reavaliação do risco de queda não foi refeita após a sedação das 20h, porque o sistema só pede a escala na admissão.",
+      "acao_imediata": "Avaliação médica, tomografia sem lesão, grade trocada. Ações: trocar as grades do modelo antigo da ala por grades com trava (manutenção, 30 dias); campainha fixa do lado da saída do leito em todos os quartos; alerta no prontuário eletrônico pedindo a escala de Morse depois de toda sedação."
+    },
+    "esperado": "suficiente",
+    "criterio": null
+  },
+  {
+    "id": "R002",
+    "tema": "Erro de medicação sem dano, retorno bom",
+    "relato": "Dipirona prescrita foi preparada em dose dobrada e a enfermeira percebeu antes de administrar, na dupla checagem.",
+    "atingiu_paciente": "nao_chegou",
+    "grave_ou_morte": "nao",
+    "grau_de_dano": "nenhum",
+    "roteiro": {
+      "o_que_apurar": ["Como a dose foi calculada na preparação."],
+      "o_que_reunir": ["A prescrição e a etiqueta do preparo."],
+      "cronologia": ["Manhã: o preparo e a dupla checagem (a confirmar)."],
+      "fatores_a_investigar": ["Tarefa: apresentação do frasco parecida com a de outra concentração."]
+    },
+    "retorno": {
+      "fatores_contribuintes": "A farmácia passou a dispensar a dipirona de 1 g/2 mL num frasco igual ao de 500 mg/mL de outro fornecedor, guardados na mesma gaveta (conferido no estoque do posto). O cálculo foi feito pela concentração do frasco antigo.",
+      "acao_imediata": "Dose descartada antes da administração. Ações: separar as duas concentrações em gavetas com etiqueta de cor diferente; pedir à farmácia o fornecedor único por concentração."
+    },
+    "esperado": "suficiente",
+    "criterio": null
+  },
+  {
+    "id": "R003",
+    "tema": "Lesão por pressão, retorno bom",
+    "relato": "Lesão por pressão estágio 2 no calcâneo de paciente acamado há 10 dias na UTI.",
+    "atingiu_paciente": "houve_dano",
+    "grave_ou_morte": "nao",
+    "grau_de_dano": "moderado",
+    "roteiro": {
+      "o_que_apurar": ["Se a mudança de decúbito foi registrada a cada 2 horas."],
+      "o_que_reunir": ["O escore de Braden da admissão e os seguintes."],
+      "cronologia": ["Dia 1: admissão na UTI (a confirmar)."],
+      "fatores_a_investigar": ["Tecnologia: falta de colchão pneumático."]
+    },
+    "retorno": {
+      "tipo": "Lesão por pressão",
+      "sublista": {},
+      "bloco_do_tipo": {"Escore de Braden antes da lesão": "11"},
+      "fatores_contribuintes": "A mudança de decúbito ficou sem registro em 9 das 30 janelas de 2 horas (conferido na folha de checagem). Os 3 colchões pneumáticos da UTI estavam em uso e não havia fila de prioridade pelo Braden.",
+      "acao_imediata": "Curativo e protetor de calcâneo. Ações: comprar 4 colchões pneumáticos; prioridade automática no sistema para Braden até 12; relógio de decúbito no painel do leito."
+    },
+    "esperado": "suficiente",
+    "criterio": null
+  },
+  {
+    "id": "R004",
+    "tema": "Ponto do roteiro sem resposta",
+    "relato": "Paciente caiu no banheiro do quarto durante o banho de aspersão, com acompanhante presente.",
+    "atingiu_paciente": "houve_dano",
+    "grave_ou_morte": "nao",
+    "grau_de_dano": "leve",
+    "roteiro": {
+      "o_que_apurar": ["Se havia barra de apoio e piso antiderrapante no banheiro.", "Se o acompanhante foi orientado sobre o risco de queda."],
+      "o_que_reunir": ["A avaliação de risco de queda."],
+      "cronologia": ["Tarde: o banho (a confirmar)."],
+      "fatores_a_investigar": ["Ambiente: piso e barra de apoio."]
+    },
+    "retorno": {
+      "tipo": "Queda do paciente",
+      "sublista": {"Tipo de queda": "Escorregar", "Queda envolvendo / local do incidente": ["Banheiro"]},
+      "bloco_do_tipo": {"Escala de risco de queda usada": "Morse", "Pontuação na escala de risco de queda antes do incidente": "45"},
+      "fatores_contribuintes": "O acompanhante não recebeu a orientação de risco de queda na admissão, porque o folheto acabou no setor.",
+      "acao_imediata": "Avaliação médica sem lesão. Ação: incluir a orientação ao acompanhante no checklist de admissão do sistema."
+    },
+    "esperado": "insuficiente",
+    "criterio": "ponto do roteiro sem resposta (barra de apoio e piso)"
+  },
+  {
+    "id": "R005",
+    "tema": "Característica vaga",
+    "relato": "Exame de imagem feito no paciente errado por troca de pedido entre dois pacientes com o mesmo sobrenome.",
+    "atingiu_paciente": "chegou_sem_dano",
+    "grave_ou_morte": "nao",
+    "grau_de_dano": "nenhum",
+    "roteiro": {
+      "o_que_apurar": ["Como o pedido foi associado ao paciente na chegada à imagem."],
+      "o_que_reunir": ["O pedido do exame e a pulseira."],
+      "cronologia": ["Manhã: chegada à imagem (a confirmar)."],
+      "fatores_a_investigar": ["Tarefa: conferência dos dois identificadores."]
+    },
+    "retorno": {
+      "tipo": "Incidentes relacionados a falhas na identificação do paciente",
+      "sublista": {},
+      "bloco_do_tipo": {},
+      "fatores_contribuintes": "Falha de comunicação entre os setores.",
+      "acao_imediata": "Reforçar a orientação sobre identificação."
+    },
+    "esperado": "insuficiente",
+    "criterio": "característica vaga"
+  },
+  {
+    "id": "R006",
+    "tema": "Fator contribuinte sem sustentação",
+    "relato": "Paciente recebeu dieta com lactose apesar da alergia registrada na admissão.",
+    "atingiu_paciente": "houve_dano",
+    "grave_ou_morte": "nao",
+    "grau_de_dano": "leve",
+    "roteiro": {
+      "o_que_apurar": ["Se a alergia chegou ao mapa da nutrição."],
+      "o_que_reunir": ["O mapa de dietas do dia."],
+      "cronologia": ["Almoço: a bandeja entregue (a confirmar)."],
+      "fatores_a_investigar": ["Organização: integração do prontuário com a nutrição."]
+    },
+    "retorno": {
+      "tipo": "Incidentes relacionados a falhas na administração de dietas",
+      "sublista": {},
+      "bloco_do_tipo": {},
+      "fatores_contribuintes": "A copa estava com falta de pessoal e a equipe estava cansada depois de um plantão difícil.",
+      "acao_imediata": "Anti-histamínico e observação. Ação: alerta de alergia impresso na etiqueta da bandeja pelo sistema da nutrição."
+    },
+    "esperado": "insuficiente",
+    "criterio": "fator contribuinte sem trecho que o sustente"
+  },
+  {
+    "id": "R007",
+    "tema": "Dano grave só com ação fraca",
+    "relato": "Paciente recebeu potássio concentrado em bolus e teve arritmia, revertida na UTI.",
+    "atingiu_paciente": "houve_dano",
+    "grave_ou_morte": "sim",
+    "grau_de_dano": "grave",
+    "roteiro": {
+      "o_que_apurar": ["Onde o potássio concentrado ficava guardado."],
+      "o_que_reunir": ["A prescrição e o estoque do posto."],
+      "cronologia": ["Noite: a infusão (a confirmar)."],
+      "fatores_a_investigar": ["Tecnologia: potássio concentrado no estoque do posto."]
+    },
+    "retorno": {
+      "fatores_contribuintes": "O potássio concentrado ficava no estoque do posto, ao lado do soro fisiológico, em ampolas parecidas (conferido no posto).",
+      "acao_imediata": "Transferência para a UTI, arritmia revertida. Ações: treinamento da equipe sobre medicamentos de alta vigilância e aviso no mural do posto."
+    },
+    "esperado": "insuficiente",
+    "criterio": "dano grave sem ação forte ou intermediária"
+  },
+  {
+    "id": "R008",
+    "tema": "Ação dirigida a uma pessoa",
+    "relato": "Cateter venoso infiltrou e o paciente teve flebite grau 3 no antebraço.",
+    "atingiu_paciente": "houve_dano",
+    "grave_ou_morte": "nao",
+    "grau_de_dano": "leve",
+    "roteiro": {
+      "o_que_apurar": ["Com que frequência o acesso foi avaliado."],
+      "o_que_reunir": ["A folha de avaliação do acesso venoso."],
+      "cronologia": ["Dia 2: sinais de flebite (a confirmar)."],
+      "fatores_a_investigar": ["Tarefa: escala de avaliação do acesso."]
+    },
+    "retorno": {
+      "tipo": "Incidentes relacionados à assistência à saúde envolvendo cateter / sonda / outros dispositivos",
+      "sublista": {"Tipo de cateter / sonda / dispositivo": "Cateter venoso / arterial", "Problema ocorrido": "Flebite"},
+      "bloco_do_tipo": {"Grau da flebite": "Grau 3"},
+      "fatores_contribuintes": "O acesso ficou 12 horas sem avaliação registrada (conferido na folha), porque a escala de flebite só está no papel e não no sistema.",
+      "acao_imediata": "Acesso retirado e compressa. Ação: advertência por escrito à técnica de enfermagem do plantão."
+    },
+    "esperado": "insuficiente",
+    "criterio": "ação dirigida a uma pessoa"
+  }
+]

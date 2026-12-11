@@ -68,17 +68,19 @@ sequenceDiagram
 ## 3. Rotas (API) (auto)
 
 <!-- AUTO:rotas:start -->
-**526 endpoints** em 31 áreas:
+**576 endpoints** em 34 áreas:
 
 | Área | Endpoints |
 |---|---|
 | `aceite` | 3 |
-| `admin` | 65 |
+| `acesso` | 1 |
+| `admin` | 80 |
 | `ana` | 5 |
 | `assistente-do-app` | 4 |
 | `auth` | 1 |
 | `automacao` | 1 |
-| `canal-de-conduta` | 99 |
+| `cadastro` | 2 |
+| `canal-de-conduta` | 104 |
 | `canal-de-conduta-publico` | 10 |
 | `comentarios` | 4 |
 | `conector-mcp` | 2 |
@@ -89,7 +91,8 @@ sequenceDiagram
 | `inicio` | 4 |
 | `minhas-pendencias` | 2 |
 | `notificacoes` | 4 |
-| `ouvidoria` | 59 |
+| `organograma` | 1 |
+| `ouvidoria` | 61 |
 | `ouvidoria-publica` | 7 |
 | `ouvidoria-responder` | 4 |
 | `ouvidoria-setor` | 7 |
@@ -98,11 +101,11 @@ sequenceDiagram
 | `pendencias` | 9 |
 | `perfil` | 1 |
 | `pops` | 24 |
-| `reunioes` | 32 |
+| `reunioes` | 38 |
 | `rotinas` | 7 |
-| `seguranca-do-paciente` | 75 |
+| `seguranca-do-paciente` | 92 |
 | `transcricao` | 1 |
-| `webhooks` | 4 |
+| `webhooks` | 5 |
 
 _Lista completa: `docs/spec/snapshots/ROTAS.md`._
 <!-- AUTO:rotas:end -->
@@ -110,7 +113,7 @@ _Lista completa: `docs/spec/snapshots/ROTAS.md`._
 ## 4. Dados (auto)
 
 <!-- AUTO:dados:start -->
-**178 tabelas:** `participantes` · `reunioes` · `reuniao_participantes` · `pendencias` · `agendamentos_email` · `tokens_validacao` · `comentarios_pendencias` · `notificacoes` · `user_preferences` · `audit_log` · `bulk_jobs` · `cargos` · `tipos_reuniao` · `pops_setores` · `pops_setores_participantes` · `pops` · `pops_versoes` · `pops_devolucoes` · `pops_materiais_referencia` · `reuniao_aceites` · `reuniao_aceite_tokens` · `consultas_particulares` · `exames` · `cirurgias_estimativas` · `ouvidoria_movimentos` · `ouvidoria_acessos` · `ouvidoria_prazos` · `ouvidoria_prazos_historico` · `ouvidoria_feriados` · `ouvidoria_anexos` · `ouvidoria_setor_responsaveis` · `ouvidoria_notificacoes` · `ouvidoria_setor_tokens` · `ouvidoria_prorrogacoes` · `ouvidoria_tentativas_contato` · `ouvidoria_relatorios` · `ouvidoria_nota_externa` · `ouvidoria_pontos` · `tecnologia_produtos` · `tecnologia_demandas` · `tecnologia_conversas` · `ouvidoria_emails_recebidos_anexos` · `migracoes_aplicadas` · `tecnologia_anexos` · `cm_perfil_permissao` · `cm_operadora` · `cm_operadora_plano` · `cm_memoria_versao` · `cm_regra` · `cm_tabela_preco` · `cm_tabela_preco_item` · `cm_operadora_tabela` · `cm_setor` · `cm_item_dicionario` · `cm_envio` · `cm_atendimento` · `cm_arquivo` · `cm_eventos` · `cm_prescricao` · `cm_prescricao_item` · `cm_cirurgia` · `cm_glicemia_dia` · `cm_conta` · `cm_conta_item` · `cm_guia_linha` · `cm_observacao` · `cm_chamada_ia` · `cm_linha_formulario` · `cm_registro` · `cm_regra_historico` · `cm_validacao_tema` · `cm_validacao_tema_linha` · `cm_cenario` · `cm_cenario_item` · `cm_lembrete` · `cm_lembrete_item` · `cm_contrato` · `cm_aviso` · `tecnologia_planejamentos` · `tecnologia_chamadas_ia` · `cm_conversa` · `cm_conversa_mensagem` · `cm_lote` · `cm_lote_item` · `cm_prova` · `cm_faltou_isto` · `tecnologia_conversa_da_demanda` · `ouvidoria_acionamentos` · `ouvidoria_config` · `ouvidoria_avaliacoes` · `ouvidoria_convite_google_auditoria` · `ouvidoria_agente_cota` · `colegiados` · `participacoes` · `nsp_documentos` · `nsp_agenda_regulatoria` · `nsp_agenda_ocorrencias` · `participacoes_trilha` · `nsp_termos_envios` · `nsp_pautas` · `nsp_convocados` · `reuniao_presencas` · `nsp_reunioes_rapidas` · `nsp_temas_minimos` · `nsp_capacitacoes` · `nsp_capacitacao_participantes` · `nsp_avisos` · `nsp_documentos_envios` · `nsp_documentos_signatarios` · `tecnologia_envios_aos_desenvolvedores` · `registro_de_acesso` · `pendencia_historico` · `nsp_protocolos` · `nsp_notificacoes` · `nsp_notificacoes_trilha` · `conduta_casos` · `conduta_atribuicoes` · `conduta_citados` · `conduta_trilha` · `rotinas` · `definicoes_processo` · `nsp_notificacao_anexos` · `conduta_registro` · `conduta_contestacoes` · `conduta_contestacao_votos` · `conduta_prazos_vencidos` · `conduta_configuracoes` · `nsp_categorias` · `nsp_eventos_que_nunca_deveriam_ocorrer` · `nsp_triagens` · `nsp_agente_cota` · `painel_fotografias` · `conduta_contestacoes_de_participacao` · `conduta_participacao_votos` · `conduta_assinaturas` · `conduta_depoimentos` · `conduta_depoimento_arquivos` · `conduta_depoimento_conferencia` · `email_de_segunda` · `nsp_cortes_de_frequencia` · `conduta_codigo_versoes` · `conduta_avisos` · `conduta_sugestoes` · `conduta_sugestao_respostas` · `conduta_agente_cota` · `conduta_notas_nsp` · `nsp_notas_do_comite` · `nsp_esclarecimentos` · `nsp_tabela_de_prazos` · `nsp_tabela_de_prazos_historico` · `nsp_prazos_do_caso` · `nsp_notificacoes_externas` · `nsp_encaminhamentos` · `nsp_recalibracoes` · `tecnologia_perguntas` · `tecnologia_conversas_do_me_explique` · `nsp_ausencias_da_presidencia` · `conduta_relatorios` · `conduta_selos` · `conduta_entregas_do_parecer` · `conduta_votos` · `conduta_trava_preenchimentos` · `conduta_trava_confirmacoes` · `conduta_ciencias_do_codigo` · `conduta_afastamentos` · `nsp_recebimentos` · `conduta_atas` · `conduta_reuniao_transcricoes` · `conduta_reuniao_conferencia` · `pendencias_links_pessoais` · `conduta_retornos` · `conduta_decisoes_da_medida` · `conduta_comunicacoes_da_medida` · `conduta_correcoes_sugeridas` · `conduta_correcoes` · `conduta_verificacoes_de_retaliacao` · `tecnologia_checks_do_pedido` · `pendencia_anexos`
+**185 tabelas:** `participantes` · `reunioes` · `reuniao_participantes` · `pendencias` · `agendamentos_email` · `tokens_validacao` · `comentarios_pendencias` · `notificacoes` · `user_preferences` · `audit_log` · `bulk_jobs` · `cargos` · `tipos_reuniao` · `pops_setores` · `pops_setores_participantes` · `pops` · `pops_versoes` · `pops_devolucoes` · `pops_materiais_referencia` · `reuniao_aceites` · `reuniao_aceite_tokens` · `consultas_particulares` · `exames` · `cirurgias_estimativas` · `ouvidoria_movimentos` · `ouvidoria_acessos` · `ouvidoria_prazos` · `ouvidoria_prazos_historico` · `ouvidoria_feriados` · `ouvidoria_anexos` · `ouvidoria_setor_responsaveis` · `ouvidoria_notificacoes` · `ouvidoria_setor_tokens` · `ouvidoria_prorrogacoes` · `ouvidoria_tentativas_contato` · `ouvidoria_relatorios` · `ouvidoria_nota_externa` · `ouvidoria_pontos` · `tecnologia_produtos` · `tecnologia_demandas` · `tecnologia_conversas` · `ouvidoria_emails_recebidos_anexos` · `migracoes_aplicadas` · `tecnologia_anexos` · `cm_perfil_permissao` · `cm_operadora` · `cm_operadora_plano` · `cm_memoria_versao` · `cm_regra` · `cm_tabela_preco` · `cm_tabela_preco_item` · `cm_operadora_tabela` · `cm_setor` · `cm_item_dicionario` · `cm_envio` · `cm_atendimento` · `cm_arquivo` · `cm_eventos` · `cm_prescricao` · `cm_prescricao_item` · `cm_cirurgia` · `cm_glicemia_dia` · `cm_conta` · `cm_conta_item` · `cm_guia_linha` · `cm_observacao` · `cm_chamada_ia` · `cm_linha_formulario` · `cm_registro` · `cm_regra_historico` · `cm_validacao_tema` · `cm_validacao_tema_linha` · `cm_cenario` · `cm_cenario_item` · `cm_lembrete` · `cm_lembrete_item` · `cm_contrato` · `cm_aviso` · `tecnologia_planejamentos` · `tecnologia_chamadas_ia` · `cm_conversa` · `cm_conversa_mensagem` · `cm_lote` · `cm_lote_item` · `cm_prova` · `cm_faltou_isto` · `tecnologia_conversa_da_demanda` · `ouvidoria_acionamentos` · `ouvidoria_config` · `ouvidoria_avaliacoes` · `ouvidoria_convite_google_auditoria` · `ouvidoria_agente_cota` · `colegiados` · `participacoes` · `nsp_documentos` · `nsp_agenda_regulatoria` · `nsp_agenda_ocorrencias` · `participacoes_trilha` · `nsp_termos_envios` · `nsp_pautas` · `nsp_convocados` · `reuniao_presencas` · `nsp_reunioes_rapidas` · `nsp_temas_minimos` · `nsp_capacitacoes` · `nsp_capacitacao_participantes` · `nsp_avisos` · `nsp_documentos_envios` · `nsp_documentos_signatarios` · `tecnologia_envios_aos_desenvolvedores` · `registro_de_acesso` · `pendencia_historico` · `nsp_protocolos` · `nsp_notificacoes` · `nsp_notificacoes_trilha` · `conduta_casos` · `conduta_atribuicoes` · `conduta_citados` · `conduta_trilha` · `rotinas` · `definicoes_processo` · `nsp_notificacao_anexos` · `conduta_registro` · `conduta_contestacoes` · `conduta_contestacao_votos` · `conduta_prazos_vencidos` · `conduta_configuracoes` · `nsp_categorias` · `nsp_eventos_que_nunca_deveriam_ocorrer` · `nsp_triagens` · `nsp_agente_cota` · `painel_fotografias` · `conduta_contestacoes_de_participacao` · `conduta_participacao_votos` · `conduta_assinaturas` · `conduta_depoimentos` · `conduta_depoimento_arquivos` · `conduta_depoimento_conferencia` · `email_de_segunda` · `nsp_cortes_de_frequencia` · `conduta_codigo_versoes` · `conduta_avisos` · `conduta_sugestoes` · `conduta_sugestao_respostas` · `conduta_agente_cota` · `conduta_notas_nsp` · `nsp_notas_do_comite` · `nsp_esclarecimentos` · `nsp_tabela_de_prazos` · `nsp_tabela_de_prazos_historico` · `nsp_prazos_do_caso` · `nsp_notificacoes_externas` · `nsp_encaminhamentos` · `nsp_recalibracoes` · `tecnologia_perguntas` · `tecnologia_conversas_do_me_explique` · `nsp_ausencias_da_presidencia` · `conduta_relatorios` · `conduta_selos` · `conduta_entregas_do_parecer` · `conduta_votos` · `conduta_trava_preenchimentos` · `conduta_trava_confirmacoes` · `conduta_ciencias_do_codigo` · `conduta_afastamentos` · `nsp_recebimentos` · `conduta_atas` · `conduta_reuniao_transcricoes` · `conduta_reuniao_conferencia` · `pendencias_links_pessoais` · `conduta_retornos` · `conduta_decisoes_da_medida` · `conduta_comunicacoes_da_medida` · `conduta_correcoes_sugeridas` · `conduta_correcoes` · `conduta_verificacoes_de_retaliacao` · `tecnologia_checks_do_pedido` · `pendencia_anexos` · `nsp_pacientes_da_notificacao` · `setor_lideres` · `organograma_registro` · `gravacoes_do_fireflies` · `nsp_designacoes` · `nsp_investigacoes` · `conduta_gravacoes_sem_destino`
 
 _Colunas, FKs e diagrama ER: `docs/spec/snapshots/ENTIDADES.md` e `SCHEMA.md`._
 <!-- AUTO:dados:end -->
@@ -156,7 +159,7 @@ O desenvolvimento é **GitHub-issue-centric** (modelo Matt Pocock). Issues, PRs 
 | Grupo | Skills |
 |---|---|
 | Planejar → issues | `grill-with-docs` · `to-prd` · `to-issues` · `triage` |
-| Desenvolver | `pegar-issue` · `tdd` · `diagnose` · `prototype` · `improve-codebase-architecture` · `zoom-out` |
+| Desenvolver | `pegar-issue` · `tdd` · `prototype` · `improve-codebase-architecture` · `zoom-out` |
 | Entregar | `subir` (PR + gates + subida) · `deploy` (Coolify + health + rollback) |
 | Apoio | `snapshot` (atualiza este doc) · `atualizar-app` (dev local) |
 

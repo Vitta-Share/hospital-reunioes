@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, field_validator
 from supabase import Client
 
 from app.dependencies import get_supabase_client
+from app.services import relogio
 from app.services.conduta import (
     acompanhamento,
     afastamento,
@@ -25,6 +26,7 @@ from app.services.conduta import (
     cifra,
     configuracoes,
     depoimentos,
+    fila_do_comite,
     guarda,
     impedimento,
     nota_ao_nucleo,
@@ -37,7 +39,7 @@ from app.services.conduta import (
     trilha_do_caso,
     voto,
 )
-from app.services.conduta.acesso import CAMPOS_DA_LISTA, PAPEIS_DA_FILA_COMUM, hoje_em_sao_paulo
+from app.services.conduta.acesso import CAMPOS_DA_LISTA, PAPEIS_DA_FILA_COMUM
 from app.services.conduta.portao import (
     INDISPONIVEL,
     CasoAberto,
@@ -108,10 +110,15 @@ async def minha_vez(
     comite: NoComite = Depends(portao_da_tela_inicial), supabase: Client = Depends(get_supabase_client)
 ) -> dict:
     """`termo_pendente`: a pessoa está no Comitê e ainda não assinou o Termo
-    de Confidencialidade e Posse; a tela diz isso no lugar dos casos."""
+    de Confidencialidade e Posse; a tela diz isso no lugar dos casos.
+    `ve_a_fila_do_comite` e `aviso_da_fila_do_comite`: a fila Gravações do
+    Comitê sem destino, para quem tem depoimento ou reunião em aberto (issue
+    #2608), e o aviso do sétimo dia."""
     return {
-        "itens": triagem.minha_vez(supabase, comite, hoje_em_sao_paulo()),
+        "itens": triagem.minha_vez(supabase, comite, relogio.hoje()),
         "termo_pendente": comite.termo_pendente,
+        "ve_a_fila_do_comite": bool(fila_do_comite.destinos(supabase, comite.casos)),
+        "aviso_da_fila_do_comite": fila_do_comite.aviso_da_minha_vez(supabase, comite.casos),
     }
 
 
@@ -122,7 +129,7 @@ async def listar_casos(
     situacao_pedida: Literal["em_triagem", "em_andamento", "encerrado"] | None = Query(None, alias="situacao"),
     rito: Literal["encaminhamento", "rapido", "completo", "especial", "sem_rito"] | None = None,
 ) -> dict:
-    casos = triagem.lista_de_casos(supabase, comite, hoje_em_sao_paulo(), situacao_pedida=situacao_pedida, rito=rito)
+    casos = triagem.lista_de_casos(supabase, comite, relogio.hoje(), situacao_pedida=situacao_pedida, rito=rito)
     return {"casos": casos}
 
 
@@ -144,9 +151,7 @@ async def abrir_caso(aberto: CasoAberto = Depends(portao_do_caso), supabase: Cli
         contestacao = triagem.contestacao_para_a_tela(supabase, caso["id"])
         prorrogacao = cifra.decifrar_texto(caso["prorrogacao_cifrada"]) if caso.get("prorrogacao_cifrada") else None
         orientacao = cifra.decifrar_texto(caso["orientacao_cifrada"]) if caso.get("orientacao_cifrada") else None
-        sugestao = agente_de_triagem.sugestao_para_a_tela(
-            supabase, caso, relato, aberto.pessoa.papel, hoje_em_sao_paulo()
-        )
+        sugestao = agente_de_triagem.sugestao_para_a_tela(supabase, caso, relato, aberto.pessoa.papel, relogio.hoje())
         notas_ao_nsp = nota_ao_nucleo.notas_do_caso(supabase, caso["id"])
         impedimentos = impedimento.para_a_tela(
             supabase, caso["id"], aberto.autor_id, impedimento.membros_do_caso(supabase, caso)
@@ -157,13 +162,13 @@ async def abrir_caso(aberto: CasoAberto = Depends(portao_do_caso), supabase: Cli
         votacao = voto.para_a_tela(supabase, aberto)
         afastamentos = afastamento.para_a_tela(supabase, aberto)
         medida_e_retorno = retorno.para_a_tela(supabase, aberto)
-        verificacao = retaliacao.para_a_tela(supabase, aberto, hoje_em_sao_paulo())
+        verificacao = retaliacao.para_a_tela(supabase, aberto, relogio.hoje())
         trilha = trilha_do_caso.para_a_tela(supabase, aberto)
         anexos_do_relato = anexos.para_a_tela(supabase, caso["id"])
-        mensagens = acompanhamento.para_a_tela(supabase, aberto, hoje_em_sao_paulo())
+        mensagens = acompanhamento.para_a_tela(supabase, aberto, relogio.hoje())
     except cifra.CifraIndisponivelError as erro:
         raise _indisponivel(erro) from erro
-    vencidos = triagem.registrar_vencidos(supabase, [caso], hoje_em_sao_paulo())
+    vencidos = triagem.registrar_vencidos(supabase, [caso], relogio.hoje())
     olhar = triagem.olhar_do_caso(supabase, aberto)
     if orientacao is None and caso.get("rito") == "encaminhamento" and caso.get("destino"):
         orientacao = orientacao_do_encaminhamento(caso["destino"])
@@ -178,7 +183,7 @@ async def abrir_caso(aberto: CasoAberto = Depends(portao_do_caso), supabase: Cli
         "o_que_fazer_agora": o_que_fazer_agora(caso, olhar),
         "prazo_vencido": caso["id"] in vencidos,
         # O selo do cabeçalho do caso (issue #2408), pela conta da lista.
-        **triagem.selo_do_caso(supabase, caso, hoje_em_sao_paulo()),
+        **triagem.selo_do_caso(supabase, caso, relogio.hoje()),
         "contestacao": contestacao,
         "pode_contestar": olhar.papel == "segundo_leitor"
         and o_que_fazer_agora(caso, olhar)["acao"] == "conferir_triagem",
@@ -198,7 +203,7 @@ async def abrir_caso(aberto: CasoAberto = Depends(portao_do_caso), supabase: Cli
         **trilha,
         **anexos_do_relato,
         **mensagens,
-        **guarda.para_a_tela(supabase, aberto, hoje_em_sao_paulo()),
+        **guarda.para_a_tela(supabase, aberto, relogio.hoje()),
     }
 
 
@@ -232,7 +237,7 @@ def _caso_eliminado(supabase, aberto: CasoAberto) -> dict:
         "anexos": [],
         "mensagens": None,
         **da_trilha,
-        **guarda.para_a_tela(supabase, aberto, hoje_em_sao_paulo()),
+        **guarda.para_a_tela(supabase, aberto, relogio.hoje()),
     }
 
 
@@ -304,14 +309,14 @@ async def decidir_contestacao(
 async def prorrogar_prazo(
     corpo: Prorrogacao, aberto: CasoAberto = Depends(portao_da_acao), supabase: Client = Depends(get_supabase_client)
 ) -> dict:
-    return _agir(triagem.prorrogar_prazo, supabase, aberto, justificativa=corpo.justificativa, hoje=hoje_em_sao_paulo())
+    return _agir(triagem.prorrogar_prazo, supabase, aberto, justificativa=corpo.justificativa, hoje=relogio.hoje())
 
 
 @router.post("/casos/{caso_id}/encaminhamento")
 async def enviar_orientacao(
     aberto: CasoAberto = Depends(portao_da_acao), supabase: Client = Depends(get_supabase_client)
 ) -> dict:
-    return _agir(triagem.enviar_orientacao, supabase, aberto, hoje=hoje_em_sao_paulo())
+    return _agir(triagem.enviar_orientacao, supabase, aberto, hoje=relogio.hoje())
 
 
 class RespostaASugestao(BaseModel):

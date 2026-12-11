@@ -92,7 +92,8 @@ describe("o Núcleo no Dossiê", () => {
     await waitFor(() => expect(onEnviado).toHaveBeenCalled());
     expect(fetchMock).toHaveBeenCalledWith("/api/ouvidoria/manifestacoes/uuid-31/nsp", {
       method: "POST",
-      headers: { Authorization: "Bearer t" },
+      headers: { Authorization: "Bearer t", "Content-Type": "application/json" },
+      body: "{}",
     });
   });
 
@@ -111,5 +112,36 @@ describe("o Núcleo no Dossiê", () => {
       expect(screen.getByText("O setor do Núcleo de Segurança do Paciente não está configurado.")).toBeTruthy()
     );
     expect(onEnviado).not.toHaveBeenCalled();
+  });
+
+  it("o envio manual, sem sugestão, passa pela mesma conferência e abre a janela com o que falta (#2369)", async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes("/dados-minimos")) {
+        return {
+          ok: true,
+          json: async () => ({
+            faltando: [
+              { campo: "paciente", rotulo: "Paciente", dica: "Nome e data de nascimento, ou o número do atendimento." },
+            ],
+          }),
+        } as Response;
+      }
+      return { ok: true, json: async () => ({ selo: "Em análise pelo NSP" }) } as Response;
+    });
+    const onEnviado = montar(caso());
+
+    fireEvent.click(screen.getByRole("button", { name: "Enviar ao NSP" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar envio ao NSP" }));
+    await screen.findByRole("dialog", { name: "Completar para encaminhar" });
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/nsp"))).toBe(false);
+
+    fireEvent.change(screen.getByLabelText("Número do atendimento"), { target: { value: "A-123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Encaminhar" }));
+
+    await waitFor(() => expect(onEnviado).toHaveBeenCalled());
+    const envio = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/nsp"));
+    expect(JSON.parse((envio![1] as RequestInit).body as string)).toEqual({
+      dados_minimos: { completados: { paciente: { atendimento: "A-123456" } }, nao_informados: {} },
+    });
   });
 });

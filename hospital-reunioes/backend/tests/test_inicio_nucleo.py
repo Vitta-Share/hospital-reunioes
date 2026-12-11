@@ -24,12 +24,13 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.routers import inicio as inicio_router  # noqa: E402
 from app.routers import seguranca_do_paciente_capacitacoes as capacitacoes_router  # noqa: E402
 from app.services.inicio import fonte_nucleo  # noqa: E402
-from app.services.seguranca_do_paciente import permissao  # noqa: E402
 
 BRT = ZoneInfo("America/Sao_Paulo")
 # Quarta-feira, 18/11/2026, 10h em Brasília.
@@ -174,8 +175,7 @@ def _banco_do_nucleo(**tabelas) -> _Banco:
 
 @pytest.fixture(autouse=True)
 def _hoje(monkeypatch):
-    monkeypatch.setattr(permissao, "hoje_em_sao_paulo", lambda: HOJE)
-    monkeypatch.setattr(fonte_nucleo, "hoje_em_sao_paulo", lambda: HOJE)
+    parar_relogio(monkeypatch, HOJE)
 
 
 def _rota(monkeypatch, me: dict, banco: _Banco):
@@ -397,7 +397,7 @@ def _cliente(monkeypatch, me: dict, banco: _Banco) -> TestClient:
     monkeypatch.setattr(inicio_router, "get_participante_for_user", _participante)
     monkeypatch.setattr(inicio_router, "agora_em_brasilia", lambda: AGORA)
     monkeypatch.setattr(capacitacoes_router, "get_participante_for_user", _participante)
-    monkeypatch.setattr(capacitacoes_router, "hoje_em_sao_paulo", lambda: HOJE)
+    parar_relogio(monkeypatch, HOJE)
     limiter._storage.reset()
     app = FastAPI()
     app.state.limiter = limiter

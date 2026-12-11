@@ -47,8 +47,17 @@ import {
   type ChaveDoAcompanhamento,
 } from "@/components/seguranca-do-paciente/PerguntasDeEsclarecimento";
 import { ACEITOS_NO_CAMPO, conferirArquivos, reduzirFoto, tamanhoLegivel } from "@/lib/seguranca-do-paciente/anexos";
+import { PacienteDaTrilha, TrilhaDoNotivisa } from "@/components/seguranca-do-paciente/TrilhaDoNotivisa";
 import {
+  ehTrilha,
+  marcouNeverEvent,
+  turnoDaHora,
+  type Trilha,
+} from "@/lib/seguranca-do-paciente/trilha";
+import {
+  AVISO_DO_NEVER_EVENT,
   AVISO_DO_PACIENTE,
+  AVISO_DO_PACIENTE_NA_TRILHA,
   CHEGOU_AO_PACIENTE,
   ORIENTACOES,
   PERCEBIDO,
@@ -59,6 +68,8 @@ import {
   montarEnvio,
   perguntaAGravidade,
   telaCompleta,
+  telasDaPorta,
+  type ChaveDaTela,
   type ChegouAoPaciente,
   type FormularioDeNotificacao as Formulario,
   type Porta,
@@ -80,7 +91,6 @@ interface Setor {
   nome: string;
 }
 
-const TOTAL_DE_TELAS = 4;
 const LIMITE_DO_RELATO = 10000;
 
 // Alvo de toque de 44 px em tudo que se aperta: a tela é feita para o celular.
@@ -98,6 +108,12 @@ function opcao(escolhida: boolean): string {
       ? "border-primary bg-primary/10 text-primary"
       : "border-border bg-white text-slate-600 hover:border-primary/40"
   }`;
+}
+
+/** Agora, no formato do `<input type="time">`: a trilha já vem com a hora (issue #2530). */
+function agora(): string {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
 /** Hoje no fuso de quem está com o celular na mão, no formato do `<input type="date">`. */
@@ -267,12 +283,13 @@ async function enviar(porta: Porta, corpo: Record<string, unknown>, arquivos: Fi
 }
 
 /** O rótulo e a pergunta de cada passo no visual novo (issue #2463, `T.notificarpublico`). */
-const PASSOS_DO_VISUAL_NOVO = [
-  { rotulo: "O que aconteceu", pergunta: "O que aconteceu?" },
-  { rotulo: "Onde e quando", pergunta: "Onde e quando?" },
-  { rotulo: "O paciente", pergunta: "O paciente foi atingido?" },
-  { rotulo: "Identificação", pergunta: "Quer se identificar?" },
-];
+const PASSOS_DO_VISUAL_NOVO: Record<ChaveDaTela, { rotulo: string; pergunta: string }> = {
+  trilha: { rotulo: "O que aconteceu", pergunta: "O que aconteceu?" },
+  relato: { rotulo: "O relato", pergunta: "Conte com as suas palavras" },
+  onde: { rotulo: "Onde e quando", pergunta: "Onde e quando?" },
+  chegou: { rotulo: "O paciente", pergunta: "O paciente foi atingido?" },
+  identificacao: { rotulo: "Identificação", pergunta: "Quer se identificar?" },
+};
 
 /** A tela final no visual novo: o padrão das telas públicas, com o Caso grave e as perguntas do Núcleo. */
 function ConfirmacaoNoVisualNovo({
@@ -335,21 +352,37 @@ export function FormularioDeNotificacao({
   // módulo, dentro do app, segue como hoje. Ele abre pelo cartão de abertura,
   // o passo zero (issue #2463).
   const visualNovo = useVisualNovo() && porta !== "modulo";
+  // As portas públicas abrem pela trilha do QR (issue #2530); o módulo segue nas quatro telas.
+  const naTrilha = porta !== "modulo";
+  const telas = telasDaPorta(porta);
+  const totalDeTelas = telas.length;
   const [tela, setTela] = useState(visualNovo ? 0 : 1);
-  const [form, setForm] = useState<Formulario>({
+  const chave: ChaveDaTela = telas[Math.max(tela, 1) - 1];
+  const [form, setForm] = useState<Formulario>(() => ({
     relato: "",
     leito: "",
     setorId: "",
     data: hoje(),
-    turno: null,
-    hora: "",
+    // Na trilha, o plantão e a hora já vêm com o momento atual, e quem notifica muda se precisar.
+    turno: naTrilha ? turnoDaHora(new Date().getHours()) : null,
+    hora: naTrilha ? agora() : "",
     chegou: null,
     grave: null,
     percebido: null,
     anonimo: false,
     nome: "",
     contato: "",
-  });
+    botao: null,
+    respostas: {},
+    envolveuPaciente: null,
+    pacienteNome: "",
+    pacienteLeito: "",
+    pacienteAtendimento: "",
+    feitoNaHora: "",
+  }));
+  const [trilha, setTrilha] = useState<Trilha | null>(null);
+  const [falhaDaTrilha, setFalhaDaTrilha] = useState(false);
+  const [tentativaDaTrilha, setTentativaDaTrilha] = useState(0);
   const [setores, setSetores] = useState<Setor[]>([]);
   // Sem a lista, o Setor (obrigatório) trava o Continuar: a tela tem que dizer.
   const [falhaDosSetores, setFalhaDosSetores] = useState(false);
@@ -384,6 +417,70 @@ export function FormularioDeNotificacao({
   }
 
   useEffect(() => {
+    if (!naTrilha) return;
+    let vivo = true;
+    fetch("/api/nsp/publico/trilha")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((corpo) => {
+        if (!vivo) return;
+        setTrilha(ehTrilha(corpo) ? corpo : null);
+        setFalhaDaTrilha(!ehTrilha(corpo));
+      })
+      .catch(() => {
+        if (vivo) setFalhaDaTrilha(true);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [naTrilha, tentativaDaTrilha]);
+
+  const botaoEscolhido = trilha?.botoes.find((b) => b.chave === form.botao) ?? null;
+  const limiteDoRelato = naTrilha ? (trilha?.limite_do_relato ?? 2000) : LIMITE_DO_RELATO;
+  const neverEvent = naTrilha && marcouNeverEvent(botaoEscolhido, form.respostas);
+
+  const trilhaNaTela = (
+    <TrilhaDoNotivisa
+      trilha={trilha}
+      falhou={falhaDaTrilha}
+      aoTentarDeNovo={() => {
+        setFalhaDaTrilha(false);
+        setTentativaDaTrilha((n) => n + 1);
+      }}
+      botao={form.botao}
+      respostas={form.respostas}
+      aoEscolherBotao={(valor) => setForm((atual) => ({ ...atual, botao: valor, respostas: {} }))}
+      aoResponder={(pergunta, caminho) =>
+        setForm((atual) => ({ ...atual, respostas: { ...atual.respostas, [pergunta]: caminho } }))
+      }
+    />
+  );
+  const pacienteNaTela = (
+    <PacienteDaTrilha
+      envolveu={form.envolveuPaciente}
+      nome={form.pacienteNome}
+      leito={form.pacienteLeito}
+      atendimento={form.pacienteAtendimento}
+      aoMudar={(campo, valor) => setForm((atual) => ({ ...atual, [campo]: valor }))}
+    />
+  );
+  const feitoNaHoraNaTela = (
+    <AreaDeTexto
+      rotulo="O que foi feito na hora (opcional)"
+      id="nsp-feito-na-hora"
+      rows={3}
+      maxLength={limiteDoRelato}
+      value={form.feitoNaHora}
+      onChange={(e) => mudar("feitoNaHora", e.target.value)}
+      placeholder="Ex.: chamamos o plantonista, que examinou o paciente"
+    />
+  );
+  const avisoDoNeverEvent = neverEvent && (
+    <Aviso estado="critico" titulo="Prazo de 72 horas">
+      {AVISO_DO_NEVER_EVENT}
+    </Aviso>
+  );
+
+  useEffect(() => {
     let vivo = true;
     fetch("/api/nsp/publico/setores")
       .then((res) => (res.ok ? res.json() : null))
@@ -415,11 +512,11 @@ export function FormularioDeNotificacao({
     titulo.current?.focus();
   }, [tela]);
 
-  const podeSeguir = telaCompleta(tela, form, porta);
+  const podeSeguir = telaCompleta(chave, form, porta, botaoEscolhido);
 
   async function aoEnviar(evento: React.FormEvent) {
     evento.preventDefault();
-    if (tela !== TOTAL_DE_TELAS || !podeSeguir || enviando || preparando) return;
+    if (tela !== totalDeTelas || !podeSeguir || enviando || preparando) return;
     setEnviando(true);
     setErro(null);
     try {
@@ -468,20 +565,20 @@ export function FormularioDeNotificacao({
           punido por notificar.
         </BlocoPublico>
         <p className="[font:var(--texto-legenda)] text-[color:var(--cor-texto-secundario)]">
-          Leva uns 2 minutos. Não escreva o nome completo do paciente.
+          Leva uns 2 minutos. O nome do paciente vai num campo próprio, fora do relato.
         </p>
       </CartaoDePasso>
     );
   }
 
   if (visualNovo) {
-    const ultimo = tela === TOTAL_DE_TELAS;
+    const ultimo = tela === totalDeTelas;
     return (
       <form aria-label="Notificação de incidente" onSubmit={aoEnviar} noValidate className="min-w-0">
         <CartaoDePasso
-          passo={{ n: tela, total: TOTAL_DE_TELAS, rotulo: PASSOS_DO_VISUAL_NOVO[tela - 1].rotulo }}
-          titulo={PASSOS_DO_VISUAL_NOVO[tela - 1].pergunta}
-          texto={ORIENTACOES[tela - 1]}
+          passo={{ n: tela, total: totalDeTelas, rotulo: PASSOS_DO_VISUAL_NOVO[chave].rotulo }}
+          titulo={PASSOS_DO_VISUAL_NOVO[chave].pergunta}
+          texto={ORIENTACOES[chave]}
           tituloRef={titulo}
           voltar={
             <Botao variante="contorno" onClick={() => setTela(tela - 1)}>
@@ -500,28 +597,23 @@ export function FormularioDeNotificacao({
             )
           }
         >
-          {tela === 1 && (
+          {chave === "trilha" && trilhaNaTela}
+
+          {chave === "relato" && (
             <>
               <Aviso estado="atencao" titulo="Sobre o paciente">
-                {AVISO_DO_PACIENTE}
+                {AVISO_DO_PACIENTE_NA_TRILHA}
               </Aviso>
               <AreaDeTexto
                 rotulo="Conte com as suas palavras"
                 id="nsp-relato"
                 rows={6}
-                maxLength={LIMITE_DO_RELATO}
+                maxLength={limiteDoRelato}
                 value={form.relato}
                 onChange={(e) => mudar("relato", e.target.value)}
                 placeholder="Ex.: paciente do leito 12 recebeu a dose da noite duas vezes"
               />
-              <Campo
-                rotulo="Leito ou atendimento (opcional)"
-                id="nsp-leito"
-                maxLength={60}
-                value={form.leito}
-                onChange={(e) => mudar("leito", e.target.value)}
-                placeholder="Ex.: 3º andar, leito 12"
-              />
+              {pacienteNaTela}
               <div className="flex min-w-0 flex-col gap-[var(--espaco-2)]">
                 <Botao
                   variante="contorno"
@@ -588,7 +680,7 @@ export function FormularioDeNotificacao({
             </>
           )}
 
-          {tela === 2 && (
+          {chave === "onde" && (
             <>
               {falhaDosSetores && (
                 <Aviso estado="critico" titulo="Sem a lista de setores">
@@ -637,7 +729,7 @@ export function FormularioDeNotificacao({
             </>
           )}
 
-          {tela === 3 && (
+          {chave === "chegou" && (
             <>
               <OpcoesGrandes<ChegouAoPaciente>
                 rotulo="O incidente chegou ao paciente?"
@@ -665,11 +757,13 @@ export function FormularioDeNotificacao({
                 escolhida={form.percebido}
                 aoEscolher={(valor) => mudar("percebido", valor)}
               />
+              {feitoNaHoraNaTela}
             </>
           )}
 
-          {tela === 4 && (
+          {chave === "identificacao" && (
             <>
+              {avisoDoNeverEvent}
               <OpcoesGrandes<"nome" | "anonimo">
                 rotulo="Escolha uma opção"
                 opcoes={[
@@ -728,45 +822,51 @@ export function FormularioDeNotificacao({
     >
       <div className="space-y-1">
         <p className="text-xs font-semibold text-slate-500">
-          Tela {tela} de {TOTAL_DE_TELAS}
+          Tela {tela} de {totalDeTelas}
         </p>
         <h2 ref={titulo} tabIndex={-1} className="text-lg font-bold text-slate-900 outline-none">
-          {TITULOS_DAS_TELAS[tela - 1]}
+          {TITULOS_DAS_TELAS[chave]}
         </h2>
-        <p className="text-sm text-slate-500">{ORIENTACOES[tela - 1]}</p>
+        <p className="text-sm text-slate-500">{ORIENTACOES[chave]}</p>
       </div>
 
-      {tela === 1 && (
+      {chave === "trilha" && <div className="space-y-4">{trilhaNaTela}</div>}
+
+      {chave === "relato" && (
         <div className="space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="nsp-relato" className={`etiqueta ${ROTULO}`}>
               O que aconteceu
             </label>
             <p id="nsp-aviso-paciente" className="text-sm text-amber-800 bg-amber-50 rounded-lg px-3 py-2">
-              {AVISO_DO_PACIENTE}
+              {naTrilha ? AVISO_DO_PACIENTE_NA_TRILHA : AVISO_DO_PACIENTE}
             </p>
             <textarea
               id="nsp-relato"
               aria-describedby="nsp-aviso-paciente"
               rows={6}
-              maxLength={LIMITE_DO_RELATO}
+              maxLength={limiteDoRelato}
               value={form.relato}
               onChange={(e) => mudar("relato", e.target.value)}
               className={CAMPO}
             />
           </div>
-          <div className="space-y-1.5">
-            <label htmlFor="nsp-leito" className={`etiqueta ${ROTULO}`}>
-              Leito ou atendimento <Opcional />
-            </label>
-            <input
-              id="nsp-leito"
-              maxLength={60}
-              value={form.leito}
-              onChange={(e) => mudar("leito", e.target.value)}
-              className={CAMPO}
-            />
-          </div>
+          {naTrilha ? (
+            pacienteNaTela
+          ) : (
+            <div className="space-y-1.5">
+              <label htmlFor="nsp-leito" className={`etiqueta ${ROTULO}`}>
+                Leito ou atendimento <Opcional />
+              </label>
+              <input
+                id="nsp-leito"
+                maxLength={60}
+                value={form.leito}
+                onChange={(e) => mudar("leito", e.target.value)}
+                className={CAMPO}
+              />
+            </div>
+          )}
           <div className="space-y-1.5">
             <label htmlFor="nsp-anexos" className={`etiqueta ${ROTULO}`}>
               Fotos ou PDF <Opcional />
@@ -825,7 +925,7 @@ export function FormularioDeNotificacao({
         </div>
       )}
 
-      {tela === 2 && (
+      {chave === "onde" && (
         <div className="space-y-4">
           {falhaDosSetores && (
             <div role="alert" className="space-y-2 rounded-xl bg-red-50 border border-red-200 px-3 py-3">
@@ -897,7 +997,7 @@ export function FormularioDeNotificacao({
         </div>
       )}
 
-      {tela === 3 && (
+      {chave === "chegou" && (
         <div className="space-y-4">
           <Escolhas<ChegouAoPaciente>
             id="nsp-chegou"
@@ -933,11 +1033,13 @@ export function FormularioDeNotificacao({
             aoEscolher={(valor) => mudar("percebido", valor)}
             colunas="grid-cols-3"
           />
+          {naTrilha && feitoNaHoraNaTela}
         </div>
       )}
 
-      {tela === 4 && (
+      {chave === "identificacao" && (
         <div className="space-y-4">
+          {avisoDoNeverEvent}
           <Escolhas<"nome" | "anonimo">
             id="nsp-identificacao"
             rotulo="Como você quer notificar?"
@@ -1009,7 +1111,7 @@ export function FormularioDeNotificacao({
             Voltar
           </button>
         )}
-        {tela < TOTAL_DE_TELAS ? (
+        {tela < totalDeTelas ? (
           <button type="button" disabled={!podeSeguir} onClick={() => setTela(tela + 1)} className={BOTAO_PRINCIPAL}>
             Continuar
             <ArrowRight className="w-4 h-4" />

@@ -235,3 +235,86 @@ describe("a lista do responsável do setor (issue #1886, ADR 0099)", () => {
     expect(respondidos.querySelector("a[href^='/ouvidoria/responder/']")).toBeNull();
   });
 });
+
+describe("o histórico do setor abre só para leitura (issue #2366, ADR 0099)", () => {
+  function linha(id: string, status: string, podeResponder: boolean, abreTela: boolean) {
+    return {
+      ...INDICE.protocolos[0],
+      id,
+      protocolo: `2026-00${id}`,
+      status,
+      setor: "Recepção",
+      categoria: "Atendimento",
+      gravidade: "medio",
+      prazo_area_em: "2026-08-28T20:00:00+00:00",
+      pode_responder: podeResponder,
+      abre_tela_do_responsavel: abreTela,
+    };
+  }
+
+  function servir(protocolos: unknown[]) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ protocolos }) }) as Response)
+    );
+  }
+
+  beforeEach(() => {
+    sessao.perfilOuvidoria = null;
+    sessao.papelOuvidoria = "responsavel";
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    sessao.papelOuvidoria = undefined;
+    sessao.perfilOuvidoria = null;
+  });
+
+  it("o caso aguardando o manifestante, respondido ou encerrado abre a Tela do responsável", async () => {
+    servir([
+      linha("20", "aguardando_manifestante", false, true),
+      linha("21", "respondido", false, true),
+      linha("22", "encerrado", false, true),
+    ]);
+    render(<OuvidoriaPage />);
+    await screen.findByText("2026-0022");
+
+    const links = screen.getAllByRole("link", { name: /ver caso/i });
+    expect(links.map((l) => l.getAttribute("href")).sort()).toEqual([
+      "/ouvidoria/responder/20",
+      "/ouvidoria/responder/21",
+      "/ouvidoria/responder/22",
+    ]);
+  });
+
+  it("o caso que aguarda a área segue só com o Responder", async () => {
+    servir([linha("23", "aguardando_area", true, true)]);
+    render(<OuvidoriaPage />);
+    await screen.findByText("2026-0023");
+
+    const responder = screen.getByRole("link", { name: /^responder/i });
+    expect(responder.getAttribute("href")).toBe("/ouvidoria/responder/23");
+    expect(screen.queryByRole("link", { name: /ver caso/i })).toBeNull();
+  });
+
+  it("quem não é responsável do setor não ganha o caminho da Tela", async () => {
+    sessao.papelOuvidoria = "indice_geral";
+    servir([linha("24", "respondido", false, false)]);
+    render(<OuvidoriaPage />);
+    await screen.findByText("2026-0024");
+
+    expect(document.querySelector("a[href^='/ouvidoria/responder/']")).toBeNull();
+  });
+
+  it("o Perfil da Ouvidoria segue abrindo o Dossiê, sem a Tela do responsável", async () => {
+    sessao.perfilOuvidoria = "ouvidor";
+    sessao.papelOuvidoria = undefined;
+    servir([linha("25", "respondido", false, true)]);
+    render(<OuvidoriaPage />);
+
+    const protocolo = await screen.findByRole("link", { name: "2026-0025" });
+    expect(protocolo.getAttribute("href")).toBe("/ouvidoria/m/2026-0025");
+    expect(document.querySelector("a[href^='/ouvidoria/responder/']")).toBeNull();
+  });
+});

@@ -539,7 +539,7 @@ def test_to_prd_completa_a_issue_do_diretor_em_vez_de_criar_outra():
 
 def test_ask_pedro_descreve_o_caminho_do_prd_do_diretor_ate_o_to_issues():
     trecho = secao_da_skill("ask-pedro", "PRD do diretor (planejado no app)")
-    ordem = ["Planejar com a IA", "/minhas-issues", "/grill-with-docs #N", "/to-prd", "/to-issues"]
+    ordem = ["Planejar com a IA", "/tarefas", "/grill-with-docs #N", "/to-prd", "/to-issues"]
     posicoes = [trecho.find(passo) for passo in ordem]
     assert -1 not in posicoes, dict(zip(ordem, posicoes))
     assert posicoes == sorted(posicoes)

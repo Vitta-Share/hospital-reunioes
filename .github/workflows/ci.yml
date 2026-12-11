@@ -57,6 +57,10 @@ jobs:
           backend=false; frontend=false; ferramenta=false
           if muda '^hospital-reunioes/(backend|supabase)/'; then backend=true; fi
           if muda '^hospital-reunioes/frontend/'; then frontend=true; fi
+          # A Amostra dos documentos (issue #2545) mora em tools/, mas o teste
+          # dela precisa do backend: mudou o script, o backend prova que ainda
+          # saem os 50 modelos.
+          if muda '^tools/amostra_documentos\.py$'; then backend=true; fi
           # Os casos dos cacoetes (ADR 0071) são lidos também pelo vitest da
           # regra do ESLint: mudou o JSON, o front prova que concorda.
           if muda '^tools/tells_casos\.json$'; then frontend=true; fi
