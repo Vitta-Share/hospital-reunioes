@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-11T03:24:20-03:00",
+      "sha": "fd30e780f4ab131db35a3789c1b5432f98837511",
+      "app_version": "0.439.0",
+      "subject": "PR #2451, issue #2409: Notificações do NSP no design system atrás da chave do visual novo",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2451)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 281,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2451, issue #2409. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 25,
+          "frontend": 258
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-11T03:10:37-03:00",
       "sha": "273ccad5507ac8b9667b1ba72ebd3acde1a59204",
       "app_version": "0.438.0",
