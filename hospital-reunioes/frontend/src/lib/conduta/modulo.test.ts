@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { CasoDaLista } from "./comite";
 import {
+  ROTULO_DA_SITUACAO_DA_RECOMENDACAO,
   TELAS_PADRAO,
   abasDoComite,
   casosDoFiltro,
+  fraseDasRecomendacoes,
   fraseDosCasos,
   rotuloDaCategoria,
   situacaoDaRecomendacao,
@@ -75,5 +77,16 @@ describe("o módulo do Comitê no visual novo", () => {
     expect(situacaoDaRecomendacao({ decisao: null, comunicada: false })).toBe("aguardando");
     expect(situacaoDaRecomendacao({ decisao: "Aplicada", comunicada: false })).toBe("falta-comunicar");
     expect(situacaoDaRecomendacao({ decisao: "Aplicada", comunicada: true })).toBe("comunicada");
+    expect(situacaoDaRecomendacao({ decisao: "Aplicada com ajuste", comunicada: false })).toBe("falta-comunicar");
+  });
+
+  it("decisão que não aplica a medida não espera comunicação (o backend recusa com 409)", () => {
+    expect(situacaoDaRecomendacao({ decisao: "Não aplicada", comunicada: false })).toBe("nao-aplicada");
+    expect(ROTULO_DA_SITUACAO_DA_RECOMENDACAO["nao-aplicada"]).toBe("Medida não aplicada");
+    expect(
+      fraseDasRecomendacoes([
+        { id: "1", protocolo: "P1", categoria: null, enviado_a_direcao_em: null, decisao: "Não aplicada", comunicada: false },
+      ]),
+    ).toBe("0 Recomendações esperam a decisão da Direção e 0 esperam a comunicação da medida.");
   });
 });

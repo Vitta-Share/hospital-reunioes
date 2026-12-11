@@ -236,17 +236,26 @@ export function seloDaLinha(linha: { nivel_do_prazo?: NivelDoPrazo; rotulo_do_se
 }
 
 /** A situação de uma Recomendação na lista da Direção. */
-export type SituacaoDaRecomendacao = "aguardando" | "falta-comunicar" | "comunicada";
+export type SituacaoDaRecomendacao = "aguardando" | "falta-comunicar" | "comunicada" | "nao-aplicada";
+
+/**
+ * As decisões (pelo rótulo que a lista traz) que aplicam a medida: só elas
+ * pedem a comunicação. É a QUE_APLICAM de services/conduta/direcao.py, que
+ * recusa com 409 a comunicação de qualquer outra.
+ */
+const DECISOES_QUE_APLICAM: readonly string[] = ["Aplicada", "Aplicada com ajuste"];
 
 export function situacaoDaRecomendacao(r: Pick<RecomendacaoNaLista, "decisao" | "comunicada">): SituacaoDaRecomendacao {
   if (r.decisao === null) return "aguardando";
-  return r.comunicada ? "comunicada" : "falta-comunicar";
+  if (r.comunicada) return "comunicada";
+  return DECISOES_QUE_APLICAM.includes(r.decisao) ? "falta-comunicar" : "nao-aplicada";
 }
 
 export const ROTULO_DA_SITUACAO_DA_RECOMENDACAO: Record<SituacaoDaRecomendacao, string> = {
   aguardando: "Aguardando decisão",
   "falta-comunicar": "Falta comunicar",
   comunicada: "Medida comunicada",
+  "nao-aplicada": "Medida não aplicada",
 };
 
 /** A frase da faixa das Recomendações. */

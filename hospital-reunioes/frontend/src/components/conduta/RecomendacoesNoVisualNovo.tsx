@@ -35,6 +35,7 @@ const TOM: Record<SituacaoDaRecomendacao, TomDaEtiqueta> = {
   aguardando: "atencao",
   "falta-comunicar": "informacao",
   comunicada: "sucesso",
+  "nao-aplicada": "neutro",
 };
 
 /** O que a linha pede de quem registra; quem só lê (o Presidente) sempre "Ler". */
@@ -43,6 +44,7 @@ function acaoDaLinha(r: RecomendacaoNaLista, registra: boolean): string {
   const situacao = situacaoDaRecomendacao(r);
   if (situacao === "aguardando") return "Decidir";
   if (situacao === "falta-comunicar") return "Anexar a comunicação";
+  // "Comunicada" e "Não aplicada" (sem comunicação a fazer) só se leem.
   return "Ler";
 }
 
