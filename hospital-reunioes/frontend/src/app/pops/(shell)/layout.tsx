@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/layout/AppShell";
+import { ModuloDosPops } from "@/components/pops/ModuloDosPops";
 import { requirePopsAccess } from "@/lib/pops/guard";
 
 /**
@@ -21,7 +22,7 @@ export default async function PopsLayout({
 
   return (
     <AppShell userName={nome} userEmail={user.email}>
-      {children}
+      <ModuloDosPops>{children}</ModuloDosPops>
     </AppShell>
   );
 }

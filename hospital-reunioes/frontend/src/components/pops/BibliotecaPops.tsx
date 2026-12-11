@@ -1,10 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, FileText, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { useToast } from "@/components/ui/Toast";
 import { DataTable, type Column } from "@/components/admin/DataTable";
+import { Botao } from "@/components/ui/Botao";
+import { CabecalhoDeGrupo } from "@/components/ui/CabecalhoDeGrupo";
+import { Etiqueta } from "@/components/ui/Etiqueta";
+import { useLarguraEnxuta } from "@/components/ui/ListaDeLinhas";
+import { SeloDeSituacao } from "@/components/ui/SeloDeSituacao";
+import type { ColunaDaTabela } from "@/components/ui/Tabela";
+import { TabelaDosPops } from "@/components/pops/TabelaDosPops";
+import {
+  nivelDoServidor,
+  ROTULO_DA_CRITICIDADE,
+  SITUACAO_DA_VERSAO,
+  TOM_DA_CRITICIDADE,
+} from "@/lib/pops/selo";
 import {
   CRITICIDADE_POP_LABELS,
   PERIODICIDADE_REVISAO_POP_LABELS,
@@ -30,6 +44,8 @@ export type BibliotecaItem = {
   revisao_aprovada_em: string | null;
   validacao_aprovada_em: string | null;
   publicado_em: string | null;
+  /** O Nível do prazo, se o servidor um dia mandar; hoje não vem e o selo fica cinza. */
+  nivel_do_prazo?: number | null;
 };
 
 function formatarData(iso: string | null): string {
@@ -48,6 +64,7 @@ function formatarData(iso: string | null): string {
 export function BibliotecaPops() {
   const { token } = useAuth();
   const { toast } = useToast();
+  const visualNovo = useVisualNovo();
 
   const [itens, setItens] = useState<BibliotecaItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -141,6 +158,20 @@ export function BibliotecaPops() {
     },
   ];
 
+  if (visualNovo) {
+    return (
+      <section>
+        <BibliotecaPorSetor
+          grupos={porSetor}
+          carregando={loading}
+          aoAbrirFicha={setFicha}
+          aoBaixar={(item) => void handleDownload(item)}
+        />
+        {ficha && <FichaPopModal item={ficha} onClose={() => setFicha(null)} onDownload={handleDownload} />}
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-6">
       {loading || itens.length === 0 ? (
@@ -195,6 +226,100 @@ export function BibliotecaPops() {
 
       {ficha && <FichaPopModal item={ficha} onClose={() => setFicha(null)} onDownload={handleDownload} />}
     </section>
+  );
+}
+
+/**
+ * A Biblioteca no visual novo (issue #2412, ADR 0118): um grupo por Setor,
+ * com o cabeçalho neutro (um Setor não é etapa), e a tabela do design system
+ * com o selo de situação na primeira coluna, todos da mesma largura na tela.
+ * O POP publicado não tem prazo: o selo fica cinza, a menos que o servidor
+ * mande o nível.
+ */
+function BibliotecaPorSetor({
+  grupos,
+  carregando,
+  aoAbrirFicha,
+  aoBaixar,
+}: {
+  grupos: readonly { titulo: string; itens: BibliotecaItem[] }[];
+  carregando: boolean;
+  aoAbrirFicha: (item: BibliotecaItem) => void;
+  aoBaixar: (item: BibliotecaItem) => void;
+}) {
+  const raiz = useRef<HTMLDivElement>(null);
+  const situacao = SITUACAO_DA_VERSAO.PUBLICADO;
+  const larguraDoSelo = useLarguraEnxuta(grupos.length > 0 ? [situacao] : [], raiz);
+
+  const colunas: ColunaDaTabela<BibliotecaItem>[] = [
+    {
+      chave: "situacao",
+      titulo: "Situação",
+      tipo: "elementos",
+      celula: (item) => (
+        <SeloDeSituacao nivel={nivelDoServidor(item.nivel_do_prazo)} rotulo={situacao} largura={larguraDoSelo} />
+      ),
+    },
+    { chave: "codigo", titulo: "Código", celula: (item) => item.codigo },
+    { chave: "nome", titulo: "Procedimento", celula: (item) => item.nome },
+    { chave: "versao", titulo: "Versão", celula: (item) => `v${item.numero_versao}` },
+    {
+      chave: "criticidade",
+      titulo: "Criticidade",
+      tipo: "elementos",
+      celula: (item) => (
+        <Etiqueta tom={TOM_DA_CRITICIDADE[item.criticidade]}>{ROTULO_DA_CRITICIDADE[item.criticidade]}</Etiqueta>
+      ),
+    },
+    { chave: "publicado_em", titulo: "Publicado em", tipo: "numero", celula: (item) => formatarData(item.publicado_em) },
+    {
+      chave: "acoes",
+      titulo: "Ações",
+      tipo: "acao",
+      celula: (item) => (
+        <div className="flex flex-wrap items-center justify-end gap-(--espaco-2) max-md:flex-col max-md:items-stretch">
+          <Botao variante="contorno" tamanho="linha" onClick={() => aoAbrirFicha(item)}>
+            Ficha
+          </Botao>
+          <Botao variante="texto" tamanho="linha" onClick={() => aoBaixar(item)}>
+            Baixar PDF
+          </Botao>
+        </div>
+      ),
+    },
+  ];
+
+  if (carregando || grupos.length === 0) {
+    return (
+      <TabelaDosPops
+        legenda="Biblioteca"
+        colunas={colunas}
+        linhas={[]}
+        chaveDaLinha={(item) => item.pop_id}
+        carregando={carregando}
+        vazio={{
+          titulo: "Nenhum POP publicado ainda",
+          dica: "Quando um POP completar o ciclo de assinaturas, ele aparece aqui como a versão oficial do seu Setor.",
+        }}
+      />
+    );
+  }
+
+  return (
+    <div ref={raiz} className="flex flex-col gap-(--espaco-6)">
+      {grupos.map((grupo) => (
+        <div key={grupo.titulo} className="flex flex-col gap-(--espaco-2)">
+          <CabecalhoDeGrupo titulo={grupo.titulo} contador={grupo.itens.length} />
+          <TabelaDosPops
+            legenda={grupo.titulo}
+            colunas={colunas}
+            linhas={grupo.itens}
+            chaveDaLinha={(item) => item.pop_id}
+            vazio={{ titulo: "Nenhum POP publicado neste Setor" }}
+          />
+        </div>
+      ))}
+    </div>
   );
 }
 

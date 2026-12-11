@@ -7,13 +7,13 @@ import { AlertTriangle } from "lucide-react";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
 
-interface Item {
+export interface Item {
   rotulo: string;
   link: string;
   urgente: boolean;
 }
 
-interface Grupo {
+export interface Grupo {
   chave: string;
   titulo: string;
   link: string;

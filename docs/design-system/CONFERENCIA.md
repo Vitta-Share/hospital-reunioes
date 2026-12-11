@@ -4,6 +4,24 @@ Cada tela nova do visual do hospital é conferida por foto, lado a lado com a ca
 
 O que ela nunca faz: digitar senha, clicar, digitar em campo ou gravar no app. Pedido do app que grava (POST, PUT, PATCH, DELETE) fica barrado enquanto a aba está aberta. Toda resposta da API do app e do Supabase sai trocada por dados fictícios antes de a tela aparecer, e a foto só é salva se nenhum valor original aparece na tela. Não existe opção para desligar a troca.
 
+## Com dados fictícios no código (o jeito de agora)
+
+Desde a issue #2485 o front tem uma camada de dados fictícios: com `NEXT_PUBLIC_DADOS_FICTICIOS=1` no `.env.local`, o app responde no próprio navegador (e no servidor do Next) toda chamada à API e ao login com dados inventados, e nenhuma requisição sai para a API nem para o Supabase. Não precisa de login: um seletor "Ver como", embaixo no meio da tela, troca a pessoa inventada entre os acessos (Colaborador, Facilitador, Secretária, Faturista, Super admin, membro e Presidente do Comitê de Conduta, Núcleo do NSP e Ouvidoria). Gravar (POST, PUT, PATCH, DELETE) responde um erro que diz que nada é gravado.
+
+Sem a variável, ou com `0`, a camada nem entra no bundle, e o build da imagem reprova se ela entrar.
+
+1. No `.env.local` do worktree, acrescente `NEXT_PUBLIC_DADOS_FICTICIOS=1` (e `NEXT_PUBLIC_VISUAL_NOVO=1`). Suba o front: `pnpm dev --port 3101`.
+2. Abra a janela do Chrome do passo 3 (não precisa entrar com login).
+3. Fotografe com `--dados-ficticios`: cada tela entra pelo "Ver como" no acesso do campo `acesso` da `tools/conferencia_telas.json`. `--ver-como <acesso>` troca o acesso de todas as telas da rodada.
+
+```bash
+python tools/conferencia_por_foto.py --issue <N> --porta 3101 --dados-ficticios --telas pops,popsbiblioteca
+```
+
+Os dados moram em `hospital-reunioes/frontend/src/lib/dados-ficticios/telas/`, um arquivo por área, com os tipos TypeScript que o front já usa para cada resposta: dado fora do formato quebra o `tsc`. A rota que a tela pede e a camada não tem aparece no console do navegador como `[dados fictícios] Sem dado fictício para GET ...`.
+
+**Daqui para a frente, cada issue de tela traz os dados fictícios da própria tela** nessa pasta, e o `acesso` da tela na tabela da conferência. Nada de nome, e-mail, telefone ou documento real.
+
 ## 1. Baixar o pacote do diretor (uma vez por máquina)
 
 As capturas da referência ficam em `local/anexos/2342/apoio/` do clone principal, fora do git:

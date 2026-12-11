@@ -24,7 +24,9 @@ import Link from "next/link";
 import { AlertCircle, ArrowLeft, CheckCheck, Loader2, Sparkles } from "lucide-react";
 
 import { CartaoDeTema } from "@/components/contas-medicas/CartaoDeTema";
+import { CartaoDeNumero } from "@/components/ui/CartaoDeNumero";
 import { Legenda } from "@/components/ui/Legenda";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { reais } from "@/lib/contas-medicas/guia";
 import { detalheDoErro } from "@/lib/contas-medicas/operadoras";
 import { textoEmDolar } from "@/lib/contas-medicas/painel";
@@ -50,7 +52,13 @@ const CARTAO = "bg-white rounded-2xl border border-border shadow-premium p-5";
 const BOTAO =
   "inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium disabled:opacity-50";
 
+/**
+ * Um número da fila. No visual novo é o cartão de número do design system
+ * (issue #2411, `PLATAFORMA.md` 4.16): 104 px, rótulo de duas linhas.
+ */
 function Numero({ rotulo, valor }: { rotulo: string; valor: string }) {
+  const visualNovo = useVisualNovo();
+  if (visualNovo) return <CartaoDeNumero rotulo={rotulo} valor={valor} />;
   return (
     <div className={CARTAO}>
       <p className="text-xs font-semibold uppercase tracking-[0.04em] text-slate-500">{rotulo}</p>
@@ -136,6 +144,7 @@ export default function ValidacaoPage() {
   const [falhasDaLeitura, setFalhasDaLeitura] = useState<Record<string, string>>({});
   const [pedido, setPedido] = useState<PedidoAoAuditor | null>(null);
   const lidas = useRef(new Set<string>());
+  const visualNovo = useVisualNovo();
 
   const carregar = useCallback(async (tk: string) => {
     try {
@@ -294,7 +303,10 @@ export default function ValidacaoPage() {
 
       {fila && (
         <>
-          <section aria-label="Números da Validação" className="grid gap-4 sm:grid-cols-3">
+          <section
+            aria-label="Números da Validação"
+            className={visualNovo ? "grid grid-cols-2 gap-(--espaco-4) lg:grid-cols-4" : "grid gap-4 sm:grid-cols-3"}
+          >
             <Numero rotulo="Aguardando decisão" valor={String(fila.numeros.aguardando_decisao)} />
             <Numero rotulo="Contas afetadas" valor={String(fila.numeros.contas_afetadas)} />
             <Numero rotulo="R$ em jogo" valor={`R$ ${reais(fila.numeros.valor_em_jogo)}`} />

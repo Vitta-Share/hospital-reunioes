@@ -14,6 +14,8 @@
  * operação do canal. O backend recusa de novo, para quem chamar a API direto.
  */
 
+import { TopoDaOuvidoria } from "@/components/ouvidoria/TopoDaOuvidoria";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -206,6 +208,7 @@ function CamposDoCartaz({
 
 export default function PontosDeEscutaPage() {
   const { participante, loading: carregandoPerfil } = useCurrentParticipante();
+  const visualNovo = useVisualNovo();
   const podeGerir = podeGerirPontos(participante?.perfil_ouvidoria);
   const podeLigarConvite = podeLigarConviteGoogle(participante?.perfil_ouvidoria);
 
@@ -386,7 +389,18 @@ export default function PontosDeEscutaPage() {
   }
 
   return (
+    <>
+      {visualNovo && (
+        <TopoDaOuvidoria
+          aba="pontos"
+          perfil={participante?.perfil_ouvidoria}
+          titulo="Pontos de escuta"
+          situacao={FRASE_DO_TOPO.pontos}
+        />
+      )}
     <div className="p-4 md:p-8 max-w-5xl mx-auto">
+      {!visualNovo && (
+      <>
       <Link
         href="/ouvidoria"
         className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 mb-4"
@@ -399,6 +413,8 @@ export default function PontosDeEscutaPage() {
       <p className="text-slate-500 text-sm mt-0.5 mb-6">
         {FRASE_DO_TOPO.pontos}
       </p>
+      </>
+      )}
 
       {erro && (
         <div className="flex items-start gap-2 mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
@@ -626,5 +642,6 @@ export default function PontosDeEscutaPage() {
         formulário da Ouvidoria, só que sem dizer de onde veio.
       </p>
     </div>
+    </>
   );
 }

@@ -193,6 +193,7 @@ export function Botao({
       aria-busy={carregando || undefined}
       onClick={aoClicar}
       {...resto}
+      data-variante={variante}
     >
       {carregando && (
         <span

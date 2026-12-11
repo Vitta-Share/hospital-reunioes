@@ -16,6 +16,12 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { NaBordaDaTela } from "@/components/layout/NaBordaDaTela";
+import { Avatar } from "@/components/ui/Avatar";
+import { Botao } from "@/components/ui/Botao";
+import { Etiqueta } from "@/components/ui/Etiqueta";
+import { FaixaDoTopo } from "@/components/ui/FaixaDoTopo";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -142,6 +148,35 @@ function InfoField({
   );
 }
 
+// ─── Visual novo (issue #2415) ───────────────────────────────────────────────
+
+/** Um dado da ficha, no visual novo: rótulo em caixa alta 12/16 e o valor no corpo. */
+function DadoDaFicha({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-1 min-w-0">
+      <span
+        className="flex items-center gap-1.5 uppercase"
+        style={{
+          font: "var(--texto-rotulo)",
+          letterSpacing: "var(--entreletra-caixa-alta)",
+          color: "var(--cor-texto-secundario)",
+        }}
+      >
+        <Icon aria-hidden size={14} />
+        {label}
+      </span>
+      <span style={{ font: "var(--texto-corpo)", color: "var(--cor-texto)", overflowWrap: "anywhere" }}>{value}</span>
+    </div>
+  );
+}
+
+const CARTAO_DA_FICHA: React.CSSProperties = {
+  padding: "var(--espaco-6)",
+  border: "var(--espessura-borda) solid var(--cor-borda)",
+  borderRadius: "var(--raio)",
+  background: "var(--cor-superficie)",
+};
+
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function PerfilPage() {
@@ -152,6 +187,7 @@ export default function PerfilPage() {
     loading: loadingMe,
     error: errorMe,
   } = useCurrentParticipante();
+  const visualNovo = useVisualNovo();
 
   const [stats, setStats] = useState<PerfilStats | null>(null);
   const [loadingStats, setLoadingStats] = useState(true);
@@ -196,10 +232,31 @@ export default function PerfilPage() {
   // ─── Loading ─────────────────────────────────────────────────────────────────
 
   if (authLoading || loadingMe || loadingStats) {
+    if (visualNovo) {
+      return (
+        <p className="py-16 text-center" style={{ color: "var(--cor-texto-secundario)" }}>
+          Carregando o perfil…
+        </p>
+      );
+    }
     return <ProfileSkeleton />;
   }
 
   // ─── Error state ─────────────────────────────────────────────────────────────
+
+  if ((error || !participante) && visualNovo) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-16 text-center">
+        <h1 style={{ font: "var(--texto-titulo-secao)", color: "var(--cor-texto-titulo)" }}>Perfil indisponível</h1>
+        <p style={{ color: "var(--cor-texto-secundario)" }}>
+          {error || "Não foi possível carregar os dados do perfil."}
+        </p>
+        <Botao variante="contorno" onClick={() => router.push("/dashboard")}>
+          Voltar ao início
+        </Botao>
+      </div>
+    );
+  }
 
   if (error || !participante) {
     return (
@@ -228,6 +285,51 @@ export default function PerfilPage() {
   // ─── Render ──────────────────────────────────────────────────────────────────
 
   const initials = getInitials(participante.nome_completo);
+
+  if (visualNovo) {
+    return (
+      <div className="flex flex-col gap-6">
+        <NaBordaDaTela>
+          <FaixaDoTopo
+            modulo="inicio"
+            titulo="Meu perfil"
+            situacao={participante.cargo || "Cargo não informado"}
+            cartoes={
+              stats
+                ? [
+                    { rotulo: "Reuniões", valor: stats.reunioes, icone: <ClipboardList aria-hidden size={20} /> },
+                    { rotulo: "Pendências ativas", valor: stats.pendencias_ativas, icone: <Zap aria-hidden size={20} /> },
+                    { rotulo: "Concluídas", valor: stats.concluidas, icone: <CheckCircle2 aria-hidden size={20} /> },
+                    { rotulo: "No prazo", valor: `${stats.no_prazo_percentual}%`, icone: <Target aria-hidden size={20} /> },
+                  ]
+                : undefined
+            }
+          />
+        </NaBordaDaTela>
+        <section style={CARTAO_DA_FICHA} className="flex flex-col gap-6">
+          <div className="flex items-center gap-4 min-w-0">
+            <Avatar nome={participante.nome_completo} tamanho="perfil" />
+            <div className="flex flex-col gap-1 min-w-0">
+              <h2 className="normal-case" style={{ font: "var(--texto-titulo-secao)", color: "var(--cor-texto-titulo)", overflowWrap: "anywhere" }}>
+                {participante.nome_completo}
+              </h2>
+              <span>
+                <Etiqueta tom={participante.ativo ? "sucesso" : "neutro"}>
+                  {participante.ativo ? "Ativo" : "Inativo"}
+                </Etiqueta>
+              </span>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-5">
+            <DadoDaFicha icon={Mail} label="E-mail" value={participante.email} />
+            <DadoDaFicha icon={Building2} label="Setor" value={participante.setor || "-"} />
+            <DadoDaFicha icon={MapPin} label="Área" value={participante.area || "-"} />
+            <DadoDaFicha icon={Hash} label="ID" value={participante.id} />
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto animate-fade-in-up">

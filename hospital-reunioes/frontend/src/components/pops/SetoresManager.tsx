@@ -6,6 +6,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/Toast";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { AutocompleteInput } from "@/components/ui/AutocompleteInput";
+import { Botao } from "@/components/ui/Botao";
+import type { ColunaDaTabela } from "@/components/ui/Tabela";
+import { TabelaDosPops } from "@/components/pops/TabelaDosPops";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { sugerirSigla } from "@/lib/pops/sigla";
 
 export type PopsSetor = { id: string; nome: string; sigla: string };
@@ -20,6 +24,7 @@ export type PopsSetor = { id: string; nome: string; sigla: string };
 export function SetoresManager() {
   const { token, loading: authLoading } = useAuth();
   const { toast } = useToast();
+  const visualNovo = useVisualNovo();
 
   const [rows, setRows] = useState<PopsSetor[]>([]);
   const [loading, setLoading] = useState(true);
@@ -104,6 +109,62 @@ export function SetoresManager() {
     },
   ];
 
+  // Visual novo (issue #2412): a tabela do design system, que vira cartão no
+  // celular, com o Editar escrito em vez do lápis sozinho.
+  const colunasNovas: ColunaDaTabela<PopsSetor>[] = [
+    { chave: "nome", titulo: "Nome", celula: (r) => r.nome },
+    { chave: "sigla", titulo: "Sigla", celula: (r) => r.sigla },
+    {
+      chave: "acoes",
+      titulo: "Ações",
+      tipo: "acao",
+      celula: (r) => (
+        <Botao variante="texto" tamanho="linha" onClick={() => setModal({ alvo: r })}>
+          Editar
+        </Botao>
+      ),
+    },
+  ];
+
+  const modalDoSetor = modal && (
+    <SetorFormModal
+      initial={modal.alvo}
+      setoresSugeridos={setoresSugeridos}
+      onClose={() => setModal(null)}
+      onSubmit={handleSubmit}
+    />
+  );
+
+  if (visualNovo) {
+    return (
+      <section className="flex flex-col gap-(--espaco-4)">
+        <div className="flex flex-wrap items-center justify-between gap-(--espaco-3)">
+          <div>
+            <h2 style={{ font: "var(--texto-titulo-secao)", color: "var(--cor-texto-titulo)" }}>Setores</h2>
+            <p style={{ font: "var(--texto-legenda)", color: "var(--cor-texto-secundario)" }}>
+              Unidades do organograma. A sigla trava o código dos POPs (HSM_SIGLA-NNN)
+            </p>
+          </div>
+          <Botao variante="contorno" onClick={() => setModal({ alvo: null })} className="max-md:w-full">
+            Novo Setor
+          </Botao>
+        </div>
+        <TabelaDosPops
+          legenda="Setores"
+          colunas={colunasNovas}
+          linhas={rows}
+          chaveDaLinha={(r) => r.id}
+          carregando={loading}
+          vazio={{
+            titulo: "Nenhum Setor cadastrado",
+            dica: "Cadastre os Setores do organograma para vincular os usuários do POPs.",
+          }}
+        />
+        {modalDoSetor}
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between">
@@ -145,14 +206,7 @@ export function SetoresManager() {
         )}
       />
 
-      {modal && (
-        <SetorFormModal
-          initial={modal.alvo}
-          setoresSugeridos={setoresSugeridos}
-          onClose={() => setModal(null)}
-          onSubmit={handleSubmit}
-        />
-      )}
+      {modalDoSetor}
     </section>
   );
 }

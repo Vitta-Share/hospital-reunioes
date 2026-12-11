@@ -205,6 +205,10 @@ def numeros(linhas: list[dict], pontos: list[dict], inicio: dt.date | None, fim:
 
     return {
         "indicadores": indicadores,
+        # A contagem de cada nota, da 5 à 1 (issue #2407): as barras "Por nota"
+        # da aba no visual novo. A nota que não veio fica com zero, para a barra
+        # existir vazia em vez de sumir.
+        "por_nota": [{"nota": nota, "volume": notas.count(nota)} for nota in range(5, 0, -1)],
         "por_ponto": sorted(
             (
                 {
