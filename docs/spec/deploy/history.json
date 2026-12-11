@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-11T02:37:22-03:00",
+      "sha": "f7beec675a86562a50820e3bfdc336964fe7019e",
+      "app_version": "0.435.0",
+      "subject": "PR #2449, issue #2407: Fila da Ouvidoria no design system atrás da chave do visual novo",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2449)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 390,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2449, issue #2407. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 21,
+          "frontend": 243
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-11T02:30:03-03:00",
       "sha": "42b9eee21449ba14ce5a53ce6d0ef2f7c8e4959b",
       "app_version": "0.434.0",
