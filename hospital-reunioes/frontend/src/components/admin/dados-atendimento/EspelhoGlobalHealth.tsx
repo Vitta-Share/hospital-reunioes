@@ -9,7 +9,9 @@ import {
   Wallet,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { DataTable, type Column } from "@/components/admin/DataTable";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { type Column } from "@/components/admin/DataTable";
+import { TabelaDoAdmin } from "@/components/admin/TabelaDoAdmin";
 import { Select } from "@/components/ui/Select";
 
 /**
@@ -85,6 +87,7 @@ const ENDPOINT = "/api/admin/espelho-global-health/especialidades";
 
 export function EspelhoGlobalHealth() {
   const { token, loading: authLoading } = useAuth();
+  const visualNovo = useVisualNovo();
 
   const [linhas, setLinhas] = useState<Especialidade[]>([]);
   const [motivoVazio, setMotivoVazio] = useState<string | null>(null);
@@ -282,6 +285,10 @@ export function EspelhoGlobalHealth() {
     },
   ];
 
+  // No visual novo, a situação sai da coluna de cor própria para o selo da
+  // linha, à esquerda, pintado pelo nível do prazo (issue #2415).
+  const colunas = visualNovo ? columns.filter((c) => c.key !== "bloqueado") : columns;
+
   return (
     <div className="space-y-4">
       <p className="text-sm text-text-secondary">
@@ -299,12 +306,14 @@ export function EspelhoGlobalHealth() {
         />
       )}
 
-      <DataTable
+      <TabelaDoAdmin
+        legenda="Especialidades"
         onRowClick={selecionarEspecialidade}
         data={erro ? [] : linhas}
         loading={loading || authLoading}
-        columns={columns}
+        columns={colunas}
         getRowKey={(linha) => String(linha.id)}
+        situacao={(linha) => ({ rotulo: linha.bloqueado ? "Bloqueada" : "Publicada" })}
         emptyState={estadoVazio}
         toolbar={
           <form
@@ -520,7 +529,8 @@ function BlocoDeHorarios(props: {
             />
           )}
 
-          <DataTable
+          <TabelaDoAdmin
+            legenda="Horários livres"
             data={estado.erro ? [] : estado.linhas}
             loading={estado.loading}
             columns={COLUNAS_DE_HORARIO}
@@ -591,7 +601,8 @@ function BlocoDoEspelho<T>(props: {
         <AvisoDeFalha mensagem={estado.erro} resumo={props.resumoDaFalha} />
       )}
 
-      <DataTable
+      <TabelaDoAdmin
+        legenda={props.titulo}
         data={estado.erro ? [] : estado.linhas}
         loading={estado.loading}
         columns={props.columns}
