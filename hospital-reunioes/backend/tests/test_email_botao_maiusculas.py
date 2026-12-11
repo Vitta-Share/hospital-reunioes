@@ -118,7 +118,9 @@ def test_botao_da_ouvidoria_como_hoje_com_a_chave_desligada(monkeypatch):
 
 # Os 4 e-mails de acesso: o gerador grava a mesma saída nas duas pastas.
 _PASTAS_DE_ACESSO = [RAIZ / "supabase" / "templates", RAIZ / "frontend" / "public" / "email-templates"]
-_BOTAO_DE_ACESSO = re.compile(r'<a href="[^"]*"\s+style="display:inline-block;[^"]*padding:16px 40px;[^"]*">(.*?)</a>', re.S)
+_BOTAO_DE_ACESSO = re.compile(
+    r'<a href="[^"]*"\s+style="display:inline-block;[^"]*padding:16px 40px;[^"]*">(.*?)</a>', re.S
+)
 
 
 @pytest.mark.parametrize("pasta", _PASTAS_DE_ACESSO, ids=["supabase", "frontend"])
