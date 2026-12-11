@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-11T06:06+0000 -->
+<!-- last_update: 2026-12-11T08:19+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -155,6 +155,7 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | GET | `/comite-de-conduta/configuracoes` | Listar configuracoes | ✅ |
 | POST | `/comite-de-conduta/configuracoes/{chave}` | Salvar configuracao | ✅ |
 | GET | `/comite-de-conduta/minha-vez` | `termo_pendente`: a pessoa está no Comitê e ainda não assinou o Termo | ✅ |
+| GET | `/comite-de-conduta/resumo` | Os quatro números do topo do módulo (issue #2410): só contagens, com o | ✅ |
 
 ## canal-de-conduta (`app/routers/conduta_convites.py`)
 
@@ -1042,4 +1043,4 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
 ---
 
-**Totais:** 576 endpoints em 92 routers · 92% exigem auth.
+**Totais:** 577 endpoints em 92 routers · 92% exigem auth.
