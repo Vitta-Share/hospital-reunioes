@@ -429,6 +429,11 @@ describe("Recomendações", () => {
       "Falta comunicar",
       "Medida comunicada",
     ]);
+    expect(linhas.map((l) => l.querySelector("[data-tom]")?.getAttribute("data-tom"))).toEqual([
+      "atencao",
+      "informacao",
+      "sucesso",
+    ]);
     expect(linhas.map((l) => within(l).getByRole("link").textContent)).toEqual(["Decidir", "Anexar a comunicação", "Ler"]);
     expect(within(linhas[0]).getByText("Conduta e relações")).toBeTruthy();
     expect(within(linhas[0]).getByText("01/12/2026")).toBeTruthy();

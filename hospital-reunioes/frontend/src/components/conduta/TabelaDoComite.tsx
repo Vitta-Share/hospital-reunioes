@@ -51,7 +51,9 @@ export function colunasDoComite<L extends LinhaDoComite>(
       titulo: "Protocolo",
       celula: (linha) => (
         <span className="block">
-          <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--cor-texto-titulo)" }}>{linha.protocolo}</span>
+          <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--cor-texto-titulo)", whiteSpace: "nowrap" }}>
+            {linha.protocolo}
+          </span>
           {extraDoProtocolo(linha)}
         </span>
       ),

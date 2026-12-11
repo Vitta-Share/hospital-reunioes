@@ -472,7 +472,7 @@ export function MembrosNoVisualNovo() {
               rotulo="Registro das mudanças"
               marcos={registro.map((linha) => ({
                 titulo: `${linha.pessoa ?? "Pessoa sem nome"}: ${LABEL_ACAO_DO_REGISTRO[linha.acao]}${
-                  linha.detalhe ? ` (${linha.detalhe})` : ""
+                  linha.detalhe ? ` (${linha.detalhe.replace(/\.$/, "")})` : ""
                 }.`,
                 quando: `${haQuantosDias(linha.registrado_em)}, por ${linha.autor ?? "pessoa sem nome"}`,
                 estado: "feito",

@@ -58,6 +58,15 @@ function AcaoDoGuia() {
   );
 }
 
+/** A ação inteira cabe em até duas linhas num botão estreito, como na referência. */
+const ACAO_EM_DUAS_LINHAS = {
+  whiteSpace: "normal",
+  height: "auto",
+  minHeight: "var(--altura-botao-linha)",
+  paddingBlock: "var(--espaco-1)",
+  textAlign: "center",
+} as const;
+
 const COLUNAS: ColunaDaTabela<ItemDaMinhaVez>[] = [
   ...colunasDoComite<ItemDaMinhaVez>((item) =>
     item.rito === "especial" ? <span style={SECUNDARIO}>Rota Especial</span> : null,
@@ -70,7 +79,12 @@ const COLUNAS: ColunaDaTabela<ItemDaMinhaVez>[] = [
       <Link
         href={enderecoDoCaso(item.id)}
         data-variante="contorno"
-        className={classeDoBotao({ variante: "contorno", tamanho: "linha", className: "max-md:w-full" })}
+        className={classeDoBotao({
+          variante: "contorno",
+          tamanho: "linha",
+          className: "md:max-w-40 max-md:w-full max-md:min-h-[var(--altura-botao-celular)]",
+        })}
+        style={ACAO_EM_DUAS_LINHAS}
       >
         {item.acao}
       </Link>
@@ -205,7 +219,7 @@ export function MinhaVezNoVisualNovo() {
         ) : itens === null ? (
           <Loader2 className="w-5 h-5 animate-spin" aria-label="Carregando" />
         ) : (
-          <div data-duas-colunas="" className="grid gap-(--espaco-4) lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+          <div data-duas-colunas="" className="grid gap-(--espaco-4) lg:grid-cols-[minmax(0,1fr)_300px] items-start">
             <section aria-labelledby="esperando-voce" style={CARTAO_BRANCO}>
               <div className="flex flex-wrap items-center justify-between gap-(--espaco-3)">
                 <h2 id="esperando-voce" className="inline-flex items-center gap-(--espaco-2)" style={TITULO_DO_CARTAO}>
