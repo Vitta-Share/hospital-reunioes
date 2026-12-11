@@ -82,6 +82,10 @@ export interface ManifestacaoIndice {
   // O caso guardado no Arquivo (issue #2407): só vem marcado na lista "Com os
   // arquivados" (`arquivados=todos`), que mistura os dois mundos.
   arquivado?: boolean;
+  // A Tela do responsável abre para este caso (issue #2366): acionado para um
+  // setor em que quem pede é responsável vigente, em qualquer estado depois
+  // do acionamento. Fora de `aguardando_area` ela abre só para leitura.
+  abre_tela_do_responsavel?: boolean;
 }
 
 export const ORDEM_DA_FILA: StatusManifestacao[] = [

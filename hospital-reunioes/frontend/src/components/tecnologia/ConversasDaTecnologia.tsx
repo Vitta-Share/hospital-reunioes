@@ -29,17 +29,21 @@
  * está nem nele vira o aviso "Você não tem acesso a esta Demanda".
  */
 
-import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Loader2, Maximize2, Search, X } from "lucide-react";
 
+import { Botao } from "@/components/ui/Botao";
 import { Select } from "@/components/ui/Select";
+import { useTelaEstreita } from "@/hooks/useTelaEstreita";
 import { useTelaLarga } from "@/hooks/useTelaLarga";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 import { CabecalhoDaDemanda, DocumentoDoCard, SeloDoPlanoValidado } from "./DocumentoDoCard";
 import { useProjetosDoFiltro } from "./useProjetosDoFiltro";
 import { QuadroDaTecnologia } from "./QuadroDaTecnologia";
 import { SeloDeEtapa } from "./SeloDeEtapa";
+import { ListaDaTecnologia, MarcaDaTecnologia, TOM_DA_ORIGEM } from "./visualNovo";
 import {
   BASE_TECNOLOGIA,
   CLASSIFICACAO_CLASSE,
@@ -206,9 +210,12 @@ function ClassificacaoNaLista({ demanda }: { demanda: Demanda }) {
 function OrigemNaLista({ demanda }: { demanda: Demanda }) {
   if (!demanda.origem) return null;
   return (
-    <span className={`px-2 py-0.5 rounded text-xs font-medium ${ORIGEM_CLASSE[demanda.origem]}`}>
+    <MarcaDaTecnologia
+      tom={TOM_DA_ORIGEM[demanda.origem]}
+      classeDeHoje={`px-2 py-0.5 rounded text-xs font-medium ${ORIGEM_CLASSE[demanda.origem]}`}
+    >
       {ORIGEM_ROTULO[demanda.origem]}
-    </span>
+    </MarcaDaTecnologia>
   );
 }
 
@@ -447,6 +454,13 @@ export function ConversasDaTecnologia({
 }) {
   /** A partir de 1280px a aba é o Quadro, e a Demanda abre na largura toda (issue #1642, ADR 0090). */
   const largo = useTelaLarga();
+  const visualNovo = useVisualNovo();
+  const telaEstreita = useTelaEstreita();
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const idDosFiltros = useId();
+  // No visual novo, o celular guarda os filtros atrás do botão "Filtros", para
+  // o primeiro pedido aparecer logo (`PLATAFORMA.md` 5.1).
+  const filtrosAtras = visualNovo && telaEstreita;
   const [demandas, setDemandas] = useState<Demanda[] | null>(null);
   const [erroDaLista, setErroDaLista] = useState<string | null>(null);
   /** A Demanda clicada, aberta no Documento do card. */
@@ -707,84 +721,98 @@ export function ConversasDaTecnologia({
 
   return (
     <div className="space-y-4">
-      <section
-        role="region"
-        aria-label="Filtros da lista"
-        className={`${naTela === "lista" ? "" : "hidden"} ${recolhida ? "md:hidden" : "md:block"} rounded-2xl border border-border bg-white shadow-sm p-4 space-y-4`}
-      >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex-1 min-w-0">
-            <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input
-              type="search"
-              aria-label="Buscar pelo título"
-              placeholder="Buscar pelo título"
-              value={textoDaBusca}
-              onChange={(e) => setTextoDaBusca(e.target.value)}
-              className="w-full min-h-[38px] pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-sm normal-case bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-            />
+      {filtrosAtras && naTela === "lista" && (
+        <Botao
+          variante="contorno"
+          aria-expanded={filtrosAbertos}
+          aria-controls={idDosFiltros}
+          onClick={() => setFiltrosAbertos((aberto) => !aberto)}
+          className="w-full"
+        >
+          Filtros
+        </Botao>
+      )}
+      {(!filtrosAtras || filtrosAbertos) && (
+        <section
+          id={idDosFiltros}
+          role="region"
+          aria-label="Filtros da lista"
+          className={`${naTela === "lista" ? "" : "hidden"} ${recolhida ? "md:hidden" : "md:block"} rounded-2xl border border-border bg-white shadow-sm p-4 space-y-4`}
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative flex-1 min-w-0">
+              <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                type="search"
+                aria-label="Buscar pelo título"
+                placeholder="Buscar pelo título"
+                value={textoDaBusca}
+                onChange={(e) => setTextoDaBusca(e.target.value)}
+                className="w-full min-h-[38px] pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-sm normal-case bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            {desenvolvedor && <RecorteDaLista valor={filtro} onMudar={setFiltro} />}
           </div>
-          {desenvolvedor && <RecorteDaLista valor={filtro} onMudar={setFiltro} />}
-        </div>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Select
-            label="Tipo"
-            value={tipo ?? ""}
-            options={OPCOES_DE_TIPO}
-            onChange={(valor) => setTipo((valor || null) as Classificacao | null)}
-          />
-          {!largo && (
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Select
-              label="Etapa"
-              value={etapa ?? ""}
-              options={OPCOES_DE_ETAPA}
-              onChange={(valor) => setEtapa((valor || null) as EtapaDemanda | null)}
+              label="Tipo"
+              value={tipo ?? ""}
+              options={OPCOES_DE_TIPO}
+              onChange={(valor) => setTipo((valor || null) as Classificacao | null)}
             />
-          )}
-          <Select
-            label="Origem"
-            value={origem ?? ""}
-            options={OPCOES_DE_ORIGEM}
-            onChange={(valor) => setOrigem((valor || null) as Origem | null)}
-          />
-          <Select
-            label="Projeto"
-            value={projeto ?? ""}
-            options={opcoesDeProjeto}
-            onChange={(valor) => setProjeto((valor || null) as Projeto | null)}
-          />
-          {desenvolvedor && desenvolvedores.length > 0 && (
-            <Select
-              label="Responsável"
-              value={responsavel ?? ""}
-              options={[{ value: "", label: "Todos" }, ...desenvolvedores.map((d) => ({ value: d.id, label: d.nome }))]}
-              onChange={(valor) => setResponsavel(valor || null)}
-            />
-          )}
-        </div>
-        {(desenvolvedor || largo || filtroAtivo) && (
-          <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
-            {desenvolvedor && <InterruptorDaBarra rotulo={SO_ENVIO_FALHOU} ligado={envioFalhou} onMudar={setEnvioFalhou} />}
-            {largo && (
-              <InterruptorDaBarra
-                rotulo={MOSTRAR_AS_QUE_NAO_SERAO_FEITAS}
-                ligado={naoSeraFeita}
-                onMudar={setNaoSeraFeita}
+            {!largo && (
+              <Select
+                label="Etapa"
+                value={etapa ?? ""}
+                options={OPCOES_DE_ETAPA}
+                onChange={(valor) => setEtapa((valor || null) as EtapaDemanda | null)}
               />
             )}
-            {filtroAtivo && (
-              <button
-                type="button"
-                onClick={limparFiltros}
-                className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-              >
-                <X aria-hidden="true" className="w-3.5 h-3.5" />
-                {LIMPAR_FILTROS}
-              </button>
+            <Select
+              label="Origem"
+              value={origem ?? ""}
+              options={OPCOES_DE_ORIGEM}
+              onChange={(valor) => setOrigem((valor || null) as Origem | null)}
+            />
+            <Select
+              label="Projeto"
+              value={projeto ?? ""}
+              options={opcoesDeProjeto}
+              onChange={(valor) => setProjeto((valor || null) as Projeto | null)}
+            />
+            {desenvolvedor && desenvolvedores.length > 0 && (
+              <Select
+                label="Responsável"
+                value={responsavel ?? ""}
+                options={[{ value: "", label: "Todos" }, ...desenvolvedores.map((d) => ({ value: d.id, label: d.nome }))]}
+                onChange={(valor) => setResponsavel(valor || null)}
+              />
             )}
           </div>
-        )}
-      </section>
+          {(desenvolvedor || largo || filtroAtivo) && (
+            <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
+              {desenvolvedor && <InterruptorDaBarra rotulo={SO_ENVIO_FALHOU} ligado={envioFalhou} onMudar={setEnvioFalhou} />}
+              {largo && (
+                <InterruptorDaBarra
+                  rotulo={MOSTRAR_AS_QUE_NAO_SERAO_FEITAS}
+                  ligado={naoSeraFeita}
+                  onMudar={setNaoSeraFeita}
+                />
+              )}
+              {filtroAtivo && (
+                <button
+                  type="button"
+                  onClick={limparFiltros}
+                  className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                >
+                  <X aria-hidden="true" className="w-3.5 h-3.5" />
+                  {LIMPAR_FILTROS}
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       <div
         className={`md:grid ${recolhida || largo ? "md:grid-cols-1" : "md:grid-cols-[24rem_minmax(0,1fr)]"} md:gap-6 md:items-start`}
@@ -810,7 +838,10 @@ export function ConversasDaTecnologia({
               {demandas !== null && demandas.length === 0 && (
                 <p className="px-1 text-sm text-text-secondary">{LISTA_VAZIA}</p>
               )}
-              {demandas !== null && demandas.length > 0 && (
+              {demandas !== null && demandas.length > 0 && visualNovo && (
+                <ListaDaTecnologia demandas={demandas} destacada={destacada} onAbrir={(demanda) => abrir(demanda)} />
+              )}
+              {demandas !== null && demandas.length > 0 && !visualNovo && (
                 <ul className="space-y-3">
                   {demandas.map((demanda) => (
                     <li key={demanda.id}>

@@ -20,13 +20,20 @@ import datetime as dt
 import logging
 
 from app.services.ouvidoria_notificacoes import (
+    GATILHO_ALERTA_CADASTRO_SETOR,
     GATILHO_PRAZO_ROMPIDO,
     despachar_agora_se_puder,
+    ler_diretoria_executiva,
     quando_enviar,
     registrar,
 )
 from app.services.ouvidoria_prazos import FUSO, esta_vencido
-from app.services.ouvidoria_responsaveis import Destinatario, destinatarios_da_cobranca
+from app.services.ouvidoria_responsaveis import (
+    CADEIA_DE_COBRANCA,
+    CADEIA_DO_GESTOR,
+    Destinatario,
+    destinatarios_nos_papeis,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +52,10 @@ LEITURA_POR_RODADA = 200
 
 # O que o job precisa do caso para decidir e cobrar. O conteúdo do email sai
 # depois, pela projeção fechada do módulo de notificações.
-_CAMPOS_DA_COBRANCA = "id, protocolo, setor, gravidade, prazo_area_em, prazo_rompido_em"
+# `escalonado_gestor_em` entra pela transição da ADR 0121: caso que o degrau
+# antigo de +24h já levou ao gestor não recebe o gestor de novo aqui.
+_CAMPOS_DA_COBRANCA = "id, protocolo, setor, gravidade, prazo_area_em, prazo_rompido_em, escalonado_gestor_em"
+PAPEL_DIRETORIA = "diretoria_executiva"
 
 
 def cobrar_prazos_rompidos(supabase, agora: dt.datetime, feriados: frozenset[dt.date]) -> int:
@@ -90,19 +100,19 @@ def cobrar_prazos_rompidos(supabase, agora: dt.datetime, feriados: frozenset[dt.
 
 
 def _cobrar_caso(supabase, caso: dict, agora: dt.datetime, feriados: frozenset[dt.date]) -> bool:
-    """Cobra um caso vencido: carimbo, notificações ao titular e ao substituto
-    vigentes, movimento na trilha e entrega do que a janela comercial permitir."""
-    destinatarios = _carregar_destinatarios(supabase, caso.get("setor") or "", agora)
+    """Cobra um caso vencido: carimbo, notificações ao titular, ao substituto e
+    ao gestor vigentes (ADR 0121), o alerta à Diretoria quando o setor não tem
+    gestor, movimento na trilha e entrega do que a janela comercial permitir."""
+    destinatarios = _carregar_destinatarios(supabase, caso, agora)
     if destinatarios is None:
         # Falha de leitura não é setor vazio: sem carimbo, a rodada seguinte
         # tenta de novo.
         return False
     if not destinatarios:
-        # Setor sem titular nem substituto vigentes não é cobrável hoje. Sem
-        # carimbo: quando alguém for cadastrado, a cobrança sai. O degrau do
-        # gestor é do PRD #318.
+        # Setor sem ninguém vigente e sem Diretoria a alertar não é cobrável
+        # hoje. Sem carimbo: quando alguém for cadastrado, a cobrança sai.
         logger.warning(
-            "[Ouvidoria] Caso %s com prazo rompido e setor %s sem titular nem substituto vigentes",
+            "[Ouvidoria] Caso %s com prazo rompido e setor %s sem responsável vigente nem Diretoria",
             caso.get("protocolo"),
             caso.get("setor"),
         )
@@ -113,11 +123,11 @@ def _cobrar_caso(supabase, caso: dict, agora: dt.datetime, feriados: frozenset[d
 
     quando = quando_enviar(agora, caso.get("gravidade"), feriados)
     criadas = []
-    for destinatario in destinatarios:
+    for destinatario, gatilho in destinatarios:
         notificacao = registrar(
             supabase,
             manifestacao_id=caso["id"],
-            gatilho=GATILHO_PRAZO_ROMPIDO,
+            gatilho=gatilho,
             destinatario_nome=destinatario.nome,
             destinatario_email=destinatario.email,
             papel_destinatario=destinatario.papel,
@@ -137,7 +147,7 @@ def _cobrar_caso(supabase, caso: dict, agora: dt.datetime, feriados: frozenset[d
     _registrar_movimento_de_prazo_rompido(
         supabase,
         caso,
-        "Prazo de resposta da área rompido; cobrança registrada para o titular e o substituto do setor.",
+        "Prazo de resposta da área rompido; cobrança registrada para os responsáveis vigentes do setor.",
     )
     for notificacao in criadas:
         despachar_agora_se_puder(supabase, notificacao, agora, feriados)
@@ -201,9 +211,19 @@ def _registrar_movimento_de_prazo_rompido(supabase, caso: dict, observacao: str)
         logger.warning("Falha ao gravar o movimento de prazo rompido do caso %s", caso.get("id"))
 
 
-def _carregar_destinatarios(supabase, setor: str, agora: dt.datetime) -> list[Destinatario] | None:
-    """Titular e substituto vigentes do setor. None significa que a leitura
-    falhou, que não é a mesma coisa que setor sem ninguém."""
+def _carregar_destinatarios(supabase, caso: dict, agora: dt.datetime) -> list[tuple[Destinatario, str]] | None:
+    """Quem a cobrança do vencimento alcança, cada um com o gatilho do email.
+    None significa que uma leitura falhou, que não é a mesma coisa que setor
+    sem ninguém.
+
+    Titular, substituto e gestor vigentes recebem a cobrança, um envio por
+    email mesmo com papéis acumulados. Setor sem gestor vigente leva o alerta
+    de cadastro à Diretoria Executiva aqui, no vencimento (ADR 0121).
+
+    O caso que o degrau antigo de +24h úteis já carimbou (`escalonado_gestor_em`)
+    não chama o gestor nem a Diretoria de novo: aquele degrau já falou com um
+    dos dois, e a transição não pode mandar o mesmo aviso duas vezes."""
+    setor = caso.get("setor") or ""
     try:
         result = (
             supabase.table("ouvidoria_setor_responsaveis")
@@ -214,4 +234,37 @@ def _carregar_destinatarios(supabase, setor: str, agora: dt.datetime) -> list[De
     except Exception:
         logger.error("[Ouvidoria] Falha ao carregar os responsáveis do setor %s", setor)
         return None
-    return destinatarios_da_cobranca(result.data or [], agora.astimezone(FUSO).date())
+    responsaveis = result.data or []
+    hoje = agora.astimezone(FUSO).date()
+    if caso.get("escalonado_gestor_em"):
+        return [(d, GATILHO_PRAZO_ROMPIDO) for d in destinatarios_nos_papeis(responsaveis, hoje, CADEIA_DE_COBRANCA)]
+
+    cobrados = destinatarios_nos_papeis(responsaveis, hoje, CADEIA_DE_COBRANCA + CADEIA_DO_GESTOR)
+    destinatarios = [(d, GATILHO_PRAZO_ROMPIDO) for d in cobrados]
+    # A pergunta é se o setor TEM gestor vigente, e não se ele sobrou na lista:
+    # o gestor que também é o titular some da lista pela deduplicação e
+    # continua sendo o gestor do setor.
+    if destinatarios_nos_papeis(responsaveis, hoje, CADEIA_DO_GESTOR):
+        return destinatarios
+
+    diretoria = ler_diretoria_executiva(supabase)
+    if diretoria is None:
+        return None
+    vistos = {d.email.lower() for d in cobrados}
+    for diretor in diretoria:
+        email = diretor["email"].strip()
+        if email.lower() in vistos:
+            continue
+        vistos.add(email.lower())
+        destinatarios.append(
+            (
+                Destinatario(
+                    nome=diretor.get("nome_completo") or email,
+                    email=email,
+                    papel=PAPEL_DIRETORIA,
+                    alerta_diretoria=False,
+                ),
+                GATILHO_ALERTA_CADASTRO_SETOR,
+            )
+        )
+    return destinatarios

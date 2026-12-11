@@ -14,6 +14,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FormularioDeNotificacao } from "./FormularioDeNotificacao";
+import { passarPelaTrilha, respostaDaTrilha, semPacienteEnvolvido } from "./trilhaDeTeste";
 
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
@@ -50,6 +51,8 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       chamadas.push({ url, corpo: init?.body ? JSON.parse(String(init.body)) : null });
+      const trilha = respostaDaTrilha(url);
+      if (trilha) return trilha;
       if (url === "/api/nsp/publico/setores") {
         return responder({ status: 200, corpo: { setores: [{ id: "setor-uti", nome: "UTI Adulto" }] } });
       }
@@ -88,7 +91,9 @@ async function escolherSetor(nome: string) {
 }
 
 async function enviar({ anonimo = true }: { anonimo?: boolean } = {}) {
+  await passarPelaTrilha();
   escrever("O que aconteceu", "A bomba de infusão alarmou e ninguém ouviu.");
+  semPacienteEnvolvido();
   fireEvent.click(botao("Continuar"));
   await escolherSetor("UTI Adulto");
   escolher("Turno", "Noite");

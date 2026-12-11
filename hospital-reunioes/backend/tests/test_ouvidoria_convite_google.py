@@ -23,6 +23,8 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
@@ -461,9 +463,7 @@ class _BancoDaCentral(_Banco):
 def _lente(monkeypatch, banco: _Banco, periodo: str = "28d") -> dict:
     from central_de_comando_apoio import PREFIXO_DA_CENTRAL, SUPER_ADMIN, cliente_da_central
 
-    from app.services.central_de_comando import periodo as periodo_da_central
-
-    monkeypatch.setattr(periodo_da_central, "hoje_utc", lambda *_a: HOJE)
+    parar_relogio(monkeypatch, HOJE)
     cliente = cliente_da_central(SUPER_ADMIN)
     cliente.app.dependency_overrides[get_supabase_client] = lambda: banco
     r = cliente.get(f"{PREFIXO_DA_CENTRAL}/objetivos/google-reputacao", params={"periodo": periodo})

@@ -3,6 +3,8 @@
  * opções e a montagem do envio, sem React, para a tela e o teste lerem igual.
  */
 
+import { perguntasRespondidas, type BotaoDaTrilha, type Respostas } from "@/lib/seguranca-do-paciente/trilha";
+
 /** Por onde a pessoa chegou ao formulário. Quem notifica não escolhe. */
 export type Porta = "qr" | "endereco" | "modulo";
 
@@ -15,6 +17,13 @@ export const TURNOS: { valor: Turno; rotulo: string }[] = [
   { valor: "tarde", rotulo: "Tarde" },
   { valor: "noite", rotulo: "Noite" },
 ];
+
+/** O plantão do caso: os do formulário e a madrugada, que só a Ouvidoria
+ * traz (issue #2531). */
+export function rotuloDoTurno(turno: string | null | undefined): string | undefined {
+  if (turno === "madrugada") return "Madrugada";
+  return TURNOS.find((t) => t.valor === turno)?.rotulo;
+}
 
 export const CHEGOU_AO_PACIENTE: { valor: ChegouAoPaciente; rotulo: string }[] = [
   { valor: "nao", rotulo: "Não chegou" },
@@ -29,19 +38,40 @@ export const PERCEBIDO: { valor: SimNaoNaoSei; rotulo: string }[] = [
   { valor: "nao_sei", rotulo: "Não sei" },
 ];
 
-export const TITULOS_DAS_TELAS = ["O que aconteceu", "Onde e quando", "O paciente foi atingido", "Identificação"];
+/** As telas do formulário. A trilha do QR (issue #2530) abre pelos botões;
+ * o botão do módulo segue nas quatro telas de antes. */
+export type ChaveDaTela = "trilha" | "relato" | "onde" | "chegou" | "identificacao";
+
+export function telasDaPorta(porta: Porta): ChaveDaTela[] {
+  const telas: ChaveDaTela[] = ["relato", "onde", "chegou", "identificacao"];
+  return porta === "modulo" ? telas : ["trilha", ...telas];
+}
+
+export const TITULOS_DAS_TELAS: Record<ChaveDaTela, string> = {
+  trilha: "O que aconteceu",
+  relato: "Conte o que aconteceu",
+  onde: "Onde e quando",
+  chegou: "O paciente foi atingido",
+  identificacao: "Identificação",
+};
 
 /** A linha de orientação no topo de cada tela (seção 17 da especificação). */
-export const ORIENTACOES = [
-  "Conte com as suas palavras. Você não precisa classificar nada.",
-  "Ajude o Núcleo a localizar o incidente.",
-  "Diga até onde o incidente chegou.",
-  "Escolha se o Núcleo pode saber quem notificou.",
-];
+export const ORIENTACOES: Record<ChaveDaTela, string> = {
+  trilha: "Toque no que mais parece com o que aconteceu. Se não souber, toque em Não sei.",
+  relato: "Conte com as suas palavras. Você não precisa classificar nada.",
+  onde: "Ajude o Núcleo a localizar o incidente.",
+  chegou: "Diga até onde o incidente chegou.",
+  identificacao: "Escolha se o Núcleo pode saber quem notificou.",
+};
 
 export const SEM_PUNICAO = "Notificar não gera punição.";
 export const AVISO_DO_PACIENTE =
   "Não escreva o nome do paciente. Se precisar, informe o leito ou o número do atendimento.";
+/** Na trilha, o paciente tem campo próprio, fora do relato (issue #2530). */
+export const AVISO_DO_PACIENTE_NA_TRILHA =
+  "Não escreva o nome do paciente no relato. Ele vai no campo próprio, logo abaixo.";
+export const AVISO_DO_NEVER_EVENT =
+  "Você marcou um evento que nunca deveria ocorrer (never event). O Núcleo tem 72 horas para notificar, então envie agora.";
 export const QUEM_VE_O_NOME = "Seu nome aparece só para a Presidência do Núcleo e o Diretor Executivo.";
 
 export interface FormularioDeNotificacao {
@@ -57,6 +87,14 @@ export interface FormularioDeNotificacao {
   anonimo: boolean;
   nome: string;
   contato: string;
+  /** Só na trilha do QR (issue #2530). */
+  botao: string | null;
+  respostas: Respostas;
+  envolveuPaciente: boolean | null;
+  pacienteNome: string;
+  pacienteLeito: string;
+  pacienteAtendimento: string;
+  feitoNaHora: string;
 }
 
 /** A gravidade só se pergunta quando houve dano ou a pessoa não sabe. */
@@ -64,11 +102,26 @@ export function perguntaAGravidade(chegou: ChegouAoPaciente | null): boolean {
   return chegou === "com_dano" || chegou === "nao_sei";
 }
 
-/** A tela (de 1 a 4) tem o que precisa para seguir? */
-export function telaCompleta(tela: number, form: FormularioDeNotificacao, porta: Porta): boolean {
-  if (tela === 1) return form.relato.trim() !== "";
-  if (tela === 2) return form.setorId !== "" && form.data !== "" && form.turno !== null;
-  if (tela === 3) return form.chegou !== null && (!perguntaAGravidade(form.chegou) || form.grave !== null);
+/** O paciente da trilha: "não envolveu", ou pelo menos um entre nome, leito e atendimento. */
+export function pacienteInformado(form: FormularioDeNotificacao): boolean {
+  if (form.envolveuPaciente === false) return true;
+  if (form.envolveuPaciente !== true) return false;
+  return [form.pacienteNome, form.pacienteLeito, form.pacienteAtendimento].some((v) => v.trim() !== "");
+}
+
+/** A tela tem o que precisa para seguir? Na trilha, o botão escolhido diz
+ * quais perguntas são obrigatórias. */
+export function telaCompleta(
+  tela: ChaveDaTela,
+  form: FormularioDeNotificacao,
+  porta: Porta,
+  botao: BotaoDaTrilha | null = null
+): boolean {
+  const naTrilha = porta !== "modulo";
+  if (tela === "trilha") return perguntasRespondidas(botao, form.respostas);
+  if (tela === "relato") return form.relato.trim() !== "" && (!naTrilha || pacienteInformado(form));
+  if (tela === "onde") return form.setorId !== "" && form.data !== "" && form.turno !== null;
+  if (tela === "chegou") return form.chegou !== null && (!perguntaAGravidade(form.chegou) || form.grave !== null);
   if (form.anonimo || porta === "modulo") return true;
   return form.nome.trim() !== "" && form.contato.trim() !== "";
 }
@@ -89,6 +142,20 @@ export function montarEnvio(form: FormularioDeNotificacao, porta: Porta): Record
     anonimo: form.anonimo,
   };
   if (porta !== "modulo") {
+    // A trilha do QR: o paciente vai ao campo próprio, e o tipo do Notivisa
+    // sai do botão e das respostas no servidor (issue #2530).
+    envio.leito_ou_atendimento = null;
+    envio.botao = form.botao;
+    envio.respostas = form.respostas;
+    envio.envolveu_paciente = form.envolveuPaciente;
+    envio.paciente = form.envolveuPaciente
+      ? {
+          nome: form.pacienteNome.trim() || null,
+          leito: form.pacienteLeito.trim() || null,
+          atendimento: form.pacienteAtendimento.trim() || null,
+        }
+      : null;
+    envio.feito_na_hora = form.feitoNaHora.trim() || null;
     envio.origem = porta;
     if (!form.anonimo) {
       envio.nome = form.nome.trim();

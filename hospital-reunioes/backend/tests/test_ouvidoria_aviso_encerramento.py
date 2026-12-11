@@ -90,8 +90,8 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture
-def emails(monkeypatch) -> list[tuple]:
-    """Toda saída de email do módulo passa por `_enviar_email`. Quem pede esta
+def emails(monkeypatch, transporte_falso) -> list[tuple]:
+    """Toda saída de email do módulo passa por `enviar_email`. Quem pede esta
     fixture inspeciona o que foi montado; quem quer olhar o log do envio pede a
     `sem_transporte_de_email` do `conftest.py`, que é o modo mock. Ninguém
     precisa mais pedir nada para NÃO falar com o provedor de verdade: a trava
@@ -102,7 +102,7 @@ def emails(monkeypatch) -> list[tuple]:
         enviados.append((destinatario, assunto, html, texto))
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 
@@ -486,7 +486,7 @@ class TestEnderecoForaDoLogQuandoOEnvioFALHA:
         """Com as outras portas abertas: fora do caminho do manifestante, a
         mensagem do provedor é o que diz por que o email do setor não saiu."""
         with caplog.at_level(logging.DEBUG):
-            email_service._enviar_email("carlos@hsm.br", "Ouvidoria: nova demanda", "<p>html</p>", "texto")
+            email_service.enviar_email("carlos@hsm.br", "Ouvidoria: nova demanda", "<p>html</p>", "texto")
 
         assert self.ENDERECO in caplog.text, "O log interno perdeu a mensagem do provedor"
 

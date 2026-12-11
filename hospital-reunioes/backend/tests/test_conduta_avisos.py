@@ -54,14 +54,14 @@ def _chave(monkeypatch):
 
 
 @pytest.fixture
-def emails(monkeypatch) -> list[dict]:
+def emails(monkeypatch, transporte_falso) -> list[dict]:
     enviados: list[dict] = []
 
     def _enviar(destinatario, assunto, html, texto, **kw):
         enviados.append({"para": destinatario, "assunto": assunto, "html": html, "texto": texto, **kw})
         return True
 
-    monkeypatch.setattr(avisos, "_enviar_email", _enviar)
+    transporte_falso.responde(_enviar)
     return enviados
 
 
@@ -144,13 +144,15 @@ class TestTarefaNova:
         assert _para(emails) == [_email(COORDENACAO)]
         assert {a["situacao"] for a in comite.banco.tabelas["conduta_avisos"]} == {"enviado"}
 
-    def test_o_aviso_que_falha_fica_pendente_e_sai_na_rodada_seguinte(self, comite, emails, monkeypatch):
+    def test_o_aviso_que_falha_fica_pendente_e_sai_na_rodada_seguinte(
+        self, comite, emails, monkeypatch, transporte_falso
+    ):
         comite.caso()
-        monkeypatch.setattr(avisos, "_enviar_email", lambda *_a, **_kw: False)
+        transporte_falso.responde(False)
         avisos.rodada_do_dia(comite.banco, HOJE)
         assert {a["situacao"] for a in comite.banco.tabelas["conduta_avisos"]} == {"pendente"}
 
-        monkeypatch.setattr(avisos, "_enviar_email", lambda para, *_a, **_kw: emails.append({"para": para}) or True)
+        transporte_falso.responde(lambda para, *_a, **_kw: emails.append({"para": para}) or True)
         avisos.rodada_do_dia(comite.banco, HOJE + timedelta(days=1))
 
         assert _para(emails) == [_email(COORDENACAO)]
@@ -187,6 +189,24 @@ class TestSemConteudo:
             tudo = f"{email['assunto']}\n{email['texto']}\n{email['html']}"
             for proibido in (protocolo, caso_id, "Pessoa", "Fulano", "almoxarifado", "Completo", "completo"):
                 assert proibido not in tudo, proibido
+
+    def test_o_codigo_da_gravacao_nunca_vai_por_email(self, comite, emails):
+        """Issue #2602 (ADR 0115, decisão 2): o código da reunião do Comitê
+        fica só na tela de quem abre o caso."""
+        caso_id = comite.caso()
+        comite.ok(COORDENACAO, caso_id, "triagem", DENTRO_COMPLETO)
+        # O que o trigger da migration 255 grava quando o caso fica no rito Completo.
+        next(c for c in comite.banco.tabelas["conduta_casos"] if c["id"] == caso_id)["reuniao_codigo_gravacao"] = (
+            "C-48272"
+        )
+
+        avisos.rodada_do_dia(comite.banco, HOJE)
+        avisos.despachar(comite.banco, HOJE, so_na_hora=True)
+
+        assert emails, "o aviso tinha de sair"
+        for email in emails:
+            tudo = f"{email['assunto']}\n{email['texto']}\n{email['html']}"
+            assert "48272" not in tudo
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -405,13 +425,13 @@ class TestSemIa:
 
         assert avisos.rodada_do_dia(comite.banco, HOJE) == {"enviados": 1, "falhas": 0}
 
-    def test_os_jobs_leem_o_dia_em_sao_paulo_e_chamam_o_servico(self, monkeypatch):
+    def test_os_jobs_leem_o_dia_em_sao_paulo_e_chamam_o_servico(self, monkeypatch, relogio_parado):
         from app.cron import scheduler
 
         dia = HOJE + timedelta(days=3)
         chamadas: list = []
         monkeypatch.setattr(scheduler, "_supabase", lambda: "banco")
-        monkeypatch.setattr(scheduler, "_hoje_em_sao_paulo", lambda: dia)
+        relogio_parado(lambda: dia)
         monkeypatch.setattr(avisos, "despachar", lambda b, h, **kw: chamadas.append(("na_hora", b, h, kw)) or {})
         monkeypatch.setattr(avisos, "rodada_do_dia", lambda b, h: chamadas.append(("dia", b, h, {})) or {})
 

@@ -79,7 +79,7 @@ Todas as Retros pendentes, de todos os Projetos, de uma vez. O humano aceita as 
    python3 .claude/skills/onda-enxuta/scripts/estado_onda.py retro --sessao <sessao> --onda <N> --analise <id> --candidata <n> "<título>"
    ```
 
-   Onda sem Candidata aceita (a causa dela foi recusada, ou ela não tinha atrito que ensine) também tem a Retro gravada: rode sem `--candidata`. Se o script do Projeto não conhece o `--analise`, o pacote do fluxo daquele Projeto está velho: sincronize (`scripts/instalar-skills.sh` do PedroOS) e rode de novo.
+   Onda sem Candidata aceita (a causa dela foi recusada, ou ela não tinha atrito que ensine) também tem a Retro gravada: rode sem `--candidata`. Se o script do Projeto não conhece o `--analise`, a skill daquele Projeto está velha: atualize o script no próprio repositório e rode de novo.
 8. Para cada aceita, imprima a linha da Candidata comum, uma só para todas as Ondas que ela cobre:
 
    ```

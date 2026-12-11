@@ -1,6 +1,7 @@
 ---
 status: accepted
 amends: 0080
+amended_by: 0124
 ---
 
 # Design system do hospital no código do app

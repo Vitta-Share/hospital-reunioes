@@ -9,6 +9,12 @@ da linha mais recente do agente que ainda não têm resposta.
 Cada resposta fica gravada em `nsp_esclarecimentos` (migration 207). Enquanto
 a triagem não foi confirmada, a resposta roda o agente de novo, com as
 respostas na entrada; depois da confirmação, ela só fica gravada.
+
+Desde a issue #2532 o agente não pergunta mais a quem notificou: as perguntas
+de esclarecimento ficam na linha de triagem dele
+(`perguntas_de_esclarecimento`) para quem investiga, que responde com o
+prontuário (`para_quem_investiga`). As linhas antigas, de antes da troca,
+continuam esperando a resposta de quem notificou.
 """
 
 from __future__ import annotations
@@ -42,6 +48,22 @@ def _ultima_do_agente(supabase, notificacao_id: str) -> dict[str, Any] | None:
         .data
     )
     return linhas[0] if linhas else None
+
+
+def para_quem_investiga(supabase, notificacao_id: str) -> list[str]:
+    """As perguntas de esclarecimento da linha mais recente do agente, que a
+    investigação mostra a quem investiga."""
+    linhas = (
+        supabase.table("nsp_triagens")
+        .select("id, versao, perguntas_de_esclarecimento")
+        .eq("notificacao_id", notificacao_id)
+        .eq("autor_tipo", "agente")
+        .order("versao", desc=True)
+        .limit(1)
+        .execute()
+        .data
+    )
+    return list(linhas[0].get("perguntas_de_esclarecimento") or []) if linhas else []
 
 
 def respondidas(supabase, notificacao_id: str) -> list[dict[str, Any]]:

@@ -15,10 +15,11 @@ from __future__ import annotations
 import logging
 import re
 
+from app.services import relogio
 from app.services.conduta import cifra, membros, trilha
-from app.services.conduta.acesso import hoje_em_sao_paulo, papel_no_caso, pessoa_no_comite
+from app.services.conduta.acesso import papel_no_caso, pessoa_no_comite
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import PAPEIS_VOTANTES, agora_utc
+from app.services.conduta.ritos import PAPEIS_VOTANTES
 from app.services.conduta.triagem import AcaoRecusadaError
 
 logger = logging.getLogger(__name__)
@@ -35,7 +36,7 @@ MOTIVOS = {
 def _impedir(supabase, caso_id: str, pessoa_id: str, motivo: str) -> None:
     """Marca a pessoa impedida no caso. A Participação no Comitê não tem linha
     de atribuição: o impedimento cria a dele."""
-    campos = {"impedido_em": agora_utc().isoformat(), "impedimento_motivo": motivo}
+    campos = {"impedido_em": relogio.agora().isoformat(), "impedimento_motivo": motivo}
     abertas = (
         supabase.table("conduta_atribuicoes")
         .update(campos)
@@ -58,7 +59,7 @@ def _suplente_livre(supabase, caso_id: str) -> str | None:
     comite_id = membros.id_do_comite(supabase)
     if not comite_id:
         return None
-    hoje = hoje_em_sao_paulo()
+    hoje = relogio.hoje()
     caso = supabase.table("conduta_casos").select("rota").eq("id", caso_id).limit(1).execute().data or []
     sem_diretor = bool(caso) and caso[0].get("rota") == "especial"
     candidatos = sorted(
@@ -126,7 +127,7 @@ def membros_do_caso(supabase, caso: dict) -> dict[str, str]:
     papeis: dict[str, str] = {}
     comite_id = membros.id_do_comite(supabase)
     if caso.get("rota") == "comum" and comite_id:
-        hoje = hoje_em_sao_paulo()
+        hoje = relogio.hoje()
         for p in membros.participacoes(supabase, comite_id):
             if p["papel"] in PAPEIS_VOTANTES and p.get("termo_assinado_em") and membros.vigente_em(p, hoje):
                 papeis[p["participante_id"]] = p["papel"]
@@ -173,7 +174,7 @@ def _resolver(supabase, caso_id: str, contestacao: dict, quem: dict[str, str]) -
     )
     decidida = (
         supabase.table("conduta_contestacoes_de_participacao")
-        .update({"resultado": resultado, "decidida_em": agora_utc().isoformat()})
+        .update({"resultado": resultado, "decidida_em": relogio.agora().isoformat()})
         .eq("id", contestacao["id"])
         .execute()
         .data

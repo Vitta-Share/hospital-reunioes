@@ -20,7 +20,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from anthropic_apoio import resposta_de_texto
+from anthropic_apoio import FALHAS_DO_AGENTE, derrubar_o_agente, resposta_de_texto
 from conduta_apoio import Banco
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -30,12 +30,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.config import settings  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.routers import conduta_comite, conduta_voto  # noqa: E402
-from app.services.conduta import casos, cifra, trava, voto  # noqa: E402
-from app.services.conduta.acesso import hoje_em_sao_paulo  # noqa: E402
+from app.services import (
+    agente_de_texto,  # noqa: E402
+    relogio,  # noqa: E402
+)
+from app.services.conduta import casos, cifra, voto  # noqa: E402
 from app.services.conhecimento import CONHECIMENTO_DIR  # noqa: E402
 
 BASE = "/api/comite-de-conduta"
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 COMITE = {"id": "col-conduta", "slug": "conduta", "nome": "Comitê de Conduta"}
 COORDENACAO, MEMBRO, LEITOR, SUPLENTE, DE_FORA = "COORD", "MEMB", "LEIT", "SUPL", "FORA"
 NOMES = {
@@ -87,7 +90,7 @@ class Modelo:
 @pytest.fixture
 def modelo(monkeypatch) -> Modelo:
     falso = Modelo()
-    monkeypatch.setattr(trava, "_cliente_do_agente_da_trava", lambda: falso)
+    monkeypatch.setattr(agente_de_texto, "_cliente", lambda tempo_limite: falso)
     return falso
 
 
@@ -588,6 +591,20 @@ class TestTravaPreenchidaEConfirmada:
         assert itens["fato"]["preenchimento"]["atendido"] is True
         assert not any(i["confirmado"] for i in itens.values())
         assert len(modelo.pedidos) == 1
+
+    @pytest.mark.parametrize("falha", FALHAS_DO_AGENTE)
+    def test_o_agente_fora_do_ar_da_a_mesma_frase_e_nao_grava_nada(self, comite, modelo, monkeypatch, falha):
+        caso = comite.caso()
+        derrubar_o_agente(monkeypatch, falha)
+
+        resposta = comite.post(MEMBRO, f"/casos/{caso}/trava/preenchimento")
+
+        assert (resposta.status_code, resposta.json()["detail"]) == {
+            "sem_chave": (503, "O agente está fora do ar agora. Tente de novo em instantes."),
+            "rede": (503, "O agente não respondeu. Tente de novo em instantes."),
+            "recusa": (502, "O agente não devolveu a lista. Preencha de novo."),
+        }[falha]
+        assert all(i["preenchimento"] is None for i in comite.abrir(MEMBRO, caso)["trava"]["itens"])
 
     def test_nenhum_nome_vai_ao_agente(self, comite, modelo):
         caso = comite.caso()

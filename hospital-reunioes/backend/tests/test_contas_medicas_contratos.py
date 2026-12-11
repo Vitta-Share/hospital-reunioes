@@ -29,6 +29,7 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from relogio_apoio import parar as parar_relogio  # noqa: E402
 from test_contas_medicas_ia import USO_PADRAO, _Provedor  # noqa: E402
 from test_contas_medicas_operadoras import (  # noqa: E402
     _Banco,
@@ -375,12 +376,12 @@ class TestRotinaNoScheduler:
         finally:
             cron.stop_scheduler()
 
-    def test_o_job_avisa_com_a_data_de_hoje_em_sao_paulo(self, monkeypatch):
+    def test_o_job_avisa_com_a_data_de_hoje_em_sao_paulo(self, monkeypatch, relogio_parado):
         from app.cron import scheduler as cron
 
         banco = _banco_do_aviso(("ASSIM", "2027-05-01", {}))
         monkeypatch.setattr(cron, "_supabase", lambda: banco)
-        monkeypatch.setattr(cron, "_hoje_em_sao_paulo", lambda: HOJE)
+        relogio_parado(HOJE)
 
         cron.avisar_contratos_contas_medicas()
 
@@ -443,7 +444,7 @@ def _confirmar(cliente: TestClient, **campos):
 
 class TestATelaDosContratos:
     def test_lista_uma_linha_por_operadora_com_a_situacao(self, monkeypatch):
-        monkeypatch.setattr(contratos_router, "hoje_em_sao_paulo", lambda: HOJE)
+        parar_relogio(monkeypatch, HOJE)
         cliente, _ = _tela(CREDENCIAMENTO)
 
         resposta = cliente.get(ROTA)

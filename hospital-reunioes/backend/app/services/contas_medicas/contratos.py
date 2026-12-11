@@ -21,7 +21,7 @@ import os
 import re
 import unicodedata
 import uuid
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -29,7 +29,7 @@ from postgrest.exceptions import APIError
 from pydantic import BaseModel, ConfigDict
 
 from app.dependencies import foi_desligado, selecionar_participantes
-from app.services import storage
+from app.services import relogio, storage
 from app.services.contas_medicas import ia
 from app.services.contas_medicas_extrator import ErroLeitura, extrair_paginas
 from app.services.contas_medicas_retencao import BUCKET
@@ -48,7 +48,6 @@ __all__ = [
     "contrato_do_bloco",
     "gravar_contrato_da_memoria",
     "guardar_e_ler_contrato",
-    "hoje_em_sao_paulo",
     "ler_contrato_enviado",
     "listar_contratos",
     "operadora_da_sigla",
@@ -295,7 +294,7 @@ def avisar_contratos(supabase, hoje: date, agora: datetime | None = None) -> int
     O dia perdido (container fora do ar na hora) sai no dia seguinte, até o
     vencimento; contrato vencido não recebe aviso atrasado. Devolve quantos
     contratos foram avisados."""
-    agora = agora or datetime.now(UTC)
+    agora = agora or relogio.agora()
     destinatarios: list[str] | None = None
     operadoras = {o["id"]: o["sigla"] for o in supabase.table("cm_operadora").select("id, sigla").execute().data or []}
     avisados = 0
@@ -343,10 +342,6 @@ def avisar_contratos(supabase, hoje: date, agora: datetime | None = None) -> int
         supabase.table("cm_aviso").update({"enviado_em": agora.isoformat()}).eq("id", aviso["id"]).execute()
         avisados += 1
     return avisados
-
-
-def hoje_em_sao_paulo() -> date:
-    return datetime.now(tz=ZoneInfo("America/Sao_Paulo")).date()
 
 
 # ----------------------------------------------------------------------------------

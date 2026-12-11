@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { CodigoDaGravacao } from "@/components/conduta/CodigoDaGravacao";
 import { chamarComite } from "@/lib/conduta/comite";
 import {
   FORMATOS_DA_TRANSCRICAO,
@@ -149,6 +150,7 @@ export function AtaEReuniao({
           <p className="text-sm text-slate-700">
             A reunião é gravada na plataforma de gravação do hospital. Anexe aqui só a transcrição: o áudio da reunião não é anexado.
           </p>
+          {reuniao.codigo_gravacao && <CodigoDaGravacao codigo={reuniao.codigo_gravacao} />}
           {reuniao.transcricoes.length > 0 && (
             <p className="text-xs text-slate-500">
               {`Transcrição anexada: versão ${reuniao.transcricoes[0].versao}, por ${reuniao.transcricoes[0].enviado_por}`}

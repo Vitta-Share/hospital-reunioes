@@ -31,11 +31,11 @@ from typing import Any
 
 from postgrest.exceptions import APIError
 
-from app.services import storage
+from app.services import relogio, storage
 from app.services.conduta import cifra, impedimento, membros, trilha
 from app.services.conduta.acesso import coordenacao_abre_o_pedido, pessoa_no_comite
 from app.services.conduta.portao import CasoAberto, PedidoAberto
-from app.services.conduta.ritos import agora_utc, data_do_envio
+from app.services.conduta.ritos import data_do_envio
 from app.services.conduta.rota_especial import DO_GRUPO, no_grupo
 from app.services.conduta.triagem import AcaoRecusadaError
 
@@ -136,7 +136,7 @@ def registrar(supabase, aberto: CasoAberto, *, citado_id: str, motivo: str) -> d
             "quem_cifrado": cifra.cifrar_texto(citado["nome"] or ""),
             "motivo_cifrado": cifra.cifrar_texto(motivo),
             "registrado_por": aberto.autor_id,
-            "registrado_em": agora_utc().isoformat(),
+            "registrado_em": relogio.agora().isoformat(),
         }
     ).execute()
     return caso
@@ -296,7 +296,7 @@ def anexar_parecer(supabase, aberto: PedidoAberto, *, conteudo: bytes, resultado
         "parecer_tamanho_bytes": len(conteudo),
         "parecer_codigo_integridade": trilha.codigo_de_integridade(conteudo),
         "parecer_anexado_por": aberto.autor_id,
-        "parecer_anexado_em": agora_utc().isoformat(),
+        "parecer_anexado_em": relogio.agora().isoformat(),
     }
     if especial:
         campos |= {"parecer_resultado": resultado_do_parecer, "ciencia_de": ciencia}

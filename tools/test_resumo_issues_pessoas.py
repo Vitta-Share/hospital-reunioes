@@ -1,4 +1,4 @@
-"""A lista de pessoas do Projeto no `.claude/fluxo.json` e o `/resumo-issues` lendo os nomes dali (issue #2272).
+"""A lista de pessoas do Projeto no `.claude/fluxo.json` e o `/tarefas` lendo os nomes dali (issue #2272).
 
 O `montar(issues)` recebe os nomes; o GitHub não entra no teste.
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 FLUXO = RAIZ / ".claude" / "fluxo.json"
-SCRIPT = RAIZ / ".claude" / "skills" / "resumo-issues" / "scripts" / "resumo_issues.py"
+SCRIPT = RAIZ / ".claude" / "skills" / "tarefas" / "scripts" / "resumo_issues.py"
 
 _spec = importlib.util.spec_from_file_location("resumo_issues", SCRIPT)
 ri = importlib.util.module_from_spec(_spec)

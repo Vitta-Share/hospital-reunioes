@@ -26,12 +26,18 @@ import {
   AJUDA_PAPEL,
   LABEL_PAPEL,
   PAPEIS,
+  emailTemLogin,
   estaVigente,
   podeGerirResponsaveis,
   setorTemTitularVigente,
   type PapelResponsavel,
+  type PessoaComLogin,
   type Responsavel,
 } from "@/lib/ouvidoria/validacao";
+
+// A consequência do e-mail sem login, dita antes de salvar (issue #2366).
+const AVISO_SEM_LOGIN =
+  "Nenhum usuário do app tem este e-mail: esta pessoa não vai ver a Ouvidoria no app, só receber o e-mail com o link.";
 
 const CAMPO =
   "w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40";
@@ -80,6 +86,10 @@ export default function ResponsaveisDaOuvidoriaPage() {
   const [novo, setNovo] = useState<Novo>(VAZIO);
   const [salvando, setSalvando] = useState(false);
   const [encerrando, setEncerrando] = useState<string | null>(null);
+  // Os usuários ativos do app (issue #2366). `null` é lista não lida: sem ela
+  // a tela não afirma que o e-mail está sem login.
+  const [pessoas, setPessoas] = useState<PessoaComLogin[] | null>(null);
+  const [avisoSemLogin, setAvisoSemLogin] = useState(false);
 
   useEffect(() => {
     async function init() {
@@ -95,10 +105,12 @@ export default function ResponsaveisDaOuvidoriaPage() {
       }
       const headers = { Authorization: `Bearer ${sessionToken}` };
       try {
-        const [resCadastro, resSetores] = await Promise.all([
+        const [resCadastro, resSetores, resPessoas] = await Promise.all([
           fetch("/api/ouvidoria/responsaveis", { headers }),
           fetch("/api/participantes/setores", { headers }),
+          fetch("/api/ouvidoria/responsaveis/pessoas", { headers }),
         ]);
+        if (resPessoas.ok) setPessoas((await resPessoas.json()).pessoas);
         if (!resCadastro.ok) {
           setErro("Não foi possível carregar o cadastro de responsáveis.");
         } else {
@@ -123,8 +135,15 @@ export default function ResponsaveisDaOuvidoriaPage() {
   }
 
   /** Cadastra e diz se deu certo, para a folha do visual novo fechar. */
-  async function cadastrar(): Promise<boolean> {
+  async function cadastrar(confirmouSemLogin = false): Promise<boolean> {
     if (!token) return false;
+    // O e-mail que não casa com nenhum login avisa antes de salvar, e salva
+    // se o ouvidor confirmar: quem não usa o app responde pelo link.
+    if (!confirmouSemLogin && pessoas && !emailTemLogin(novo.email, pessoas)) {
+      setAvisoSemLogin(true);
+      return false;
+    }
+    setAvisoSemLogin(false);
     setSalvando(true);
     setErro(null);
     try {
@@ -301,6 +320,28 @@ export default function ResponsaveisDaOuvidoriaPage() {
             />
             <p className="text-[11px] text-slate-400 mt-1">{AJUDA_PAPEL[novo.papel]}</p>
           </div>
+          {pessoas && pessoas.length > 0 && (
+            <div className="md:col-span-2">
+              <label className={ROTULO} htmlFor="resp-pessoa">
+                Pessoa com login
+              </label>
+              {/* Escolher a pessoa preenche nome e e-mail com o login dela
+                  (ADR 0099, decisão 1): é o e-mail que a faz ver o setor. */}
+              <Select
+                id="resp-pessoa"
+                value={emailTemLogin(novo.email, pessoas) ? novo.email : ""}
+                onChange={(email) => {
+                  const pessoa = pessoas.find((p) => p.email === email);
+                  setAvisoSemLogin(false);
+                  setNovo(pessoa ? { ...novo, nome: pessoa.nome, email: pessoa.email } : novo);
+                }}
+                options={[
+                  { value: "", label: "Escolha entre os usuários do app ou digite abaixo" },
+                  ...pessoas.map((p) => ({ value: p.email, label: `${p.nome} (${p.email})` })),
+                ]}
+              />
+            </div>
+          )}
           <div>
             <label className={ROTULO} htmlFor="resp-nome">
               Nome
@@ -321,7 +362,10 @@ export default function ResponsaveisDaOuvidoriaPage() {
               type="email"
               className={CAMPO}
               value={novo.email}
-              onChange={(e) => setNovo({ ...novo, email: e.target.value })}
+              onChange={(e) => {
+                setAvisoSemLogin(false);
+                setNovo({ ...novo, email: e.target.value });
+              }}
             />
           </div>
           <div>
@@ -349,6 +393,23 @@ export default function ResponsaveisDaOuvidoriaPage() {
             />
           </div>
         </div>
+        {avisoSemLogin && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-3 mt-4 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span className="flex-1 min-w-0">{AVISO_SEM_LOGIN}</span>
+            <button
+              type="button"
+              onClick={() => cadastrar(true)}
+              disabled={salvando}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wide bg-amber-100 text-amber-800 hover:bg-amber-200 disabled:opacity-50 transition-colors"
+            >
+              Cadastrar mesmo assim
+            </button>
+          </div>
+        )}
         <div className="flex justify-end mt-4">
           <button
             type="button"

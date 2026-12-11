@@ -18,9 +18,9 @@ tabela) pede "regra contratual e tabelas". Trocar o tipo pede as duas.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Any
 
+from app.services import relogio
 from app.services.contas_medicas.memoria import _CPF
 from app.services.contas_medicas.memoria_texto import gerar_texto_memoria
 from app.services.contas_medicas.operadoras import listar_operadoras, trocar_vigente
@@ -55,10 +55,6 @@ class SemPermissaoNaRegraError(PermissionError):
 def permissao_do_tipo(tipo: str | None) -> str:
     """A permissão de Contas médicas que mudar uma regra deste tipo pede."""
     return "incluir_regra_operacional" if tipo == "OPERACIONAL" else "regra_contratual_tabelas"
-
-
-def _agora() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 def _proxima_versao(atual: str, existentes: set[str]) -> str:
@@ -160,7 +156,7 @@ def _gravar_versao(
         for v in supabase.table("cm_memoria_versao").select("versao").eq("operadora_id", operadora_id).execute().data
         or []
     }
-    agora = _agora()
+    agora = relogio.agora().isoformat()
     versao = _proxima_versao(vigente["versao"], existentes)
     nova = (
         supabase.table("cm_memoria_versao")
@@ -279,7 +275,7 @@ def mudar_regra(
         "tipo": tipo,
         "origem": (origem or "").strip() or None,
         "validado_por": autor_id,
-        "validado_em": _agora(),
+        "validado_em": relogio.agora().isoformat(),
     }
     if decidir:
         campos["status"] = "VIGENTE"

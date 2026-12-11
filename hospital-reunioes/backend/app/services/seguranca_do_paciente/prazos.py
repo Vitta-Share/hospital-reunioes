@@ -20,8 +20,13 @@ Mudar a tabela não alcança o caso já classificado (art. 26, § 2º): o caso l
 os vencimentos congelados, e não a tabela.
 
 Confirmar também cria a linha mínima de notificação externa, com o sistema de
-destino (MED vai ao VigiMed; o resto, ao NOTIVISA) e o prazo legal. O texto
-para a vigilância e a fila são da Fase 4.
+destino (medicamento vai ao VigiMed; o resto, ao NOTIVISA) e o prazo legal. O
+texto para a vigilância e a fila são da Fase 4.
+
+Antes da confirmação, o evento da lista que o agente marcou "possível" já
+conta as 72 horas, provisoriamente (issue #2532): a fila e a tela de triagem
+mostram esse vencimento até a Presidência confirmar ou descartar. Descartado,
+o caso congela os prazos da faixa real.
 """
 
 from __future__ import annotations
@@ -34,6 +39,7 @@ from typing import Any
 from postgrest.exceptions import APIError
 
 from app.services import feriados as feriados_service
+from app.services import relogio
 from app.services.nivel_do_prazo import ATENCAO, CONCLUIDO_NIVEL, Situacao, nivel_do_prazo
 from app.services.ouvidoria_prazos import (
     DIA_UTIL_DO_MES_SEGUINTE,
@@ -120,7 +126,11 @@ NAO_NOTIFICADA = "circunstancia_de_risco"
 
 VIGIMED = "vigimed"
 NOTIVISA = "notivisa"
+DESTINO_DE_MEDICAMENTO = "medicamento"
+# A triagem confirmada antes do tipo do Notivisa (issue #2532) guarda só a
+# categoria antiga.
 CATEGORIA_DE_MEDICACAO = "MED"
+EVENTO_POSSIVEL = "possivel"
 
 # A reunião extraordinária de análise conta da classificação (art. 24), e a
 # lesão por pressão estágio 3, estágio 4 ou não classificável (itens 8 a 10 da
@@ -166,9 +176,28 @@ def prazos_legais(faixa: str | None, natureza: str | None) -> dict[str, Prazo]:
     return {"notificacao_externa": DECIMO_QUINTO_DIA_UTIL}
 
 
-def sistema_de_destino(categoria: str | None) -> str:
-    """Medicação vai ao VigiMed; o resto, ao NOTIVISA."""
-    return VIGIMED if categoria == CATEGORIA_DE_MEDICACAO else NOTIVISA
+def sistema_de_destino(decisao: dict[str, Any]) -> str:
+    """Medicamento vai ao VigiMed; o resto, ao NOTIVISA."""
+    if decisao.get("destino") == DESTINO_DE_MEDICAMENTO or (
+        decisao.get("destino") is None and decisao.get("categoria") == CATEGORIA_DE_MEDICACAO
+    ):
+        return VIGIMED
+    return NOTIVISA
+
+
+def prazo_legal_provisorio(notificacao: dict[str, Any], sugestao: dict[str, Any] | None) -> str | None:
+    """O vencimento das 72 horas do evento da lista que o agente marcou
+    "possível", enquanto a Presidência não confirma nem descarta. Conta do
+    incidente, ou de quando o Núcleo soube, sem a data do ocorrido. None
+    quando a sugestão não é "possível"."""
+    if not sugestao or sugestao.get("evento_situacao") != EVENTO_POSSIVEL:
+        return None
+    incidente_em = (
+        momento_do_incidente(notificacao["data_ocorrencia"], notificacao.get("hora_aproximada"))
+        if notificacao.get("data_ocorrencia")
+        else _instante(notificacao["criado_em"])
+    )
+    return calcular_vencimento(incidente_em, SETENTA_E_DUAS_HORAS, frozenset()).astimezone(UTC).isoformat()
 
 
 def momento_do_incidente(data_ocorrencia: str, hora_aproximada: str | None) -> datetime:
@@ -352,7 +381,7 @@ def alterar_prazo_interno(
                 "valor": valor,
                 "unidade": unidade,
                 "atualizado_por": autor_id,
-                "atualizado_em": datetime.now(UTC).isoformat(),
+                "atualizado_em": relogio.agora().isoformat(),
             }
         )
         .eq("faixa", faixa)
@@ -392,15 +421,21 @@ def congelar_no_caso(supabase, notificacao: dict[str, Any], decisao: dict[str, A
         ja_gravados = _gravar_os_prazos(supabase, notificacao, decisao)
     prazo_externo = next((linha["vence_em"] for linha in ja_gravados if linha["marco"] == "notificacao_externa"), None)
     if prazo_externo is not None:
-        _criar_a_notificacao_externa(supabase, caso_id, sistema_de_destino(decisao.get("categoria")), prazo_externo)
+        _criar_a_notificacao_externa(supabase, caso_id, sistema_de_destino(decisao), prazo_externo)
 
 
 def _gravar_os_prazos(supabase, notificacao: dict[str, Any], decisao: dict[str, Any]) -> list[dict[str, Any]]:
     """Grava os vencimentos do caso e devolve as linhas gravadas."""
-    incidente_em = momento_do_incidente(notificacao["data_ocorrencia"], notificacao.get("hora_aproximada"))
     recebida_em = _instante(notificacao["criado_em"])
+    # Sem a data do ocorrido (a Ouvidoria marca "não informado", issue #2531),
+    # o prazo legal conta de quando o Núcleo soube.
+    incidente_em = (
+        momento_do_incidente(notificacao["data_ocorrencia"], notificacao.get("hora_aproximada"))
+        if notificacao.get("data_ocorrencia")
+        else recebida_em
+    )
     # A classificação é a linha da decisão gravada (DEFAULT now() da 188).
-    classificada_em = _instante(decisao["criado_em"]) if decisao.get("criado_em") else datetime.now(UTC)
+    classificada_em = _instante(decisao["criado_em"]) if decisao.get("criado_em") else relogio.agora()
     vencimentos = calcular(
         faixa=decisao.get("faixa"),
         natureza=decisao.get("natureza"),

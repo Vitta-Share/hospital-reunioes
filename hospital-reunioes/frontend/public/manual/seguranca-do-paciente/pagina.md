@@ -137,19 +137,23 @@ A transcrição anexada é apagada 30 dias depois de a ata ser assinada. Para um
 
 ## Notificar um incidente pelo QR, pelo endereço ou pelo botão do módulo
 
-1. Abra o formulário por uma das três portas: o QR do Núcleo, no cartaz ou no celular; o endereço da página, pelo ícone nos computadores do hospital; ou, com login, o botão **Notificar incidente**, no alto do grupo **NSP** do menu. Pelo QR e pelo endereço não precisa de login. Pelo botão, a identificação já vem com o seu nome e o seu e-mail.
-2. Na tela **O que aconteceu**, conte com as suas palavras, sem classificar nada. Não escreva o nome do paciente: se precisar, informe o **Leito ou atendimento**. Em **Fotos ou PDF**, anexe até 3 arquivos, somando menos de 9 MB. Clique em **Continuar**.
+1. Abra o formulário por uma das três portas: o QR do Núcleo, na tela dos computadores assistenciais, no cartaz ou no celular; o endereço da página, pelo ícone nos computadores do hospital; ou, com login, o botão **Notificar incidente**, no alto do grupo **NSP** do menu. Pelo QR e pelo endereço não precisa de login, e o formulário abre na trilha de notificação, em cinco telas curtas. Pelo botão do módulo, a identificação já vem com o seu nome e o seu e-mail, e o formulário segue em quatro telas, sem a primeira da trilha.
+2. Em **O que aconteceu**, toque no botão que mais parece com o que aconteceu: **Queda**, **Lesão de pele**, **Identificação do paciente**, **Medicamento**, **Infecção**, **Sangue e transfusão**, **Sonda, cateter ou dreno**, **Cirurgia**, **Dieta**, **Exame de laboratório**, **Choque, queimadura ou corte** ou **Outro**. Responda as duas ou três perguntas que aparecem para aquele botão. Se não viu ou não sabe, toque em **Não sei**. Medicamento, infecção e transfusão não têm perguntas: o botão mostra que o caso vai também para a Farmácia, a CCIH ou a Agência Transfusional. Clique em **Continuar**.
 
-   ![A primeira tela da notificação, com o relato](notificar-o-que-aconteceu.png)
+   ![A trilha do QR, com o botão Queda e as perguntas dele](notificar-trilha.png)
 
-3. Em **Onde e quando**, escolha o **Setor**, confira a **Data**, que já vem com o dia de hoje, e marque o **Turno**. A **Hora aproximada** é opcional.
-4. Em **O paciente foi atingido**, diga se o incidente chegou ao paciente. Se chegou com dano, ou se você não sabe, a tela pergunta também se foi grave ou se houve morte.
-5. Em **Identificação**, escolha **Com o meu nome** ou **Sem me identificar**. O nome aparece só para a Presidência do Núcleo e para o Diretor Executivo. Quem não se identifica não deixa nome nem contato.
-6. Clique em **Enviar notificação**. O protocolo aparece na hora, no formato NSP-2026-0042. Quem notificou sem se identificar recebe também um código de acompanhamento: anote ou copie, porque ele aparece só nessa tela e ninguém consegue recuperá-lo depois.
+3. Em **Conte o que aconteceu**, escreva com as suas palavras, em até 2.000 caracteres, sem o nome do paciente. Em **O incidente envolveu um paciente?**, escolha **Sim** ou **Não**. No Sim, preencha pelo menos um entre o **Nome do paciente**, o **Leito** e o **Atendimento**: esses campos ficam fora do relato e só a Presidência do Núcleo, quem investiga e quem tem Acesso pleno veem. Em **Fotos ou PDF**, anexe até 3 arquivos, somando menos de 9 MB. Clique em **Continuar**.
+
+   ![O relato e o paciente, em campos separados](notificar-relato-e-paciente.png)
+
+4. Em **Onde e quando**, escolha o **Setor** na lista. A **Data**, o **Turno** e a **Hora aproximada** já vêm com o momento de agora: mude se o incidente foi em outra hora.
+5. Em **O paciente foi atingido**, diga se o incidente chegou ao paciente. Se chegou com dano, ou se você não sabe, a tela pergunta também se foi grave ou se houve morte. Se quiser, conte em **O que foi feito na hora** o que a equipe fez logo depois.
+6. Em **Identificação**, escolha **Com o meu nome** ou **Sem me identificar**. O nome aparece só para a Presidência do Núcleo e para o Diretor Executivo. Quem não se identifica não deixa nome nem contato. Se a resposta escolhida na primeira tela é um evento que nunca deveria ocorrer, aparece o aviso **Prazo de 72 horas**, pedindo para enviar agora.
+7. Clique em **Enviar notificação**. O protocolo aparece na hora, no formato NSP-2026-0042, sem esperar o agente de triagem. Quem notificou sem se identificar recebe também um código de acompanhamento: anote ou copie, porque ele aparece só nessa tela e ninguém consegue recuperá-lo depois.
 
    ![O protocolo e o código de acompanhamento, logo depois do envio](notificar-protocolo.png)
 
-O rodapé de toda tela do formulário lembra que notificar não gera punição. Quando quem notifica marca que foi grave ou houve morte, a Presidência, o suplente, quem tem Acesso pleno e a Diretoria Executiva recebem um e-mail na hora, a qualquer dia e horário, com o protocolo e o setor, sem o relato. Quem se identificou e deixou um e-mail recebe a confirmação de recebimento com o protocolo. O QR e o endereço ficam em **Configuração**, na seção **QR e endereço da notificação**: o botão **Baixar o QR** baixa a imagem para o cartaz, e o botão **Copiar** copia o endereço para a TI criar o ícone nos computadores.
+Na trilha, o setor, a data, o plantão, o paciente (ou a resposta de que não envolveu paciente) e até onde o incidente chegou são obrigatórios: a tela não segue sem eles. O botão e as respostas da primeira tela já dão o tipo do Notivisa, e quem notifica não precisa conhecer a classificação. O rodapé de toda tela lembra que notificar não gera punição. Quando quem notifica marca que foi grave ou houve morte, a Presidência, o suplente, quem tem Acesso pleno e a Diretoria Executiva recebem um e-mail na hora, a qualquer dia e horário, com o protocolo e o setor, sem o relato. Quem se identificou e deixou um e-mail recebe a confirmação de recebimento com o protocolo. O QR e o endereço ficam em **Configuração**, na seção **QR e endereço da notificação**: o botão **Baixar o QR** baixa a imagem para o cartaz e para o papel de parede dos computadores, e o botão **Copiar** copia o endereço para a TI criar o ícone.
 
 ## Acompanhar uma notificação
 
@@ -185,17 +189,29 @@ O registro rápido é da Presidência e do membro com o Termo assinado, para o i
    ![A fila de triagem](fila-de-triagem.png)
 
 3. Clique no protocolo. A tela da triagem abre com o relato, as respostas de quem notificou e os anexos à esquerda.
-4. Enquanto o agente de triagem estiver desligado, toda notificação chega em **Classificar manualmente**, com os campos em branco. Preencha o **Assunto**, a **Natureza**, o **Grau de dano**, a **Categoria**, o **Incidente**, o **Evento que nunca deveria ocorrer**, o **Protocolo básico** e o **Canal**, e marque **IRAS** ou **Risco de imagem** quando for o caso. A **Faixa calculada** sai sozinha da natureza e do grau de dano. Em **Calculado pelo sistema**, a tela mostra quantas vezes a mesma categoria aconteceu no setor em 60 dias, a frequência, a prioridade e os casos parecidos.
+4. Enquanto o agente de triagem estiver desligado, toda notificação chega em **Classificar manualmente**, com os campos em branco. Preencha o **Assunto**, a **Natureza** e o **Grau de dano**. Em **Destino**, escolha **Notivisa, formulário do Núcleo**, **Farmácia, no VigiMed**, **CCIH, no Notivisa 1.0**, **Agência Transfusional, no Notivisa 1.0** ou **Nenhum, não é do Núcleo**. No Notivisa, escolha o **Tipo do Notivisa** e responda as perguntas da sublista dele, com as mesmas opções da tela da Anvisa. Depois preencha o **Incidente**, o **Evento que nunca deveria ocorrer**, o **Protocolo básico** e o **Canal**, e marque **IRAS** ou **Risco de imagem** quando for o caso. A **Faixa calculada** sai sozinha da natureza e do grau de dano. Em **Calculado pelo sistema**, a tela mostra quantas vezes o mesmo tipo do Notivisa aconteceu no setor em 60 dias, a frequência, a prioridade e os casos parecidos.
 
    ![A triagem de uma notificação que chegou para classificar manualmente](triagem-manual.png)
 
-5. Quando o caso pede conferência (faixa A ou B, relato que fala em morte, ou quem notificou marcou grave), o alto da tela mostra **Caso grave: confirme cada campo. O prazo legal já está correndo.** Marque a caixa **Conferi** de cada campo: a confirmação só libera com todas marcadas.
+5. Quando o caso pede conferência (faixa A ou B, relato que fala em morte, evento que nunca deveria ocorrer marcado como possível, ou quem notificou marcou grave), o alto da tela mostra **Caso grave: confirme cada campo. O prazo legal já está correndo.** Marque a caixa **Conferi** de cada campo: a confirmação só libera com todas marcadas.
 6. Clique em **Confirmar a classificação**. O caso passa a Classificada, ou a Em análise agregada quando é quase erro, circunstância de risco ou incidente sem dano.
 7. Clique em **Ver os prazos do caso**. Cada prazo do Regimento aparece com a data e a hora, e o alto mostra até quando notificar à vigilância sanitária: no VigiMed, quando é erro de medicação, e no NOTIVISA nos outros casos.
 
    ![Os prazos de um caso classificado](prazos-do-caso.png)
 
-Nas faixas A e B, a confirmação já programa a reunião de análise de evento na data-limite (7 dias úteis na faixa A, 15 na faixa B) e manda na hora o e-mail à Direção, sem o relato. Quem notificou com o nome e deixou um e-mail recebe o aviso de que a notificação está em análise. Faltando 24 horas para o fim do prazo de 72 horas de um caso da faixa A que ainda não foi notificado, a Presidência, o suplente e quem tem Acesso pleno recebem um e-mail urgente. Quando o agente for ligado, a tela mostra à direita a **Sugestão** dele: **Confirmar** aceita como veio, e **Ajustar** abre os campos para mudar o que discordar. Se a aprovação em lote estiver ligada, a fila ganha uma caixa de marcar nos casos sugeridos nas faixas D e E, e o botão **Confirmar em lote** confirma todos os marcados de uma vez.
+8. Na tela do caso, confira **Notificações parecidas**: o app aponta as notificações do mesmo dia ou do dia vizinho que batem em pelo menos dois entre o setor, o plantão, o paciente e o tipo, com o que bateu escrito ao lado. Se for o mesmo incidente, clique em **Juntar a este caso**, e a parecida vira um relato deste caso. **Usar como principal** faz o contrário: este caso vira um relato da parecida.
+
+   ![As notificações parecidas, com o que bateu em cada uma](mesmo-incidente.png)
+
+9. Em **Quem investiga**, marque em **Quem foi citado** cada pessoa que a notificação cita. Nas faixas C, D e E, o app sugere o titular do setor da ocorrência, ou o substituto quando o titular foi citado. Nas faixas A e B, a escolha é de uma pessoa só, entre a Presidência, a diretora médica e o diretor técnico, e o titular do setor colabora sem concluir. Confirme a sugestão ou troque em **Quem investiga**, e clique em **Designar**.
+
+   ![O quadro Quem investiga, com a sugestão do titular do setor](quem-investiga.png)
+
+Nas faixas A e B, a confirmação já programa a reunião de análise de evento na data-limite (7 dias úteis na faixa A, 15 na faixa B) e manda na hora o e-mail à Direção, sem o relato. Quem notificou com o nome e deixou um e-mail recebe o aviso de que a notificação está em análise. Faltando 24 horas para o fim do prazo de 72 horas de um caso da faixa A que ainda não foi notificado, a Presidência, o suplente e quem tem Acesso pleno recebem um e-mail urgente.
+
+Quando o agente for ligado, a tela mostra à direita a **Sugestão** dele, no tipo do Notivisa: **Confirmar** aceita como veio, e **Ajustar** abre os campos para mudar o que discordar. O evento que nunca deveria ocorrer marcado pelo agente como possível já conta as 72 horas: o alto da tela mostra quando vence esse prazo provisório, e a Presidência confirma ou descarta o evento em **Ajustar**, sempre com o **Motivo da decisão sobre o evento**. Se a aprovação em lote estiver ligada, a fila ganha uma caixa de marcar nos casos sugeridos nas faixas D e E, e o botão **Confirmar em lote** confirma todos os marcados de uma vez.
+
+Quem foi citado e a chefia direta dele não aparecem para investigar, e o app recusa a designação com o motivo. A designação também trava sem setor, data e paciente (ou a resposta de que não envolveu paciente): a tela mostra **Complete antes de designar** com o que falta. Quem investiga recebe um e-mail que só avisa da designação, com o link e nada do caso, e precisa de login no app. Vencido o prazo interno da investigação, a cobrança sobe um degrau por dia útil: quem investiga e o titular do setor, depois o substituto, o gestor, a Presidência e a Diretoria Executiva. Para pedir as seções 5 a 10 do Notivisa num caso que não é da faixa A, clique em **Pedir as seções 5 a 10**. No caso juntado a outro, **Desvincular** desfaz o vínculo; o caso principal mostra os relatos de todos e é o único que conta nos indicadores.
 
 ## Encaminhar uma notificação a outro canal
 
@@ -211,7 +227,55 @@ Nas faixas A e B, a confirmação já programa a reunião de análise de evento 
 
    ![Os encaminhamentos de um caso, com o Recebido do setor](encaminhamentos.png)
 
-O e-mail ao setor não traz o relato nem quem notificou, e o link dele vale uma vez só, por 30 dias. Sem o clique em 2 dias úteis, o e-mail é reenviado uma única vez. Se o setor está sem titular, o e-mail vai ao gestor e a Presidência é avisada; sem titular e sem gestor, o encaminhamento é recusado.
+7. Medicamento, infecção e transfusão não passam pelo **Encaminhar**: na triagem, escolha em **Destino** a **Farmácia, no VigiMed**, a **CCIH, no Notivisa 1.0** ou a **Agência Transfusional, no Notivisa 1.0** e confirme. O caso sai sozinho, na hora, num e-mail ao titular vigente do setor no cadastro de responsáveis da Ouvidoria (sem titular, ao gestor; sem ninguém cadastrado, à Presidência). O e-mail só avisa e leva o link.
+8. Quem responde pelo setor abre o link com o próprio login, notifica no sistema de destino e digita o número que ele deu em **Número da notificação no VigiMed** (ou no sistema da CCIH ou da hemovigilância). Depois clica em **Dar o ok**.
+
+   ![O ok da Farmácia, com o número do VigiMed](ok-da-notificacao-externa.png)
+
+9. Acompanhe em **Notificações**: cada caso encaminhado mostra o status, enviado, ok com o número ou atrasado.
+
+O e-mail da Segurança do Trabalho e da queixa técnica não traz o relato nem quem notificou, e o link dele vale uma vez só, por 30 dias. Sem o clique em 2 dias úteis, o e-mail é reenviado uma única vez. Se o setor está sem titular, o e-mail vai ao gestor e a Presidência é avisada; sem titular e sem gestor, o encaminhamento é recusado.
+
+Na Farmácia, na CCIH e na Agência Transfusional, o prazo é o prazo legal da notificação externa do caso. Sem o ok, a cobrança sobe pela escada da Ouvidoria: na véspera, lembrete ao titular e ao substituto; no vencimento, cobrança ao titular, ao substituto e ao gestor; dois dias úteis depois, aviso à Diretoria Executiva. A Agência Transfusional é terceirizada e não tem login no app: na transfusão, quem recebe o aviso e a cobrança é a Presidência, que pede o retorno à responsável da Agência e dá o ok com o número da hemovigilância.
+
+## Notificar na Anvisa pela Ficha do Notivisa
+
+1. No menu da esquerda, em **NSP**, clique em **Notificações** e depois em **A notificar na Anvisa**. A fila traz os casos que vão ao Notivisa, do prazo legal mais perto ao mais longe, com o protocolo, a faixa, o tipo e a data e a hora do prazo.
+
+   ![A fila A notificar na Anvisa, ordenada pelo prazo legal](fila-do-notivisa.png)
+
+2. Clique no caso. A **Ficha do Notivisa** abre com as seções do formulário do Núcleo, na mesma ordem e com as mesmas palavras da tela da Anvisa.
+3. Abra o Notivisa em outra aba. Para cada pergunta, escolha no Notivisa a opção que a ficha mostra, ou clique em **Copiar** e cole o texto, inclusive o relato. A ficha não traz o paciente: nem nome, nem leito, nem atendimento.
+
+   ![A Ficha do Notivisa, com a resposta de cada pergunta e o botão Copiar](ficha-do-notivisa.png)
+
+4. A pergunta obrigatória ainda sem resposta aparece com **Falta. Quem traz:** e quem deve trazê-la: a Triagem (tipo, sublista e grau do dano), a Ouvidoria (o dado que faltou no caso que veio de lá) ou quem investiga (as características do paciente, a unidade, a fase da assistência e as seções 5 a 10).
+5. Depois de enviar no Notivisa, cole em **Número do Notivisa** o número que ele deu e clique em **Gravar o número**. O caso sai da fila, e o número não se troca depois.
+
+Na faixa A, o Notivisa pede as seções 5 a 10 em até 60 dias do incidente. Quando a investigação termina, o caso volta à fila com a marca **Seções 5 a 10**, e a ficha já traz o que quem investiga marcou. Complete a notificação no Notivisa e clique em **Seções 5 a 10 enviadas**: o caso sai da fila. A fila e a ficha são da Presidência e de quem tem Acesso pleno.
+
+## Investigar um caso
+
+1. Quem é designado recebe um e-mail que só avisa da designação, com o link. Clique no link e entre com o seu login: a investigação abre só para quem foi designado ou colabora, e quem ainda não tem login recebe o acesso antes da designação.
+2. Leia o caso, o paciente e o **Roteiro do agente**: o que apurar, o que reunir, a primeira cronologia e os fatores a investigar. Logo abaixo vêm as **Perguntas de esclarecimento da triagem**, para responder com o prontuário. Com o agente fora do ar, a investigação abre sem o roteiro.
+
+   ![O roteiro do agente no alto da investigação](investigacao-roteiro.png)
+
+3. Em **Retorno da investigação**, preencha o **Paciente tirado do prontuário** (nome e atendimento), confirme ou corrija o **Tipo do Notivisa** e as perguntas da sublista, e responda o bloco do tipo: na queda, a escala de risco de queda e a pontuação; na lesão por pressão, o escore de Braden; no cateter com flebite, o grau da flebite.
+4. Escreva os **Fatores contribuintes** e a **Ação imediata**. Na faixa A, ou quando a Presidência pede, marque também pelo menos uma opção em cada uma das seções 5 a 10 do Notivisa.
+
+   ![O retorno em camadas, com o paciente, o tipo e o bloco da queda](investigacao-retorno.png)
+
+5. Clique em **Gravar rascunho** quantas vezes quiser. Quem colabora também grava, mas só quem foi designado conclui.
+6. Clique em **Concluir a investigação**. O agente revisa o retorno: suficiente, a investigação conclui. Insuficiente, a tela mostra **O agente achou o retorno insuficiente**, com os motivos, e pergunta **Quer corrigir antes de concluir?**. **Corrigir** volta ao retorno; **Concluir assim mesmo** conclui do jeito que está.
+
+   ![A revisão do agente, com os motivos e as duas saídas](revisao-do-agente.png)
+
+7. Na tela do caso, em **Quem investiga**, a Presidência vê a investigação concluída. Quando ela foi concluída depois do aviso, aparece **Concluída depois de aviso**, com os motivos do agente. Para pedir o que faltou, a Presidência escreve o **Motivo da devolução** e clica em **Devolver a investigação**: quem investiga recebe de volta, com o motivo no alto, corrige e conclui de novo.
+
+   ![A investigação concluída depois de aviso, com o Devolver](devolver-investigacao.png)
+
+O agente olha cinco pontos na revisão: pergunta do roteiro sem resposta, fator ou ação descritos de forma vaga, fator sem um fato que o sustente, dano moderado ou maior só com ações fracas (treinamento, orientação, aviso) e ação dirigida a uma pessoa em vez de ao sistema. Ele lê o caso e o retorno sem o paciente. Com o agente fora do ar, sem vaga no dia ou passando do tempo, a investigação conclui sem revisão, sem travar. Sem o que falta no retorno, o app não conclui e diz o que completar. Ao concluir, o tipo e a sublista corrigidos passam para a triagem e para a Ficha do Notivisa, e a cobrança para. A Presidência devolve uma vez só.
 
 ## Registrar a ausência da Presidência
 
@@ -248,6 +312,8 @@ O caso já classificado guarda os prazos do dia em que foi confirmado. Os **Praz
 4. Clique em **Registrar a decisão**. A decisão fica gravada com o nome de quem decidiu e o dia, e não muda depois.
 
 A Presidência lê a tela, mas quem decide é quem tem Acesso pleno. Ligar a aprovação em lote só é aceito com concordância de 90% ou mais nas últimas 4 semanas, nos casos das faixas D e E confirmados. Enquanto o agente estiver desligado, não há sugestão para comparar: a **Concordância do agente**, na Configuração, fica sem casos, e o aplicativo recusa ligar o lote.
+
+O agente nasce desligado. Antes de ligar, e a cada mudança no prompt ou na base, a Vitta roda o teste de aceite com os 144 casos da Diretoria, três vezes cada, já no tipo do Notivisa: a meta é acertar o tipo do Notivisa em pelo menos 85% dos casos, sem rebaixar nenhum caso das faixas A ou B e reconhecendo todo evento que nunca deveria ocorrer de confiança alta. Na recalibração e na concordância, a diferença entre o agente e a Presidência aparece no **Tipo do Notivisa**.
 
 ## O ciclo do membro
 
@@ -313,18 +379,29 @@ reenvio -> assinatura
 ## O ciclo da notificação
 
 ```fluxograma
-inicio notificacao 1,1: Notificação | Pelo QR, pelo endereço, pelo botão do módulo, pelo registro rápido ou vinda da Ouvidoria.
-passo protocolo 2,1: Protocolo na hora | Sai antes de qualquer triagem. Quem não se identificou recebe também o código de acompanhamento.
+inicio notificacao 1,1: Notificação | Pela trilha do QR ou do endereço, pelo botão do módulo, pelo registro rápido ou vinda da Ouvidoria.
+passo protocolo 2,1: Protocolo na hora | Sai antes de qualquer triagem, sem esperar o agente. Quem não se identificou recebe também o código de acompanhamento.
 decisao grave 3,1: Grave ou houve morte?
 passo alerta 3,2: Alerta por e-mail | Na hora, a qualquer dia e horário, para a Presidência, o suplente, o Acesso pleno e a Diretoria Executiva.
 passo fila 4,1: Fila de triagem | Enquanto o agente estiver desligado, a notificação chega para classificar manualmente.
 decisao encaminhar 5,1: Encaminhar?
 passo outro 5,2: Outro canal | Ouvidoria, Canal de Conduta, Segurança do Trabalho ou queixa técnica, com o mesmo protocolo.
 fim fora 6,2: Fora de escopo | O caso se encerra com uma orientação, que quem notificou vê no acompanhamento.
-passo triagem 6,1: Triagem da Presidência | Classifica, confere campo a campo no caso grave e confirma.
+passo triagem 6,1: Triagem da Presidência | Classifica no tipo do Notivisa, confere campo a campo no caso grave e confirma. O evento possível que nunca deveria ocorrer já conta as 72 horas.
 fim agregada 7,2: Em análise agregada | Quase erro, circunstância de risco ou incidente sem dano.
 passo classificada 7,1: Classificada | O caso ganha os prazos do Regimento e o prazo da notificação à vigilância sanitária.
-fim reuniao 8,1: Reunião de análise | Programada na data-limite, com o e-mail à Direção na hora.
+fim reuniao 7,3: Reunião de análise | Programada na data-limite, com o e-mail à Direção na hora.
+passo designacao 8,1: Designação de quem investiga | Pela faixa. Quem foi citado e a chefia direta dele ficam de fora, e a designação trava sem setor, data e paciente.
+passo ficha 8,2: A notificar na Anvisa | A Ficha do Notivisa, na ordem do formulário, com o Copiar. A Presidência grava o número.
+passo externa 8,3: Farmácia, CCIH ou Agência Transfusional | E-mail na hora ao titular do setor, que dá o ok com o número. Sem o ok, a cobrança sobe pela escada.
+passo investigacao 9,1: Investigação | Só com login. O roteiro do agente no alto e o retorno em camadas.
+fim notificada 9,2: Notificada na Anvisa | O caso sai da fila.
+fim okexterno 9,3: Ok com o número | O status aparece na lista de Notificações.
+decisao revisao 10,1: Revisão do agente: suficiente?
+passo aviso 10,2: Aviso de insuficiente | A tela mostra os motivos e pergunta se a pessoa quer corrigir.
+passo concluida 11,1: Investigação concluída | O tipo corrigido passa para a triagem e para a Ficha, e a cobrança para.
+decisao devolve 12,1: A Presidência devolve?
+fim investigado 13,1: Caso investigado
 notificacao -> protocolo
 protocolo -> grave
 grave -> alerta: sim
@@ -338,4 +415,19 @@ outro -> fila: com o Núcleo marcado
 triagem -> agregada: quase erro, risco ou sem dano
 triagem -> classificada: os demais
 classificada -> reuniao: faixa A ou B
+classificada -> designacao
+classificada -> ficha: vai ao Notivisa
+classificada -> externa: medicamento, infecção ou transfusão
+ficha -> notificada
+externa -> okexterno
+designacao -> investigacao
+investigacao -> revisao: concluir
+revisao -> concluida: sim
+revisao -> aviso: não
+aviso -> investigacao: corrigir
+aviso -> concluida: concluir assim mesmo
+concluida -> devolve
+concluida -> ficha: faixa A, com as seções 5 a 10
+devolve -> investigacao: sim, uma vez só
+devolve -> investigado: não
 ```

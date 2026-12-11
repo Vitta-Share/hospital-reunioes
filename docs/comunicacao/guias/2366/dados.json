@@ -1,0 +1,113 @@
+{
+  "issue": 2366,
+  "contexto": "Ouvidoria",
+  "titulo_aba": "Passo a passo: acertar o cadastro de responsáveis da Ouvidoria",
+  "descricao": "Como corrigir os e-mails do cadastro de responsáveis e criar a conta de quem ainda não tem, para o substituto e o gestor do setor verem a Ouvidoria no app.",
+  "estado": "Depende do hospital",
+  "selo": "Passo a passo · Ouvidoria",
+  "titulo": "Fazer o substituto e o gestor",
+  "destaque": "verem a Ouvidoria no app",
+  "resumo": "O app reconhece o responsável do setor pelo e-mail. No cadastro de responsáveis, 10 linhas têm um e-mail diferente do login da pessoa e 5 pessoas não têm conta, e para elas a Ouvidoria nem aparece no menu. A lista com os nomes está com você, fora da internet, então só você ou o ouvidor conseguem acertar.",
+  "numeros": [
+    {
+      "valor": "6",
+      "rotulo": "passos"
+    },
+    {
+      "valor": "15",
+      "rotulo": "pessoas na sua lista"
+    },
+    {
+      "valor": "30 min",
+      "rotulo": "do seu tempo, mais ou menos"
+    }
+  ],
+  "quem": [
+    {
+      "nome": "Você",
+      "faz": "Decide quem ganha conta e acerta o cadastro, ou passa a lista para o ouvidor fazer."
+    },
+    {
+      "nome": "O ouvidor",
+      "faz": "Pode fazer os passos no seu lugar, com a mesma lista."
+    },
+    {
+      "nome": "Um substituto e um gestor da lista",
+      "faz": "Entram no app no fim, para provar que a Ouvidoria aparece."
+    },
+    {
+      "nome": "O agente",
+      "faz": "Confere o que você contar no card e fecha quando estiver pronto."
+    }
+  ],
+  "passos": [
+    {
+      "titulo": "Decida quem ganha conta",
+      "texto": [
+        "Pegue a sua lista das 15 pessoas. Cinco delas não têm conta no app.",
+        "Para cada uma dessas cinco, escolha: criar a conta, ou deixar que ela responda só pelo link que chega por e-mail.",
+        "Quem é substituto ou gestor deve ganhar conta. É essa pessoa que precisa ver a fila do setor no app."
+      ]
+    },
+    {
+      "titulo": "Abra a tela de Usuários",
+      "texto": [
+        "Clique no botão abaixo. Se pedir login, entre com o seu de sempre.",
+        "A tela de Responsáveis você abre no passo 4."
+      ],
+      "abrir": {
+        "rotulo": "Abrir Usuários",
+        "url": "https://app.hospitalsaomatheus.cloud/admin/usuarios"
+      },
+      "ver": "A lista de pessoas do app, com o botão [[Novo Usuário]] no alto."
+    },
+    {
+      "titulo": "Crie a conta de quem não tem",
+      "texto": [
+        "Na aba Usuários, clique em [[Novo Usuário]].",
+        "Preencha o nome e o e-mail do hospital da pessoa. Complete os outros campos que a tela pede, como setor e cargo.",
+        "Salve. Repita para cada pessoa que você decidiu, no passo 1, que ganha conta."
+      ],
+      "ver": "A pessoa aparece na lista de Usuários."
+    },
+    {
+      "titulo": "Encerre a linha com o e-mail errado",
+      "texto": [
+        "Clique no botão abaixo para abrir Responsáveis. Ache a linha da primeira pessoa da lista, no setor dela.",
+        "Clique em [[Encerrar vigência hoje]] nessa linha.",
+        "Faça isso também para a linha antiga de quem acabou de ganhar conta, se ela já estava cadastrada."
+      ],
+      "ver": "A linha passa a mostrar a vigência terminando hoje.",
+      "abrir": {
+        "rotulo": "Abrir Responsáveis",
+        "url": "https://app.hospitalsaomatheus.cloud/ouvidoria/responsaveis"
+      }
+    },
+    {
+      "titulo": "Cadastre de novo, escolhendo pela lista",
+      "texto": [
+        "Ainda em Responsáveis, vá até Cadastrar responsável.",
+        "Escolha o mesmo setor e o mesmo papel de antes: titular, substituto ou gestor.",
+        "No campo [[Escolha entre os usuários do app ou digite abaixo]], escolha a pessoa. O nome e o e-mail se preenchem sozinhos, já com o e-mail do login.",
+        "Em Início da vigência, ponha a data de amanhã. A linha antiga vale até o fim de hoje, e o app não aceita dois titulares nem dois gestores no mesmo dia.",
+        "Clique em [[Cadastrar]]. Volte ao passo 4 com a próxima pessoa até acabar a lista."
+      ],
+      "ver": "A pessoa aparece no setor, com a vigência começando amanhã e sem aviso nenhum."
+    },
+    {
+      "titulo": "Se aparecer o aviso de e-mail sem login",
+      "texto": [
+        "Se surgir o aviso [[Nenhum usuário do app tem este e-mail]], o e-mail não bate com nenhuma conta. Essa pessoa não veria a Ouvidoria no app.",
+        "Volte ao campo de escolha e pegue a pessoa pela lista.",
+        "Use [[Cadastrar mesmo assim]] só para quem você decidiu, no passo 1, que responde apenas pelo link do e-mail."
+      ],
+      "ver": "O cadastro entra sem o aviso, ou com o aviso só para quem fica no link."
+    }
+  ],
+  "acabou": [
+    "Em Responsáveis, nenhuma linha vigente tem e-mail sem login, fora as pessoas que você deixou só no link.",
+    "No dia seguinte, um substituto e um gestor da lista entram no app e veem a Ouvidoria no menu.",
+    "Na fila deles aparece o caso do setor: com [[Responder]] quando o caso espera a área, e com [[Ver caso]] quando já saiu dela."
+  ],
+  "ajuda": "Travou ou a tela mostrou algo diferente daqui? Comente no card o que apareceu, sem nome nem e-mail de ninguém. O agente confere no app e diz o que fazer. Quando tudo estiver certo, comente \"feito\" e feche o card."
+}

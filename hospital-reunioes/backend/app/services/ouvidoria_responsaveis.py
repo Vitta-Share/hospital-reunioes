@@ -29,11 +29,10 @@ CADEIA_DE_ACIONAMENTO = (TITULAR, GESTOR)
 # destinatário; o gestor e a Diretoria entram nos degraus seguintes (#318).
 CADEIA_DE_COBRANCA = (TITULAR, SUBSTITUTO)
 
-# Os degraus restantes da escada (PRD #318, issue #336). A véspera fala só com
-# o titular: avisar o substituto de um prazo que ainda não venceu gastaria a
-# atenção de quem só entra na ausência dele. O degrau seguinte é do gestor da
-# área; sem gestor cadastrado, quem chama sobe direto à Diretoria.
-CADEIA_DA_VESPERA = (TITULAR,)
+# Os degraus restantes da escada (PRD #318, issue #336, ADR 0121). A véspera
+# fala com titular e substituto: o diretor pediu que quem cobre a ausência do
+# titular saiba do prazo antes do estouro (issue #2368).
+CADEIA_DA_VESPERA = (TITULAR, SUBSTITUTO)
 CADEIA_DO_GESTOR = (GESTOR,)
 
 

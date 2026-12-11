@@ -22,6 +22,7 @@ import {
   ArchiveRestore,
   CalendarDays,
   CheckCircle2,
+  Eye,
   FileText,
   MoreHorizontal,
   Replace,
@@ -415,6 +416,17 @@ function LinhaDaFila({
           >
             <Send className="w-3.5 h-3.5" />
             Responder
+          </Link>
+        ) : !podeAbrirDossie && m.abre_tela_do_responsavel ? (
+          // O histórico do setor (issue #2366, ADR 0099, decisão 2): o caso
+          // que já saiu da área abre a mesma Tela do responsável, só para
+          // leitura. Quem decide é o servidor, pelo recorte da porta do login.
+          <Link
+            href={`/ouvidoria/responder/${m.id}`}
+            className={`inline-flex w-full md:w-auto items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wide bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors ${ALTURA_DE_TOQUE}`}
+          >
+            <Eye className="w-3.5 h-3.5" />
+            Ver caso
           </Link>
         ) : podeAbrirDossie && (
           // No celular as ações tomam a largura toda (issue #496, RN-75).

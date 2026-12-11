@@ -12,7 +12,7 @@ import logging
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 
-from app.services.pendencia_service import _e_conflito_unicidade
+from app.services.acesso_a_dados import e_conflito
 from app.services.pendencias_consulta import FUSO, as_data, hoje_em_brasilia
 from app.services.quadro_classificacao import ROTINA, frequencia_da_linha, tipo_da_linha
 from app.services.rotina_ciclo import (
@@ -79,7 +79,7 @@ def nascer_rotinas(
             criadas += 1
         except Exception as e:
             # Dois envios ao mesmo tempo: o outro já criou esta Rotina.
-            if not _e_conflito_unicidade(e):
+            if not e_conflito(e):
                 raise
     if criadas:
         logger.info("[Rotina] %s Rotina(s) nasceram da Reunião %s", criadas, id_reuniao)
@@ -249,7 +249,7 @@ def marcar(
     try:
         gravada = supabase.table("rotina_verificacoes").insert(verificacao).execute().data or [verificacao]
     except Exception as e:
-        if _e_conflito_unicidade(e):
+        if e_conflito(e):
             raise JaMarcada("Esse ciclo já foi marcado.") from e
         raise
     return gravada[0]

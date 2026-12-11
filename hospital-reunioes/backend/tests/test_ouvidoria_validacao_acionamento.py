@@ -26,11 +26,14 @@ from slowapi.errors import RateLimitExceeded
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from email_apoio import instalar_transporte_falso
+from relogio_apoio import parar as parar_relogio  # noqa: E402
+
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.limiter import limiter  # noqa: E402
 from app.middleware.request_context import RequestContextMiddleware  # noqa: E402
 from app.routers import ouvidoria as ouvidoria_router  # noqa: E402
-from app.services import ouvidoria_notificacoes, ouvidoria_prorrogacao  # noqa: E402
+from app.services import fila_de_avisos, ouvidoria_notificacoes, ouvidoria_prorrogacao  # noqa: E402
 
 OUVIDOR = {"id": "P10", "nome_completo": "Marta Ouvidora", "access_profile": None, "perfil_ouvidoria": "ouvidor"}
 DIRETORIA = {
@@ -76,7 +79,7 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
-def _nunca_envia_email_de_verdade(monkeypatch):
+def _nunca_envia_email_de_verdade(monkeypatch, transporte_falso):
     """O pytest do backend carrega o .env real (Resend de produção). Todo teste
     deste arquivo passa pelo mock, mesmo os que não olham o email."""
     enviados: list[dict] = []
@@ -92,7 +95,7 @@ def _nunca_envia_email_de_verdade(monkeypatch):
         )
         return True
 
-    monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 
@@ -388,7 +391,7 @@ def _client(
         return participante
 
     monkeypatch.setattr(ouvidoria_router, "get_participante_for_user", _fake_participante)
-    monkeypatch.setattr(ouvidoria_router, "agora_utc", lambda: agora)
+    parar_relogio(monkeypatch, lambda: agora)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "email": "u@hsm.br"}
     app.dependency_overrides[get_supabase_client] = lambda: supabase
     return TestClient(app), supabase
@@ -973,24 +976,52 @@ class TestJanelaComercial:
         assert len(_nunca_envia_email_de_verdade) == 1
 
 
-class TestRetentativa:
-    """Sexto critério de aceite: falha do Resend não perde a notificação, e a
-    terceira falha vira alerta ao admin técnico."""
+_SERVICOS = os.path.join(os.path.dirname(__file__), "..", "app", "services")
+_DESPACHO_PROPRIO = re.compile(
+    r"^def _?reivindicar\(|^def proxima_tentativa\(|^def alertar_admin_tecnico\(|\bproxima_tentativa\(",
+    re.MULTILINE,
+)
 
-    def _com_provedor_fora(self, monkeypatch):
-        tentativas: list[str] = []
 
-        def _recusa(destinatario, _assunto, _html, _texto):
-            tentativas.append(destinatario)
-            return False
+def _despacha_por_conta(arquivo: str) -> bool:
+    with open(os.path.join(_SERVICOS, arquivo), encoding="utf-8") as fonte:
+        return bool(_DESPACHO_PROPRIO.search(fonte.read()))
 
-        monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _recusa)
-        return tentativas
 
-    def test_falha_devolve_a_notificacao_para_a_fila_com_espera(self, monkeypatch):
-        """Instabilidade do provedor não pode sumir com a cobrança: ela volta
-        para a fila, com espera, e o job tenta de novo."""
-        self._com_provedor_fora(monkeypatch)
+class TestDespachoPelaFila:
+    """A Ouvidoria só monta o aviso; quem reivindica, envia, agenda a próxima
+    tentativa e avisa o admin é a Fila de avisos (issue #2499), testada em
+    `test_fila_de_avisos.py`."""
+
+    def test_o_detector_acha_quem_despacha_por_conta(self):
+        """Piso do detector: a Fila reivindica e agenda a próxima tentativa."""
+        assert _despacha_por_conta("fila_de_avisos.py")
+
+    def test_a_ouvidoria_nao_reivindica_nem_agenda_nem_alerta_por_conta(self):
+        """Nenhum `_reivindicar`, `proxima_tentativa` nem alerta próprio na
+        Ouvidoria (issue #2499)."""
+        assert not _despacha_por_conta("ouvidoria_notificacoes.py")
+
+    def test_o_acionamento_sai_pela_fila_de_avisos(self, monkeypatch, _nunca_envia_email_de_verdade):
+        despachadas: list[str] = []
+        despachar = fila_de_avisos.despachar
+
+        def _espia(supabase, tabela, linha, agora, **kwargs):
+            despachadas.append(tabela.nome)
+            return despachar(supabase, tabela, linha, agora, **kwargs)
+
+        monkeypatch.setattr(fila_de_avisos, "despachar", _espia)
+        client, supabase = _client(monkeypatch, OUVIDOR)
+
+        client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json=VALIDACAO)
+
+        assert despachadas == ["ouvidoria_notificacoes"]
+        assert [e["destinatario"] for e in _nunca_envia_email_de_verdade] == ["carlos@hsm.br"]
+        assert supabase.tabelas["ouvidoria_notificacoes"][0]["status"] == "enviada"
+
+    def test_o_provedor_fora_deixa_a_notificacao_na_fila(self, monkeypatch):
+        """A recusa volta para a fila do jeito da Fila: agendada, com espera."""
+        instalar_transporte_falso(monkeypatch).responde(False)
         client, supabase = _client(monkeypatch, OUVIDOR)
 
         client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json=VALIDACAO)
@@ -998,46 +1029,7 @@ class TestRetentativa:
         pendente = supabase.tabelas["ouvidoria_notificacoes"][0]
         assert pendente["status"] == "agendada"
         assert pendente["tentativas"] == 1
-        assert pendente["enviar_a_partir_de"] > DENTRO_DO_EXPEDIENTE.isoformat()
-        assert pendente["ultimo_erro"]
-
-    def test_a_espera_cresce_a_cada_falha(self, monkeypatch):
-        """Backoff: insistir no mesmo minuto contra um provedor fora do ar só
-        gasta tentativa."""
-        primeira = ouvidoria_notificacoes.proxima_tentativa(DENTRO_DO_EXPEDIENTE, 1)
-        segunda = ouvidoria_notificacoes.proxima_tentativa(DENTRO_DO_EXPEDIENTE, 2)
-
-        assert primeira is not None and segunda is not None
-        assert segunda > primeira
-
-    def test_tres_falhas_marcam_a_notificacao_e_alertam_o_admin_tecnico(self, monkeypatch):
-        """Depois de três tentativas o problema é de infraestrutura, e quem
-        conserta é o admin técnico do app."""
-        tentativas = self._com_provedor_fora(monkeypatch)
-        client, supabase = _client(monkeypatch, OUVIDOR)
-        client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json=VALIDACAO)
-        pendente = supabase.tabelas["ouvidoria_notificacoes"][0]
-        supabase.tabelas["participantes"][1]["access_profile"] = "super_admin"
-
-        for minuto in (10, 40):
-            depois = DENTRO_DO_EXPEDIENTE + dt.timedelta(minutes=minuto)
-            ouvidoria_notificacoes.despachar(supabase, dict(pendente), depois, frozenset())
-            pendente = supabase.tabelas["ouvidoria_notificacoes"][0]
-
-        assert pendente["status"] == "falha"
-        assert pendente["tentativas"] == 3
-        assert "admin@hsm.br" in tentativas, "O admin técnico precisa saber que a cobrança não saiu"
-
-    def test_antes_da_terceira_falha_o_admin_tecnico_nao_e_incomodado(self, monkeypatch):
-        """Alerta que sai na primeira instabilidade vira ruído e deixa de ser
-        lido justo quando importa."""
-        tentativas = self._com_provedor_fora(monkeypatch)
-        client, supabase = _client(monkeypatch, OUVIDOR)
-        supabase.tabelas["participantes"][1]["access_profile"] = "super_admin"
-
-        client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json=VALIDACAO)
-
-        assert "admin@hsm.br" not in tentativas
+        assert pendente["ultimo_erro"] == "O provedor de email recusou a mensagem"
 
 
 NOVO_RESPONSAVEL = {
@@ -1658,91 +1650,6 @@ class TestFalhaDoAcionamentoNaoPassaEmSilencio:
         assert supabase.tabelas["ouvidoria_protocolos"][0]["dados_incompletos"] is True
 
 
-class _SupabaseComMarcacaoQuebrada(_SupabaseFake):
-    """PostgREST instável: aceita a leitura e o claim, e recusa o UPDATE que
-    marca a notificação como enviada."""
-
-    def table(self, nome: str):
-        tabela = super().table(nome)
-        if nome != "ouvidoria_notificacoes":
-            return tabela
-        update_original = tabela.update
-
-        def _update(payload: dict):
-            if payload.get("status") == ouvidoria_notificacoes.ENVIADA:
-                raise APIError({"message": "canceling statement due to statement timeout", "code": "57014"})
-            return update_original(payload)
-
-        tabela.update = _update
-        return tabela
-
-
-class TestNotificacaoEmVoo:
-    """A mesma cobrança não pode sair duas vezes. O job roda de 10 em 10
-    minutos e não sabe que um request está no meio de uma chamada ao Resend."""
-
-    def _registrar(self, supabase) -> dict:
-        # O acionamento nasce com o caso JÁ na área, e aqui a linha é registrada
-        # à mão, sem passar pela validação. Desde a issue #707 isso importa: o
-        # despacho só emite link do portal para quem responde pelo setor que
-        # está com o caso, e o dublê precisa dizer qual é esse setor.
-        supabase.tabelas["ouvidoria_protocolos"][0]["setor"] = "Recepcao"
-        supabase.tabelas["ouvidoria_protocolos"][0]["status"] = "aguardando_area"
-        registro = ouvidoria_notificacoes.registrar(
-            supabase,
-            manifestacao_id="uuid-7",
-            gatilho=ouvidoria_notificacoes.GATILHO_NOVA_DEMANDA,
-            destinatario_nome="Carlos Titular",
-            destinatario_email="carlos@hsm.br",
-            papel_destinatario="titular",
-            enviar_a_partir_de=DENTRO_DO_EXPEDIENTE,
-        )
-        assert registro is not None
-        return registro
-
-    def test_job_nao_pega_notificacao_que_ja_esta_em_envio(self, monkeypatch):
-        """Durante a chamada ao provedor a linha está reivindicada, e a
-        varredura da fila passa por ela sem tocar."""
-        supabase = _SupabaseFake()
-        registro = self._registrar(supabase)
-        enviados: list[str] = []
-
-        def _envia_enquanto_o_cron_varre(destinatario, _assunto, _html, _texto):
-            enviados.append(destinatario)
-            if len(enviados) == 1:
-                ouvidoria_notificacoes.despachar_pendentes(supabase, DENTRO_DO_EXPEDIENTE, frozenset())
-            return True
-
-        monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _envia_enquanto_o_cron_varre)
-
-        ouvidoria_notificacoes.despachar(supabase, registro, DENTRO_DO_EXPEDIENTE, frozenset())
-
-        assert enviados == ["carlos@hsm.br"], "O setor recebeu a mesma cobrança duas vezes"
-        assert supabase.tabelas["ouvidoria_notificacoes"][0]["status"] == "enviada"
-
-    def test_falha_ao_marcar_enviada_nao_devolve_a_linha_para_a_fila(self, monkeypatch):
-        """Resend aceitou e o UPDATE caiu: a linha fica em envio, não volta a
-        `agendada`. Reenviar vira decisão do ouvidor, não do job."""
-        supabase = _SupabaseComMarcacaoQuebrada()
-        registro = self._registrar(supabase)
-        enviados: list[str] = []
-
-        def _envia(destinatario, _assunto, _html, _texto):
-            enviados.append(destinatario)
-            return True
-
-        monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", _envia)
-
-        ouvidoria_notificacoes.despachar(supabase, registro, DENTRO_DO_EXPEDIENTE, frozenset())
-        linha = supabase.tabelas["ouvidoria_notificacoes"][0]
-        assert linha["status"] == ouvidoria_notificacoes.ENVIANDO
-
-        depois = DENTRO_DO_EXPEDIENTE + dt.timedelta(minutes=10)
-        ouvidoria_notificacoes.despachar_pendentes(supabase, depois, frozenset())
-
-        assert enviados == ["carlos@hsm.br"], "A linha travada virou reenvio automático"
-
-
 class TestMigration:
     """Tabela nova nasce com RLS default-deny (padrão da casa: 009/041/051/063
     a 066) e a migration é reaplicável sem quebrar."""
@@ -2057,12 +1964,12 @@ class TestCobrancaDoSetorPelaFila:
         assert movimentos[0]["estado_anterior"] == movimentos[0]["estado_novo"] == "aguardando_area"
         assert movimentos[0]["autor_nome"] == "Marta Ouvidora"
 
-    def test_a_trilha_nao_afirma_entrega_que_o_provedor_recusou(self, monkeypatch):
+    def test_a_trilha_nao_afirma_entrega_que_o_provedor_recusou(self, monkeypatch, transporte_falso):
         """Provedor que recusou na hora não virou cobrança recebida: a linha do
         tempo diz que a cobrança ficou na fila, e a resposta diz `entregue`
         falso para a tela não prometer o que não saiu."""
         client, supabase = self._acionado(monkeypatch)
-        monkeypatch.setattr(ouvidoria_notificacoes, "_enviar_email", lambda *_a, **_kw: False)
+        transporte_falso.responde(False)
 
         r = client.post("/api/ouvidoria/manifestacoes/uuid-7/cobrar-setor")
 
@@ -2481,3 +2388,96 @@ class TestCobrancaEmCasoApagado:
 
         assert resposta.status_code == 201, resposta.text
         assert len(supabase.tabelas["ouvidoria_setor_tokens"]) > tokens_antes
+
+
+class TestCriticoAcionaOsTresResponsaveis:
+    """Issue #2368, ADR 0121: o caso crítico validado vai na hora a titular,
+    substituto e gestor vigentes, cada um com o próprio link. Os outros casos
+    continuam indo só ao titular."""
+
+    TRES = [
+        _responsavel("titular", nome="Carlos Titular", email="carlos@hsm.br"),
+        _responsavel("substituto", nome="Sara Substituta", email="sara@hsm.br"),
+        _responsavel("gestor", nome="Regina Gestora", email="regina@hsm.br"),
+    ]
+
+    def _nova_demanda(self, supabase) -> list[tuple[str, str]]:
+        return [
+            (n["destinatario_email"], n["papel_destinatario"])
+            for n in supabase.tabelas["ouvidoria_notificacoes"]
+            if n["gatilho"] == "nova_demanda"
+        ]
+
+    def test_critico_aciona_titular_substituto_e_gestor_cada_um_com_link(
+        self, monkeypatch, _nunca_envia_email_de_verdade
+    ):
+        client, supabase = _client(monkeypatch, OUVIDOR, _SupabaseFake(responsaveis=list(self.TRES)))
+
+        r = client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json={**VALIDACAO, "gravidade": "critico"})
+
+        assert r.status_code == 200, r.text
+        assert self._nova_demanda(supabase) == [
+            ("carlos@hsm.br", "titular"),
+            ("sara@hsm.br", "substituto"),
+            ("regina@hsm.br", "gestor"),
+        ]
+        tokens = supabase.tabelas["ouvidoria_setor_tokens"]
+        assert sorted(t["destinatario_email"] for t in tokens) == ["carlos@hsm.br", "regina@hsm.br", "sara@hsm.br"]
+        assert len({t["token_hash"] for t in tokens}) == 3
+        enviados = [e for e in _nunca_envia_email_de_verdade if "/ouvidoria-setor/" in e["html"]]
+        assert sorted(e["destinatario"] for e in enviados) == ["carlos@hsm.br", "regina@hsm.br", "sara@hsm.br"]
+
+    def test_critico_fora_do_expediente_sai_na_hora_para_os_tres(self, monkeypatch, _nunca_envia_email_de_verdade):
+        client, supabase = _client(
+            monkeypatch, OUVIDOR, _SupabaseFake(responsaveis=list(self.TRES)), agora=FORA_DO_EXPEDIENTE
+        )
+
+        client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json={**VALIDACAO, "gravidade": "critico"})
+
+        destinatarios = {e["destinatario"] for e in _nunca_envia_email_de_verdade}
+        assert {"carlos@hsm.br", "sara@hsm.br", "regina@hsm.br"} <= destinatarios
+
+    def test_a_primeira_resposta_consome_os_links_dos_tres(self, monkeypatch, _nunca_envia_email_de_verdade):
+        """Não há resposta dupla (ADR 0099, decisão 6): quem age primeiro, pelo
+        app ou pelo link, consome os links vivos do caso, os três de uma vez."""
+        from app.services import ouvidoria_setor_tokens
+
+        client, supabase = _client(monkeypatch, OUVIDOR, _SupabaseFake(responsaveis=list(self.TRES)))
+        client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json={**VALIDACAO, "gravidade": "critico"})
+
+        assert ouvidoria_setor_tokens.consumir_os_vivos(supabase, "uuid-7", DENTRO_DO_EXPEDIENTE) is True
+
+        tokens = supabase.tabelas["ouvidoria_setor_tokens"]
+        assert len(tokens) == 3
+        assert all(t["usado_em"] for t in tokens)
+
+    def test_pessoa_com_dois_papeis_recebe_um_acionamento_so(self, monkeypatch, _nunca_envia_email_de_verdade):
+        responsaveis = [
+            _responsavel("titular", nome="Carlos Titular", email="carlos@hsm.br"),
+            _responsavel("substituto", nome="Sara Substituta", email="sara@hsm.br"),
+            _responsavel("gestor", nome="Carlos Titular", email="Carlos@hsm.br"),
+        ]
+        client, supabase = _client(monkeypatch, OUVIDOR, _SupabaseFake(responsaveis=responsaveis))
+
+        client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json={**VALIDACAO, "gravidade": "critico"})
+
+        assert self._nova_demanda(supabase) == [("carlos@hsm.br", "titular"), ("sara@hsm.br", "substituto")]
+
+    def test_caso_alto_continua_indo_so_ao_titular(self, monkeypatch, _nunca_envia_email_de_verdade):
+        """O alto no acionamento direto é decisão em aberto do diretor: fica
+        como está."""
+        client, supabase = _client(monkeypatch, OUVIDOR, _SupabaseFake(responsaveis=list(self.TRES)))
+
+        client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json={**VALIDACAO, "gravidade": "alto"})
+
+        assert self._nova_demanda(supabase) == [("carlos@hsm.br", "titular")]
+
+    def test_critico_sem_titular_aciona_gestor_e_substituto(self, monkeypatch, _nunca_envia_email_de_verdade):
+        """Sem titular o acionamento cai no gestor, com o alerta de setor sem
+        titular à Diretoria, como sempre; no crítico o substituto vai junto."""
+        responsaveis = [self.TRES[1], self.TRES[2]]
+        client, supabase = _client(monkeypatch, OUVIDOR, _SupabaseFake(responsaveis=responsaveis))
+
+        client.post("/api/ouvidoria/manifestacoes/uuid-7/validar", json={**VALIDACAO, "gravidade": "critico"})
+
+        assert self._nova_demanda(supabase) == [("regina@hsm.br", "gestor"), ("sara@hsm.br", "substituto")]

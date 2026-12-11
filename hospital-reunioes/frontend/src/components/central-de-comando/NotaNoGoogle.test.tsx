@@ -90,6 +90,7 @@ function medida(parcial: Partial<NotaNoGooglePayload["reputacao"]> = {}): NotaNo
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("a lente da nota no Google", () => {
@@ -297,4 +298,36 @@ describe("o teste do convite ao Google (issue #1625)", () => {
 
     expect(await screen.findByText(/O convite ao Google está desligado/)).toBeTruthy();
   });
+
+  it("no visual novo, em 390 px, a tabela vira cartões e não rola de lado (issue #2414)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(390);
+    servidor(comConvite());
+
+    render(<NotaNoGoogle />);
+
+    const cartoes = await screen.findByRole("list", { name: "Convites ao Google por ponto" });
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(within(cartoes).getAllByRole("listitem").map((cartao) => cartao.textContent)).toEqual([
+      "PontoEmergência adultaConvites4Cliques2Taxa de clique50%",
+      "PontoCentro médicoConvites0Cliques0Taxa de cliqueSem convite",
+      "PontoTotalConvites4Cliques2Taxa de clique50%",
+    ]);
+    expect(screen.getByText(/A taxa de clique é quantos dos convites exibidos/)).toBeTruthy();
+    expect(document.querySelector(".overflow-x-auto")).toBeNull();
+  });
 });
+
+/** A tela com a largura dada: o `matchMedia` que o jsdom não tem, dublado. */
+function naLargura(largura: number) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((consulta: string) => {
+      const maximo = /max-width:\s*(\d+(?:\.\d+)?)px/.exec(consulta);
+      const minimo = /min-width:\s*(\d+(?:\.\d+)?)px/.exec(consulta);
+      const matches =
+        (maximo ? largura <= Number(maximo[1]) : true) && (minimo ? largura >= Number(minimo[1]) : true);
+      return { matches, media: consulta, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    }),
+  );
+}

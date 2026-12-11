@@ -19,7 +19,7 @@ from typing import Any
 
 import pdfplumber
 import pytest
-from anthropic_apoio import resposta_de_texto
+from anthropic_apoio import FALHAS_DO_AGENTE, derrubar_o_agente, resposta_de_texto
 from conduta_apoio import Banco
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -29,14 +29,17 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from app.config import settings  # noqa: E402
 from app.dependencies import get_current_user, get_supabase_client  # noqa: E402
 from app.routers import conduta_comite, conduta_depoimentos  # noqa: E402
-from app.services import clicksign_service  # noqa: E402
+from app.services import (  # noqa: E402
+    agente_de_texto,
+    clicksign_service,
+    relogio,  # noqa: E402
+)
 from app.services.conduta import assinaturas, casos, cifra, relatorio  # noqa: E402
-from app.services.conduta.acesso import hoje_em_sao_paulo  # noqa: E402
 from app.services.conhecimento import CONHECIMENTO_DIR  # noqa: E402
 from app.services.seguranca_do_paciente.termo import gerar_pdf_do_termo  # noqa: E402
 
 BASE = "/api/comite-de-conduta"
-HOJE = hoje_em_sao_paulo()
+HOJE = relogio.hoje()
 COMITE = {"id": "col-conduta", "slug": "conduta", "nome": "Comitê de Conduta"}
 COORDENACAO, MEMBRO, APURADOR, APURADORA, DE_FORA = "COORD", "MEMB", "APUR1", "APUR2", "FORA"
 NOMES = {
@@ -70,6 +73,7 @@ UMA_PAGINA = relatorio.TAMANHO_DA_PAGINA
 @pytest.fixture(autouse=True)
 def _chave(monkeypatch):
     monkeypatch.setattr(settings, "conduta_chave_cifra", base64.b64encode(secrets.token_bytes(32)).decode())
+    monkeypatch.setattr(settings, "clicksign_pasta_conduta", "pasta-do-comite")
     monkeypatch.setattr(settings, "anthropic_api_key", "chave-de-teste")
 
 
@@ -99,7 +103,7 @@ class Modelo:
 @pytest.fixture
 def modelo(monkeypatch) -> Modelo:
     falso = Modelo()
-    monkeypatch.setattr(relatorio, "_cliente_do_agente_da_apuracao", lambda: falso)
+    monkeypatch.setattr(agente_de_texto, "_cliente", lambda tempo_limite: falso)
     return falso
 
 
@@ -259,6 +263,20 @@ class TestRelatorioDeUmClique:
         assert "uma página" in resposta.json()["detail"]
         assert comite.abrir(MEMBRO, caso)["relatorio"] is None
 
+    @pytest.mark.parametrize("falha", FALHAS_DO_AGENTE)
+    def test_o_agente_fora_do_ar_da_a_mesma_frase_e_nao_grava_nada(self, comite, modelo, monkeypatch, falha):
+        caso = comite.caso()
+        derrubar_o_agente(monkeypatch, falha)
+
+        resposta = comite.gerar(MEMBRO, caso)
+
+        assert (resposta.status_code, resposta.json()["detail"]) == {
+            "sem_chave": (503, "O agente está fora do ar agora. Tente de novo em instantes."),
+            "rede": (503, "O agente não respondeu. Tente de novo em instantes."),
+            "recusa": (502, "O agente não devolveu o texto. Gere de novo."),
+        }[falha]
+        assert comite.abrir(MEMBRO, caso)["relatorio"] is None
+
     def test_quem_nao_apura_nao_gera(self, comite, modelo):
         caso = comite.caso(rito="completo")
 
@@ -336,7 +354,7 @@ class _ClickSign:
         self.signatarios: list[dict] = []
         self.pdfs: list[bytes] = []
         self.cancelados: list[str] = []
-        monkeypatch.setattr(clicksign_service, "create_envelope", lambda nome: "env-1")
+        monkeypatch.setattr(clicksign_service, "create_envelope", lambda nome, pasta=None: "env-1")
         monkeypatch.setattr(clicksign_service, "add_document", lambda env, pdf, nome: self.pdfs.append(pdf) or "doc-1")
         monkeypatch.setattr(
             clicksign_service, "add_signer", lambda env, nome, email: self.signatarios.append(email) or f"sig-{email}"

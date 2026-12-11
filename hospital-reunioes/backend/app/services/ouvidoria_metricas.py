@@ -278,7 +278,7 @@ def _medido_em(caso: dict, agora: dt.datetime) -> dt.datetime:
     """O instante contra o qual o caso ainda aberto é medido.
 
     Caso parado aguardando o manifestante mede tudo no instante em que parou, a
-    mesma régua do painel (`_projetar_prazo`): medir contra o relógio de parede
+    mesma régua do painel (`projetar_prazo`, no Motor de prazos): medir contra o relógio de parede
     carimbaria falha contra a área por uma espera que não é dela."""
     return _instante(caso.get("pausada_em")) or agora
 

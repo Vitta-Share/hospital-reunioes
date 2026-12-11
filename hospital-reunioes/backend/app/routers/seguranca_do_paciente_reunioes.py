@@ -33,6 +33,7 @@ from supabase import Client
 from app.dependencies import RECUSA_DO_NSP, get_supabase_client, require_recurso_nsp, selecionar_participantes
 from app.limiter import limiter
 from app.routers.reunioes import _generate_reuniao_id
+from app.services import relogio
 from app.services.seguranca_do_paciente import assinatura_da_ata, convocacao, pauta
 from app.services.seguranca_do_paciente import ata as ata_do_nucleo
 from app.services.seguranca_do_paciente.membros import vigente_em
@@ -237,10 +238,6 @@ async def criar_reuniao_do_nucleo(
 # ---------------------------------------------------------------------------
 
 
-def _agora() -> datetime:
-    return datetime.now(tz=pauta.FUSO)
-
-
 def _reuniao_do_nucleo(supabase, id_reuniao: str) -> dict:
     """A reunião, se for do Núcleo; senão 404 (a reunião comum tem a tela dela)."""
     nucleo_id = id_do_nucleo(supabase)
@@ -303,7 +300,7 @@ async def editar_pauta(
     reuniao = _reuniao_do_nucleo(supabase, id_reuniao)
     if reuniao.get("status_ata") != "PROGRAMADA":
         raise HTTPException(status_code=409, detail="A reunião já aconteceu: a pauta não muda mais.")
-    agora = _agora()
+    agora = relogio.agora().astimezone(pauta.FUSO)
     disponivel_em = _disponivel_em(supabase, reuniao)
     if disponivel_em and agora.date() < disponivel_em:
         raise HTTPException(
@@ -345,7 +342,7 @@ async def ver_pauta(
     sistema (uma vez) e mostrada com a situação de hoje de cada pendência;
     antes, a resposta diz quando ela aparece."""
     reuniao = _reuniao_do_nucleo(supabase, id_reuniao)
-    agora = _agora()
+    agora = relogio.agora().astimezone(pauta.FUSO)
     disponivel_em = _disponivel_em(supabase, reuniao)
     disponivel = disponivel_em is None or agora.date() >= disponivel_em
     gravada = pauta.garantir_pauta(supabase, reuniao, agora) if disponivel else None
@@ -391,7 +388,7 @@ async def convocar(
     reuniao = _reuniao_do_nucleo(supabase, id_reuniao)
     if reuniao.get("status_ata") != "PROGRAMADA":
         raise HTTPException(status_code=409, detail="A reunião já aconteceu: não há o que convocar.")
-    agora = _agora()
+    agora = relogio.agora().astimezone(pauta.FUSO)
     recusa = _recusa(supabase, reuniao, agora)
     if recusa:
         raise HTTPException(status_code=422, detail=recusa)
@@ -719,7 +716,7 @@ async def validar_ata(
     faltas = ata_do_nucleo.faltas_para_validar(ata)
     if faltas:
         raise HTTPException(status_code=422, detail="Complete antes de validar: " + "; ".join(faltas) + ".")
-    agora = _agora()
+    agora = relogio.agora().astimezone(pauta.FUSO)
     total = ata_do_nucleo.validar_ata_do_nucleo(supabase, reuniao, me, agora)
     # A ata validada vai para a assinatura dos presentes (issue #1776). Falha
     # deixa a ata aprovada, com o aviso, e o job diário tenta de novo.
@@ -746,7 +743,9 @@ async def reenviar_ata(
     reuniao = _ata_do_nucleo_ou_404(supabase, id_reuniao)
     _so_quem_conduz(supabase, me, reuniao)
     try:
-        envio = await run_in_threadpool(assinatura_da_ata.reenviar_para_assinatura, supabase, id_reuniao, _agora())
+        envio = await run_in_threadpool(
+            assinatura_da_ata.reenviar_para_assinatura, supabase, id_reuniao, relogio.agora().astimezone(pauta.FUSO)
+        )
     except Exception as erro:
         sem_email = str(erro) == assinatura_da_ata.SEM_EMAIL
         logger.warning("Ata do Núcleo %s não reenviada para assinatura: %s", id_reuniao, erro)

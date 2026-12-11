@@ -65,8 +65,8 @@ When exploring the codebase, use the project's domain glossary so that test name
 Before writing any code:
 
 - [ ] List the behaviors to test (not implementation steps). In the issue pipeline, each acceptance criterion is one behavior; the issue IS the approved plan.
-- [ ] Identify opportunities for deep modules (small interface, deep implementation): see the `codebase-design` skill
-- [ ] Design interfaces for testability: see "Designing for testability" in the `codebase-design` skill
+- [ ] Identify opportunities for deep modules (small interface, deep implementation)
+- [ ] Design interfaces for testability
 - [ ] Show the plan briefly and CONTINUE. Do NOT ask "posso começar?" or wait for approval: when the user grabbed the issue (`/pegar-issue`), that was the approval.
 
 **Stop and ask ONLY when** a decision changes the deliverable and the issue does not answer it (e.g. two different deliverables are possible). Max 2 options, with a highlighted recommendation. Everything else: pick, say what you picked, keep going.

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Lock, Minus } from "lucide-react";
 
+import { BuscarNaFila } from "@/components/conduta/BuscarNaFila";
+import { CodigoDaGravacao } from "@/components/conduta/CodigoDaGravacao";
 import { TermoDeDeclaracao } from "@/components/conduta/TermoDeDeclaracao";
 import { chamarComite, type MembroDoCaso } from "@/lib/conduta/comite";
 import {
@@ -431,6 +433,8 @@ function Cartao({
         )}
       </header>
 
+      {depoimento.codigo_gravacao && <CodigoDaGravacao codigo={depoimento.codigo_gravacao} />}
+
       {depoimento.sem_gravacao && (
         <section aria-label="Pontos da conversa" className="space-y-1 border-t border-border pt-3">
           <h4 className="text-sm font-semibold text-slate-900">Pontos da conversa, sem gravação</h4>
@@ -444,6 +448,10 @@ function Cartao({
 
       {podeAgir && !depoimento.sem_gravacao && !temGravacao && (
         <SemGravacao casoId={casoId} depoimentoId={depoimento.id} aoMudar={aoMudar} />
+      )}
+
+      {podeAgir && !depoimento.sem_gravacao && (
+        <BuscarNaFila casoId={casoId} depoimentoId={depoimento.id} aoMudar={aoMudar} />
       )}
 
       <TermoDeDeclaracao casoId={casoId} depoimento={depoimento} podeAgir={podeAgir} membros={membros} aoMudar={aoMudar} />

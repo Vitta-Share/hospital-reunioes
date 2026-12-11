@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended_by: 0126
 ---
 
 # Role é etiqueta interna: o próprio usuário nunca vê o seu role
@@ -30,3 +31,7 @@ Decisão do diretor (20/ago/2026, grilling): o campo `participantes.role` (`dire
 
 - Nenhuma tela futura voltada ao próprio Facilitador deve exibir o role dele. Quem precisar mostrar "quem é a pessoa" usa o **cargo**.
 - O painel admin segue sendo o único lugar onde o role aparece, para o conjunto de super admins.
+
+## Emenda de 09/12/2026 (ADR 0126)
+
+O `role` continua escondido. A tela Minha equipe mostra ao Líder do Setor quem lidera cada Setor abaixo dele, com o cargo; o diretor decidiu sabendo que a tela revela quem lidera. A faixa hierárquica não aparece.

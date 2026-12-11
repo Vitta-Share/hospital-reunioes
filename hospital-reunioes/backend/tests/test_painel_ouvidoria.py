@@ -287,6 +287,10 @@ CAMPOS_DO_INDICE = {
     # dado pessoal.
     "canal",
     "canal_ponto",
+    # A Tela do responsável em modo leitura (issue #2366, ADR 0099): a fila
+    # LÊ este carimbo para dizer se o caso acionado abre a tela, e NÃO o
+    # devolve, como o visto logo acima. Timestamp, sem dado pessoal.
+    "validada_em",
 }
 
 

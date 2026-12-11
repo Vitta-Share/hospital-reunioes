@@ -33,6 +33,7 @@ from postgrest.exceptions import APIError
 
 from app.config import settings
 from app.dependencies import selecionar_participantes
+from app.services import relogio
 from app.services.ouvidoria_contato import email_utilizavel
 from app.services.ouvidoria_notificacoes import avisar_admins_tecnicos, ler_diretoria_executiva
 from app.services.seguranca_do_paciente import emails
@@ -53,10 +54,6 @@ MARCO_DA_CONFIRMACAO = "confirmacao_de_recebimento"
 TETO_DO_DESTAQUE = 20
 
 _CAMPOS_DO_CASO = "id, protocolo, setor_id, grave_ou_morte, anonimo, notificante_nome, notificante_contato"
-
-
-def _agora() -> datetime:
-    return datetime.now(_FUSO)
 
 
 def _caso(supabase, notificacao_id: str) -> dict | None:
@@ -266,7 +263,7 @@ def _confirmar_a_quem_notificou(supabase, caso: dict, agora: datetime) -> list[d
 def avisar_a_chegada(supabase, notificacao_id: str) -> tuple[list[dict], datetime]:
     """Registra, no envio, os e-mails que a chegada pede, e devolve os
     registros para `entregar_os_avisos_da_chegada` e o instante do registro."""
-    agora = _agora()
+    agora = relogio.agora().astimezone(_FUSO)
     caso = _caso(supabase, notificacao_id)
     if not caso:
         return [], agora

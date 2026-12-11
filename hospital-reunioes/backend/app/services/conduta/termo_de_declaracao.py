@@ -20,27 +20,25 @@ Toda ação grava a sua linha na trilha antes de mudar qualquer coisa.
 from __future__ import annotations
 
 import json
-import logging
 import re
 from datetime import date
 from typing import Any
 
-from app.services import ai_processor, storage
+from app.services import agente_de_texto, relogio, storage
+from app.services.agente_de_texto import AgenteDeTextoError
 from app.services.conduta import assinaturas, cifra, depoimentos, impedimento, membros, trilha
-from app.services.conduta.acesso import hoje_em_sao_paulo
 from app.services.conduta.depoimentos import DepoimentoRecusadoError
 from app.services.conduta.marcadores import Marcacao
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import agora_utc
-from app.services.prompt_loader import load_prompt
 from app.services.transcricao_extractor import extrair_texto
 from app.utils.text_sanitizer import sanitizar_estrutura
-
-logger = logging.getLogger(__name__)
 
 TABELA = depoimentos.TERMOS
 # Os agentes do Canal usam o mesmo modelo (ADR 0097, decisão 6).
 MODELO_DE_IA = "claude-sonnet-5-5"
+MAX_TOKENS = 16000
+# O prazo padrão do SDK da Anthropic, que este agente sempre usou.
+TEMPO_LIMITE_S = 600.0
 PROMPT_DO_TERMO = "conduta_termo_de_declaracao"
 PROMPT_DO_ROTEIRO = "conduta_roteiro_de_perguntas"
 MODELO_DO_PDF = "conduta_termo_de_declaracao.html"
@@ -64,25 +62,19 @@ class AgenteIndisponivelError(Exception):
 # ── O agente ────────────────────────────────────────────────────────────────
 
 
-def _cliente_do_agente_do_termo():
-    if ai_processor._llm_provider() == "mock":
-        raise AgenteIndisponivelError("IA sem chave configurada")
-    cliente, _modelo_geral = ai_processor._get_llm()
-    return cliente
-
-
-def _pedir_ao_agente_do_canal_de_conduta(prompt: str, usuario: str) -> dict[str, Any]:
-    """Uma chamada ao agente. Qualquer falha vira `AgenteIndisponivelError`."""
-    cliente = _cliente_do_agente_do_termo()
+def _resposta_do_agente(prompt: str, usuario: str) -> dict[str, Any]:
+    """Uma chamada ao agente. Qualquer falha vira `AgenteIndisponivelError`:
+    a tela pede para tentar de novo, e nada é gravado."""
     try:
-        bruto = ai_processor._pedir_json(cliente, MODELO_DE_IA, system=load_prompt(prompt), usuario=usuario)
-        resposta = json.loads(bruto)
-    except Exception as erro:  # a tela pede para tentar de novo; nada é gravado
-        logger.error("Agente do Canal de Conduta (%s) sem resposta: %s", prompt, type(erro).__name__)
+        return agente_de_texto.pedir_json(
+            prompt,
+            usuario,
+            modelo=MODELO_DE_IA,
+            max_tokens=MAX_TOKENS,
+            tempo_limite=TEMPO_LIMITE_S,
+        )
+    except AgenteDeTextoError as erro:
         raise AgenteIndisponivelError(str(erro)) from erro
-    if not isinstance(resposta, dict):
-        raise AgenteIndisponivelError("a resposta não é um objeto")
-    return resposta
 
 
 def _textos(valor: Any) -> list[str]:
@@ -241,7 +233,7 @@ def _gravar_versao(
             "termo_cifrado": termo_cifrado,
             "notas_cifradas": notas_cifradas,
             "criado_por": aberto.autor_id,
-            "criado_em": agora_utc().isoformat(),
+            "criado_em": relogio.agora().isoformat(),
         }
     ).execute()
     return {"versao": versao}
@@ -258,7 +250,7 @@ def redigir_termo_de_declaracao_conduta(supabase, aberto: CasoAberto, depoimento
     nomes = _nomes_do_caso(supabase, caso, ident["nome"], *ident["conduziram"])
     marcacao = Marcacao()
     usuario = _mensagem_do_termo(marcacao, ident, depoimento, relato_anonimo(supabase, caso["id"]), conversa, nomes)
-    resposta = _pedir_ao_agente_do_canal_de_conduta(PROMPT_DO_TERMO, usuario)
+    resposta = _resposta_do_agente(PROMPT_DO_TERMO, usuario)
     declaracoes = [marcacao.devolver(p) for p in _textos(resposta.get("declaracoes"))]
     if not declaracoes:
         raise AgenteIndisponivelError("a resposta veio sem declarações")
@@ -396,7 +388,7 @@ def sugerir_roteiro_do_depoimento_conduta(supabase, aberto: CasoAberto, depoimen
             "Relato do caso:\n" + marcacao.marcar(cifra.decifrar_texto(caso["relato_cifrado"]), nomes),
         ]
     )
-    resposta = _pedir_ao_agente_do_canal_de_conduta(PROMPT_DO_ROTEIRO, usuario)
+    resposta = _resposta_do_agente(PROMPT_DO_ROTEIRO, usuario)
     perguntas = sanitizar_estrutura([marcacao.devolver(p) for p in _textos(resposta.get("perguntas"))])
     if not perguntas:
         raise AgenteIndisponivelError("a resposta veio sem perguntas")
@@ -405,7 +397,7 @@ def sugerir_roteiro_do_depoimento_conduta(supabase, aberto: CasoAberto, depoimen
         supabase, caso["id"], aberto.autor_id, "sugeriu_roteiro", "roteiro de perguntas sugerido pelo agente"
     )
     depoimentos._mudar(
-        supabase, depoimento, {"roteiro_cifrado": roteiro_cifrado, "roteiro_em": agora_utc().isoformat()}
+        supabase, depoimento, {"roteiro_cifrado": roteiro_cifrado, "roteiro_em": relogio.agora().isoformat()}
     )
     return {"perguntas": len(perguntas)}
 
@@ -450,7 +442,7 @@ def registrar_recusa(supabase, aberto: CasoAberto, depoimento_id: str, membro_id
     dados = {
         "declarante": cifra.decifrar_texto(depoimento["nome_cifrado"]),
         "versao": versao["versao"],
-        "data": hoje_em_sao_paulo().strftime("%d/%m/%Y"),
+        "data": relogio.hoje().strftime("%d/%m/%Y"),
     }
     enviada = assinaturas.enviar_certidao_de_recusa(supabase, caso["id"], depoimento["id"], pessoas, dados)
     return {"situacao": enviada["situacao"], "erro": enviada.get("erro")}

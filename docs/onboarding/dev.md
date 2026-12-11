@@ -15,7 +15,7 @@ O resto do caminho, `/tdd` → `/subir` → subida (`fechar_onda.py`), as skills
 
 **Faça o setup completo do Claude Code seguindo [`claude-setup.md`](./claude-setup.md)** — cobre tudo (CLI, plugins, CLI do Coolify, permissions). Tempo: 15–30min.
 
-Depois disso, rode `/setup-maquina` numa sessão Claude Code dentro do repo: ele confere o que falta. O app não precisa rodar na sua máquina: sobe para produção e se testa lá. Subir local (`/atualizar-app`) é opcional e exige Docker e Supabase CLI.
+Depois disso, rode `/setup-maquina` numa sessão Claude Code dentro do repo: ele confere o que falta. O app não precisa rodar na sua máquina: sobe para produção e se testa lá. Subir local (`docker compose up -d --build` em `hospital-reunioes/`) é opcional e exige Docker e Supabase CLI.
 
 Pré-requisitos básicos antes do `claude-setup.md`:
 - `gh auth login` feito
@@ -64,11 +64,7 @@ Sem perda de contexto: a Issue é a fonte da verdade.
 
 ### Cenário D — Tem um bug feio que não sei resolver
 
-```
-/diagnose
-```
-
-Loop disciplinado: reproduz → minimiza → hipótese → instrumenta → corrige → teste de regressão.
+Conte o bug na sessão e peça para reproduzir com um teste antes de corrigir (`/tdd`): o teste que falha prova o bug e fica como teste de regressão.
 
 ## O que acontece debaixo dos panos
 
@@ -122,7 +118,7 @@ fechar_onda.py     a subida única (ADR 0068), rodada pelo /subir ou pelo fecham
 4. **O contexto do trabalho vive na Issue**, não em arquivo de plano. Os critérios de aceite da Issue viram os seus testes no `/tdd`.
 5. **Uma Issue por vez, uma branch por Issue.** Em paralelo (vários terminais), use **1 git worktree por issue** — o claim atômico evita que duas sessões peguem a mesma. Protocolo em `docs/agents/issue-tracker.md`.
    - **Emenda (ADR 0068):** a **árvore principal do seu clone fica sempre na `main`** e só recebe `git pull`. Todo trabalho, inclusive doc e ADR, acontece em worktree. Voltou de uma pausa? `git pull` na árvore principal antes de qualquer coisa.
-6. **Dono do PRD (ADR 0068).** Todo PRD tem um assignee: quem fez o grilling (o `/to-prd` põe). Fatia sem claim conta como do dono do PRD; pegar fatia de PRD de outro sócio se combina antes com ele. Quem está puxando o quê aparece no assignee de cada issue no GitHub (`/minhas-issues` mostra as suas).
+6. **Dono do PRD (ADR 0068).** Todo PRD tem um assignee: quem fez o grilling (o `/to-prd` põe). Fatia sem claim conta como do dono do PRD; pegar fatia de PRD de outro sócio se combina antes com ele. Quem está puxando o quê aparece no assignee de cada issue no GitHub (`/tarefas` mostra as suas).
 7. **Skills locais ficam em `.claude/skills/`** — não mexa sem confirmar comigo (Pedro). Mudanças aqui são "skills do time".
 
 ## Como o código e o registro chegam à `main`
@@ -179,9 +175,7 @@ Sem Discord, sem Slack.
 | `fechar_onda.py --prs <N>` | A subida única: versão sem commit, APP_VERSION nos dois apps, merge pela API, tag, um build, health, registro gravado pela Action pós-merge, sem PR (ADR 0068) |
 | `/deploy status` | Ver estado de produção (sem alterar) |
 | `/deploy rollback` | Reverte produção pro deploy anterior |
-| `/diagnose` | Investigação raiz de bug |
 | `/snapshot --check` | Dry-run do mapa da app |
-| `/atualizar-app` | Rebuild docker-compose local (não toca produção) |
 | `/passagem` | Passa o contexto desta sessão pra outra (quando a janela enche) |
 
 ## Quando algo dá errado

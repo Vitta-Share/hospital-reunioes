@@ -15,8 +15,9 @@ from pydantic import BaseModel, Field
 from supabase import Client
 
 from app.dependencies import get_supabase_client
+from app.services import relogio
 from app.services.conduta import afastamento, cifra
-from app.services.conduta.acesso import CAMPOS_DA_LISTA, hoje_em_sao_paulo
+from app.services.conduta.acesso import CAMPOS_DA_LISTA
 from app.services.conduta.portao import (
     INDISPONIVEL,
     CasoAberto,
@@ -88,7 +89,7 @@ async def registrar_entrega(
         aberto,
         destino=corpo.destino,
         entregue_em=corpo.entregue_em,
-        hoje=hoje_em_sao_paulo(),
+        hoje=relogio.hoje(),
     )
     return {"ok": True}
 

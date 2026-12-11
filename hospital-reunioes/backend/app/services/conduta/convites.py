@@ -27,7 +27,7 @@ from app.services.conduta import assinaturas, trilha
 from app.services.conduta.membros import nomes
 from app.services.conduta.portao import CasoAberto
 from app.services.conduta.triagem import AcaoRecusadaError
-from app.services.email_service import _enviar_email, jinja_env
+from app.services.email_service import enviar_email, jinja_env
 
 logger = logging.getLogger(__name__)
 
@@ -235,6 +235,6 @@ def enviar_email_do_convite(email: str) -> None:
             frase=FRASE_DO_EMAIL, link=link, logo_base64=get_logo_data_uri()
         )
         texto = f"{FRASE_DO_EMAIL}\n\nPara entrar: {link}\n"
-        _enviar_email(email, TITULO_DO_EMAIL, html, texto, endereco_fora_do_log=True)
+        enviar_email(email, TITULO_DO_EMAIL, html, texto, endereco_fora_do_log=True)
     except Exception as erro:  # noqa: BLE001
         logger.warning("[conduta_convites] E-mail do convite não saiu: %s", erro)

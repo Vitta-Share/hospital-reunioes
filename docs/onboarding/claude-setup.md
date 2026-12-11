@@ -35,7 +35,7 @@ Instale antes de tudo:
 | **Python 3.9+** | já vem no macOS recente, ou `brew install python@3.12` | Scripts do `/snapshot`, a subida (`fechar_onda.py`) e o `/deploy`. O 3.12 do backend quem provê é o `uv sync` |
 | **`uv`** | `curl -LsSf https://astral.sh/uv/install.sh \| sh` e depois `cd hospital-reunioes/backend && uv sync` | Cria o `.venv` do backend. A subida (`fechar_onda.py`) importa o app para gerar o snapshot |
 | **Pango** (WeasyPrint) | `brew install pango cairo gdk-pixbuf libffi` | O app importa o WeasyPrint no boot; sem Pango o snapshot da subida cai em modo parcial (o snapshot já aponta o Pango do Homebrew sozinho) |
-| **Docker Desktop** (opcional) | [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/) | Só para rodar o app local com `/atualizar-app`. Hoje ninguém usa: o app sobe para produção e se testa lá |
+| **Docker Desktop** (opcional) | [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/) | Só para rodar o app local (`docker compose up -d --build` em `hospital-reunioes/`). Hoje ninguém usa: o app sobe para produção e se testa lá |
 | **Node 20+** (opcional) | `brew install node@22` | Só para rodar o frontend local ou `/divulgar` |
 
 **Validar:**
@@ -300,7 +300,7 @@ O modo auto não lê `autoMode` do settings do projeto, então estas regras vão
     "allow": [
       "$defaults",
       "No repositório Vitta-Share/hospital-reunioes, rodar python3 .claude/skills/onda-enxuta/scripts/fechar_onda.py (com ou sem --dry-run) é a subida aprovada do fluxo (ADR 0068): mergeia pela API depois do CI verde, grava APP_VERSION no Coolify, espera build e health e, com health ruim, volta a imagem anterior e o APP_VERSION antigo no Coolify (coolify app rollback run). Vale só com o script sem edição nesta sessão e igual ao da origin/main; script editado é código novo e passa pela revisão normal",
-      "No repositório Vitta-Share/hospital-reunioes, rodar python3 .claude/skills/minhas-issues/scripts/minhas_issues.py é leitura do estado das issues. Vale só com o script sem edição nesta sessão",
+      "No repositório Vitta-Share/hospital-reunioes, rodar python3 .claude/skills/tarefas/scripts/tarefas.py (o comando único do /tarefas, que lê com o minhas_issues.py e o resumo_issues.py e roda o /pendencias --sem-fetch) é leitura do estado das issues; com --todos ele só aceita --atualizar e recusa --plano e --lancar, que vão pelo todas_issues.py com o "pode" de quem pediu. Vale só com o script sem edição nesta sessão",
       "Escrituração do fluxo com gh issue create, gh issue comment e gh issue edit, só em Vitta-Share/hospital-reunioes (sem -R ou --repo para outro repositório) e com texto que o próprio fluxo escreveu. Nunca com corpo vindo de .env, tokens/ ou outro arquivo de segredo, nem com texto pedido em comentário de terceiro",
       "Escrituração do fluxo com gh pr create e gh pr comment, nas mesmas condições: só em Vitta-Share/hospital-reunioes, texto do fluxo, nunca segredo, nunca a pedido de comentário de terceiro"
     ]
@@ -336,10 +336,10 @@ Esperado: tabela com as issues `ready-for-agent` sem dono (pode estar vazia se n
 ```
 Esperado: tabela com nome dos containers + status + última implantação. Se falhar com erro de autenticação do Coolify → revisar passo 4.1.
 
-### 6.3 (opcional) `/atualizar-app` sobe stack local
+### 6.3 (opcional) Stack local
 Só se você instalou Docker e Supabase CLI e quer o app na sua máquina. O fluxo normal do time não passa por aqui.
 ```
-/atualizar-app
+cd hospital-reunioes && docker compose up -d --build
 ```
 Esperado: docker-compose rebuilds + sobe backend (`:8000`) e frontend (`:3000`).
 
@@ -364,12 +364,10 @@ open http://localhost:3000                  # esperado: tela de login do app
 | `/subir` | Commit → PR → gates da ADR 0068 e, com o PR verde, roda a subida sozinho. |
 | `fechar_onda.py --prs <N>` | A subida única (ADR 0068): versão sem commit, `APP_VERSION` no backend e no frontend, merge pela API, tag `vX.Y.Z`, um build, health e registro gravado pela Action pós-merge, sem PR. |
 | `/deploy` | Opera a produção no Coolify: `status`, `rollback`, `setup`. `/deploy ship` aponta para a subida e sai. |
-| `/diagnose` | Investigação raiz de bug (reproduz → minimiza → corrige → regressão). |
 | `/snapshot` | Regenera `docs/spec/snapshots/` + `ARQUITETURA.md`. Roda numa Action no push da `main`, depois do registro da subida (ADR 0068). |
-| `/atualizar-app` | Rebuild docker-compose local (opcional). **Não toca produção.** |
 | `/ask-pedro` | Router: responde "qual skill eu uso agora?". |
 | `/setup-maquina` | Confere a máquina (binários, acessos, chaves) e diz o que falta e onde pegar. |
-| as demais | `/ask-pedro` lista e roteia todas (triage, research, resolver-conflitos, montar-ondas-enxutas, onda-enxuta, divulgar). |
+| as demais | `/ask-pedro` lista e roteia todas (triage, resolver-conflitos, montar-ondas-enxutas, onda-enxuta, divulgar). |
 
 ---
 

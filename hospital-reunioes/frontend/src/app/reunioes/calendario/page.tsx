@@ -9,6 +9,8 @@ import { UploadTranscricaoModal } from "@/components/reunioes/UploadTranscricaoM
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import { MultiSelect } from "@/components/ui/MultiSelect";
 import { Select } from "@/components/ui/Select";
+import { CampoLocal } from "@/components/reunioes/CampoLocal";
+import { localEscolhido } from "@/lib/reunioes/local";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { useFacilitadores } from "@/hooks/useFacilitadores";
 import {
@@ -30,6 +32,8 @@ import {
   Loader2,
   Repeat2,
   Filter,
+  MapPin,
+  Inbox,
 } from "lucide-react";
 
 // ──────────────────────────────────────────
@@ -50,6 +54,7 @@ interface EventoCalendario {
   tipo: string | null;
   titulo: string | null;
   objetivo: string | null;
+  local?: string | null;
   status_ata: string;
   facilitador_id?: string | null;
   id_grupo_recorrencia?: string | null;
@@ -247,6 +252,9 @@ function AgendarModal({
   // Obrigatório ao agendar (issue #1861): a lista vem dos setores ativos.
   const [setor, setSetor] = useState("");
   const [setores, setSetores] = useState<string[]>([]);
+  // Obrigatório ao agendar (issue #2458).
+  const [localOpcao, setLocalOpcao] = useState("");
+  const [localOutro, setLocalOutro] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const defaultDateStr = defaultDate
@@ -304,6 +312,11 @@ function AgendarModal({
       setError("Escolha o setor da reunião.");
       return;
     }
+    const local = localEscolhido(localOpcao, localOutro);
+    if (!local) {
+      setError("Escolha o local da reunião.");
+      return;
+    }
     setLoading(true);
     setError(null);
     const form = e.currentTarget;
@@ -328,6 +341,7 @@ function AgendarModal({
           hora_inicio: horaSelec || null,
           tipo: tipo || null,
           setor,
+          local,
           objetivo: objetivo || null,
           participante_ids: selecionados.map((p) => p.id),
         }),
@@ -422,6 +436,23 @@ function AgendarModal({
               onChange={setSetor}
               placeholder="Selecione o setor"
               options={setores.map((s) => ({ value: s, label: s }))}
+            />
+          </div>
+
+          {/* Local */}
+          <div>
+            <label
+              htmlFor="agendar-reuniao-local"
+              className="block text-sm font-medium text-slate-700 mb-1.5"
+            >
+              Local
+            </label>
+            <CampoLocal
+              id="agendar-reuniao-local"
+              opcao={localOpcao}
+              outro={localOutro}
+              onOpcao={setLocalOpcao}
+              onOutro={setLocalOutro}
             />
           </div>
 
@@ -732,6 +763,12 @@ function EventCard({
             <p className="text-xs text-slate-500 flex items-center gap-1">
               <Clock className="w-3 h-3" />
               {formatHora(evento.hora_inicio)}
+            </p>
+          )}
+          {evento.local && (
+            <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
+              <MapPin className="w-3 h-3" />
+              {evento.local}
             </p>
           )}
           {evento.objetivo && (
@@ -1066,6 +1103,12 @@ function WeekEventCard({
               {formatHora(ev.hora_inicio)}
             </p>
           )}
+          {ev.local && (
+            <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
+              <MapPin className="w-3 h-3" />
+              {ev.local}
+            </p>
+          )}
           {ev.objetivo && (
             <p className="text-xs text-slate-400 mt-1.5 line-clamp-2">
               {ev.objetivo}
@@ -1334,6 +1377,16 @@ export default function CalendarioPage() {
           <p className="text-slate-500 text-sm mt-0.5">Agende e visualize reuniões presenciais</p>
         </div>
         <div className="flex items-center gap-2">
+          {perfilPronto && !isSecretaria(currentUser) && (
+            <button
+              id="btn-transcricoes-sem-destino"
+              onClick={() => router.push("/reunioes/transcricoes-sem-destino")}
+              className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-medium hover:bg-slate-50 hover:border-slate-300 transition-all cursor-pointer"
+            >
+              <Inbox className="w-4 h-4" />
+              Transcrições sem destino
+            </button>
+          )}
           <button
             id="btn-importar-transcricao"
             onClick={() => setShowUploadModal(true)}

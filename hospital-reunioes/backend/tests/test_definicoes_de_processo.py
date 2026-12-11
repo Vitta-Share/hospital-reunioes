@@ -2,7 +2,8 @@
 
 No envio da Ata, a linha do tipo Processo entra na lista do setor da Reunião,
 com o trecho da Ata copiado. Cuidam da lista os Facilitadores das Reuniões do
-setor, até o organograma; o Super admin vê todas e a Secretária não vê. Tiram
+setor; o Líder vê os Setores sob ele (issue #2606, ADR 0126); quem tem a marca
+e o Super admin veem todas e a Secretária não vê. Tiram
 um item o Facilitador da Reunião de onde ele saiu e o Super admin, sempre com
 anotação: o item sai da lista e fica registrado.
 """
@@ -104,7 +105,7 @@ def _reuniao(id_reuniao: str, titulo: str, setor_id: str | None, facilitador_id:
 
 
 # O nome curto do teste e o UUID que o banco guarda.
-UUID_DE = {f"D{n}": f"00000000-0000-0000-0000-00000000000{n}" for n in range(1, 6)}
+UUID_DE = {f"D{n}": f"00000000-0000-0000-0000-00000000000{n}" for n in range(1, 8)}
 NOME_DE = {v: k for k, v in UUID_DE.items()}
 
 
@@ -146,6 +147,8 @@ def _sb_com_lista():
         _item("D4", "R4", "Escala sai na sexta"),
         _item("D5", "R2", "Regra que deixou de valer", status="RETIRADA"),
     ]
+    # Sem organograma: ninguém lidera nada.
+    sb.setor_lideres = []
     return sb
 
 
@@ -214,6 +217,87 @@ def test_secretaria_recebe_403_na_lista_e_ao_tirar_item(cliente_da_lista):
     assert cliente.get("/api/definicoes-processo").status_code == 403
     assert cliente.post(_rota_retirar("D1"), json={"anotacao": "Repetido"}).status_code == 403
     assert sb.definicoes_processo[0]["status"] == "ATIVA"
+
+
+# ─── 2b. O Líder vê pela hierarquia (issue #2606, ADR 0126) ──────────────────
+
+LUCIA = {"id": "P5", "nome_completo": "Lúcia Diretora", "email": "lucia@hsm.com", "access_profile": "regular"}
+MARTA = {"id": "P6", "nome_completo": "Marta Marca", "email": "marta@hsm.com", "access_profile": "regular"}
+
+
+def _sb_com_organograma():
+    """A Diretoria (liberada, Lúcia lidera) tem a Enfermagem abaixo, e a
+    Enfermagem tem a UTI abaixo. O Faturamento fica fora da Diretoria. A UTI
+    tem uma Reunião (R6) com o item D6, conduzida por Carlos."""
+    sb = _sb_com_lista()
+    sb.setores = [
+        {"id": "S-DIR", "nome": "Diretoria", "responde_a_id": None, "visao_liberada": True, "ativo": True},
+        {"id": "S-ENF", "nome": "Enfermagem", "responde_a_id": "S-DIR", "visao_liberada": False, "ativo": True},
+        {"id": "S-UTI", "nome": "UTI", "responde_a_id": "S-ENF", "visao_liberada": False, "ativo": True},
+        {"id": "S-FAT", "nome": "Faturamento", "responde_a_id": "S-ADM", "visao_liberada": False, "ativo": True},
+        {"id": "S-ADM", "nome": "Administração", "responde_a_id": None, "visao_liberada": True, "ativo": True},
+    ]
+    sb.setor_lideres = [{"setor_id": "S-DIR", "participante_id": "P5"}]
+    sb.reunioes.append(_reuniao("R6", "UTI semanal", "S-UTI", "P3"))
+    sb.definicoes_processo.append(_item("D6", "R6", "Banho no leito antes das 8h"))
+    sb.participantes += [
+        {"id": "P5", "nome_completo": "Lúcia Diretora", "ativo": True, "ve_hospital_inteiro": False},
+        {"id": "P6", "nome_completo": "Marta Marca", "ativo": True, "ve_hospital_inteiro": True},
+    ]
+    return sb
+
+
+def test_lider_ve_as_definicoes_dos_setores_abaixo_em_dois_niveis(cliente_da_lista):
+    sb = _sb_com_organograma()
+
+    # Enfermagem (um nível abaixo) e UTI (dois níveis); Faturamento e a Reunião
+    # antiga sem Setor ficam fora.
+    assert _ids(cliente_da_lista(sb, LUCIA).get("/api/definicoes-processo")) == ["D1", "D2", "D6"]
+
+
+def test_definicao_de_reuniao_sem_setor_nao_aparece_pela_hierarquia(cliente_da_lista):
+    sb = _sb_com_organograma()
+    # A Lúcia lidera as duas raízes: o hospital inteiro com Setor está sob ela,
+    # e a Reunião antiga (R4, sem Setor) continua fora.
+    sb.setor_lideres.append({"setor_id": "S-ADM", "participante_id": "P5"})
+
+    ids = _ids(cliente_da_lista(sb, LUCIA).get("/api/definicoes-processo"))
+
+    assert "D4" not in ids
+    assert "D3" in ids
+
+
+def test_quem_tem_a_marca_ve_todas_menos_as_reunioes_ocultas(cliente_da_lista):
+    sb = _sb_com_organograma()
+
+    assert _ids(cliente_da_lista(sb, MARTA).get("/api/definicoes-processo")) == ["D1", "D2", "D3", "D4", "D6"]
+    assert _ids(cliente_da_lista(sb, MARTA, ocultas=["R6"]).get("/api/definicoes-processo")) == [
+        "D1",
+        "D2",
+        "D3",
+        "D4",
+    ]
+
+
+def test_lider_sem_vinculo_ve_mas_nao_tira_da_lista(cliente_da_lista):
+    sb = _sb_com_organograma()
+    cliente = cliente_da_lista(sb, LUCIA)
+
+    [d6] = [i for i in cliente.get("/api/definicoes-processo").json() if i["id"] == UUID_DE["D6"]]
+    r = cliente.post(_rota_retirar("D6"), json={"anotacao": "Repetido"})
+
+    assert d6["pode_retirar"] is False
+    assert r.status_code == 403
+    assert sb.definicoes_processo[-1]["status"] == "ATIVA"
+
+
+def test_com_organograma_facilitador_e_super_admin_seguem_vendo_o_que_viam(cliente_da_lista):
+    sb = _sb_com_organograma()
+
+    assert _ids(cliente_da_lista(sb, ANA).get("/api/definicoes-processo")) == ["D1", "D2"]
+    assert _ids(cliente_da_lista(sb, PEDRO).get("/api/definicoes-processo")) == ["D1", "D2", "D4"]
+    assert _ids(cliente_da_lista(sb, CARLOS).get("/api/definicoes-processo")) == ["D3", "D6"]
+    assert _ids(cliente_da_lista(sb, ADMIN).get("/api/definicoes-processo")) == ["D1", "D2", "D3", "D4", "D6"]
 
 
 # ─── 3. Tirar um item da lista ───────────────────────────────────────────────
@@ -288,10 +372,13 @@ def test_o_texto_de_reunioes_no_kit_diz_a_lista_de_definicoes_de_processo():
     texto = (CONHECIMENTO_DIR / "reunioes.md").read_text(encoding="utf-8")
     secao = texto.split("## As definições de processo do setor", 1)[1].split("\n## ", 1)[0]
     assert "entra na lista de definições de processo do setor da reunião, com o trecho da ata copiado" in secao
-    assert "cuidam da lista os facilitadores das reuniões do setor" in secao
+    assert "Cuidam da lista os facilitadores das reuniões do setor" in secao
     assert "os outros setores não aparecem para ele" in secao
-    assert "Quem administra o aplicativo vê as listas de todos os setores" in secao
+    assert "O líder vê também as listas do próprio setor e dos setores abaixo dele no organograma" in secao
+    assert "A reunião antiga, ainda sem setor, fica fora do organograma" in secao
+    assert "Quem tem a marca de ver o hospital inteiro e quem administra o aplicativo veem as listas" in secao
+    assert "o líder que só vê pelo organograma não tira" in secao
     assert "A Secretária não vê a lista." in secao
     assert "pede uma anotação" in secao
-    assert "Só tiram o facilitador da reunião de onde o item saiu e quem administra o aplicativo." in secao
+    assert "Só tiram o facilitador da reunião de onde o item saiu e quem administra o aplicativo;" in secao
     assert "nem lembrete" in secao

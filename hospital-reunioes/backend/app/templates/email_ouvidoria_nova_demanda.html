@@ -1,23 +1,24 @@
 {% extends "email_ouvidoria_caso_base.html" %}
+{% import "_email_visual.html" as e %}
 
 {% block title %}Ouvidoria {{ protocolo }}: nova demanda para {{ setor }} - Hospital São Matheus{% endblock %}
 
 {% block corpo %}
-  <p style="color:#475569;font-size:15px;margin:0 0 16px;">
-    Olá, <strong style="color:#1e293b;">{{ destinatario_nome }}</strong>!
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:15px;margin:0 0 16px;">
+    Olá, <strong style="color:{{ e.cor('#1e293b', 'cor_texto') }};{{ e.forte() }}">{{ destinatario_nome }}</strong>!
   </p>
 
-  <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 20px;">
-    A Ouvidoria validou uma manifestação e acionou o setor <strong>{{ setor }}</strong>
-    na categoria <strong>{{ categoria }}</strong>.
+  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:14px;line-height:1.6;margin:0 0 20px;">
+    A Ouvidoria validou uma manifestação e acionou o setor <strong{{ e.estilo_forte() }}>{{ setor }}</strong>
+    na categoria <strong{{ e.estilo_forte() }}>{{ categoria }}</strong>.
     Leia abaixo o caso e responda dentro do prazo.
   </p>
 
   {% if aviso %}
     <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
       <tr>
-        <td style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:14px 20px;">
-          <p style="font-size:13px;color:#991b1b;line-height:1.6;margin:0;">
+        <td style="background:{{ e.estado('#fef2f2', 'critico', 'fundo') }};border:1px solid {{ e.estado('#fecaca', 'critico', 'borda') }};border-radius:{{ e.raio('10px') }};padding:14px 20px;">
+          <p style="font-size:13px;color:{{ e.estado('#991b1b', 'critico', 'texto') }};line-height:1.6;margin:0;">
             {{ aviso }}
           </p>
         </td>
@@ -30,19 +31,19 @@
      interpretou (RN-60). A ordem é a que a montagem entrega. #}
   {% for bloco in blocos %}
     {% if bloco.chave == "resumo" %}
-      {% set fundo = "#ffffff" %}{% set borda = "#c7d2fe" %}{% set cor_rotulo = "#2B2E7E" %}
-      {% set cor_texto = "#1e293b" %}{% set tamanho = "16px" %}{% set peso = "600" %}
+      {% set fundo = e.cor('#ffffff', 'cor_superficie') %}{% set borda = e.cor('#c7d2fe', 'cor_borda') %}{% set cor_rotulo = e.cor('#2B2E7E', 'cor_texto_titulo') %}
+      {% set cor_texto = e.cor('#1e293b', 'cor_texto') %}{% set tamanho = "16px" %}{% set peso = e.peso('600') %}
     {% elif bloco.chave == "relato_integral" %}
-      {% set fundo = "#f8fafc" %}{% set borda = "#e2e8f0" %}{% set cor_rotulo = "#94a3b8" %}
-      {% set cor_texto = "#334155" %}{% set tamanho = "14px" %}{% set peso = "400" %}
+      {% set fundo = e.cor('#f8fafc', 'cor_superficie_rebaixada') %}{% set borda = e.cor('#e2e8f0', 'cor_borda_sutil') %}{% set cor_rotulo = e.cor('#94a3b8', 'cor_texto_secundario') %}
+      {% set cor_texto = e.cor('#334155', 'cor_texto') %}{% set tamanho = "14px" %}{% set peso = "400" %}
     {% else %}
-      {% set fundo = "#eef2ff" %}{% set borda = "#a5b4fc" %}{% set cor_rotulo = "#3730a3" %}
-      {% set cor_texto = "#312e81" %}{% set tamanho = "14px" %}{% set peso = "400" %}
+      {% set fundo = e.estado('#eef2ff', 'informacao', 'fundo') %}{% set borda = e.estado('#a5b4fc', 'informacao', 'borda') %}{% set cor_rotulo = e.estado('#3730a3', 'informacao', 'texto') %}
+      {% set cor_texto = e.estado('#312e81', 'informacao', 'texto') %}{% set tamanho = "14px" %}{% set peso = "400" %}
     {% endif %}
     <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
       <tr>
-        <td style="background:{{ fundo }};border:1px solid {{ borda }};border-radius:10px;padding:18px 22px;">
-          <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:{{ cor_rotulo }};margin:0 0 6px;">
+        <td style="background:{{ fundo }};border:1px solid {{ borda }};border-radius:{{ e.raio('10px') }};padding:18px 22px;">
+          <p style="font-size:10px;font-weight:{{ e.peso(700) }};text-transform:uppercase;letter-spacing:.8px;color:{{ cor_rotulo }};margin:0 0 6px;">
             {{ bloco.rotulo }}
           </p>
           <p style="font-size:{{ tamanho }};font-weight:{{ peso }};color:{{ cor_texto }};line-height:1.6;margin:0;white-space:pre-line;">
@@ -54,7 +55,7 @@
   {% endfor %}
 
   {% if identificacao %}
-    <p style="font-size:12px;color:#64748b;margin:0 0 {{ '4px' if paciente else '20px' }};">
+    <p style="font-size:12px;color:{{ e.cor('#64748b', 'cor_texto_secundario') }};margin:0 0 {{ '4px' if paciente else '20px' }};">
       Quem manifestou: {{ identificacao }}
     </p>
   {% endif %}
@@ -63,7 +64,7 @@
      Quem decide se ele viaja é `paciente_do_caso`; caso sem paciente não
      desenha a linha, porque aqui a ausência não é informação. #}
   {% if paciente %}
-    <p style="font-size:12px;color:#64748b;margin:0 0 20px;">
+    <p style="font-size:12px;color:{{ e.cor('#64748b', 'cor_texto_secundario') }};margin:0 0 20px;">
       Paciente: {{ paciente }}
     </p>
   {% endif %}
@@ -77,9 +78,9 @@
            por cima (issue #1583). #}
         <table cellpadding="0" cellspacing="0" role="presentation">
           <tr>
-            <td align="center" bgcolor="#2B2E7E" style="background-color:#2B2E7E;border-radius:10px;">
+            <td align="center" bgcolor="{{ e.cor('#2B2E7E', 'cor_acao') }}" style="background-color:{{ e.cor('#2B2E7E', 'cor_acao') }};border-radius:{{ e.raio('10px') }};">
               <a href="{{ link }}"
-                 style="display:inline-block;background-color:#2B2E7E;background-image:linear-gradient(135deg,#2B2E7E,#2558A0);color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;padding:13px 36px;border-radius:10px;">
+                 style="display:inline-block;{{ e.fundo_do_botao('background-color:#2B2E7E;background-image:linear-gradient(135deg,#2B2E7E,#2558A0)') }};color:{{ e.cor('#ffffff', 'cor_texto_sobre_cor') }};font-size:14px;font-weight:{{ e.peso(700) }};text-decoration:none;padding:13px 36px;border-radius:{{ e.raio('10px') }};">
                 Abrir a demanda da Ouvidoria
               </a>
             </td>
@@ -89,7 +90,7 @@
     </tr>
   </table>
 
-  <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0;text-align:center;">
+  <p style="color:{{ e.cor('#94a3b8', 'cor_texto_secundario') }};font-size:12px;line-height:1.6;margin:0;text-align:center;">
     Não responda a este email. A Ouvidoria acompanha o prazo e cobra o setor no vencimento.
   </p>
 {% endblock %}

@@ -159,6 +159,10 @@ PARAMS_SEM_SEGREDO = {
     # credencial: a rota exige `require_perfil_ouvidoria`, e o id sozinho nao
     # abre porta nenhuma, como o `manifestacao_id`.
     "email_id",
+    # UUID do encaminhamento da notificação externa do Núcleo (issue #2533).
+    # Não é credencial: a rota exige login, e o ok só abre para o titular, o
+    # gestor do setor ou a Presidência (`pode_dar_o_ok`).
+    "encaminhamento_id",
     "especialidade_id",
     # Faixa de gravidade do prazo interno do Núcleo (issue #1993), de "A" a "E".
     # Não é credencial: vem de uma lista fixa (`FAIXAS`), fora dela a rota
@@ -175,6 +179,10 @@ PARAMS_SEM_SEGREDO = {
     # a rota exige login e o vinculo com a Reuniao de origem.
     "id_definicao",
     "id_grupo_recorrencia",
+    # Id inteiro do recibo gravacoes_do_fireflies na fila Transcrições sem
+    # destino (issue #2599). Nao e credencial: a rota exige login de quem
+    # conduz Reunioes, e o id sozinho nao abre porta nenhuma.
+    "id_recibo",
     "id_reuniao",
     # UUID da Rotina e o primeiro dia do ciclo (issue #1874). Nao sao
     # credencial: a rota exige login e o vinculo com a Rotina.

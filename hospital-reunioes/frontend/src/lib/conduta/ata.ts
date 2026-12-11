@@ -56,6 +56,8 @@ export interface ReuniaoDoComite {
   concluida_em: string | null;
   concluida_por: string | null;
   transcricao_eliminada_em: string | null;
+  /** Código da gravação (issue #2602): só chega com a reunião em aberto. */
+  codigo_gravacao?: string | null;
 }
 
 /** Os formatos aceitos no botão da transcrição da reunião. Nenhum de áudio. */

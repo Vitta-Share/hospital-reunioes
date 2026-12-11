@@ -14,8 +14,9 @@ from pydantic import BaseModel, Field
 from supabase import Client
 
 from app.dependencies import get_supabase_client
+from app.services import relogio
 from app.services.conduta import avisos, cifra, rota_especial
-from app.services.conduta.acesso import CAMPOS_DA_LISTA, hoje_em_sao_paulo
+from app.services.conduta.acesso import CAMPOS_DA_LISTA
 from app.services.conduta.portao import INDISPONIVEL, CasoAberto, NoComite, portao_da_acao, portao_da_lista
 from app.services.conduta.triagem import AcaoRecusadaError
 
@@ -64,5 +65,5 @@ async def registrar_entrega(
         aberto,
         destinatario=corpo.destinatario,
         entregue_em=corpo.entregue_em,
-        hoje=hoje_em_sao_paulo(),
+        hoje=relogio.hoje(),
     )

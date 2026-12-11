@@ -1,0 +1,166 @@
+# Volta do diretor (ADR 0113, decisão 4).
+#
+# Um card no meio de um PRD passa ao diretor (o /tarefas roda o passagem.py: dono e
+# label). Quando ele responde, a volta vai sozinha para quem passou o card, que é
+# quem pôs o diretor de dono (o último evento `assigned` dele no histórico):
+#
+# - Comentou no card aberto no nome dele: o card volta para quem passou, com um
+#   comentário que menciona essa pessoa e repete os links da resposta (o arquivo no
+#   hospital-arquivos, a página na Vercel). A pergunta (`needs-info`) volta a
+#   `ready-for-agent`; a tarefa (`ready-for-human`) fica como está, para o time
+#   conferir e fechar.
+# - Fechou o card: o comentário diz o que ficou destravado (o card que só esperava
+#   este, pelo bloqueio nativo) e tira a label `blocked` desses.
+#
+# Card que o diretor abriu ele mesmo (ninguém passou) fica de fora, e comentário ou
+# fechamento de outra pessoa não dispara nada. O texto do comentário dele só entra
+# no script como dado, nunca em comando.
+name: Volta do diretor
+
+on:
+  issue_comment:
+    types: [created]
+  issues:
+    types: [closed]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  volta:
+    if: >-
+      vars.DIRETOR_LOGINS != '' &&
+      !github.event.issue.pull_request &&
+      contains(vars.DIRETOR_LOGINS, github.event.sender.login)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Devolver o card a quem passou
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          DIRETOR_LOGINS: ${{ vars.DIRETOR_LOGINS }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const reserva = 'pedrorezendefig';
+            const issue = context.payload.issue;
+            const issue_number = issue.number;
+            const quem = context.payload.sender.login;
+            const diretores = (process.env.DIRETOR_LOGINS || '').split(',')
+              .map((l) => l.trim().toLowerCase())
+              .filter(Boolean);
+            if (!diretores.includes(quem.toLowerCase())) {
+              core.info(`#${issue_number}: ${quem} não está em DIRETOR_LOGINS`);
+              return;
+            }
+            const fechou = context.eventName === 'issues';
+            const ehDiretor = (login) => diretores.includes((login || '').toLowerCase());
+
+            // Quem passou o card: o último que pôs um diretor de dono.
+            const eventos = await github.paginate(github.rest.issues.listEvents, {
+              owner, repo, issue_number, per_page: 100,
+            });
+            const passagem = eventos
+              .filter((e) => e.event === 'assigned' && ehDiretor(e.assignee && e.assignee.login))
+              .filter((e) => !ehDiretor(e.actor && e.actor.login))
+              .pop();
+            if (!passagem) {
+              core.info(`#${issue_number}: ninguém passou este card ao diretor`);
+              return;
+            }
+            const ator = passagem.actor.login;
+            const dev = ator.endsWith('[bot]') ? reserva : ator;
+
+            // Comentário: só no card aberto que ainda está no nome dele.
+            const donos = (issue.assignees || []).map((a) => a.login);
+            if (!fechou && (issue.state !== 'open' || !donos.some(ehDiretor))) {
+              core.info(`#${issue_number}: o card não está com o diretor`);
+              return;
+            }
+
+            // O nome do diretor, pela lista pessoas do .claude/fluxo.json; sem ela, o login.
+            let nome = quem;
+            try {
+              const { data } = await github.rest.repos.getContent({ owner, repo, path: '.claude/fluxo.json' });
+              const fluxo = JSON.parse(Buffer.from(data.content, 'base64').toString('utf8'));
+              const p = (fluxo.pessoas || []).find((x) => (x.login || '').toLowerCase() === quem.toLowerCase());
+              if (p && p.nome) nome = p.nome;
+            } catch (e) {
+              core.info(`sem o fluxo.json: ${e.message}`);
+            }
+
+            // O PRD de onde o card saiu (pai da sub-issue), quando há.
+            let prd = null;
+            try {
+              const { data } = await github.request('GET /repos/{owner}/{repo}/issues/{issue_number}/parent', {
+                owner, repo, issue_number,
+              });
+              prd = data && data.number;
+            } catch (e) {
+              core.info(`#${issue_number}: sem PRD pai`);
+            }
+
+            // Os links da resposta dele: o do comentário, ou os do último comentário dele antes de fechar.
+            let resposta = fechou ? '' : (context.payload.comment.body || '');
+            if (fechou) {
+              const comentarios = await github.paginate(github.rest.issues.listComments, {
+                owner, repo, issue_number, per_page: 100,
+              });
+              const dele = comentarios.filter((c) => ehDiretor(c.user && c.user.login)).pop();
+              if (dele) resposta = dele.body || '';
+            }
+            const links = [...new Set(resposta.match(/https:\/\/[^\s)<>\]"']+/g) || [])];
+
+            // O que o fechamento destravou: o card que este bloqueava e não tem outro bloqueio aberto.
+            const destravados = [];
+            if (fechou) {
+              let travados = [];
+              try {
+                travados = await github.paginate('GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocking', {
+                  owner, repo, issue_number, per_page: 100,
+                });
+              } catch (e) {
+                core.info(`#${issue_number}: sem bloqueios (${e.message})`);
+              }
+              for (const t of travados) {
+                if (t.state !== 'open') continue;
+                const outros = await github.paginate('GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by', {
+                  owner, repo, issue_number: t.number, per_page: 100,
+                });
+                if (outros.some((o) => o.state === 'open' && o.number !== issue_number)) continue;
+                destravados.push(t.number);
+                if ((t.labels || []).some((l) => (l.name || l) === 'blocked')) {
+                  await github.rest.issues.removeLabel({ owner, repo, issue_number: t.number, name: 'blocked' });
+                }
+              }
+            }
+
+            const linhas = ['<!-- automacao -->', '<!-- volta-do-diretor -->'];
+            if (fechou) {
+              linhas.push(`@${dev}, o ${nome} fechou este card.`);
+              linhas.push('');
+              linhas.push(destravados.length
+                ? `Agora está destravado: ${destravados.map((n) => `#${n}`).join(', ')}.`
+                : 'Nenhum card esperava só por este.');
+            } else {
+              linhas.push(`@${dev}, o ${nome} respondeu este card e ele voltou para você.`);
+            }
+            if (links.length) {
+              linhas.push('', 'Links da resposta dele:', '', ...links);
+            }
+            linhas.push('', prd
+              ? `Confira a resposta para seguir com o PRD #${prd}.`
+              : 'Confira a resposta para seguir com o card.');
+            await github.rest.issues.createComment({ owner, repo, issue_number, body: linhas.join('\n') });
+
+            if (!fechou) {
+              const sair = donos.filter(ehDiretor);
+              await github.rest.issues.addAssignees({ owner, repo, issue_number, assignees: [dev] });
+              await github.rest.issues.removeAssignees({ owner, repo, issue_number, assignees: sair });
+              const labels = (issue.labels || []).map((l) => l.name);
+              if (labels.includes('needs-info')) {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number, name: 'needs-info' });
+                await github.rest.issues.addLabels({ owner, repo, issue_number, labels: ['ready-for-agent'] });
+              }
+            }
+            core.info(`#${issue_number}: volta do diretor para ${dev} (${fechou ? 'fechou' : 'comentou'})`);

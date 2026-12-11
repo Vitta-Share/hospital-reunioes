@@ -1,3 +1,4 @@
+import { ModuloDaTecnologia } from "@/components/tecnologia/ModuloDaTecnologia";
 import { requireSuperAdminNaCentral } from "@/lib/central-de-comando/guard";
 
 /**
@@ -17,5 +18,6 @@ import { requireSuperAdminNaCentral } from "@/lib/central-de-comando/guard";
  */
 export default async function CentralDeComandoLayout({ children }: { children: React.ReactNode }) {
   await requireSuperAdminNaCentral();
-  return <>{children}</>;
+  // A Central é do mesmo módulo da Tecnologia no design system (issue #2414).
+  return <ModuloDaTecnologia>{children}</ModuloDaTecnologia>;
 }

@@ -19,6 +19,7 @@ import sys
 from types import SimpleNamespace
 
 import pytest
+from anthropic_apoio import trocar_o_agente
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -100,7 +101,7 @@ def agente_ligado(monkeypatch):
 
 def _com_modelo(monkeypatch, *respostas) -> _ModeloDublado:
     modelo = _ModeloDublado(*respostas)
-    monkeypatch.setattr(agente_de_triagem, "_cliente_do_nucleo", lambda: modelo)
+    trocar_o_agente(monkeypatch, modelo)
     return modelo
 
 

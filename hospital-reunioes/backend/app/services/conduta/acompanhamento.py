@@ -24,10 +24,10 @@ import json
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from app.services import ouvidoria_acompanhamento
+from app.services import ouvidoria_acompanhamento, relogio
 from app.services.conduta import cifra, depoimentos, direcao, retorno, trilha
 from app.services.conduta.portao import CasoAberto
-from app.services.conduta.ritos import FUSO, agora_utc
+from app.services.conduta.ritos import FUSO
 
 TABELA = "conduta_mensagens"
 TAMANHO_DA_PERGUNTA = 2000
@@ -185,7 +185,7 @@ def complementar(supabase, caso: dict, texto: Any) -> None:
         raise MensagemRecusadaError(422, "Escreva o complemento.")
     if len(texto) > TAMANHO_DO_COMPLEMENTO:
         raise MensagemRecusadaError(422, f"O complemento cabe em {TAMANHO_DO_COMPLEMENTO} caracteres.")
-    agora = agora_utc().isoformat()
+    agora = relogio.agora().isoformat()
     trilha.registrar(supabase, caso["id"], None, "complemento", "quem relatou enviou um complemento")
     supabase.table(TABELA).insert(
         {
@@ -301,7 +301,7 @@ def perguntar(supabase, aberto: CasoAberto, *, texto: str) -> dict:
                 "tipo": PERGUNTA,
                 "autor_id": aberto.autor_id,
                 "texto_cifrado": cifra.cifrar_texto(texto),
-                "enviada_em": agora_utc().isoformat(),
+                "enviada_em": relogio.agora().isoformat(),
             }
         )
         .execute()
@@ -332,7 +332,7 @@ def arquivar(supabase, aberto: CasoAberto, *, hoje: date) -> dict:
         supabase.table("conduta_casos")
         .update(
             {
-                "encerrado_em": agora_utc().isoformat(),
+                "encerrado_em": relogio.agora().isoformat(),
                 "desfecho": ARQUIVADO,
                 "etapa": "encerrado",
                 "etapa_ao_arquivar": caso.get("etapa") or "triagem",

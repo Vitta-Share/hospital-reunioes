@@ -36,7 +36,7 @@ from app.config import settings  # noqa: E402
 from app.dependencies import get_supabase_client  # noqa: E402
 from app.routers import aceite as aceite_router  # noqa: E402
 from app.routers import webhooks as webhooks_router  # noqa: E402
-from app.services import clicksign_service, reconciliacao_service, reuniao_email_service, storage  # noqa: E402
+from app.services import clicksign_service, reconciliacao_service, storage  # noqa: E402
 
 SECRET = "test-secret"
 DOC_KEY = "doc-key-r1"
@@ -292,7 +292,7 @@ def _clicksign_e_storage_mockados(monkeypatch):
 
 
 @pytest.fixture
-def emails(monkeypatch) -> list[dict]:
+def emails(monkeypatch, transporte_falso) -> list[dict]:
     """Captura os emails enviados (email SEMPRE mockado)."""
     enviados: list[dict] = []
 
@@ -300,7 +300,7 @@ def emails(monkeypatch) -> list[dict]:
         enviados.append({"para": destinatario, "assunto": assunto, "html": html, "texto": texto})
         return True
 
-    monkeypatch.setattr(reuniao_email_service, "_enviar_email", _fake)
+    transporte_falso.responde(_fake)
     return enviados
 
 
@@ -386,11 +386,11 @@ class TestAberturaDisparaLinks:
         assert res.status_code == 200
         assert len(emails) == enviados_antes
 
-    def test_falha_no_envio_de_email_nao_quebra_o_webhook(self, monkeypatch):
+    def test_falha_no_envio_de_email_nao_quebra_o_webhook(self, monkeypatch, transporte_falso):
         def _explode(*_a, **_kw):
             raise RuntimeError("provider fora do ar")
 
-        monkeypatch.setattr(reuniao_email_service, "_enviar_email", _explode)
+        transporte_falso.responde(_explode)
         sb = _sb()
         res = _post_webhook(_client(sb), _evento_refusal())
 
@@ -604,14 +604,14 @@ class TestDesfechoTerminal:
         assert reuniao["signatarios_total"] == 4
         assert reuniao["signatarios_assinaram"] == 1
 
-    def test_email_falhado_solta_o_token_para_reemissao(self, monkeypatch):
+    def test_email_falhado_solta_o_token_para_reemissao(self, monkeypatch, transporte_falso):
         """Envio falhou e nenhum canal chegou ao signatario: o token e
         removido para uma recoleta futura reemitir o link."""
 
         def _explode(*_a, **_kw):
             raise RuntimeError("provider fora do ar")
 
-        monkeypatch.setattr(reuniao_email_service, "_enviar_email", _explode)
+        transporte_falso.responde(_explode)
         sb = _sb()
         res = _post_webhook(_client(sb), _evento_refusal())
 

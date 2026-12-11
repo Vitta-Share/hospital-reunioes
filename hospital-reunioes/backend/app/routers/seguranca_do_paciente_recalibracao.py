@@ -17,7 +17,6 @@ concordância medida é a da Presidência.
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -26,9 +25,9 @@ from pydantic import BaseModel, Field
 from supabase import Client
 
 from app.dependencies import get_supabase_client, require_recurso_nsp
-from app.services import limite_sem_ip
+from app.services import limite_sem_ip, relogio
 from app.services.seguranca_do_paciente import recalibracao
-from app.services.seguranca_do_paciente.permissao import PERFIL_ACESSO_PLENO, hoje_em_sao_paulo
+from app.services.seguranca_do_paciente.permissao import PERFIL_ACESSO_PLENO
 
 logger = logging.getLogger(__name__)
 
@@ -42,10 +41,6 @@ SO_ACESSO_PLENO = "Só quem tem Acesso pleno registra a decisão da recalibraç�
 def _indisponivel(erro: Exception, mensagem: str) -> HTTPException:
     logger.error("Falha na recalibração do agente do Núcleo: %s", type(erro).__name__)
     return HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=mensagem)
-
-
-def agora_utc() -> datetime:
-    return datetime.now(UTC)
 
 
 def _decide(me: dict) -> bool:
@@ -73,7 +68,7 @@ async def tela_da_recalibracao(
     supabase: Client = Depends(get_supabase_client),
 ) -> dict:
     try:
-        return {**recalibracao.tela(supabase, hoje_em_sao_paulo()), "pode_decidir": _decide(me)}
+        return {**recalibracao.tela(supabase, relogio.hoje()), "pode_decidir": _decide(me)}
     except (APIError, httpx.HTTPError) as erro:
         raise _indisponivel(erro, FALHA_DE_LEITURA) from erro
 
@@ -97,7 +92,7 @@ async def decidir_a_recalibracao(
     if not _decide(me):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=SO_ACESSO_PLENO)
     try:
-        recalibracao.decidir(supabase, marco, corpo.decisao, autor=me, agora=agora_utc())
+        recalibracao.decidir(supabase, marco, corpo.decisao, autor=me, agora=relogio.agora())
         return {"recalibracoes": recalibracao.recalibracoes(supabase)}
     except recalibracao.MarcoNaoChegouError as erro:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(erro)) from erro
