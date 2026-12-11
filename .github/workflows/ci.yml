@@ -102,9 +102,12 @@ jobs:
         # Trava travessão (U+2014) e meia-risca (U+2013) nos templates que viram
         # PDF/email (ADR 0013). Só superfície que o usuário lê: NÃO inclui
         # prompts (instruem a IA e citam o caractere), comentários, testes nem docs.
-        # Os caracteres entram via \x{...} para não existir nenhum literal no lint.
+        # Cobre também os 4 e-mails de acesso: o gerador e a saída em
+        # supabase/templates/ e a cópia servida em frontend/public/email-templates/
+        # (issue #2555). Os caracteres entram pelos bytes do UTF-8, como no
+        # tools/portao_do_push.sh, para não existir nenhum literal no lint.
         run: |
-          if grep -rPln '[\x{2014}\x{2013}]' app/templates/; then
+          if LC_ALL=C grep -rlE "$(printf '\342\200\224|\342\200\223')" app/templates/ ../supabase/templates/ ../frontend/public/email-templates/; then
             echo "::error::Travessão (U+2014) ou meia-risca (U+2013) encontrado nos templates acima. Use vírgula, ou hífen entre números (ADR 0013)."
             exit 1
           fi
