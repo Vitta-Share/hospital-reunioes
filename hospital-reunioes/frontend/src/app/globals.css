@@ -925,3 +925,26 @@ main:has([data-guia]) {
 :root[data-visual="hsm"] [data-modulo="conduta"] .rounded-full:not([role="img"]) {
   border-radius: var(--raio-pequeno);
 }
+
+/* ─── A Tecnologia e a Central de Comando no design system (issue #2414) ───
+   As telas levam data-modulo="tecnologia" (ModuloDaTecnologia, na aba e no
+   layout da Central). Só sob o data-visual do <html>; sem a chave, as telas
+   ficam como hoje. Fora de camada, para vencer as classes de hoje dos botões
+   e selos do módulo. O teste é components/tecnologia/visualNovo.test.tsx. */
+
+/* O desabilitado é um desenho só: o cinza do design system, sem a opacidade
+   nem o cinza próprio de cada botão do módulo, e sem reagir ao ponteiro. */
+:root[data-visual="hsm"] [data-modulo="tecnologia"] button:disabled {
+  background: var(--cor-acao-desabilitado);
+  border-color: var(--cor-acao-desabilitado);
+  color: var(--cor-texto-sobre-desabilitado);
+  opacity: 1;
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+/* Só o avatar é redondo (PLATAFORMA.md 4.16 e 9.3, item 3): os chips, pontos
+   e barras que o módulo ainda desenha com o rounded-full ganham o raio de 8 px. */
+:root[data-visual="hsm"] [data-modulo="tecnologia"] .rounded-full:not([role="img"]) {
+  border-radius: var(--raio-pequeno);
+}
