@@ -1,5 +1,5 @@
 -- =====================================================
--- Migration 261: a fila Gravações do Comitê sem destino
+-- Migration 262: a fila Gravações do Comitê sem destino
 -- (issue #2608, PRD #2286, ADR 0115, decisões 8 e 15)
 -- =====================================================
 -- A gravação do Fireflies com código C que não casa com nenhum depoimento
@@ -16,7 +16,7 @@
 --      a transcrição da fila Transcrições sem destino, das Reuniões, fica com
 --      o item do áudio em "Não se aplica".
 --
--- Tudo idempotente. Aplicar à mão no Studio, depois da 259.
+-- Tudo idempotente. Aplicar à mão no Studio, depois da 261 (renumerada de 261 para 262: a 261 do NSP entrou junto, em outra Onda).
 -- =====================================================
 
 BEGIN;
@@ -58,4 +58,4 @@ COMMIT;
 
 
 -- recibo: a subida espera este número no /api/health (issue #969)
-INSERT INTO migracoes_aplicadas (numero) VALUES (261) ON CONFLICT (numero) DO NOTHING;
+INSERT INTO migracoes_aplicadas (numero) VALUES (262) ON CONFLICT (numero) DO NOTHING;

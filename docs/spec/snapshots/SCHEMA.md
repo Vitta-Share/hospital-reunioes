@@ -1,6 +1,6 @@
 # SCHEMA.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-10T22:06+0000 -->
+<!-- last_update: 2026-12-11T00:44+0000 -->
 
 Diagrama relacional do Hospital Reuniões. Renderiza nativo no GitHub.
 
@@ -2392,7 +2392,7 @@ erDiagram
 | `nsp_investigacoes` | `idx_nsp_investigacoes_pedidas_por` | `secoes_completas_pedidas_por` | `260_nsp_investigacao_guiada.sql` |
 | `nsp_investigacoes` | `idx_nsp_investigacoes_concluida_por` | `concluida_por` | `260_nsp_investigacao_guiada.sql` |
 | `nsp_investigacoes` | `idx_nsp_investigacoes_devolvida_por` | `devolvida_por` | `261_nsp_revisao_da_investigacao.sql` |
-| `conduta_gravacoes_sem_destino` | `idx_conduta_gravacoes_sem_destino_expira_em` | `expira_em` | `261_conduta_fila_do_comite.sql` |
+| `conduta_gravacoes_sem_destino` | `idx_conduta_gravacoes_sem_destino_expira_em` | `expira_em` | `262_conduta_fila_do_comite.sql` |
 
 ---
 **Resumo:** 185 tabelas · 323 relacionamentos FK detectados.

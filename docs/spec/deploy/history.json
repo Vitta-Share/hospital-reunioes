@@ -2,6 +2,49 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-10T21:46:22-03:00",
+      "sha": "3bf896ea67e1391e678e2783fb7fc1a4027dd738",
+      "app_version": "0.432.2",
+      "subject": "PR #2644, sem issue: A fila do Comitê vira a 262, a 261 fica com o NSP",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2644)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 173,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2644, sem issue. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 146
+        },
+        "health_s": 10
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-10T19:49:28-03:00",
       "sha": "d22af0938a5b58d49fc131c115657383e471fc5a",
       "app_version": "0.432.1",
