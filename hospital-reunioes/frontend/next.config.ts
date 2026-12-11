@@ -36,6 +36,10 @@ const nextConfig: NextConfig = {
   output: "standalone",
   env: {
     NEXT_PUBLIC_APP_VERSION: APP_VERSION,
+    // A camada de dados fictícios (issue #2485): só `1` liga. Gravada sempre,
+    // com `0` quando ausente, para o build apagar os ramos da camada (uma
+    // variável NEXT_PUBLIC_ sem valor não é substituída e o ramo ficaria).
+    NEXT_PUBLIC_DADOS_FICTICIOS: process.env.NEXT_PUBLIC_DADOS_FICTICIOS === "1" ? "1" : "0",
   },
   generateBuildId: async () => `v${APP_VERSION}-${Date.now()}`,
   // Cabeçalhos de segurança (issue #1283). A CSP leva só o `frame-ancestors`

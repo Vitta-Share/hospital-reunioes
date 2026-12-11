@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { itensDoMenu } from "@/components/layout/itensDoMenu";
 import type { CurrentParticipante } from "@/hooks/useCurrentParticipante";
 
-import { acessoDoCookie, ACESSOS, type Acesso } from "./acessos";
+import { acessoDoCookie, ACESSOS, PESSOAS, type Acesso } from "./acessos";
 import { envolverFetch } from "./fetch";
 import { clienteFicticio } from "./supabase";
 import { VerComo } from "./VerComo";
@@ -50,6 +50,11 @@ async function menuDoAcessoEscolhido(): Promise<ReturnType<typeof itensDoMenu>> 
   return itensDoMenu((await res.json()) as CurrentParticipante);
 }
 
+function escolherNoSeletor(acesso: Acesso) {
+  fireEvent.click(screen.getByRole("combobox", { name: "Ver como" }));
+  fireEvent.click(screen.getByRole("option", { name: PESSOAS[acesso].rotulo }));
+}
+
 afterEach(() => {
   cleanup();
   document.cookie = "hr_ver_como=; max-age=0; path=/";
@@ -59,8 +64,9 @@ describe("Ver como", () => {
   it.each(ACESSOS)("escolher %s troca o menu para o daquele acesso", async (acesso) => {
     const recarregar = vi.fn();
     render(<VerComo recarregar={recarregar} />);
-    fireEvent.change(screen.getByLabelText("Ver como"), { target: { value: acesso } });
-    expect(recarregar).toHaveBeenCalledTimes(1);
+    escolherNoSeletor(acesso);
+    // Repetir a escolha de agora não é mudança: o padrão é o Super admin.
+    expect(recarregar).toHaveBeenCalledTimes(acesso === "super_admin" ? 0 : 1);
 
     const menu = await menuDoAcessoEscolhido();
     expect(menu.map((i) => i.label)).toEqual(MENU_ESPERADO[acesso]);
@@ -69,7 +75,7 @@ describe("Ver como", () => {
   it("o Núcleo do NSP vê as Notificações e o colaborador não", async () => {
     const subitensDoNsp = async (acesso: Acesso) => {
       render(<VerComo recarregar={() => {}} />);
-      fireEvent.change(screen.getByLabelText("Ver como"), { target: { value: acesso } });
+      escolherNoSeletor(acesso);
       cleanup();
       const nsp = (await menuDoAcessoEscolhido()).find((i) => i.label === "NSP");
       return nsp?.subItems?.map((i) => i.label) ?? [];
@@ -81,6 +87,6 @@ describe("Ver como", () => {
   it("o seletor mostra o acesso que está valendo", () => {
     document.cookie = "hr_ver_como=faturista; path=/";
     render(<VerComo recarregar={() => {}} />);
-    expect((screen.getByLabelText("Ver como") as HTMLSelectElement).value).toBe("faturista");
+    expect(screen.getByRole("combobox", { name: "Ver como" }).textContent).toContain("Faturista");
   });
 });
