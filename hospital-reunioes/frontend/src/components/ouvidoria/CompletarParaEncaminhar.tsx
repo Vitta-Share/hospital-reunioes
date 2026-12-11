@@ -8,16 +8,23 @@
  * uma linha, então o envio nunca trava: o botão Encaminhar só fica bloqueado
  * enquanto houver campo sem valor e sem essa marca. Dano e consequência nunca
  * aparecem aqui: são da apuração.
+ *
+ * Com o Canal de Conduta entre os destinos (issue #2371), a janela também
+ * pergunta se o manifestante aceita ser procurado pelo Comitê, só quando o
+ * servidor disse que a manifestação tem identificação e contato. A resposta
+ * é obrigatória quando a pergunta aparece.
  */
 
 import { useState } from "react";
 import { Loader2, Send } from "lucide-react";
 import {
-  FRASE_DA_JANELA,
+  fraseDaJanela,
   NAO_INFORMADO,
+  PERGUNTA_DE_CONTATO,
   TITULO_DA_JANELA,
   type CampoQueFalta,
   type DadosMinimos,
+  type Destino,
 } from "@/lib/ouvidoria/dados-minimos";
 
 const CAMPO =
@@ -47,18 +54,32 @@ function resolvido(campo: CampoQueFalta["campo"], p: Preenchimento): boolean {
 
 interface Props {
   faltando: CampoQueFalta[];
+  /** Para quem vai o caso: muda a frase do topo. */
+  destinos?: Destino[];
+  /** A pergunta do aceite de contato aparece (só com o Canal, identificação e contato). */
+  perguntaContato?: boolean;
   enviando?: boolean;
-  onEncaminhar: (dados: DadosMinimos) => void;
+  /** `aceiteContato` é a resposta da pergunta; false quando ela não apareceu. */
+  onEncaminhar: (dados: DadosMinimos, aceiteContato: boolean) => void;
   onCancelar: () => void;
 }
 
-export function CompletarParaEncaminhar({ faltando, enviando = false, onEncaminhar, onCancelar }: Props) {
+export function CompletarParaEncaminhar({
+  faltando,
+  destinos = ["nucleo"],
+  perguntaContato = false,
+  enviando = false,
+  onEncaminhar,
+  onCancelar,
+}: Props) {
   const [preenchido, setPreenchido] = useState<Record<string, Preenchimento>>({});
+  const [aceite, setAceite] = useState<"sim" | "nao" | "">("");
   const de = (campo: string) => preenchido[campo] ?? VAZIO;
   const mudar = (campo: string, mudanca: Partial<Preenchimento>) =>
     setPreenchido((antes) => ({ ...antes, [campo]: { ...(antes[campo] ?? VAZIO), ...mudanca } }));
 
-  const pronto = faltando.every((c) => resolvido(c.campo, de(c.campo))) && !enviando;
+  const pronto =
+    faltando.every((c) => resolvido(c.campo, de(c.campo))) && (!perguntaContato || aceite !== "") && !enviando;
 
   function encaminhar() {
     const dados: DadosMinimos = { completados: {}, nao_informados: {} };
@@ -76,7 +97,7 @@ export function CompletarParaEncaminhar({ faltando, enviando = false, onEncaminh
         dados.completados[campo] = p.valor.trim();
       }
     }
-    onEncaminhar(dados);
+    onEncaminhar(dados, perguntaContato && aceite === "sim");
   }
 
   return (
@@ -86,7 +107,7 @@ export function CompletarParaEncaminhar({ faltando, enviando = false, onEncaminh
       className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3 space-y-3"
     >
       <h3 className="text-sm uppercase tracking-wide text-amber-900">{TITULO_DA_JANELA}</h3>
-      <p className="text-sm text-amber-900">{FRASE_DA_JANELA}</p>
+      {faltando.length > 0 && <p className="text-sm text-amber-900">{fraseDaJanela(destinos)}</p>}
 
       {faltando.map(({ campo, rotulo, dica }) => {
         const p = de(campo);
@@ -161,6 +182,36 @@ export function CompletarParaEncaminhar({ faltando, enviando = false, onEncaminh
           </div>
         );
       })}
+
+      {perguntaContato && (
+        <fieldset className="space-y-1.5">
+          <legend className="text-sm text-slate-800">{PERGUNTA_DE_CONTATO}</legend>
+          <p className="text-xs text-slate-500">
+            Com Sim, o nome e o contato vão ao caso do Comitê, protegidos. Com Não, ficam só na
+            Ouvidoria.
+          </p>
+          <div className="flex gap-5 text-sm text-slate-700">
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="aceite-de-contato"
+                checked={aceite === "sim"}
+                onChange={() => setAceite("sim")}
+              />
+              Sim
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="aceite-de-contato"
+                checked={aceite === "nao"}
+                onChange={() => setAceite("nao")}
+              />
+              Não
+            </label>
+          </div>
+        </fieldset>
+      )}
 
       <div className="flex flex-wrap justify-end gap-2">
         <button

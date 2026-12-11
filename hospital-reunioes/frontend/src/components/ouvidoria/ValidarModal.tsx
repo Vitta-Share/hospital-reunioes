@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, Loader2, Send, ShieldAlert } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, Scale, Send, ShieldAlert } from "lucide-react";
 import { AdminModal } from "@/components/admin/AdminModal";
 import { Select } from "@/components/ui/Select";
 import { RotuloComAjuda } from "@/components/ouvidoria/Ajuda";
@@ -18,7 +18,12 @@ import {
   type CamposDoNucleo,
   type DecisaoDoNucleo,
 } from "@/lib/ouvidoria/nucleo";
-import { conferirDadosMinimos, type CampoQueFalta, type DadosMinimos } from "@/lib/ouvidoria/dados-minimos";
+import {
+  conferirEncaminhamento,
+  type CampoQueFalta,
+  type DadosMinimos,
+  type Destino,
+} from "@/lib/ouvidoria/dados-minimos";
 import { CompletarParaEncaminhar } from "./CompletarParaEncaminhar";
 import {
   ehSigilosoPorNatureza,
@@ -62,6 +67,11 @@ interface ValidarModalProps {
     // campo simplesmente nasce em branco, como sempre nasceu.
     gravidade?: string | null;
     extrato_para_o_setor?: string | null;
+    // O Canal de Conduta (issue #2371, ADR 0125, decisão 1): quando o caso
+    // já foi encaminhado, a tela não pergunta de novo. `conduta_sugerido` é a
+    // sugestão do agente; com ela, a decisão é obrigatória, como no Núcleo.
+    conduta_sinalizada_em?: string | null;
+    conduta_sugerido?: boolean | null;
   }) | null;
   token: string | null;
   /**
@@ -150,6 +160,11 @@ export function ValidarModal({
   // a validação não conclui sem ela, e o descarte pede o motivo.
   const [decisaoNucleo, setDecisaoNucleo] = useState<DecisaoDoNucleo | "">("");
   const [motivoNucleo, setMotivoNucleo] = useState("");
+  // A decisão sobre o Canal de Conduta (issue #2371): Encaminhar ou Descartar
+  // com o motivo de uma linha. Sem sugestão do agente, nasce sem decisão e
+  // nada vai ao Canal.
+  const [decisaoCanal, setDecisaoCanal] = useState<"confirmado" | "descartado" | "">("");
+  const [motivoCanal, setMotivoCanal] = useState("");
   const [setores, setSetores] = useState<string[]>([]);
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
   const [salvando, setSalvando] = useState(false);
@@ -157,6 +172,8 @@ export function ValidarModal({
   // Os Dados mínimos que faltam para encaminhar ao Núcleo (issue #2369): com
   // eles, a janela COMPLETAR PARA ENCAMINHAR aparece antes do envio.
   const [faltando, setFaltando] = useState<CampoQueFalta[] | null>(null);
+  const [destinosDaJanela, setDestinosDaJanela] = useState<Destino[]>(["nucleo"]);
+  const [perguntaContato, setPerguntaContato] = useState(false);
   // O ato falhou de um jeito que pode ter movido o caso no servidor (issue
   // #710). O redirecionamento tem um ponto sem volta: depois que o caso sai da
   // área antiga, uma falha no acionamento da nova responde com a frase que
@@ -196,6 +213,8 @@ export function ValidarModal({
     setMotivo("");
     setDecisaoNucleo("");
     setMotivoNucleo("");
+    setDecisaoCanal("");
+    setMotivoCanal("");
     setErro(null);
     setConferirDepois(false);
     setAtoConsumido(false);
@@ -248,9 +267,15 @@ export function ValidarModal({
   // O redirecionamento parte de um caso já validado, e a decisão sobre o
   // Núcleo já foi tomada ali: ela só é pedida na validação.
   const perguntaDoNucleo = !redirecionando && pedeDecisaoDoNucleo(manifestacao);
+  const perguntaDoCanal = !redirecionando && Boolean(manifestacao) && !manifestacao?.conduta_sinalizada_em;
+  const canalSugerido = perguntaDoCanal && Boolean(manifestacao?.conduta_sugerido);
+  // Com a sugestão do agente, a decisão é obrigatória; sem ela, o ouvidor
+  // encaminha ou deixa como está.
+  const canalCompleto = !canalSugerido || decisaoCompleta(decisaoCanal, motivoCanal);
   const pronto =
     Boolean(tipo && setor.trim() && gravidade && extrato.trim() && (!redirecionando || motivo.trim())) &&
     (!perguntaDoNucleo || decisaoCompleta(decisaoNucleo, motivoNucleo)) &&
+    canalCompleto &&
     !salvando;
   // A tela se apresenta pelo ato que o ouvidor clicou (issue #601): quem veio
   // do botão "Encaminhar para outra área" precisa reconhecer onde chegou.
@@ -305,20 +330,25 @@ export function ValidarModal({
    */
   async function enviar() {
     if (!manifestacao || !token) return;
-    if (perguntaDoNucleo && decisaoNucleo === "confirmado") {
+    const destinos: Destino[] = [];
+    if (perguntaDoNucleo && decisaoNucleo === "confirmado") destinos.push("nucleo");
+    if (perguntaDoCanal && decisaoCanal === "confirmado") destinos.push("canal");
+    if (destinos.length > 0) {
       setSalvando(true);
       setErro(null);
-      const faltam = await conferirDadosMinimos(manifestacao.id, token, setor.trim());
+      const conferido = await conferirEncaminhamento(manifestacao.id, token, { setor: setor.trim(), destinos });
       setSalvando(false);
-      if (faltam && faltam.length > 0) {
-        setFaltando(faltam);
+      if (conferido && (conferido.faltando.length > 0 || conferido.perguntaContato)) {
+        setDestinosDaJanela(destinos);
+        setPerguntaContato(conferido.perguntaContato);
+        setFaltando(conferido.faltando);
         return;
       }
     }
-    await acionar(null);
+    await acionar(null, false);
   }
 
-  async function acionar(dadosMinimos: DadosMinimos | null) {
+  async function acionar(dadosMinimos: DadosMinimos | null, aceiteContato: boolean) {
     if (!manifestacao || !token || !gravidade || !tipo) return;
     setSalvando(true);
     setErro(null);
@@ -347,6 +377,14 @@ export function ValidarModal({
               }
             : {}),
           ...(dadosMinimos ? { dados_minimos: dadosMinimos } : {}),
+          // A decisão sobre o Canal só viaja quando o ouvidor a tomou.
+          ...(perguntaDoCanal && decisaoCanal
+            ? {
+                conduta_decisao: decisaoCanal,
+                conduta_motivo: decisaoCanal === "descartado" ? motivoCanal.trim() : null,
+                conduta_aceite_contato: decisaoCanal === "confirmado" && aceiteContato,
+              }
+            : {}),
         }),
       });
       if (res.ok) {
@@ -453,6 +491,69 @@ export function ValidarModal({
                   value={motivoNucleo}
                   onChange={(e) => setMotivoNucleo(e.target.value)}
                   placeholder="Ex.: queda sem dano, já notificada pela enfermagem."
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        {perguntaDoCanal && (
+          <div className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 space-y-3">
+            <div className="flex items-start gap-2">
+              <Scale className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="font-semibold">Canal de Conduta</p>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  {canalSugerido
+                    ? "O agente sugeriu o Canal de Conduta. Antes de validar, encaminhe ou descarte com o motivo."
+                    : "Encaminhe se o relato fala de conduta grave de um profissional. O Comitê de Conduta apura, e a manifestação segue aberta aqui."}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-5">
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="decisao-do-canal"
+                  checked={decisaoCanal === "confirmado"}
+                  onChange={() => setDecisaoCanal("confirmado")}
+                />
+                <span>Encaminhar ao Canal de Conduta</span>
+              </label>
+              {canalSugerido ? (
+                <label className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="decisao-do-canal"
+                    checked={decisaoCanal === "descartado"}
+                    onChange={() => setDecisaoCanal("descartado")}
+                  />
+                  <span>Descartar o Canal</span>
+                </label>
+              ) : (
+                <label className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="decisao-do-canal"
+                    checked={decisaoCanal === ""}
+                    onChange={() => setDecisaoCanal("")}
+                  />
+                  <span>Não encaminhar</span>
+                </label>
+              )}
+            </div>
+            {decisaoCanal === "descartado" && (
+              <div>
+                <label className={ROTULO} htmlFor="validar-motivo-canal">
+                  Motivo do descarte do Canal <span className="normal-case">(uma linha)</span>
+                </label>
+                <input
+                  id="validar-motivo-canal"
+                  className={CAMPO}
+                  maxLength={300}
+                  value={motivoCanal}
+                  onChange={(e) => setMotivoCanal(e.target.value)}
+                  placeholder="Ex.: grosseria no atendimento, fica na Ouvidoria."
                 />
               </div>
             )}
@@ -654,8 +755,10 @@ export function ValidarModal({
         {faltando && (
           <CompletarParaEncaminhar
             faltando={faltando}
+            destinos={destinosDaJanela}
+            perguntaContato={perguntaContato}
             enviando={salvando}
-            onEncaminhar={(dados) => void acionar(dados)}
+            onEncaminhar={(dados, aceite) => void acionar(dados, aceite)}
             onCancelar={() => setFaltando(null)}
           />
         )}
