@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-11T05:23:49-03:00",
+      "sha": "2a5d920783f3eb2f9ea7b8f3658174273ca59c46",
+      "app_version": "0.444.0",
+      "subject": "PR #2655, issue #2410: Comitê de Conduta igual ao site de referência, atrás da chave do visual novo",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2655)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 310,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2655, issue #2410. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 20,
+          "frontend": 283
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-11T05:13:33-03:00",
       "sha": "faa14f300fd16ff4656be5e40be6016fbd42404c",
       "app_version": "0.443.0",
