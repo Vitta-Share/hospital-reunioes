@@ -6,16 +6,14 @@ maiúsculas. A decisão mora num lugar só, a macro `rotulo_do_botao` do
 `_email_visual.html`, que usa o filtro `upper` do Jinja: converte o acento e
 não depende de o cliente de e-mail respeitar `text-transform`. Com a chave
 desligada, o texto fica como hoje. Os 4 e-mails de acesso do Supabase saem do
-`supabase/templates/generate_templates.py`, que não tem chave: já saem com o
-botão em maiúsculas.
+`supabase/templates/generate_templates.py`, que não tem chave e é servido por
+URL ao GoTrue: ficam como hoje e ganham o botão em maiúsculas na virada (#2555).
 """
 
 from __future__ import annotations
 
 import datetime as dt
 import re
-import subprocess
-import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -116,7 +114,8 @@ def test_botao_da_ouvidoria_como_hoje_com_a_chave_desligada(monkeypatch):
     assert _texto_do_botao(_nova_demanda()) == "Abrir a demanda da Ouvidoria"
 
 
-# Os 4 e-mails de acesso: o gerador grava a mesma saída nas duas pastas.
+# Os 4 e-mails de acesso: o gerador grava a mesma saída nas duas pastas, e a do
+# frontend vai para produção no deploy. Ficam como hoje até a virada (#2555).
 _PASTAS_DE_ACESSO = [RAIZ / "supabase" / "templates", RAIZ / "frontend" / "public" / "email-templates"]
 _BOTAO_DE_ACESSO = re.compile(
     r'<a href="[^"]*"\s+style="display:inline-block;[^"]*padding:16px 40px;[^"]*">(.*?)</a>', re.S
@@ -125,26 +124,10 @@ _BOTAO_DE_ACESSO = re.compile(
 
 @pytest.mark.parametrize("pasta", _PASTAS_DE_ACESSO, ids=["supabase", "frontend"])
 @pytest.mark.parametrize("arquivo", ["recovery.html", "confirmation.html", "magic_link.html", "invite.html"])
-def test_botao_dos_e_mails_de_acesso_sai_em_maiusculas(pasta, arquivo):
+def test_botao_dos_e_mails_de_acesso_fica_como_hoje_ate_a_virada(pasta, arquivo):
     achado = _BOTAO_DE_ACESSO.search((pasta / arquivo).read_text(encoding="utf-8"))
     assert achado, f"{arquivo} perdeu o botão"
     texto = " ".join(achado.group(1).split())
 
     assert texto
-    assert texto == texto.upper()
-
-
-def test_gerador_dos_e_mails_de_acesso_poe_o_botao_em_maiusculas(tmp_path):
-    # Roda uma cópia do gerador numa pasta de teste: ele grava ao lado de si e
-    # em frontend/public/email-templates, dois níveis acima.
-    copia = tmp_path / "supabase" / "templates" / "generate_templates.py"
-    copia.parent.mkdir(parents=True)
-    copia.write_text(
-        (RAIZ / "supabase" / "templates" / "generate_templates.py").read_text(encoding="utf-8"), encoding="utf-8"
-    )
-    subprocess.run([sys.executable, str(copia)], check=True, capture_output=True)
-
-    recuperacao = (copia.parent / "recovery.html").read_text(encoding="utf-8")
-    achado = _BOTAO_DE_ACESSO.search(recuperacao)
-    assert achado, "o gerador perdeu o botão"
-    assert " ".join(achado.group(1).split()) == "REDEFINIR MINHA SENHA"
+    assert texto != texto.upper()

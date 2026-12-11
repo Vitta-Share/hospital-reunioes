@@ -83,7 +83,7 @@ def btn(text: str, url: str) -> str:
       <td align="center" style="padding:8px 0 32px;">
         <a href="{url}"
            style="display:inline-block;background:linear-gradient(135deg,{BRAND_PRIMARY},{BRAND_SECONDARY});color:#ffffff;font-size:16px;font-weight:600;text-decoration:none;padding:16px 40px;border-radius:12px;letter-spacing:.2px;">
-          {text.upper()}
+          {text}
         </a>
       </td>
     </tr>
