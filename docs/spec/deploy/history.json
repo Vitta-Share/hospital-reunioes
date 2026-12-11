@@ -2,6 +2,49 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-11T00:36:36-03:00",
+      "sha": "4a933d0c910ac6134a0a2876a8eeee5505e05b19",
+      "app_version": "0.432.3",
+      "subject": "PR #2591, sem issue: Reunião presa em Processando IA vira Erro sozinha",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2591)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 58,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2591, sem issue. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 24
+        },
+        "health_s": 10
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-10T21:46:22-03:00",
       "sha": "3bf896ea67e1391e678e2783fb7fc1a4027dd738",
       "app_version": "0.432.2",
