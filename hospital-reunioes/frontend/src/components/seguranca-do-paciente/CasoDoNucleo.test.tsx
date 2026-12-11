@@ -273,7 +273,7 @@ describe("o caso aberto no visual novo (issue #2409)", () => {
 
     const anexos = await screen.findByRole("list", { name: "Anexos" });
     expect(anexos.querySelectorAll("li")).toHaveLength(2);
-    // O cartão do caso (issue #2408): "Recebida" é a primeira etapa.
+    // "Recebida" aparece no selo e na primeira etapa do cartão do caso (issue #2408).
     expect(screen.getAllByText("Recebida").length).toBeGreaterThan(0);
     expect(screen.getByText("Grave ou houve morte")).toBeTruthy();
   });
@@ -295,9 +295,8 @@ describe("o caso aberto no visual novo (issue #2409)", () => {
 
     const selo = await screen.findByTestId("selo-veio-da-ouvidoria");
     expect(selo.querySelector("[data-tom]")?.getAttribute("data-tom")).toBe("informacao");
-    // No cartão Prazos do caso (issue #2408), o tipo vem escrito como na referência.
-    expect(screen.getByText("Prazo legal")).toBeTruthy();
-    expect(screen.getByText("Prazo interno")).toBeTruthy();
+    expect(screen.getByText("Legal").getAttribute("data-tom")).toBe("critico");
+    expect(screen.getByText("Interno").getAttribute("data-tom")).toBe("neutro");
     expect(document.querySelector(".rounded-full")).toBeNull();
   });
 

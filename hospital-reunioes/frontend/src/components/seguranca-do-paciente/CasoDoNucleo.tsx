@@ -568,7 +568,13 @@ function CasoDoNucleoNoVisualNovo({
                         <span style={{ display: "block", font: "var(--texto-corpo)", color: "var(--cor-texto-titulo)" }}>
                           {prazo.rotulo}
                         </span>
-                        <span style={{ display: "block", ...LEGENDA }}>{regraDoPrazo(prazo)}</span>
+                        {/* A etiqueta Legal ou Interno do #2409, ao lado da regra do prazo. */}
+                        <span className="flex flex-wrap items-center gap-(--espaco-2)" style={LEGENDA}>
+                          <Etiqueta tom={prazo.tipo === "legal" ? "critico" : "neutro"}>
+                            {prazo.tipo === "legal" ? "Legal" : "Interno"}
+                          </Etiqueta>
+                          <span>{regraDoPrazo(prazo)}</span>
+                        </span>
                         <div style={{ marginTop: "var(--espaco-2)" }}>
                           <SeloDeSituacao nivel={selo.nivel} rotulo={selo.rotulo} />
                         </div>
