@@ -108,6 +108,16 @@ describe("os três grupos", () => {
     ]);
   });
 
+  it("para a Secretária, a programada que ela edita pede ação e vai para Precisam de você", () => {
+    const grupos = gruposDasReunioes([reuniao("EDITAR"), reuniao("ASSINADA", { status_ata: "ASSINADA" })], SECRETARIA);
+
+    expect(grupos.map((g) => [g.chave, g.eventos.map((e) => e.id_reuniao)])).toEqual([
+      ["precisam", ["EDITAR"]],
+      ["proximas", []],
+      ["aconteceram", ["ASSINADA"]],
+    ]);
+  });
+
   it("grupo vazio continua na lista, com a mensagem dele", () => {
     const grupos = gruposDasReunioes([], EU);
 

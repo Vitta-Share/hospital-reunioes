@@ -346,6 +346,9 @@ describe("com a chave ligada, para a Secretária", () => {
     const verbo = linha("Qualidade e Acreditação").querySelector("[data-acao]") as HTMLElement;
     expect(verbo.textContent).toBe("Editar");
     expect(verbo.getAttribute("href")).toBe("/secretaria/nova?edit=DEPOIS");
+    // O verbo dela não é Abrir: a programada que ela edita pede ação e vai para "Precisam de você".
+    const precisam = screen.getByRole("list", { name: "Precisam de você" });
+    expect(precisam.contains(linha("Qualidade e Acreditação"))).toBe(true);
     expect((linha("Passagem de plantão da UTI").querySelector("[data-acao]") as HTMLElement).textContent).toBe(
       "Abrir",
     );

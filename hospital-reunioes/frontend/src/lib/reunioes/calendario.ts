@@ -43,10 +43,10 @@ export const PAPEIS_DA_LEGENDA: readonly { papel: PapelNoCalendario; rotulo: str
   { papel: "encerrada", rotulo: "Já aconteceu" },
 ];
 
-/** Os estados em que a ata não espera mais ninguém. */
-const ESTADOS_FECHADOS = new Set(["ASSINADA", "APROVADA", "CANCELADA", "NAO_INSTALADA"]);
+/** Os estados em que a ata não espera mais ninguém (os mesmos `FECHADAS` do backend). */
+const ESTADOS_FECHADOS = new Set(["ASSINADA", "APROVADA", "CANCELADA", "NAO_INSTALADA", "MIGRADA"]);
 
-/** Se a ata da reunião já fechou: assinada, aprovada, desmarcada ou sem quórum. */
+/** Se a ata da reunião já fechou: assinada, aprovada, desmarcada, sem quórum ou legada importada. */
 export function ataFechada(evento: Pick<EventoCalendario, "status_ata">): boolean {
   return ESTADOS_FECHADOS.has(evento.status_ata);
 }

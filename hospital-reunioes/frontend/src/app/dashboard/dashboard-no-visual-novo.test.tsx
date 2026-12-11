@@ -92,7 +92,16 @@ const PAINEL = {
       updated_at: "2026-11-21T10:00:00+00:00",
     },
   ],
-  aguardam_assinatura: [],
+  aguardam_assinatura: [
+    {
+      id_reuniao: "R7",
+      data: "2026-11-18",
+      tipo: "Gerencial",
+      objetivo: "Comissão de Prontuário",
+      status_ata: "AGUARDANDO_ASSINATURA",
+      updated_at: "2026-11-19T10:00:00+00:00",
+    },
+  ],
   atrasos_por_setor: [{ setor: "Farmácia", ...ATRASOS }],
   ranking: [
     { responsavel_id: "P1", nome: "Rodrigo Sales", setor: "Farmácia", ...ATRASOS, entregas: 18, no_prazo: 78 },
@@ -199,6 +208,16 @@ describe("com a chave ligada", () => {
     fireEvent.click(screen.getByRole("button", { name: /Atas paradas/ }));
     expect(await screen.findByText("Atas Paradas")).toBeTruthy();
     expect(screen.getByText(/Farmácia e Terapêutica/)).toBeTruthy();
+    expect(screen.queryByText(/Comissão de Prontuário/)).toBeNull();
+  });
+
+  it("Aguardam assinatura abre a lista das Atas em assinatura", async () => {
+    await abrir();
+
+    fireEvent.click(screen.getByRole("button", { name: /Aguardam assinatura/ }));
+    expect(await screen.findByText("Aguardam Assinatura")).toBeTruthy();
+    expect(screen.getByText(/Comissão de Prontuário/)).toBeTruthy();
+    expect(screen.queryByText(/Farmácia e Terapêutica/)).toBeNull();
   });
 
   it("as barras separam no prazo e atrasadas, as mais atrasadas primeiro, e levam às Pendências do setor", async () => {

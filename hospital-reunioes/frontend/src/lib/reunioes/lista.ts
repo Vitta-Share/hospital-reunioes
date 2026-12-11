@@ -26,8 +26,8 @@ export interface VerboDaReuniao {
   href: string;
 }
 
-/** Os verbos que pedem uma ação de quem vê: a linha vai para "Precisam de você". */
-const PEDEM_ACAO: ReadonlySet<ChaveDoVerbo> = new Set(["assinar", "casar", "validar", "comecar"]);
+/** Os verbos que pedem uma ação de quem vê (todo verbo que não é Abrir): a linha vai para "Precisam de você". */
+const PEDEM_ACAO: ReadonlySet<ChaveDoVerbo> = new Set(["assinar", "casar", "validar", "comecar", "editar"]);
 
 function conduz(evento: Pick<EventoCalendario, "facilitador_id">, id: string | null): boolean {
   return id !== null && evento.facilitador_id === id;
@@ -211,7 +211,7 @@ export const OPCOES_DO_ESTADO = [
 function estadoDoFiltro(status: string): string {
   if (status === "PROGRAMADA") return "programadas";
   if (status === "CANCELADA" || status.startsWith("ERRO")) return "desmarcadas-ou-erro";
-  if (ataFechada({ status_ata: status }) || status === "MIGRADA") return "fechadas";
+  if (ataFechada({ status_ata: status })) return "fechadas";
   return "em-andamento";
 }
 
