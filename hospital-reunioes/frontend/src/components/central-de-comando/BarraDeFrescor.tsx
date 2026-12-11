@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore, type ReactNode } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 
 import { Botao } from "@/components/ui/Botao";
@@ -51,11 +51,17 @@ export function BarraDeFrescor({
   atualizando,
   aviso = null,
   onAtualizar,
+  periodo = null,
 }: {
   frescor: Frescor;
   atualizando: boolean;
   aviso?: string | null;
   onAtualizar: () => void;
+  /**
+   * O seletor de período, à direita, antes do Atualizar agora (issue #2414):
+   * no visual novo a pílula "Período" mora na barra, em toda aba da Central.
+   */
+  periodo?: ReactNode;
 }) {
   const visualNovo = useVisualNovo();
   const desde = frescor.atualizado_em === null ? null : Date.parse(frescor.atualizado_em);
@@ -97,10 +103,13 @@ export function BarraDeFrescor({
       {visualNovo ? (
         // O botão de contorno do design system (issue #2414): enquanto
         // atualiza, gira no lugar do ícone e não aceita segundo clique.
-        <Botao variante="contorno" carregando={atualizando} onClick={onAtualizar} className="shrink-0">
-          {!atualizando && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
-          {atualizando ? "Atualizando…" : "Atualizar agora"}
-        </Botao>
+        <div className="flex flex-wrap items-center gap-(--espaco-2)">
+          {periodo}
+          <Botao variante="contorno" carregando={atualizando} onClick={onAtualizar} className="shrink-0">
+            {!atualizando && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
+            {atualizando ? "Atualizando…" : "Atualizar agora"}
+          </Botao>
+        </div>
       ) : (
         <button
           type="button"

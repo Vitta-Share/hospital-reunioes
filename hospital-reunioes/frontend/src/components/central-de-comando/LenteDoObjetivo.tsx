@@ -27,12 +27,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowLeft, Loader2, PlugZap } from "lucide-react";
 
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { PREFIXO_DA_LENTE, type Frescor } from "@/lib/central-de-comando/api";
 import { formatarInteiro, formatarPercentual } from "@/lib/central-de-comando/formato";
 import { PERIODO_PADRAO, type Periodo } from "@/lib/central-de-comando/periodo";
 
 import { BarraDeFrescor } from "./BarraDeFrescor";
 import { CAMINHO_OBJETIVOS } from "./Objetivos";
+import { PeriodoEmPilula } from "./PeriodoEmPilula";
 import { SeletorDePeriodo } from "./SeletorDePeriodo";
 import { useTelaDaCentral } from "./useTelaDaCentral";
 
@@ -88,6 +90,7 @@ export function LenteDoObjetivo({ identificador, periodo }: { identificador: str
   // O periodo do endereco que a lente nao tem: o backend o recusou com 422, e a
   // lente pede o padrao no lugar dele, como o `lerPeriodo` faz com o periodo que
   // nao existe.
+  const visualNovo = useVisualNovo();
   const [recusado, setRecusado] = useState<PeriodoRecusado | null>(null);
   const pedido = recusado?.periodo === periodo ? PERIODO_PADRAO : periodo;
   const { estado, atualizando, aviso, atualizarAgora } = useTelaDaCentral<LentePayload>(
@@ -127,7 +130,7 @@ export function LenteDoObjetivo({ identificador, periodo }: { identificador: str
           <ArrowLeft className="h-4 w-4" />
           Objetivos
         </Link>
-        {periodos && periodos.length > 0 && <SeletorDePeriodo ativo={pedido} caminho={caminho} periodos={periodos} />}
+        {!visualNovo && periodos && periodos.length > 0 && <SeletorDePeriodo ativo={pedido} caminho={caminho} periodos={periodos} />}
       </div>
 
       {esperando && (
@@ -143,7 +146,8 @@ export function LenteDoObjetivo({ identificador, periodo }: { identificador: str
       {estado.tipo === "pronto" && (
         <div className="space-y-6">
           <header className="space-y-1">
-            <h1 className="text-2xl font-bold text-text">{estado.dados.objetivo.nome}</h1>
+            {/* No visual novo o nome do Objetivo é o título da faixa do topo (issue #2414). */}
+            {!visualNovo && <h1 className="text-2xl font-bold text-text">{estado.dados.objetivo.nome}</h1>}
             <p className="text-sm text-text-secondary">{estado.dados.objetivo.descricao}</p>
           </header>
 
@@ -152,6 +156,11 @@ export function LenteDoObjetivo({ identificador, periodo }: { identificador: str
             atualizando={atualizando}
             aviso={aviso}
             onAtualizar={atualizarAgora}
+            periodo={
+              visualNovo && periodos && periodos.length > 0 ? (
+                <PeriodoEmPilula ativo={pedido} caminho={caminho} periodos={periodos} />
+              ) : null
+            }
           />
 
           <div className={`space-y-6 transition-opacity ${atualizando ? "pointer-events-none opacity-50" : ""}`}>

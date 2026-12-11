@@ -30,8 +30,11 @@ import {
 import { useEffect, useState } from "react";
 
 import { getAuthToken } from "@/hooks/useAuth";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { BASE_CENTRAL, FALHA_DE_CONEXAO, type Frescor, lerRecusa, SEM_SESSAO } from "@/lib/central-de-comando/api";
 import { formatarInteiro } from "@/lib/central-de-comando/formato";
+
+import { BarraDeFrescor } from "./BarraDeFrescor";
 
 export const CAMINHO_OBJETIVOS = "/admin/central-de-comando/objetivos";
 
@@ -77,6 +80,10 @@ const ICONE_DO_OBJETIVO: Record<string, LucideIcon> = {
 
 export function Objetivos() {
   const [estado, setEstado] = useState<Estado>({ tipo: "carregando" });
+  const visualNovo = useVisualNovo();
+  /** No visual novo, a barra de frescor relê a galeria (issue #2414); cada clique soma um. */
+  const [releitura, setReleitura] = useState(0);
+  const [relendo, setRelendo] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -105,6 +112,8 @@ export function Objetivos() {
         if (vivo) setEstado({ tipo: "pronto", dados });
       } catch {
         if (vivo) setEstado({ tipo: "sem-conexao", mensagem: FALHA_DE_CONEXAO });
+      } finally {
+        if (vivo) setRelendo(false);
       }
     }
 
@@ -112,10 +121,11 @@ export function Objetivos() {
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [releitura]);
 
   return (
     <div className="animate-fade-in-up space-y-6">
+      {!visualNovo && (
       <header className="flex items-center gap-3">
         <div className="rounded-xl bg-primary/10 p-2 text-primary">
           <Target className="h-6 w-6" />
@@ -127,6 +137,7 @@ export function Objetivos() {
           </p>
         </div>
       </header>
+      )}
 
       {estado.tipo === "carregando" && (
         <div
@@ -136,6 +147,17 @@ export function Objetivos() {
           <Loader2 className="h-4 w-4 animate-spin" />
           Carregando os Objetivos
         </div>
+      )}
+
+      {estado.tipo === "pronto" && visualNovo && (
+        <BarraDeFrescor
+          frescor={estado.dados.frescor}
+          atualizando={relendo}
+          onAtualizar={() => {
+            setRelendo(true);
+            setReleitura((n) => n + 1);
+          }}
+        />
       )}
 
       {estado.tipo === "pronto" && (

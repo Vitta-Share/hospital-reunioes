@@ -24,8 +24,6 @@
 import { Check, Play, Presentation } from "lucide-react";
 import { useId } from "react";
 
-import { Avatar } from "@/components/ui/Avatar";
-import { CabecalhoDeGrupo } from "@/components/ui/CabecalhoDeGrupo";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 import { ASSISTIR_A_DEMONSTRACAO, VER_O_PLANO } from "./DocumentoDoCard";
@@ -49,8 +47,12 @@ import {
 } from "./demandas";
 
 const COLUNA_VAZIA = "Nenhum pedido.";
+/** A coluna vazia no visual novo (issue #2414): os filtros podem ser a causa. */
+export const COLUNA_VAZIA_COM_FILTROS = "Nada nesta etapa com esses filtros.";
 /** O pé da coluna Entregue: as Entregas guardam também o que passou dos 30 dias (issue #1644). */
 export const VER_TODOS_NAS_ENTREGAS = "Ver todos nas Entregas";
+/** O mesmo pé no visual novo, com a grafia da referência (issue #2414). */
+export const VER_TODAS_NAS_ENTREGAS = "Ver todas nas Entregas →";
 
 /** O nome que o leitor de tela diz do card: o Número e o título. */
 function nomeDoCard(demanda: Demanda): string {
@@ -176,7 +178,7 @@ function CardDoQuadro({
           <span className="normal-case text-[11px] font-medium text-text-secondary">
             {numero}
           </span>
-          {demanda.responsavel && visualNovo && <Avatar nome={demanda.responsavel} />}
+          {/* No visual novo o responsável sai do card (issue #2414): fica na dica e no Documento do card. */}
           {demanda.responsavel && !visualNovo && (
             <span
               aria-hidden="true"
@@ -211,7 +213,7 @@ function CardDoQuadro({
               {rotuloDoProjeto(demanda.projeto, demanda.projeto_nome)}
             </MarcaDaTecnologia>
           )}
-          {versao && (
+          {versao && !visualNovo && (
             <MarcaDaTecnologia
               tom="verde"
               classeDeHoje="normal-case px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-100 text-emerald-800"
@@ -239,6 +241,15 @@ function CardDoQuadro({
             <span className="sr-only">Responsável: {demanda.responsavel}</span>
           )}
         </span>
+        {versao && visualNovo && (
+          <span
+            data-versao-no-pe=""
+            className="normal-case"
+            style={{ font: "var(--texto-legenda)", color: "var(--cor-texto-secundario)" }}
+          >
+            Em produção desde {versao}
+          </span>
+        )}
       </button>
       {demonstracao && <VideoDaDemonstracao url={demonstracao} />}
       {plano && <PaginaDoPlano url={plano} validado={!!demanda.plano_validado} aoLadoDoVideo={!!demonstracao} />}
@@ -261,10 +272,26 @@ function ColunaDoQuadroNaTela({
 }) {
   const visualNovo = useVisualNovo();
   return (
-    <section aria-label={coluna.rotulo} className="min-w-0 flex flex-col gap-2">
+    <section
+      aria-label={coluna.rotulo}
+      data-coluna-do-quadro=""
+      className={`min-w-0 flex flex-col gap-2 ${visualNovo ? "p-(--espaco-3) rounded-(--raio) bg-(--cor-superficie-rebaixada)" : ""}`}
+    >
       {visualNovo ? (
-        <h3 className="sticky top-0 z-10 py-2 bg-bg">
-          <CabecalhoDeGrupo titulo={coluna.rotulo} contador={coluna.contagem} etapa={ETAPA_DO_GRUPO[coluna.etapa]} />
+        // Como na referência (issue #2414): a etapa à esquerda e a contagem à
+        // direita, sem a cor de fundo por etapa; o `data-etapa` guarda a família.
+        <h3
+          data-etapa={ETAPA_DO_GRUPO[coluna.etapa]}
+          className="sticky top-0 z-10 flex items-center justify-between gap-2 py-2 bg-(--cor-superficie-rebaixada)"
+          style={{
+            font: "var(--texto-botao)",
+            textTransform: "uppercase",
+            letterSpacing: "var(--entreletra-caixa-alta)",
+            color: "var(--cor-texto-titulo)",
+          }}
+        >
+          <span>{coluna.rotulo}</span>
+          <span data-contador="">{coluna.contagem}</span>
         </h3>
       ) : (
         <h3 className="sticky top-0 z-10 flex items-center justify-between gap-2 py-2 bg-bg text-xs font-semibold text-text-secondary">
@@ -275,7 +302,7 @@ function ColunaDoQuadroNaTela({
         </h3>
       )}
       {coluna.cards.length === 0 ? (
-        <p className="px-1 text-xs text-slate-400">{COLUNA_VAZIA}</p>
+        <p className="px-1 text-xs text-slate-400">{visualNovo ? COLUNA_VAZIA_COM_FILTROS : COLUNA_VAZIA}</p>
       ) : (
         <ul className="space-y-2">
           {coluna.cards.map((demanda) => (
@@ -294,7 +321,7 @@ function ColunaDoQuadroNaTela({
           onClick={onVerEntregas}
           className="self-start px-1 text-xs font-semibold text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
         >
-          {VER_TODOS_NAS_ENTREGAS}
+          {visualNovo ? VER_TODAS_NAS_ENTREGAS : VER_TODOS_NAS_ENTREGAS}
         </button>
       )}
     </section>
