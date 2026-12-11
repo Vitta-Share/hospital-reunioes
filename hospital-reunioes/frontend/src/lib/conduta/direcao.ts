@@ -12,8 +12,12 @@ const BASE = "/api/comite-de-conduta/direcao";
 export interface RecomendacaoNaLista {
   id: string;
   protocolo: string;
+  /** A categoria do caso, metadado (issue #2410). */
+  categoria: string | null;
   enviado_a_direcao_em: string | null;
   decisao: string | null;
+  /** Se a cópia da comunicação da medida já foi anexada (issue #2410). */
+  comunicada: boolean;
 }
 
 export interface ListaDaDirecao {

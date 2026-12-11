@@ -38,6 +38,8 @@ export interface ItemDaMinhaVez extends SeloDoServidor {
   protocolo: string;
   etapa: string | null;
   rito: Rito | null;
+  /** A categoria do caso, metadado da lista (issue #2410). */
+  categoria?: string | null;
   acao: string;
   prazo_em: string | null;
   prazo_vencido: boolean;
@@ -60,6 +62,10 @@ export interface CasoDaLista extends SeloDoServidor {
   eliminado_em?: string | null;
   /** Quando o relato chegou (`CAMPOS_DA_LISTA`): o detalhe do cartão do caso (issue #2408). */
   recebido_em?: string | null;
+  /** A fila do caso (`CAMPOS_DA_LISTA`): a linha "Rota Especial" e o filtro de Casos (issue #2410). */
+  rota?: "comum" | "especial" | null;
+  /** Quando o caso encerrou (`CAMPOS_DA_LISTA`): os arquivados do ano (issue #2410). */
+  encerrado_em?: string | null;
 }
 
 export interface Caixa {
@@ -167,7 +173,6 @@ export interface CasoAberto extends CasoDaLista {
   ata?: AtaDoCaso | null;
   reuniao?: ReuniaoDoComite | null;
   /** O afastamento cautelar (issue #1836). */
-  rota?: "comum" | "especial" | null;
   afastamentos?: Afastamento[];
   pode_registrar_afastamento?: boolean;
   /** A decisão da Direção, o retorno e a correção de processo (issue #1835). */
@@ -270,27 +275,6 @@ export function textoDoPrazo(faltam: number | null, encerrado = false): string {
   if (faltam === 1) return "Falta 1 dia";
   if (faltam === 0) return "Vence hoje";
   return faltam === -1 ? "Venceu há 1 dia" : `Venceu há ${-faltam} dias`;
-}
-
-/**
- * O verbo do botão da linha de MINHA VEZ (issue #2410, `PLATAFORMA.md` 4.7):
- * um verbo só, para caber na largura enxuta do botão. A ação inteira, como o
- * servidor escreve ("Verificar se houve retaliação (60 dias)"), fica no
- * contexto da linha. Ação que a tela não conhece abre o caso.
- */
-const VERBOS_DAS_ACOES: [prefixo: string, verbo: string][] = [
-  ["Confirmar a triagem", "Confirmar"],
-  ["Conferir a triagem", "Conferir"],
-  ["Decidir a contestação", "Decidir"],
-  ["Enviar a orientação", "Orientar"],
-  ["Apurar o caso", "Apurar"],
-  ["Enviar à Direção", "Encaminhar"],
-  ["Preparar o retorno", "Preparar"],
-  ["Verificar se houve retaliação", "Verificar"],
-];
-
-export function verboDaAcao(acao: string): string {
-  return VERBOS_DAS_ACOES.find(([prefixo]) => acao.startsWith(prefixo))?.[1] ?? "Abrir";
 }
 
 export async function chamarComite<T>(caminho: string, opcoes: { method?: string; body?: unknown } = {}): Promise<T> {

@@ -1,14 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { AlertCircle, Loader2, Plus } from "lucide-react";
 
-import { Avatar } from "@/components/ui/Avatar";
+import { Abas } from "@/components/ui/Abas";
+import { Aviso } from "@/components/ui/Aviso";
 import { Botao, type VarianteDoBotao } from "@/components/ui/Botao";
 import { Etiqueta, type TomDaEtiqueta } from "@/components/ui/Etiqueta";
+import { FolhaLateral } from "@/components/ui/FolhaLateral";
+import { LinhaDoTempo } from "@/components/ui/LinhaDoTempo";
 import { Select } from "@/components/ui/Select";
 import { Tabela, type ColunaDaTabela } from "@/components/ui/Tabela";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { fraseDosMembros } from "@/lib/conduta/modulo";
+
+import { CARTAO_BRANCO, CorpoDoComite, TopoDoComite } from "./TopoDoComite";
 
 import {
   CADEIRAS,
@@ -18,10 +24,10 @@ import {
   LABEL_SITUACAO,
   LABEL_TERMO,
   ROTA_DOS_MEMBROS,
-  TOM_SITUACAO,
   TOM_TERMO,
   chamarConduta,
   formatarDia,
+  hojeLocal,
   type Cadeira,
   type LinhaDoRegistro,
   type ListaDeMembros,
@@ -61,7 +67,6 @@ export function MembrosDoComite() {
   const [data, setData] = useState("");
   const [incluindo, setIncluindo] = useState(false);
   const [avisoDoTermo, setAvisoDoTermo] = useState<string | null>(null);
-  const visualNovo = useVisualNovo();
 
   const carregar = useCallback(async (dia?: string) => {
     try {
@@ -146,9 +151,6 @@ export function MembrosDoComite() {
 
       {lista?.data && <p className="text-sm font-semibold text-slate-700">Composição em {formatarDia(lista.data)}</p>}
 
-      {visualNovo && lista !== null ? (
-        <TabelaDosMembros lista={lista} podeCadastrar={podeCadastrar} aoEncerrar={() => carregar()} />
-      ) : (
       <div className={`${CARTAO} overflow-x-auto`}>
         {lista === null && !erro ? (
           <div className="flex items-center justify-center h-32 gap-2 text-slate-400 text-sm">
@@ -182,7 +184,6 @@ export function MembrosDoComite() {
           </table>
         )}
       </div>
-      )}
 
       {registro.length > 0 && (
         <section className={`${CARTAO} px-4 py-4`}>
@@ -213,67 +214,285 @@ function Marca({ tom, children }: { tom: TomDaEtiqueta | null; children: string 
   return tom ? <Etiqueta tom={tom}>{children}</Etiqueta> : <>{children}</>;
 }
 
-/**
- * Os membros no visual novo (issue #2410): a tabela do design system, que vira
- * cartão no celular e não rola de lado, com o avatar redondo ao lado do nome.
- */
-function TabelaDosMembros({
-  lista,
+/** O Termo de sigilo na tabela nova: "Assinado" em texto; o pendente, "Aguarda ClickSign". */
+const TERMO_NA_TABELA: Record<MembroDoComite["termo"], string> = {
+  assinado: "Assinado",
+  aguardando_assinatura: "Aguarda ClickSign",
+  nao_enviado: "Não enviado",
+};
+
+/** "2026-12-11" menos `dias`, como "AAAA-MM-DD". */
+function diasAntes(iso: string, dias: number): string {
+  const dia = new Date(`${iso}T12:00:00Z`);
+  dia.setUTCDate(dia.getUTCDate() - dias);
+  return dia.toISOString().slice(0, 10);
+}
+
+/** "hoje", "há 1 dia", "há 40 dias", contado no dia de São Paulo. */
+export function haQuantosDias(carimbo: string, hoje: string = hojeLocal()): string {
+  const dia = new Date(carimbo).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const dias = Math.round((Date.parse(`${hoje}T00:00:00Z`) - Date.parse(`${dia}T00:00:00Z`)) / 86_400_000);
+  if (dias <= 0) return "hoje";
+  return dias === 1 ? "há 1 dia" : `há ${dias} dias`;
+}
+
+const SECUNDARIO = { display: "block", font: "var(--texto-legenda)", color: "var(--cor-texto-secundario)" } as const;
+
+const TITULO_DO_CARTAO = {
+  margin: 0,
+  font: "var(--texto-titulo-secao)",
+  textTransform: "uppercase",
+  letterSpacing: "var(--entreletra-caixa-alta)",
+  color: "var(--cor-texto-titulo)",
+} as const;
+
+/** A gaveta do membro: a cadeira, a vigência e, para quem cadastra, o Termo e o encerramento. */
+function GavetaDoMembro({
+  membro,
   podeCadastrar,
-  aoEncerrar,
+  aoFechar,
+  aoMudar,
 }: {
-  lista: ListaDeMembros;
+  membro: MembroDoComite;
   podeCadastrar: boolean;
-  aoEncerrar: () => Promise<void>;
+  aoFechar: () => void;
+  aoMudar: () => Promise<void>;
 }) {
-  if (lista.membros.length === 0) {
-    return (
-      <p className="text-sm text-slate-500">
-        {lista.data ? "Ninguém no Comitê nesta data." : "Ninguém cadastrado no Comitê ainda."}
-      </p>
-    );
-  }
-  const colunas: ColunaDaTabela<MembroDoComite>[] = [
+  return (
+    <FolhaLateral
+      aberta
+      aoFechar={aoFechar}
+      titulo={nomeDoMembro(membro)}
+      sobre={<Marca tom={TOM_TERMO[membro.termo]}>{`Termo: ${LABEL_TERMO[membro.termo]}`}</Marca>}
+    >
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-(--espaco-4) gap-y-(--espaco-2)" style={{ margin: 0 }}>
+        <dt style={SECUNDARIO}>Cadeira</dt>
+        <dd style={{ margin: 0 }}>{membro.cadeira}</dd>
+        <dt style={SECUNDARIO}>Vigência</dt>
+        <dd style={{ margin: 0 }}>{`${formatarDia(membro.vigencia_inicio)} a ${formatarDia(membro.vigencia_fim)}`}</dd>
+        <dt style={SECUNDARIO}>Diretor</dt>
+        <dd style={{ margin: 0 }}>{membro.e_diretor ? "Sim, fica fora da Rota Especial" : "Não"}</dd>
+        <dt style={SECUNDARIO}>Situação</dt>
+        <dd style={{ margin: 0 }}>{LABEL_SITUACAO[membro.situacao]}</dd>
+      </dl>
+      {podeCadastrar ? (
+        <div className="flex flex-col gap-(--espaco-2)" style={{ marginTop: "var(--espaco-5)" }}>
+          <AcoesDoMembro membro={membro} aoEncerrar={aoMudar} />
+        </div>
+      ) : null}
+    </FolhaLateral>
+  );
+}
+
+function colunasDosMembros(aoVer: (m: MembroDoComite) => void): ColunaDaTabela<MembroDoComite>[] {
+  return [
     {
       chave: "membro",
-      titulo: COLUNAS[0],
+      titulo: "Membro",
       celula: (m) => (
-        <span className="inline-flex items-center gap-2">
-          <Avatar nome={nomeDoMembro(m)} />
-          <span>{nomeDoMembro(m)}</span>
+        <span className="block">
+          <span style={{ color: "var(--cor-texto-titulo)" }}>{nomeDoMembro(m)}</span>
+          {m.e_diretor ? <span style={SECUNDARIO}>Diretor: fica fora da Rota Especial</span> : null}
         </span>
       ),
     },
-    { chave: "cadeira", titulo: COLUNAS[1], celula: (m) => m.cadeira },
-    { chave: "diretor", titulo: COLUNAS[2], celula: (m) => (m.e_diretor ? "Diretor" : "Não") },
+    { chave: "cadeira", titulo: "Cadeira", celula: (m) => m.cadeira },
     {
       chave: "vigencia",
-      titulo: COLUNAS[3],
-      celula: (m) => `${formatarDia(m.vigencia_inicio)} a ${formatarDia(m.vigencia_fim)}`,
-    },
-    {
-      chave: "situacao",
-      titulo: COLUNAS[4],
-      tipo: "elementos",
-      celula: (m) => <Marca tom={TOM_SITUACAO[m.situacao]}>{LABEL_SITUACAO[m.situacao]}</Marca>,
+      titulo: "Vigência",
+      celula: (m) => (
+        <span className="block">
+          {`${formatarDia(m.vigencia_inicio)} a ${formatarDia(m.vigencia_fim)}`}
+          {m.situacao !== "vigente" ? <span style={SECUNDARIO}>{LABEL_SITUACAO[m.situacao]}</span> : null}
+        </span>
+      ),
     },
     {
       chave: "termo",
-      titulo: COLUNAS[5],
+      titulo: "Termo de sigilo",
       tipo: "elementos",
-      celula: (m) => <Marca tom={TOM_TERMO[m.termo]}>{LABEL_TERMO[m.termo]}</Marca>,
+      celula: (m) => <Marca tom={TOM_TERMO[m.termo]}>{TERMO_NA_TABELA[m.termo]}</Marca>,
+    },
+    {
+      chave: "ver",
+      titulo: "Ação",
+      tipo: "acao",
+      celula: (m) => (
+        <Botao
+          variante="contorno"
+          tamanho="linha"
+          className="max-md:w-full"
+          aria-label={`Ver ${nomeDoMembro(m)}`}
+          onClick={() => aoVer(m)}
+        >
+          Ver
+        </Botao>
+      ),
     },
   ];
-  if (podeCadastrar) {
-    colunas.push({
-      chave: "acoes",
-      titulo: "Ações",
-      tipo: "acao",
-      celula: (m) => <AcoesDoMembro membro={m} aoEncerrar={aoEncerrar} />,
-    });
-  }
+}
+
+/**
+ * A tela Membros no visual novo (issue #2410, PRD #2342): a faixa do módulo,
+ * o cartão da composição com o controle encaixado "Composição de hoje" e
+ * "Composição em dd/mm/aaaa", o "+ Incluir membro" de quem cadastra e a
+ * tabela, que vira cartão no celular; "Ver" abre a gaveta do membro, com o
+ * Termo e o encerramento. Abaixo, o Registro das mudanças em linha do tempo.
+ */
+export function MembrosNoVisualNovo() {
+  const [lista, setLista] = useState<ListaDeMembros | null>(null);
+  const [deHoje, setDeHoje] = useState<ListaDeMembros | null>(null);
+  const [registro, setRegistro] = useState<LinhaDoRegistro[]>([]);
+  const [erro, setErro] = useState<string | null>(null);
+  const [composicao, setComposicao] = useState<"hoje" | "data">("hoje");
+  const [dia, setDia] = useState(() => diasAntes(hojeLocal(), 30));
+  const [incluindo, setIncluindo] = useState(false);
+  const [avisoDoTermo, setAvisoDoTermo] = useState<string | null>(null);
+  const [aberto, setAberto] = useState<MembroDoComite | null>(null);
+  const idDoDia = useId();
+
+  const carregar = useCallback(async (naData?: string) => {
+    try {
+      const caminho = naData ? `${ROTA_DOS_MEMBROS}?data=${encodeURIComponent(naData)}` : ROTA_DOS_MEMBROS;
+      const corpo = await chamarConduta<ListaDeMembros>(caminho);
+      setLista(corpo);
+      if (!naData) setDeHoje(corpo);
+      const doRegistro = await chamarConduta<{ registro: LinhaDoRegistro[] }>(`${ROTA_DOS_MEMBROS}/registro`);
+      setRegistro(doRegistro.registro);
+      setErro(null);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível carregar os membros.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void carregar(composicao === "data" && dia ? dia : undefined);
+  }, [carregar, composicao, dia]);
+
+  const podeCadastrar = (lista?.pode_cadastrar ?? false) && !lista?.data;
+
   return (
-    <Tabela legenda="Membros do Comitê de Conduta" colunas={colunas} linhas={lista.membros} chaveDaLinha={(m) => m.id} />
+    <>
+      <TopoDoComite
+        tela="membros"
+        titulo="Membros"
+        situacao={deHoje ? fraseDosMembros(deHoje.membros) : ""}
+      />
+      <CorpoDoComite>
+        <section aria-label="Composição do Comitê" style={CARTAO_BRANCO}>
+          <div className="flex flex-wrap items-center justify-between gap-(--espaco-3)">
+            <div className="flex flex-wrap items-center gap-(--espaco-3) min-w-0">
+              <Abas
+                variante="encaixada"
+                rotulo="Composição"
+                ativa={composicao}
+                aoTrocar={(id) => setComposicao(id as "hoje" | "data")}
+                abas={[
+                  { id: "hoje", rotulo: "Composição de hoje" },
+                  { id: "data", rotulo: `Composição em ${formatarDia(dia)}` },
+                ]}
+              />
+              {composicao === "data" ? (
+                <span className="inline-flex items-center gap-(--espaco-2)">
+                  <label htmlFor={idDoDia} style={{ font: "var(--texto-rotulo)" }}>
+                    Data
+                  </label>
+                  <input
+                    id={idDoDia}
+                    type="date"
+                    value={dia}
+                    max={hojeLocal()}
+                    onChange={(e) => e.target.value && setDia(e.target.value)}
+                    style={{
+                      padding: "var(--espaco-2) var(--espaco-3)",
+                      borderRadius: "var(--raio)",
+                      border: "var(--espessura-borda) solid var(--cor-borda-controle)",
+                    }}
+                  />
+                </span>
+              ) : null}
+            </div>
+            {podeCadastrar && !incluindo ? (
+              <Botao className="max-md:w-full" onClick={() => setIncluindo(true)}>
+                <Plus className="w-4 h-4" aria-hidden />
+                Incluir membro
+              </Botao>
+            ) : null}
+          </div>
+
+          {incluindo ? (
+            <div style={{ marginTop: "var(--espaco-4)" }}>
+              <FormularioDeInclusao
+                aoCancelar={() => setIncluindo(false)}
+                aoSalvar={async (aviso) => {
+                  setIncluindo(false);
+                  setAvisoDoTermo(aviso);
+                  await carregar();
+                }}
+              />
+            </div>
+          ) : null}
+          {avisoDoTermo ? (
+            <div style={{ marginTop: "var(--espaco-4)" }}>
+              <Aviso estado="atencao" titulo="O membro foi incluído, mas o Termo não saiu.">
+                {avisoDoTermo}
+              </Aviso>
+            </div>
+          ) : null}
+          {erro ? (
+            <div style={{ marginTop: "var(--espaco-4)" }}>
+              <Aviso estado="critico">{erro}</Aviso>
+            </div>
+          ) : null}
+
+          <div style={{ marginTop: "var(--espaco-4)" }}>
+            {lista === null && !erro ? (
+              <Loader2 className="w-5 h-5 animate-spin" aria-label="Carregando os membros" />
+            ) : lista && lista.membros.length === 0 ? (
+              <p style={{ margin: 0, font: "var(--texto-corpo)", color: "var(--cor-texto-secundario)" }}>
+                {lista.data ? "Ninguém no Comitê nesta data." : "Ninguém cadastrado no Comitê ainda."}
+              </p>
+            ) : lista ? (
+              <Tabela
+                legenda="Membros do Comitê de Conduta"
+                colunas={colunasDosMembros(setAberto)}
+                linhas={lista.membros}
+                chaveDaLinha={(m) => m.id}
+              />
+            ) : null}
+          </div>
+        </section>
+
+        {registro.length > 0 ? (
+          <section aria-labelledby="registro-das-mudancas" style={CARTAO_BRANCO}>
+            <h2 id="registro-das-mudancas" style={{ ...TITULO_DO_CARTAO, marginBottom: "var(--espaco-3)" }}>
+              Registro das mudanças
+            </h2>
+            <LinhaDoTempo
+              rotulo="Registro das mudanças"
+              marcos={registro.map((linha) => ({
+                titulo: `${linha.pessoa ?? "Pessoa sem nome"}: ${LABEL_ACAO_DO_REGISTRO[linha.acao]}${
+                  linha.detalhe ? ` (${linha.detalhe.replace(/\.$/, "")})` : ""
+                }.`,
+                quando: `${haQuantosDias(linha.registrado_em)}, por ${linha.autor ?? "pessoa sem nome"}`,
+                estado: "feito",
+              }))}
+            />
+          </section>
+        ) : null}
+      </CorpoDoComite>
+      {aberto ? (
+        <GavetaDoMembro
+          membro={aberto}
+          podeCadastrar={podeCadastrar}
+          aoFechar={() => setAberto(null)}
+          aoMudar={async () => {
+            setAberto(null);
+            await carregar();
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 

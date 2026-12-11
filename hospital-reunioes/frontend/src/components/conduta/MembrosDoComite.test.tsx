@@ -13,7 +13,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MembrosDoComite } from "./MembrosDoComite";
+import { MembrosDoComite, MembrosNoVisualNovo } from "./MembrosDoComite";
 
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
@@ -313,61 +313,67 @@ function naLargura(largura: number) {
 }
 
 describe("com o visual novo (issue #2410)", () => {
-  it("cada membro tem o avatar redondo, e situação e Termo viram etiqueta só na exceção", async () => {
+  async function abrirNoVisualNovo() {
+    render(<MembrosNoVisualNovo />);
+    await screen.findByText("Pessoa A");
+  }
+
+  it("situação e Termo viram etiqueta só na exceção; Assinado fica em texto", async () => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
     naLargura(1440);
-    await abrir();
+    await abrirNoVisualNovo();
 
     const linhaA = within(tabela()).getByText("Pessoa A").closest("tr")!;
-    expect(within(linhaA).getByRole("img", { name: "Pessoa A" }).textContent).toBe("PA");
-    // Vigente e Assinado são atributo: texto simples, sem etiqueta.
     expect(linhaA.querySelector("[data-tom]")).toBeNull();
-    expect(within(linhaA).getByText("Vigente")).toBeTruthy();
     expect(within(linhaA).getByText("Assinado")).toBeTruthy();
 
     const linhaD = within(tabela()).getByText("Pessoa D").closest("tr")!;
-    expect(within(linhaD).getByText("A começar").getAttribute("data-tom")).toBe("informacao");
+    expect(within(linhaD).getByText("A começar")).toBeTruthy();
     expect(within(linhaD).getByText("Não enviado").getAttribute("data-tom")).toBe("alerta");
-    expect(tabela().querySelector(".rounded-full")).toBeNull();
   });
 
-  it("no celular, a tabela vira cartão e as ações de quem cadastra continuam", async () => {
+  it("no celular, a tabela vira cartão e as ações de quem cadastra ficam na gaveta do Ver", async () => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
     naLargura(390);
     podeCadastrar = true;
-    await abrir();
+    await abrirNoVisualNovo();
 
     expect(screen.queryByRole("table")).toBeNull();
     const cartoes = screen.getByRole("list", { name: "Membros do Comitê de Conduta" });
-    const cartaoB = within(cartoes).getByText("Pessoa B").closest("li")!;
-    fireEvent.click(within(cartaoB).getByRole("button", { name: "Encerrar" }));
-    fireEvent.click(within(cartaoB).getByRole("button", { name: "Confirmar o encerramento" }));
+    fireEvent.click(within(cartoes).getByRole("button", { name: "Ver Pessoa B" }));
+    const gaveta = await screen.findByRole("dialog", { name: "Pessoa B" });
+    fireEvent.click(within(gaveta).getByRole("button", { name: "Encerrar" }));
+    fireEvent.click(within(gaveta).getByRole("button", { name: "Confirmar o encerramento" }));
     await waitFor(() => expect(chamadas.some((c) => c.url.endsWith("/part-b/encerrar"))).toBe(true));
   });
 
-  it("no celular, as ações do cartão são o Botao do design system, com 48 px e na largura toda", async () => {
+  it("na gaveta, as ações são o Botao do design system, com 48 px e na largura toda no celular", async () => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
     naLargura(390);
     podeCadastrar = true;
-    await abrir();
+    await abrirNoVisualNovo();
 
-    const cartoes = screen.getByRole("list", { name: "Membros do Comitê de Conduta" });
-    const cartaoB = within(cartoes).getByText("Pessoa B").closest("li")!;
+    fireEvent.click(screen.getByRole("button", { name: "Ver Pessoa B" }));
+    const gaveta = await screen.findByRole("dialog", { name: "Pessoa B" });
     const acoes = [
-      within(cartaoB).getByRole("button", { name: "Reconsultar status" }),
-      within(cartaoB).getByRole("button", { name: "Reenviar o Termo" }),
-      within(cartaoB).getByRole("button", { name: "Encerrar" }),
+      within(gaveta).getByRole("button", { name: "Reconsultar status" }),
+      within(gaveta).getByRole("button", { name: "Reenviar o Termo" }),
+      within(gaveta).getByRole("button", { name: "Encerrar" }),
     ];
     for (const botao of acoes) {
       const classes = botao.className.split(/\s+/);
       expect(classes).toContain("max-md:h-[var(--altura-botao-celular)]");
       expect(classes).toContain("max-md:w-full");
-      expect(classes).not.toContain("py-1.5");
     }
+  });
 
-    fireEvent.click(acoes[2]);
-    expect(
-      within(cartaoB).getByRole("button", { name: "Cancelar" }).className.split(/\s+/),
-    ).toContain("max-md:h-[var(--altura-botao-celular)]");
+  it("quem não cadastra vê a gaveta sem ações", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    naLargura(1440);
+    await abrirNoVisualNovo();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver Pessoa B" }));
+    const gaveta = await screen.findByRole("dialog", { name: "Pessoa B" });
+    expect(within(gaveta).queryByRole("button", { name: "Encerrar" })).toBeNull();
   });
 });

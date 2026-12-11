@@ -106,6 +106,7 @@
     },
     "comitecasos": {
       "rota": "/comite-de-conduta/casos",
+      "acesso": "presidente_comite",
       "capturas": ["desktop/superadmin_comitecasos.png"]
     },
     "comitecaso": {
@@ -115,6 +116,7 @@
     },
     "comitemembros": {
       "rota": "/comite-de-conduta/membros",
+      "acesso": "presidente_comite",
       "capturas": ["desktop/superadmin_comitemembros.png"]
     },
     "adminusuarios": {

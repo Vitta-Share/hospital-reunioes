@@ -28,10 +28,14 @@ As telas do Comitê, em Comitê de Conduta:
 
 No visual novo do hospital, ainda em conferência e desligado no endereço de uso, as telas do Comitê mudam assim:
 
-- em MINHA VEZ e em Casos, cada linha começa com o selo de situação, todos da mesma largura, e a cor do selo diz o que venceu, o que vence hoje e o que está em dia, pelo prazo que o servidor calcula. O selo fica cinza quando o caso não tem prazo;
-- o botão de cada linha leva um verbo curto, como "Verificar" ou "Confirmar", e a ação inteira ("Verificar se houve retaliação (60 dias)") fica escrita na própria linha;
-- Casos se divide em grupos pela situação (Em triagem, Em andamento, Encerrados), cada um com o cabeçalho na cor da etapa, e no celular os filtros ficam atrás do botão Filtros;
-- em Membros, cada pessoa aparece com o avatar redondo com as iniciais, e a situação e o Termo só viram etiqueta quando fogem do normal (vigente e assinado ficam em texto simples). No celular, a tabela vira cartões;
+- as seis telas (MINHA VEZ, Casos, Recomendações, Membros, Guia dos ritos e Configurações) abrem com a mesma faixa escura do módulo, com "Agir certo.", o título, uma frase do que importa agora e quatro números na mesma ordem: Esperando você, Casos abertos, Na Rota Especial e Recomendações sem decisão. Os números são só contagens. Quem não é da Direção vê "Sem acesso" no lugar das Recomendações sem decisão, e o membro sem o Termo assinado não vê número nenhum;
+- abaixo da faixa ficam as abas do módulo, só com as telas que a pessoa pode abrir. A aba Minha vez mostra quantos casos esperam e fica vermelha quando algum venceu;
+- MINHA VEZ e Casos mostram uma tabela com Protocolo, Rito, Etapa e categoria, Prazo do rito e Ação. A lista nunca mostra nome de envolvido nem trecho de relato. O selo do prazo pinta pelo prazo que o servidor calcula, com a data em que o prazo vence, e fica cinza quando o caso não tem prazo. No celular, a tabela vira cartões;
+- em MINHA VEZ, ao lado da tabela, ficam "O que fazer agora", com o caso que vence antes, e os Atalhos. Com o Termo pendente, a tela mostra só o cartão do Termo, sem números e sem casos;
+- Casos abre nos abertos, com os filtros Situação e Rito; no celular os filtros ficam atrás do botão Filtros. O cartão dos pedidos de afastamento cautelar aparece só quando há pedido;
+- Recomendações mostra Protocolo e categoria, Enviada em, Situação (Aguardando decisão, Falta comunicar ou Medida comunicada) e a ação. A medida recomendada não aparece na lista;
+- em Membros, o controle "Composição de hoje" e "Composição em" uma data passada mostra quem estava no Comitê naquele dia, a tabela traz Membro, Cadeira, Vigência e Termo de sigilo, e o botão Ver abre a gaveta do membro, onde ficam o Termo e o encerramento. O Registro das mudanças vira uma linha do tempo. A situação e o Termo só viram etiqueta quando fogem do normal (assinado fica em texto simples);
+- o Guia dos ritos vira uma grade de quatro cartões, cada um com o link para os casos daquele rito, e Configurações vira uma grade com um cartão por texto, a versão e o botão Editar;
 - o botão bloqueado tem um desenho só, cinza, com o motivo logo abaixo, e fora do avatar nada tem ponta totalmente redonda;
 - nenhuma tela do Comitê rola de lado no celular.
 

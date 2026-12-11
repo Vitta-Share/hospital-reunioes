@@ -238,7 +238,7 @@ def recomendacoes_da_direcao(supabase, participante_id: str) -> list[dict]:
     """Os casos cuja Recomendação a pessoa da Direção lê, só com os metadados."""
     linhas = (
         supabase.table("conduta_casos")
-        .select("id, protocolo, rota, resultado, etapa, enviado_a_direcao_em, encerrado_em")
+        .select("id, protocolo, rota, categoria, resultado, etapa, enviado_a_direcao_em, encerrado_em")
         .eq("rota", "comum")
         .execute()
         .data

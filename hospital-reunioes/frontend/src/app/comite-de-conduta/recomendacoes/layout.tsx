@@ -1,5 +1,5 @@
 import { AppShell } from "@/components/layout/AppShell";
-import { requireRecomendacoesDoComiteAccess } from "@/lib/conduta/guard";
+import { requireRecomendacoesDoComiteAccess, telasDoComite } from "@/lib/conduta/guard";
 import { ModuloDaConduta } from "@/components/conduta/ModuloDaConduta";
 
 /**
@@ -9,12 +9,13 @@ import { ModuloDaConduta } from "@/components/conduta/ModuloDaConduta";
  */
 export default async function RecomendacoesDoComiteLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireRecomendacoesDoComiteAccess();
+  const telas = await telasDoComite();
 
   const nome = (user.user_metadata?.nome as string) || user.email?.split("@")[0] || "Usuário";
 
   return (
     <AppShell userName={nome} userEmail={user.email}>
-      <ModuloDaConduta>{children}</ModuloDaConduta>
+      <ModuloDaConduta telas={telas}>{children}</ModuloDaConduta>
     </AppShell>
   );
 }
