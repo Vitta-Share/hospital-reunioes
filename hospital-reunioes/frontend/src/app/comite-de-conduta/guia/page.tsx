@@ -1,11 +1,15 @@
+import { GuiaNoVisualNovo } from "@/components/conduta/GuiaNoVisualNovo";
 import { ANTES_DO_RITO, RITOS_DO_GUIA } from "@/lib/conduta/guia";
+import { visualNovoLigado } from "@/lib/visual-novo";
 
 /**
  * O Guia do rito do Comitê de Conduta (issue #1842, seção 5.4): os quatro
  * ritos e o que cada pessoa faz em cada um. Abre de qualquer tela do Comitê,
  * e o membro sem o Termo assinado também entra (o portão fica no layout).
+ * No visual novo, a grade de cartões da issue #2410.
  */
 export default function GuiaDoRitoPage() {
+  if (visualNovoLigado()) return <GuiaNoVisualNovo />;
   return (
     <div className="p-4 md:p-8 max-w-3xl mx-auto w-full min-w-0">
       <h1 className="text-2xl font-bold text-slate-900">Guia do rito</h1>

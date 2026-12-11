@@ -1,7 +1,7 @@
 import { ApresentacaoDoComite } from "@/components/conduta/ApresentacaoDoComite";
 import { RedirecionarParaLogin } from "@/components/auth/RedirecionarParaLogin";
 import { AppShell } from "@/components/layout/AppShell";
-import { requireComiteDeCondutaAccess } from "@/lib/conduta/guard";
+import { requireComiteDeCondutaAccess, telasDoComite } from "@/lib/conduta/guard";
 import { precisaDaApresentacao } from "@/lib/conduta/guia";
 import { createClient } from "@/lib/supabase/server";
 import { ModuloDaConduta } from "@/components/conduta/ModuloDaConduta";
@@ -30,12 +30,13 @@ export default async function ComiteDeCondutaLayout({ children }: { children: Re
   if (!session?.access_token) return <RedirecionarParaLogin />;
 
   const { user } = await requireComiteDeCondutaAccess();
+  const telas = await telasDoComite();
 
   const nome = (user.user_metadata?.nome as string) || user.email?.split("@")[0] || "Usuário";
 
   return (
     <AppShell userName={nome} userEmail={user.email}>
-      <ModuloDaConduta>{children}</ModuloDaConduta>
+      <ModuloDaConduta telas={telas}>{children}</ModuloDaConduta>
       {precisaDaApresentacao(user) && <ApresentacaoDoComite pessoa={user.id} />}
     </AppShell>
   );

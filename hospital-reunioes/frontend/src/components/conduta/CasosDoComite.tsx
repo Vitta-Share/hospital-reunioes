@@ -4,11 +4,9 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { AlertCircle, Inbox, Loader2 } from "lucide-react";
 
-import { Botao } from "@/components/ui/Botao";
 import { Select } from "@/components/ui/Select";
 
 import { PedidosDeAfastamento } from "@/components/conduta/AfastamentoCautelar";
-import { ListaDosCasos } from "@/components/conduta/ListasDoComite";
 import { OQueFazerAgora } from "@/components/conduta/OQueFazerAgora";
 import { ContagemDaRotaEspecialNaLista } from "@/components/conduta/RotaEspecial";
 import {
@@ -20,8 +18,6 @@ import {
   textoDoPrazo,
   type CasoDaLista,
 } from "@/lib/conduta/comite";
-import { useTelaEstreita } from "@/hooks/useTelaEstreita";
-import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
 const CAIXA_DOS_CASOS = {
@@ -48,13 +44,6 @@ export function CasosDoComite() {
   const idDoRito = useId();
   const [casos, setCasos] = useState<CasoDaLista[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const visualNovo = useVisualNovo();
-  const telaEstreita = useTelaEstreita();
-  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
-  const idDosFiltros = useId();
-  // No visual novo, o celular guarda os filtros atrás do botão "Filtros", para
-  // o primeiro caso aparecer logo (`PLATAFORMA.md` 5.1).
-  const filtrosAtras = visualNovo && telaEstreita;
 
   useEffect(() => {
     let vivo = true;
@@ -76,43 +65,30 @@ export function CasosDoComite() {
       <OQueFazerAgora caixa={CAIXA_DOS_CASOS} href="/comite-de-conduta" />
       <ContagemDaRotaEspecialNaLista />
       <PedidosDeAfastamento />
-      {filtrosAtras && (
-        <Botao
-          variante="contorno"
-          aria-expanded={filtrosAbertos}
-          aria-controls={idDosFiltros}
-          onClick={() => setFiltrosAbertos((aberto) => !aberto)}
-          className="w-full"
-        >
-          Filtros
-        </Botao>
-      )}
-      {(!filtrosAtras || filtrosAbertos) && (
-        <div id={idDosFiltros} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="text-sm font-semibold text-slate-700 space-y-1">
-            <label htmlFor={idDaSituacao}>Situação</label>
-            <Select
-              id={idDaSituacao}
-              value={situacao}
-              onChange={setSituacao}
-              options={[{ value: "", label: "Todas" }, ...SITUACOES.map((s) => ({ value: s.valor, label: s.rotulo }))]}
-            />
-          </div>
-          <div className="text-sm font-semibold text-slate-700 space-y-1">
-            <label htmlFor={idDoRito}>Rito</label>
-            <Select
-              id={idDoRito}
-              value={rito}
-              onChange={setRito}
-              options={[
-                { value: "", label: "Todos" },
-                ...RITOS.map((r) => ({ value: r.valor, label: r.rotulo })),
-                { value: "sem_rito", label: "Sem rito ainda" },
-              ]}
-            />
-          </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="text-sm font-semibold text-slate-700 space-y-1">
+          <label htmlFor={idDaSituacao}>Situação</label>
+          <Select
+            id={idDaSituacao}
+            value={situacao}
+            onChange={setSituacao}
+            options={[{ value: "", label: "Todas" }, ...SITUACOES.map((s) => ({ value: s.valor, label: s.rotulo }))]}
+          />
         </div>
-      )}
+        <div className="text-sm font-semibold text-slate-700 space-y-1">
+          <label htmlFor={idDoRito}>Rito</label>
+          <Select
+            id={idDoRito}
+            value={rito}
+            onChange={setRito}
+            options={[
+              { value: "", label: "Todos" },
+              ...RITOS.map((r) => ({ value: r.valor, label: r.rotulo })),
+              { value: "sem_rito", label: "Sem rito ainda" },
+            ]}
+          />
+        </div>
+      </div>
 
       {erro ? (
         <div role="alert" className={`${CARTAO} flex gap-2 items-start px-4 py-4`}>
@@ -126,8 +102,6 @@ export function CasosDoComite() {
           <Inbox className="w-8 h-8 text-slate-300" aria-hidden />
           <p className="text-sm font-semibold text-slate-900">Nenhum caso com esse filtro.</p>
         </div>
-      ) : visualNovo ? (
-        <ListaDosCasos casos={casos} />
       ) : (
         <ul aria-label="Casos" className="space-y-3">
           {casos.map((caso) => (

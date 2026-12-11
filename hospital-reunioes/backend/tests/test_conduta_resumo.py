@@ -97,6 +97,15 @@ class TestResumo:
 
         assert _resumo(comite, pid).status_code == 403
 
+    def test_membro_sem_o_termo_assinado_nao_ve_numero_nenhum(self, comite):
+        """Sem o Termo, o Comitê não mostra caso nenhum; nem a contagem da Rota Especial."""
+        especial = comite.caso()
+        comite.linha_do_caso(especial).update({"rota": "especial"})
+        participacao = next(p for p in comite.banco.tabelas["participacoes"] if p["participante_id"] == MEMBRO)
+        participacao["termo_assinado_em"] = None
+
+        assert _resumo(comite, MEMBRO).status_code == 403
+
     def test_quem_e_da_comite_e_da_direcao_ve_as_recomendacoes_sem_decisao(self, comite):
         membro = next(p for p in comite.banco.tabelas["participantes"] if p["id"] == MEMBRO)
         membro["perfil_conduta"] = "diretoria_executiva"

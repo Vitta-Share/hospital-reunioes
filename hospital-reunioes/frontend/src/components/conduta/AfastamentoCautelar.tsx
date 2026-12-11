@@ -2,7 +2,10 @@
 
 import { useEffect, useId, useState } from "react";
 
+import { Botao } from "@/components/ui/Botao";
+import { Etiqueta } from "@/components/ui/Etiqueta";
 import { Select } from "@/components/ui/Select";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 import {
   DESTINOS_DO_PEDIDO,
@@ -301,6 +304,7 @@ export function AfastamentoCautelar({ casoId, rota, citados, afastamentos, podeR
 function PedidoDaRotaEspecial({ item }: { item: ItemDosPedidos }) {
   const [pedido, setPedido] = useState<PedidoDeAfastamento | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const visualNovo = useVisualNovo();
 
   const abrir = () =>
     void chamarComite<PedidoDeAfastamento>(caminhoDoAfastamento(item.caso_id, item.id))
@@ -313,6 +317,38 @@ function PedidoDaRotaEspecial({ item }: { item: ItemDosPedidos }) {
   if (pedido) {
     return (
       <CartaoDoAfastamento casoId={item.caso_id} afastamento={doPedido(pedido)} textoDoPedido={pedido.pedido.texto} aoMudar={abrir} />
+    );
+  }
+  if (visualNovo) {
+    // A linha do visual novo (issue #2410): título com a explicação, a
+    // etiqueta da situação e o botão de contorno. Nada do caso: nem o
+    // protocolo, que o pedido da Rota Especial não leva à coordenação.
+    return (
+      <li
+        data-pedido-de-afastamento=""
+        className="grid gap-(--espaco-3) items-center md:grid-cols-[minmax(0,1fr)_auto_auto]"
+        style={{ padding: "var(--espaco-3) 0", borderTop: "var(--espessura-borda) solid var(--cor-borda-sutil)" }}
+      >
+        <span className="min-w-0">
+          <span style={{ display: "block", font: "var(--texto-corpo)", color: "var(--cor-texto-titulo)" }}>
+            Rota Especial · pedido do Grupo Especial
+          </span>
+          <span style={{ display: "block", font: "var(--texto-legenda)", color: "var(--cor-texto-secundario)" }}>
+            {`Pedido de ${diaEmSaoPaulo(item.registrado_em)}. Você vê só o pedido, sem nada do caso; o parecer do Jurídico define.`}
+          </span>
+        </span>
+        <Etiqueta tom={item.parecer_anexado ? "sucesso" : "atencao"}>
+          {item.parecer_anexado ? "Parecer anexado" : "Aguarda o parecer"}
+        </Etiqueta>
+        <Botao variante="contorno" tamanho="linha" onClick={abrir} className="max-md:w-full">
+          Abrir o pedido
+        </Botao>
+        {erro && (
+          <p role="alert" className="md:col-span-3" style={{ margin: 0, color: "var(--cor-critico-texto)" }}>
+            {erro}
+          </p>
+        )}
+      </li>
     );
   }
   return (
@@ -339,6 +375,7 @@ function PedidoDaRotaEspecial({ item }: { item: ItemDosPedidos }) {
  */
 export function PedidosDeAfastamento() {
   const [pedidos, setPedidos] = useState<ItemDosPedidos[] | null>(null);
+  const visualNovo = useVisualNovo();
 
   useEffect(() => {
     let vivo = true;
@@ -351,6 +388,48 @@ export function PedidosDeAfastamento() {
   }, []);
 
   if (!pedidos || pedidos.length === 0) return null;
+  if (visualNovo) {
+    const aguardando = pedidos.filter((p) => !p.parecer_anexado).length;
+    return (
+      <section
+        aria-labelledby="pedidos-de-afastamento"
+        data-pedidos-de-afastamento=""
+        style={{
+          minWidth: 0,
+          padding: "var(--espaco-5)",
+          borderRadius: "var(--raio)",
+          background: "var(--cor-superficie)",
+          border: "var(--espessura-borda) solid var(--cor-borda)",
+        }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-(--espaco-3)">
+          <h2
+            id="pedidos-de-afastamento"
+            style={{
+              margin: 0,
+              font: "var(--texto-titulo-secao)",
+              textTransform: "uppercase",
+              letterSpacing: "var(--entreletra-caixa-alta)",
+              color: "var(--cor-texto-titulo)",
+            }}
+          >
+            Pedidos de afastamento cautelar
+          </h2>
+          {aguardando > 0 ? (
+            <Etiqueta>{`${aguardando} ${aguardando === 1 ? "aguarda" : "aguardam"} o parecer`}</Etiqueta>
+          ) : null}
+        </div>
+        <p style={{ margin: "var(--espaco-2) 0 var(--espaco-3)", font: "var(--texto-legenda)", color: "var(--cor-texto-secundario)" }}>
+          O afastamento é remunerado, não é punição, e nunca recai sobre quem relatou.
+        </p>
+        <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          {pedidos.map((item) => (
+            <PedidoDaRotaEspecial key={item.id} item={item} />
+          ))}
+        </ul>
+      </section>
+    );
+  }
   return (
     <section aria-label="Pedidos de afastamento da Rota Especial" className={`${CARTAO} px-4 py-4 space-y-3`}>
       <h2 className="text-base font-semibold text-slate-900">Pedidos de afastamento da Rota Especial</h2>
