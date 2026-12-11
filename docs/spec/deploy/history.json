@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-11T04:20:37-03:00",
+      "sha": "01990603a8edf80c74bd5be411f44dd313887cdd",
+      "app_version": "0.442.0",
+      "subject": "PR #2453, issue #2408: Cabeçalho do caso do design system nas páginas de caso",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2453)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 282,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2453, issue #2408. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 21,
+          "frontend": 257
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-11T03:52:42-03:00",
       "sha": "db4d9cc6903f540c73436970ae7ebdafb1b96df9",
       "app_version": "0.441.0",

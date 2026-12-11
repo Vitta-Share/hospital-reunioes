@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-11T03:52:42-03:00",
+  "updated_at": "2026-12-11T04:20:37-03:00",
   "updated_by": "pr-avulso@fechar_onda",
-  "last_app_version": "0.441.0",
+  "last_app_version": "0.442.0",
   "production": {
     "domain_root": "hospitalsaomatheus.cloud",
     "vps_ip": "31.97.29.32",
@@ -21,15 +21,15 @@
       "port": 8000,
       "health_path": "/api/health",
       "status": "healthy",
-      "last_deploy_sha": "db4d9cc6903f540c73436970ae7ebdafb1b96df9",
-      "last_deploy_at": "2026-12-11T03:52:42-03:00",
+      "last_deploy_sha": "01990603a8edf80c74bd5be411f44dd313887cdd",
+      "last_deploy_at": "2026-12-11T04:20:37-03:00",
       "last_health_check": {
-        "at": "2026-12-11T03:52:42-03:00",
-        "latency_ms": 267,
+        "at": "2026-12-11T04:20:37-03:00",
+        "latency_ms": 167,
         "http_status": 200,
         "body_ok": true
       },
-      "build_duration_seconds": 22,
+      "build_duration_seconds": 21,
       "env_count": 24
     },
     {
@@ -39,15 +39,15 @@
       "port": 3000,
       "health_path": null,
       "status": "healthy",
-      "last_deploy_sha": "db4d9cc6903f540c73436970ae7ebdafb1b96df9",
-      "last_deploy_at": "2026-12-11T03:52:42-03:00",
+      "last_deploy_sha": "01990603a8edf80c74bd5be411f44dd313887cdd",
+      "last_deploy_at": "2026-12-11T04:20:37-03:00",
       "last_health_check": {
-        "at": "2026-12-11T03:52:42-03:00",
-        "latency_ms": 490,
+        "at": "2026-12-11T04:20:37-03:00",
+        "latency_ms": 436,
         "http_status": 200,
         "body_ok": true
       },
-      "build_duration_seconds": 275,
+      "build_duration_seconds": 257,
       "env_count": 5
     },
     {
@@ -60,7 +60,7 @@
       "last_deploy_sha": "93870744",
       "last_deploy_at": "2026-09-23T13:21:42-03:00",
       "last_health_check": {
-        "at": "2026-12-11T03:52:42-03:00",
+        "at": "2026-12-11T04:20:37-03:00",
         "latency_ms": null,
         "http_status": null,
         "body_ok": true
@@ -208,8 +208,8 @@
   ],
   "last_run": {
     "mode": "pr-avulso",
-    "sha": "db4d9cc6903f540c73436970ae7ebdafb1b96df9",
+    "sha": "01990603a8edf80c74bd5be411f44dd313887cdd",
     "result": "healthy",
-    "duration_seconds": 301
+    "duration_seconds": 282
   }
 }
