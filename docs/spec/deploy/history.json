@@ -2,6 +2,54 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-11T03:36:33-03:00",
+      "sha": "92c0ef5a74085ac570fb902ffcc4131ed4df39f8",
+      "app_version": "0.440.0",
+      "subject": "PR #2651, issue #2414: Tecnologia e Central de Comando iguais à referência, atrás da chave do visual novo",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2651)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2342
+      ],
+      "result": "healthy",
+      "duration_seconds": 861,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2651, issue #2414. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 283,
+          "frontend": 258
+        },
+        "health_s": 10
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-11T03:28:27-03:00",
       "sha": "4cf583dc300a85466b91d7da93e3b5994c98ba81",
       "app_version": "0.439.1",

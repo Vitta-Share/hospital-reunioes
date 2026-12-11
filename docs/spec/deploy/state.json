@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-11T03:28:27-03:00",
+  "updated_at": "2026-12-11T03:36:33-03:00",
   "updated_by": "pr-avulso@fechar_onda",
-  "last_app_version": "0.439.1",
+  "last_app_version": "0.440.0",
   "production": {
     "domain_root": "hospitalsaomatheus.cloud",
     "vps_ip": "31.97.29.32",
@@ -21,15 +21,15 @@
       "port": 8000,
       "health_path": "/api/health",
       "status": "healthy",
-      "last_deploy_sha": "4cf583dc300a85466b91d7da93e3b5994c98ba81",
-      "last_deploy_at": "2026-12-11T03:28:27-03:00",
+      "last_deploy_sha": "92c0ef5a74085ac570fb902ffcc4131ed4df39f8",
+      "last_deploy_at": "2026-12-11T03:36:33-03:00",
       "last_health_check": {
-        "at": "2026-12-11T03:28:27-03:00",
-        "latency_ms": 91,
+        "at": "2026-12-11T03:36:33-03:00",
+        "latency_ms": 112,
         "http_status": 200,
         "body_ok": true
       },
-      "build_duration_seconds": 26,
+      "build_duration_seconds": 283,
       "env_count": 24
     },
     {
@@ -39,11 +39,11 @@
       "port": 3000,
       "health_path": null,
       "status": "healthy",
-      "last_deploy_sha": "fd30e780f4ab131db35a3789c1b5432f98837511",
-      "last_deploy_at": "2026-12-11T03:24:20-03:00",
+      "last_deploy_sha": "92c0ef5a74085ac570fb902ffcc4131ed4df39f8",
+      "last_deploy_at": "2026-12-11T03:36:33-03:00",
       "last_health_check": {
-        "at": "2026-12-11T03:24:20-03:00",
-        "latency_ms": 520,
+        "at": "2026-12-11T03:36:33-03:00",
+        "latency_ms": 580,
         "http_status": 200,
         "body_ok": true
       },
@@ -60,7 +60,7 @@
       "last_deploy_sha": "93870744",
       "last_deploy_at": "2026-09-23T13:21:42-03:00",
       "last_health_check": {
-        "at": "2026-12-11T03:28:27-03:00",
+        "at": "2026-12-11T03:36:33-03:00",
         "latency_ms": null,
         "http_status": null,
         "body_ok": true
@@ -208,8 +208,8 @@
   ],
   "last_run": {
     "mode": "pr-avulso",
-    "sha": "4cf583dc300a85466b91d7da93e3b5994c98ba81",
+    "sha": "92c0ef5a74085ac570fb902ffcc4131ed4df39f8",
     "result": "healthy",
-    "duration_seconds": 59
+    "duration_seconds": 861
   }
 }
