@@ -24,7 +24,6 @@
 import { Check, Play, Presentation } from "lucide-react";
 import { useId } from "react";
 
-import { CabecalhoDeGrupo } from "@/components/ui/CabecalhoDeGrupo";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 import { ASSISTIR_A_DEMONSTRACAO, VER_O_PLANO } from "./DocumentoDoCard";
@@ -279,8 +278,20 @@ function ColunaDoQuadroNaTela({
       className={`min-w-0 flex flex-col gap-2 ${visualNovo ? "p-(--espaco-3) rounded-(--raio) bg-(--cor-superficie-rebaixada)" : ""}`}
     >
       {visualNovo ? (
-        <h3 className="sticky top-0 z-10 py-2 bg-(--cor-superficie-rebaixada)">
-          <CabecalhoDeGrupo titulo={coluna.rotulo} contador={coluna.contagem} etapa={ETAPA_DO_GRUPO[coluna.etapa]} />
+        // Como na referência (issue #2414): a etapa à esquerda e a contagem à
+        // direita, sem a cor de fundo por etapa; o `data-etapa` guarda a família.
+        <h3
+          data-etapa={ETAPA_DO_GRUPO[coluna.etapa]}
+          className="sticky top-0 z-10 flex items-center justify-between gap-2 py-2 bg-(--cor-superficie-rebaixada)"
+          style={{
+            font: "var(--texto-botao)",
+            textTransform: "uppercase",
+            letterSpacing: "var(--entreletra-caixa-alta)",
+            color: "var(--cor-texto-titulo)",
+          }}
+        >
+          <span>{coluna.rotulo}</span>
+          <span data-contador="">{coluna.contagem}</span>
         </h3>
       ) : (
         <h3 className="sticky top-0 z-10 flex items-center justify-between gap-2 py-2 bg-bg text-xs font-semibold text-text-secondary">

@@ -357,7 +357,7 @@ describe("o Quadro da Tecnologia com o visual novo", () => {
     envio_falhou: true,
   });
 
-  it("continua em colunas, com o cabeçalho de cada coluna pela etapa", async () => {
+  it("continua em colunas, com o nome da etapa à esquerda e a contagem à direita (issue #2414)", async () => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
     naLargura(1440);
     montar([REGISTRADA, EM_DESENVOLVIMENTO, ENTREGUE]);
@@ -365,11 +365,11 @@ describe("o Quadro da Tecnologia com o visual novo", () => {
     const quadro = await screen.findByRole("region", { name: "Quadro" });
     const cabecalhos = [...quadro.querySelectorAll("[data-etapa]")];
     expect(cabecalhos.map((c) => [c.getAttribute("data-etapa"), c.textContent])).toEqual([
-      ["neutro", "1Registrada"],
-      ["aguarda-comecar", "0Em análise"],
-      ["aguarda-comecar", "0Planejada"],
-      ["em-andamento", "1Em desenvolvimento"],
-      ["pronto-para-concluir", "1Entregue"],
+      ["neutro", "Registrada1"],
+      ["aguarda-comecar", "Em análise0"],
+      ["aguarda-comecar", "Planejada0"],
+      ["em-andamento", "Em desenvolvimento1"],
+      ["pronto-para-concluir", "Entregue1"],
     ]);
   });
 
