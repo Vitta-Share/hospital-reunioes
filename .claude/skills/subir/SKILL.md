@@ -86,7 +86,7 @@ Em segundo plano (builds levam minutos); leia só a saída. O que fazer em cada 
 
 **Sem plataforma:** enquanto o `services` do `docs/spec/deploy/project.json` estiver vazio (`/deploy status` diz), a subida trata todo PR como ferramenta e termina no merge: sem versão, tag, build, health, registro nem espera de migration. A saída 0 já é o PR mergeado com o CI verde.
 
-**Pendência só humana** (import na virada, credencial, ato externo): uma issue `ready-for-human` por pendência, ligada ao PRD pelo corpo ("Pai: #N"), nunca como sub-issue nativa.
+**Pendência só humana** (import na virada, credencial, ato externo): uma issue `ready-for-human` por pendência, ligada ao PRD pelo corpo ("Pai: #N"), nunca como sub-issue nativa, com a linha `**Acesso:**` no fim do corpo (`docs/agents/triage-labels.md`).
 
 ## Saída
 
