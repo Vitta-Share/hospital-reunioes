@@ -458,7 +458,7 @@ describe("o Dossiê e a sinalização ao Canal de Conduta (issue #1849)", () => 
   it("o botão aparece no Dossiê do caso que ainda não foi sinalizado", async () => {
     montarComDossie(dossie({ conduta_sinalizada_em: null }));
 
-    expect(await screen.findByRole("button", { name: "Sinalizar ao Canal de Conduta" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Encaminhar ao Canal de Conduta" })).toBeTruthy();
   });
 
   it("o caso apagado não oferece a sinalização", async () => {
@@ -466,6 +466,6 @@ describe("o Dossiê e a sinalização ao Canal de Conduta (issue #1849)", () => 
 
     // Espera o caso carregar: antes disso a ausência do botão não prova nada.
     expect(await screen.findByRole("note", { name: TITULO_DO_CASO_APAGADO })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Sinalizar ao Canal de Conduta" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Encaminhar ao Canal de Conduta" })).toBeNull();
   });
 });

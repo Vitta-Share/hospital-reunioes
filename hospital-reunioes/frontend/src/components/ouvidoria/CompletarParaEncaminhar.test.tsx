@@ -53,7 +53,7 @@ describe("a janela COMPLETAR PARA ENCAMINHAR", () => {
     expect(onEncaminhar).toHaveBeenCalledWith({
       completados: { paciente: { nome: "Ana Maria", nascimento: "1948-03-02" } },
       nao_informados: {},
-    });
+    }, false);
   });
 
   it("o paciente pelo número do atendimento libera sozinho", () => {
@@ -65,7 +65,7 @@ describe("a janela COMPLETAR PARA ENCAMINHAR", () => {
     expect(onEncaminhar).toHaveBeenCalledWith({
       completados: { paciente: { atendimento: "A-123456" } },
       nao_informados: {},
-    });
+    }, false);
   });
 
   it("o botão só fica bloqueado com campo sem valor e sem a marca com motivo", () => {
@@ -85,5 +85,70 @@ describe("a janela COMPLETAR PARA ENCAMINHAR", () => {
     const texto = document.body.textContent?.toLowerCase() ?? "";
     expect(texto).not.toContain("dano");
     expect(texto).not.toContain("consequência");
+  });
+});
+
+const PROFISSIONAL = { campo: "profissional", rotulo: "Profissional citado", dica: "Nome, função, descrição ou setor e turno." };
+const PERGUNTA = "O manifestante aceita ser procurado pelo Comitê de Conduta para contar o que aconteceu?";
+
+function montarCanal(faltando: unknown[], perguntaContato: boolean) {
+  const onEncaminhar = vi.fn();
+  render(
+    <CompletarParaEncaminhar
+      faltando={faltando as never}
+      destinos={["nucleo", "canal"]}
+      perguntaContato={perguntaContato}
+      onEncaminhar={onEncaminhar}
+      onCancelar={vi.fn()}
+    />,
+  );
+  return onEncaminhar;
+}
+
+describe("a janela com o Canal de Conduta (issue #2371)", () => {
+  it("o profissional citado aceita função ou setor e turno, em texto livre", () => {
+    const onEncaminhar = montarCanal([PROFISSIONAL], false);
+
+    fireEvent.change(screen.getByLabelText("Profissional citado"), {
+      target: { value: "Recepção, turno da noite" },
+    });
+    fireEvent.click(botao());
+
+    expect(onEncaminhar).toHaveBeenCalledWith(
+      { completados: { profissional: "Recepção, turno da noite" }, nao_informados: {} },
+      false,
+    );
+  });
+
+  it("com os dois destinos, a frase diz que o Núcleo e o Comitê vão apurar", () => {
+    montarCanal([PROFISSIONAL], false);
+
+    expect(screen.getByText(/o Núcleo e o Comitê de Conduta começar a apurar/)).toBeTruthy();
+  });
+
+  it("sem identificação e contato, a pergunta de contato não aparece", () => {
+    montarCanal([PROFISSIONAL], false);
+
+    expect(screen.queryByText(PERGUNTA)).toBeNull();
+  });
+
+  it("a pergunta de contato trava o botão até a resposta, e o Sim viaja", () => {
+    const onEncaminhar = montarCanal([], true);
+
+    expect(screen.getByText(PERGUNTA)).toBeTruthy();
+    expect(botao().disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText("Sim"));
+    fireEvent.click(botao());
+
+    expect(onEncaminhar).toHaveBeenCalledWith({ completados: {}, nao_informados: {} }, true);
+  });
+
+  it("o Não viaja como false", () => {
+    const onEncaminhar = montarCanal([], true);
+
+    fireEvent.click(screen.getByLabelText("Não"));
+    fireEvent.click(botao());
+
+    expect(onEncaminhar).toHaveBeenCalledWith({ completados: {}, nao_informados: {} }, false);
   });
 });
