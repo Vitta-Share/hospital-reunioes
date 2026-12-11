@@ -2,6 +2,52 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-11T02:11:04-03:00",
+      "sha": "d42399ae02231878d8f9becfd89a39348f2e73cc",
+      "app_version": "0.433.0",
+      "subject": "Onda visual-novo-verdes: Comitê de Conduta no design system atrás da chave do visual novo; Tecnologia e Central de Comando no design system atrás da chave do visual novo",
+      "raw_subject": "chore(deploy): registro da onda visual-novo-verdes (#2447 #2455)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 335,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta visual-novo-verdes: PR #2447 (sem issue), PR #2455 (sem issue), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 8,
+        "build_s": {
+          "backend": 20,
+          "frontend": 284
+        },
+        "health_s": 1
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-11T00:36:36-03:00",
       "sha": "4a933d0c910ac6134a0a2876a8eeee5505e05b19",
       "app_version": "0.432.3",
