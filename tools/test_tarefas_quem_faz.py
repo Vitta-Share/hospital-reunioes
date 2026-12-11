@@ -166,6 +166,21 @@ def test_quem_trava_so_entre_pessoas_diferentes():
     assert linhas == ["Lucas #1 trava Pedro #2 card 2"]
 
 
+def test_todos_recusa_plano_e_lancar(monkeypatch):
+    chamado = []
+    monkeypatch.setattr(ta.os, "execv", lambda *a: chamado.append(a))
+    for args in (["--lancar", "hospital"], ["--plano"], ["--atualizar", "--lancar", "x"]):
+        try:
+            ta.todos(args)
+        except SystemExit as saida:
+            assert "só aceita --atualizar" in str(saida)
+        else:
+            raise AssertionError(f"aceitou {args}")
+    assert chamado == []
+    ta.todos(["--atualizar"])
+    assert chamado and chamado[0][1][-1] == "--atualizar"
+
+
 def test_plano_nao_conta_card_travado_como_fila_de_agente():
     base = {"labels": ["ready-for-agent"], "assignees": ["pedro"], "parent": None, "updatedAt": "2026-12-09T00:00:00Z",
             "body": ""}

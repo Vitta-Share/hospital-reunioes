@@ -177,7 +177,7 @@ O antigo `/todas-issues`. A lista vem do servidor do PedroOS (rota `/api/todas-i
    ```
 
    Sem `--atualizar`, vale a leitura que o PedroOS guardou nos últimos 5 minutos. Se o script disser que o PedroOS não está rodando (código 2), repasse o aviso e pare.
-2. Com `--ondas`, monte o plano de todos os Projetos (`tarefas.py --todos --plano [--atualizar]`): entra a issue `ready-for-agent` sem `in-progress` e sem PR, em ondas de até 3, a regra da `/montar-ondas-enxutas`. A saída termina em "Posso lançar?": pare e espere. Com o "pode" (ou "só o Hospital"), rode `tarefas.py --todos --lancar <id> [<id> ...]`: cada id vira um Terminal na pasta do Projeto com a Onda dele. Mostre as linhas `Terminal aberto` e pare.
+2. Com `--ondas`, monte o plano de todos os Projetos direto pelo script da lista (`python3 .claude/skills/tarefas/scripts/todas_issues.py --plano [--atualizar]`; o `tarefas.py` só lê e recusa `--plano` e `--lancar`): entra a issue `ready-for-agent` sem `in-progress` e sem PR, em ondas de até 3, a regra da `/montar-ondas-enxutas`. A saída termina em "Posso lançar?": pare e espere. Com o "pode" (ou "só o Hospital"), rode `todas_issues.py --lancar <id> [<id> ...]`: cada id vira um Terminal na pasta do Projeto com a Onda dele. Mostre as linhas `Terminal aberto` e pare.
 
 Uma linha por issue: número, título, `[fase]`, Responsável e `PRD #N`, por Categoria (Pessoal, Vitta Tech, Globo, Outros) e por Projeto, na ordem da Ala Projetos do PedroOS.
 

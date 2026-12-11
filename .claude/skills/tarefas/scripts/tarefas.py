@@ -54,6 +54,11 @@ def linha_de_pendencias() -> str:
 
 
 def todos(args: list[str]) -> None:
+    """Só a lista, só leitura: o `tarefas.py` é a porta liberada como leitura no modo auto. Montar o plano e lançar
+    as Ondas de todos os Projetos mudam estado e vão direto pelo `todas_issues.py`, com o "pode" de quem pediu."""
+    if any(a != "--atualizar" for a in args):
+        sys.exit("tarefas.py --todos só aceita --atualizar. Plano e lançamento: "
+                 "python3 .claude/skills/tarefas/scripts/todas_issues.py --plano | --lancar <id> ...")
     os.execv(sys.executable, [sys.executable, str(AQUI / "todas_issues.py"), *args])
 
 

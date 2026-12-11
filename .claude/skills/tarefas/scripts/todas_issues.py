@@ -177,7 +177,7 @@ def planejar(dado: dict) -> str:
         return "\n".join([cabeca, "", "Nenhum Projeto tem issue apta (ready-for-agent, sem claim e sem PR). Nada a lançar."])
     rodape = ["", f"Sem Onda: {', '.join(sem_onda)}." if sem_onda else "Todos os Projetos com issue aberta têm Onda.",
               "", "Lançar (só com o \"pode\"):",
-              f"python3 .claude/skills/tarefas/scripts/tarefas.py --todos --lancar {' '.join(ids)}",
+              f"python3 .claude/skills/tarefas/scripts/todas_issues.py --lancar {' '.join(ids)}",
               "", f"Posso lançar? Abre um Terminal por Projeto, com a Onda de cada um: {', '.join(nomes)}."]
     return "\n".join([cabeca, *saida, *rodape])
 
