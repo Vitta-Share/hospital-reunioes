@@ -47,7 +47,6 @@ from app.services import (
     ouvidoria_acuse,
     ouvidoria_agente_triagem,
     ouvidoria_avaliacoes,
-    ouvidoria_canal_de_conduta,
     ouvidoria_convite_google,
     ouvidoria_escalonamento,
     ouvidoria_manifestacao,
@@ -67,7 +66,6 @@ from app.services import (
     relogio,
     storage,
 )
-from app.services.conduta import cifra as cifra_do_canal
 from app.services.feriados import carregar_feriados
 from app.services.ouvidoria_anexos import (
     AnexoRecusadoError,
@@ -2374,6 +2372,15 @@ class DadosMinimosDoEncaminhar(BaseModel):
         return valor
 
 
+class PedidoEnvioAoCanal(BaseModel):
+    """O corpo do botão Encaminhar ao Canal de Conduta do Dossiê (issue
+    #2371): o que a janela trouxe, quando abriu, e o "Sim" da pergunta de
+    contato."""
+
+    dados_minimos: DadosMinimosDoEncaminhar | None = None
+    aceite_contato: bool = False
+
+
 class PedidoEnvioAoNucleo(BaseModel):
     """O corpo do botão Enviar ao NSP do Dossiê, vazio quando a janela não
     abriu."""
@@ -2406,6 +2413,12 @@ class PedidoValidacao(BaseModel):
     nsp_motivo: str | None = Field(default=None, max_length=300)
     # O que a janela COMPLETAR PARA ENCAMINHAR trouxe, quando abriu (#2369).
     dados_minimos: DadosMinimosDoEncaminhar | None = None
+    # A decisão sobre o Canal de Conduta (issue #2371, ADR 0125, decisão 1):
+    # encaminhar ou descartar, com o motivo só no descarte, e o "Sim" da
+    # pergunta "aceita ser procurado pelo Comitê?".
+    conduta_decisao: Literal["confirmado", "descartado"] | None = None
+    conduta_motivo: str | None = Field(default=None, max_length=300)
+    conduta_aceite_contato: bool = False
 
     @field_validator("setor")
     @classmethod
@@ -2419,7 +2432,7 @@ class PedidoValidacao(BaseModel):
             return None
         return sanitizar_travessao(valor).strip() or None
 
-    @field_validator("observacao", "extrato_para_o_setor", "nsp_motivo")
+    @field_validator("observacao", "extrato_para_o_setor", "nsp_motivo", "conduta_motivo")
     @classmethod
     def _observacao_limpa(cls, valor: str | None) -> str | None:
         if valor is None:
@@ -3127,7 +3140,7 @@ async def enviar_ao_nucleo(
 async def dados_minimos_do_encaminhar(
     request: Request,
     manifestacao_id: str,
-    destino: Literal["nucleo", "canal"] = "nucleo",
+    destino: list[Literal["nucleo", "canal"]] = Query(default=["nucleo"]),
     setor: str | None = Query(default=None, max_length=LIMITE_SETOR),
     me: dict = Depends(require_perfil_ouvidoria),
     supabase=Depends(get_supabase_client),
@@ -3135,15 +3148,13 @@ async def dados_minimos_do_encaminhar(
     """Os Dados mínimos que faltam para encaminhar (issue #2369, ADR 0125).
     Vazio: o Encaminhar envia direto. Com campos: a tela abre a janela
     COMPLETAR PARA ENCAMINHAR só com eles. `setor` é a área escolhida na
-    validação, que ainda não foi gravada."""
+    validação, que ainda não foi gravada. Com os dois destinos
+    (`destino=nucleo&destino=canal`), os campos comuns vêm uma vez, e
+    `pergunta_contato` diz se a janela pergunta o aceite do Canal (#2371)."""
     try:
         return ouvidoria_manifestacao.dados_minimos_que_faltam(supabase, manifestacao_id, destino, setor)
     except ouvidoria_manifestacao.ErroDaManifestacao as erro:
         raise em_http(erro) from erro
-
-
-CANAL_JA_SINALIZADO = "Este caso já foi sinalizado ao Canal de Conduta."
-CANAL_INDISPONIVEL = "O Canal de Conduta está indisponível no momento. Tente de novo mais tarde."
 
 
 @router.post("/manifestacoes/{manifestacao_id}/canal-de-conduta")
@@ -3151,35 +3162,23 @@ CANAL_INDISPONIVEL = "O Canal de Conduta está indisponível no momento. Tente d
 async def sinalizar_ao_canal_de_conduta(
     request: Request,
     manifestacao_id: str,
+    pedido: PedidoEnvioAoCanal | None = None,
     me: dict = Depends(require_perfil_ouvidoria),
     supabase=Depends(get_supabase_client),
 ):
-    """O botão Sinalizar ao Canal de Conduta do Dossiê (issue #1849, ADR 0097
-    decisão 14). Abre um caso no Canal com o relato integral, sem o nome nem o
-    contato de quem manifestou, e a manifestação continua no estado em que
-    estava. Nada do caso do Canal volta ao ouvidor."""
+    """O botão Encaminhar ao Canal de Conduta do Dossiê (issue #1849, ADR 0097
+    decisão 14, emendada pela ADR 0125). Confere os Dados mínimos do Canal e
+    abre um caso com o relato integral; o nome e o contato de quem manifestou
+    só vão com o aceite (`aceite_contato`). A manifestação continua no estado
+    em que estava, e nada do caso do Canal volta ao ouvidor."""
+    pedido = pedido or PedidoEnvioAoCanal()
+    dados = pedido.dados_minimos.model_dump(mode="json") if pedido.dados_minimos else None
     try:
-        atual = (
-            supabase.table("ouvidoria_protocolos")
-            .select("id, status, relato_integral, conduta_sinalizada_em, anonimizada_em, apagamento_pedido_em")
-            .eq("id", manifestacao_id)
-            .execute()
+        return ouvidoria_manifestacao.encaminhar_ao_canal(
+            supabase, me, manifestacao_id, relogio.agora(), dados, pedido.aceite_contato
         )
-    except APIError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Manifestação não encontrada") from exc
-    if not atual.data:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Manifestação não encontrada")
-    caso = atual.data[0]
-    barrar_caso_apagado(caso, "sinalizado ao Canal de Conduta")
-    agora = relogio.agora()
-    try:
-        ouvidoria_canal_de_conduta.sinalizar(supabase, manifestacao=caso, autor=me, agora=agora)
-    except ouvidoria_canal_de_conduta.JaSinalizadaError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=CANAL_JA_SINALIZADO) from exc
-    except cifra_do_canal.CifraIndisponivelError as exc:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=CANAL_INDISPONIVEL) from exc
-    registrar_acesso(supabase, me, manifestacao_id, "sinalizar_ao_canal_de_conduta")
-    return {"conduta_sinalizada_em": agora.isoformat()}
+    except ouvidoria_manifestacao.ErroDaManifestacao as erro:
+        raise em_http(erro) from erro
 
 
 class PedidoSalvaguarda(BaseModel):

@@ -93,6 +93,10 @@ def _manifestacao(**campos) -> dict[str, Any]:
         "anonimizada_em": None,
         "apagamento_pedido_em": None,
         "conduta_sinalizada_em": None,
+        # Os Dados mínimos do Canal, que o Encaminhar confere desde a #2371.
+        "profissionais": "Enfermeiro do plantão da noite",
+        "data_ocorrencia": "2026-10-20",
+        "local_informado": "Enfermaria do 3o andar",
         **campos,
     }
 
