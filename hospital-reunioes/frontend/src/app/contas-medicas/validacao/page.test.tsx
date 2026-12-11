@@ -606,3 +606,45 @@ describe("o subtítulo da tela (issue #1950)", () => {
     expect(await screen.findByText(/^Regras pendentes, códigos bloqueados/)).toBeTruthy();
   });
 });
+
+describe("a Validação no visual novo (issue #2411)", () => {
+  beforeEach(() => vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1"));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("os números são cartões de número do design system", async () => {
+    servidor();
+    abrir();
+
+    const numeros = await screen.findByRole("region", { name: "Números da Validação" });
+    const cartoes = numeros.querySelectorAll("[data-cartao-de-numero]");
+    expect([...cartoes].map((c) => c.textContent)).toEqual([
+      "Aguardando decisão4",
+      "Contas afetadas3",
+      "R$ em jogoR$ 361,50",
+    ]);
+  });
+
+  it("cada tema abre com o selo cinza, porque o tema não tem prazo, e o tipo vira etiqueta", async () => {
+    servidor();
+    abrir();
+
+    await screen.findByRole("article", { name: "Regra ALFA-PRI-03" });
+    const temas = screen.getAllByRole("article");
+    expect(temas.map((t) => t.getAttribute("data-nivel"))).toEqual(["0", "0", "0", "0"]);
+    const regra = cartao("Regra ALFA-PRI-03");
+    expect(regra.querySelector("[data-nivel]:not(article)")?.textContent).toBe("Aguarda decisão");
+    expect(within(regra).getByText("Regra pendente").getAttribute("data-tom")).toBe("atencao");
+    expect(cartao("Código 70000020 bloqueado").outerHTML).not.toMatch(/rounded-pilula|rounded-full|shadow-premium/);
+  });
+
+  it("com a chave desligada, o tema fica como hoje, sem selo", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    servidor();
+    abrir();
+
+    const regra = await screen.findByRole("article", { name: "Regra ALFA-PRI-03" });
+    expect(regra.getAttribute("data-nivel")).toBeNull();
+    const numeros = screen.getByRole("region", { name: "Números da Validação" });
+    expect(numeros.querySelector("[data-cartao-de-numero]")).toBeNull();
+  });
+});

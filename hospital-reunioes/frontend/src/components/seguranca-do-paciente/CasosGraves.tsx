@@ -6,7 +6,7 @@ import { AlertTriangle } from "lucide-react";
 
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
 
-interface CasoGrave {
+export interface CasoGrave {
   protocolo: string;
   setor: string | null;
   criado_em: string;

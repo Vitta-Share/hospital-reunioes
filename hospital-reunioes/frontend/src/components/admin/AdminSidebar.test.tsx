@@ -288,7 +288,7 @@ describe.each([
     render(<AdminSidebar variant={variant} />);
 
     expect(linksDoMenu()).toEqual([
-      "Usuários",
+      "Usuários e acessos",
       "Setores",
       "Acertos de setor",
       "Organograma",
@@ -360,5 +360,37 @@ describe("Dados do Atendimento no menu do admin", () => {
 
     const item = within(screen.getByRole("navigation")).getByRole("link", { name: "Dados do Atendimento" });
     expect(item.querySelector("svg.lucide-heart-pulse")).not.toBeNull();
+  });
+});
+
+/**
+ * Usuários e acessos (issue #2415): com a chave do visual novo ligada, o menu
+ * diz o mesmo nome que a tela; desligada, o item segue "Usuários".
+ */
+describe.each([
+  ["desktop", "desktop" as const],
+  ["gaveta do celular", "drawer" as const],
+])("Item de Usuários na %s", (_rotulo, variant) => {
+  it("com a chave ligada, o item se chama Usuários e acessos", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
+    sessao.participante = pessoa("super_admin");
+
+    render(<AdminSidebar variant={variant} />);
+
+    const menu = screen.getByRole("navigation");
+    expect(within(menu).getByRole("link", { name: "Usuários e acessos" }).getAttribute("href")).toBe(
+      "/admin/usuarios",
+    );
+  });
+
+  it("com a chave desligada, o item segue Usuários", () => {
+    vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "0");
+    sessao.participante = pessoa("super_admin");
+
+    render(<AdminSidebar variant={variant} />);
+
+    const menu = screen.getByRole("navigation");
+    expect(within(menu).getByRole("link", { name: "Usuários" }).getAttribute("href")).toBe("/admin/usuarios");
+    expect(within(menu).queryByRole("link", { name: "Usuários e acessos" })).toBeNull();
   });
 });

@@ -188,11 +188,11 @@ export function Botao({
     <button
       type={type}
       className={classe}
-      data-variante={variante}
       aria-disabled={desabilitado || undefined}
       aria-busy={carregando || undefined}
       onClick={aoClicar}
       {...resto}
+      data-variante={variante}
     >
       {carregando && (
         <span

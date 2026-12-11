@@ -33,8 +33,14 @@ ENV NEXT_PUBLIC_ENVIRONMENT=$NEXT_PUBLIC_ENVIRONMENT
 ENV API_PROXY_URL=$API_PROXY_URL
 ENV APP_VERSION=$APP_VERSION
 ENV NEXT_PUBLIC_VISUAL_NOVO=$NEXT_PUBLIC_VISUAL_NOVO
+# A camada de dados fictícios (issue #2485) é só do localhost: a imagem nunca
+# a liga, e não há ARG para ela.
+ENV NEXT_PUBLIC_DADOS_FICTICIOS=0
 
 RUN pnpm build
+# Trava da issue #2485: a marca da camada de dados fictícios no .next quer
+# dizer que ela entrou no bundle. O build reprova.
+RUN if grep -rqF "x-hsm-dados-ficticios" .next; then echo "a camada de dados fictícios entrou no bundle (issue #2485)"; exit 1; fi
 
 # Stage 3: Imagem de producao (minima)
 FROM node:22-alpine AS runner

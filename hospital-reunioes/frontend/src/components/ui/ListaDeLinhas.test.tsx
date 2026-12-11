@@ -435,3 +435,51 @@ describe("a linha das Rotinas (issue #2406)", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 });
+
+describe("a sobrelinha, o ponto de novidade e a ação do grupo (issue #2407)", () => {
+  it.each([
+    ["no computador", 1280],
+    ["no celular", 390],
+  ])("%s, o protocolo vem acima do título e o ponto antes dele", (_forma, largura) => {
+    naLargura(largura);
+    render(
+      <ListaDeLinhas
+        rotulo="Fila"
+        itens={[
+          { ...item("a", 5, "Vencido há 4 dias"), sobrelinha: "OUV-2026-0481", novidade: true },
+          item("b", 2, "No prazo"),
+        ]}
+      />,
+    );
+
+    const [primeira, segunda] = selos().map(linhaDoSelo);
+    const sobrelinha = within(primeira).getByText("OUV-2026-0481");
+    const titulo = within(primeira).getByText("Manifestação a");
+    expect(sobrelinha.compareDocumentPosition(titulo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const ponto = primeira.querySelector("[data-novidade]") as HTMLElement;
+    expect(ponto).not.toBeNull();
+    expect(ponto.getAttribute("aria-label")).toBe("Novidade desde a sua última visita");
+    expect(segunda.querySelector("[data-novidade]")).toBeNull();
+  });
+
+  it("o grupo leva a ação à direita do cabeçalho", () => {
+    naLargura(1280);
+    render(
+      <ListaDeLinhas
+        rotulo="Fila"
+        grupos={[
+          {
+            chave: "encerrado",
+            titulo: "Encerrados",
+            etapa: "encerrado",
+            acao: <button type="button">Arquivar todos os encerrados</button>,
+            itens: [item("a", 0, "Encerrado em 11/11")],
+          },
+        ]}
+      />,
+    );
+
+    const cabecalho = document.querySelector("[data-etapa='encerrado']") as HTMLElement;
+    expect(within(cabecalho).getByRole("button", { name: "Arquivar todos os encerrados" })).toBeTruthy();
+  });
+});

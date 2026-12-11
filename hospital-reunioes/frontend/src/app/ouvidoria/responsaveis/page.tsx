@@ -19,6 +19,8 @@ import { createClient } from "@/lib/supabase/client";
 import { AlertCircle, ArrowLeft, Loader2, Plus, Trash2, UserRoundX } from "lucide-react";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { SetorDoNucleo } from "@/components/ouvidoria/SetorDoNucleo";
+import { ResponsaveisNoVisualNovo } from "@/components/ouvidoria/ResponsaveisNoVisualNovo";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { Select } from "@/components/ui/Select";
 import {
   AJUDA_PAPEL,
@@ -74,12 +76,15 @@ function formatarData(iso: string | null): string {
 export default function ResponsaveisDaOuvidoriaPage() {
   const { participante, loading: carregandoPerfil } = useCurrentParticipante();
   const podeEditar = podeGerirResponsaveis(participante?.perfil_ouvidoria);
+  const visualNovo = useVisualNovo();
 
   const [token, setToken] = useState<string | null>(null);
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
   const [setores, setSetores] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
+  // O cadastro chegou: sem ele, a lista vazia é falha de leitura, não cadastro vazio.
+  const [cadastroLido, setCadastroLido] = useState(false);
   const [novo, setNovo] = useState<Novo>(VAZIO);
   const [salvando, setSalvando] = useState(false);
   const [encerrando, setEncerrando] = useState<string | null>(null);
@@ -112,6 +117,7 @@ export default function ResponsaveisDaOuvidoriaPage() {
           setErro("Não foi possível carregar o cadastro de responsáveis.");
         } else {
           setResponsaveis((await resCadastro.json()).responsaveis);
+          setCadastroLido(true);
           setSetores(resSetores.ok ? await resSetores.json() : []);
         }
       } catch (e) {
@@ -131,13 +137,14 @@ export default function ResponsaveisDaOuvidoriaPage() {
     if (res.ok) setResponsaveis((await res.json()).responsaveis);
   }
 
-  async function cadastrar(confirmouSemLogin = false) {
-    if (!token) return;
+  /** Cadastra e diz se deu certo, para a folha do visual novo fechar. */
+  async function cadastrar(confirmouSemLogin = false): Promise<boolean> {
+    if (!token) return false;
     // O e-mail que não casa com nenhum login avisa antes de salvar, e salva
     // se o ouvidor confirmar: quem não usa o app responde pelo link.
     if (!confirmouSemLogin && pessoas && !emailTemLogin(novo.email, pessoas)) {
       setAvisoSemLogin(true);
-      return;
+      return false;
     }
     setAvisoSemLogin(false);
     setSalvando(true);
@@ -158,6 +165,7 @@ export default function ResponsaveisDaOuvidoriaPage() {
       if (res.ok) {
         setNovo(VAZIO);
         await recarregar(token);
+        return true;
       } else {
         const corpo = await res.json().catch(() => ({}));
         setErro(
@@ -171,6 +179,7 @@ export default function ResponsaveisDaOuvidoriaPage() {
     } finally {
       setSalvando(false);
     }
+    return false;
   }
 
   async function encerrarVigencia(responsavel: Responsavel) {
@@ -231,6 +240,29 @@ export default function ResponsaveisDaOuvidoriaPage() {
           </Link>
         </div>
       </div>
+    );
+  }
+
+  if (visualNovo) {
+    return (
+      <ResponsaveisNoVisualNovo
+        perfil={participante?.perfil_ouvidoria}
+        responsaveis={responsaveis}
+        setores={setores}
+        hoje={hoje}
+        carregando={loading}
+        cadastroLido={cadastroLido}
+        erro={erro}
+        novo={novo}
+        aoMudarONovo={setNovo}
+        prontoParaCadastrar={prontoParaCadastrar}
+        salvando={salvando}
+        aoCadastrar={cadastrar}
+        avisoSemLogin={avisoSemLogin ? AVISO_SEM_LOGIN : null}
+        aoEncerrar={encerrarVigencia}
+        aoRemover={remover}
+        nucleo={<SetorDoNucleo token={token} setores={setores} />}
+      />
     );
   }
 
@@ -386,7 +418,7 @@ export default function ResponsaveisDaOuvidoriaPage() {
         <div className="flex justify-end mt-4">
           <button
             type="button"
-            onClick={() => cadastrar()}
+            onClick={() => void cadastrar()}
             disabled={!prontoParaCadastrar}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold uppercase tracking-wide bg-primary text-white hover:bg-primary/90 disabled:opacity-50 transition-colors"
           >

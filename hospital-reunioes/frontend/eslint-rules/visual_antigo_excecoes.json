@@ -58,8 +58,7 @@
     "src/app/contas-medicas/contratos/page.tsx": [
       "font-medium",
       "font-semibold",
-      "font-bold",
-      "rounded-full"
+      "font-bold"
     ],
     "src/app/contas-medicas/coordenacao/page.tsx": [
       "font-medium",
@@ -68,8 +67,7 @@
     ],
     "src/app/contas-medicas/guia/[contaId]/page.tsx": [
       "font-semibold",
-      "font-bold",
-      "rounded-full"
+      "font-bold"
     ],
     "src/app/contas-medicas/habilitacao/page.tsx": [
       "font-medium",
@@ -79,14 +77,12 @@
     "src/app/contas-medicas/operadoras/[sigla]/page.tsx": [
       "font-medium",
       "font-semibold",
-      "font-bold",
-      "rounded-full"
+      "font-bold"
     ],
     "src/app/contas-medicas/operadoras/page.tsx": [
       "font-medium",
       "font-semibold",
-      "font-bold",
-      "rounded-full"
+      "font-bold"
     ],
     "src/app/contas-medicas/page.tsx": [
       "font-medium",
@@ -581,15 +577,13 @@
     "src/components/contas-medicas/CartaoDeTema.tsx": [
       "font-medium",
       "font-semibold",
-      "font-bold",
-      "rounded-full"
+      "font-bold"
     ],
     "src/components/contas-medicas/CascaDoModulo.tsx": [
       "font-semibold"
     ],
     "src/components/contas-medicas/ConversaDaConta.tsx": [
-      "font-semibold",
-      "rounded-full"
+      "font-semibold"
     ],
     "src/components/contas-medicas/ConversaDaOperadora.tsx": [
       "font-medium",
@@ -600,12 +594,10 @@
     ],
     "src/components/contas-medicas/ItemDaVez.tsx": [
       "font-semibold",
-      "font-bold",
-      "rounded-full"
+      "font-bold"
     ],
     "src/components/contas-medicas/ListaDoGuia.tsx": [
-      "font-semibold",
-      "rounded-full"
+      "font-semibold"
     ],
     "src/components/contas-medicas/MapeamentoDaTabela.tsx": [
       "font-medium",
@@ -613,8 +605,7 @@
     ],
     "src/components/contas-medicas/PainelDoProcessamento.tsx": [
       "font-medium",
-      "font-semibold",
-      "rounded-full"
+      "font-semibold"
     ],
     "src/components/contas-medicas/PreviaDaMemoria.tsx": [
       "font-medium",
@@ -635,8 +626,7 @@
     ],
     "src/components/contas-medicas/contas/CartaoDoEnvio.tsx": [
       "font-medium",
-      "font-semibold",
-      "rounded-full"
+      "font-semibold"
     ],
     "src/components/contas-medicas/contas/ContasPorCompetencia.tsx": [
       "font-semibold"
@@ -653,22 +643,18 @@
     ],
     "src/components/contas-medicas/contas/ListaDeContas.tsx": [
       "font-medium",
-      "font-semibold",
-      "rounded-full"
+      "font-semibold"
     ],
     "src/components/contas-medicas/coordenacao/AbaCenarios.tsx": [
       "font-medium",
-      "font-semibold",
-      "rounded-full"
+      "font-semibold"
     ],
     "src/components/contas-medicas/coordenacao/CartaoDoLembrete.tsx": [
-      "font-semibold",
-      "rounded-full"
+      "font-semibold"
     ],
     "src/components/contas-medicas/painel/BlocoCausaRaiz.tsx": [
       "font-medium",
-      "font-semibold",
-      "rounded-full"
+      "font-semibold"
     ],
     "src/components/contas-medicas/painel/BlocoFaltouIsto.tsx": [
       "font-medium",

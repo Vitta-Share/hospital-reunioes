@@ -35,10 +35,10 @@ export function BlocoCausaRaiz({ causas }: { causas: NonNullable<Painel["causa_r
                   role="img"
                   aria-label={ROTULO_CAUSA[c.causa]}
                   tabIndex={0}
-                  className="h-2 w-full cursor-help overflow-hidden rounded-full"
+                  className="h-2 w-full cursor-help overflow-hidden rounded-pilula-baixa"
                   style={{ backgroundColor: COR_DO_TRILHO }}
                 >
-                  <div className="h-full rounded-full" style={{ width: `${c.percentual}%`, backgroundColor: COR_PRIMARIA }} />
+                  <div className="h-full rounded-pilula-baixa" style={{ width: `${c.percentual}%`, backgroundColor: COR_PRIMARIA }} />
                 </div>
               </Dica>
             </div>

@@ -26,6 +26,10 @@ import { ReasonModal } from "@/components/admin/ReasonModal";
 import { confirmacaoDaExclusao } from "@/components/admin/confirmacaoDaExclusao";
 import { NewPasswordModal } from "@/components/admin/NewPasswordModal";
 import { useRouter } from "next/navigation";
+import { Avatar } from "@/components/ui/Avatar";
+import { Botao } from "@/components/ui/Botao";
+import { Etiqueta } from "@/components/ui/Etiqueta";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 export default function AdminUsuarioDetailPage({
   params,
@@ -34,6 +38,7 @@ export default function AdminUsuarioDetailPage({
 }) {
   const { id } = use(params);
   const router = useRouter();
+  const visualNovo = useVisualNovo();
   const { token, loading: authLoading } = useAuth();
   const { toast } = useToast();
 
@@ -200,57 +205,94 @@ export default function AdminUsuarioDetailPage({
       </Link>
 
       {/* Header */}
-      <div className="bg-white rounded-2xl border border-border shadow-premium p-6 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center text-white text-xl font-bold">
-            {u.nome_completo.charAt(0).toUpperCase()}
+      {visualNovo ? (
+        <div
+          className="flex flex-wrap items-center justify-between gap-4"
+          style={{
+            padding: "var(--espaco-6)",
+            border: "var(--espessura-borda) solid var(--cor-borda)",
+            borderRadius: "var(--raio)",
+            background: "var(--cor-superficie)",
+          }}
+        >
+          <div className="flex items-center gap-4 min-w-0">
+            <Avatar nome={u.nome_completo} tamanho="perfil" />
+            <div className="flex flex-col gap-1 min-w-0">
+              <h1 style={{ font: "var(--texto-titulo-pagina)", color: "var(--cor-texto-titulo)", overflowWrap: "anywhere" }}>
+                <span className="normal-case">{u.nome_completo}</span>
+              </h1>
+              <span className="flex flex-wrap gap-1">
+                {u.is_super_admin && <Etiqueta tom="informacao">Super admin</Etiqueta>}
+                {!u.ativo && <Etiqueta>Inativo</Etiqueta>}
+              </span>
+              <p style={{ font: "var(--texto-legenda)", color: "var(--cor-texto-secundario)", overflowWrap: "anywhere" }}>
+                {u.email} · {u.cargo || "-"} · {u.setor || "Sem setor"} · <span className="capitalize">{u.role || "-"}</span>
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-text flex items-center gap-2">
-              <span className="normal-case">{u.nome_completo}</span>
-              {u.is_super_admin && (
-                <span
-                  className="inline-flex items-center gap-1 text-xs font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full"
-                  title="Super Admin"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  Super Admin
-                </span>
-              )}
-            </h1>
-            <p className="text-sm text-slate-500">{u.email}</p>
-            <p className="text-xs text-slate-400 mt-0.5">
-              {u.cargo || "-"} · {u.setor || "Sem setor"} · role{" "}
-              <span className="capitalize">{u.role || "-"}</span>
-              {!u.ativo && " · INATIVO"}
-            </p>
+          <div className="flex flex-wrap gap-2 max-md:w-full max-md:flex-col">
+            <Botao variante="destrutivo" onClick={() => setDeleting(true)}>
+              Deletar
+            </Botao>
+            <Botao variante="contorno" onClick={() => setResetting(true)}>
+              Resetar senha
+            </Botao>
+            <Botao onClick={() => setEditing(true)}>Editar</Botao>
           </div>
         </div>
+      ) : (
+          <div className="bg-white rounded-2xl border border-border shadow-premium p-6 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center text-white text-xl font-bold">
+                {u.nome_completo.charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <h1 className="text-xl font-bold text-text flex items-center gap-2">
+                  <span className="normal-case">{u.nome_completo}</span>
+                  {u.is_super_admin && (
+                    <span
+                      className="inline-flex items-center gap-1 text-xs font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full"
+                      title="Super Admin"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      Super Admin
+                    </span>
+                  )}
+                </h1>
+                <p className="text-sm text-slate-500">{u.email}</p>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {u.cargo || "-"} · {u.setor || "Sem setor"} · role{" "}
+                  <span className="capitalize">{u.role || "-"}</span>
+                  {!u.ativo && " · INATIVO"}
+                </p>
+              </div>
+            </div>
 
-        <div className="flex flex-col gap-2 shrink-0">
-          <button
-            onClick={() => setEditing(true)}
-            className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:opacity-90 transition-all"
-          >
-            <Pencil className="w-4 h-4" />
-            Editar
-          </button>
-          <button
-            onClick={() => setResetting(true)}
-            className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-amber-50 text-amber-700 text-sm font-semibold hover:bg-amber-100 transition-all"
-          >
-            <KeyRound className="w-4 h-4" />
-            Resetar senha
-          </button>
-          <button
-            onClick={() => setDeleting(true)}
-            className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-red-50 text-red-600 text-sm font-semibold hover:bg-red-100 transition-all"
-          >
-            <Trash2 className="w-4 h-4" />
-            Deletar
-          </button>
-        </div>
-      </div>
+            <div className="flex flex-col gap-2 shrink-0">
+              <button
+                onClick={() => setEditing(true)}
+                className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:opacity-90 transition-all"
+              >
+                <Pencil className="w-4 h-4" />
+                Editar
+              </button>
+              <button
+                onClick={() => setResetting(true)}
+                className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-amber-50 text-amber-700 text-sm font-semibold hover:bg-amber-100 transition-all"
+              >
+                <KeyRound className="w-4 h-4" />
+                Resetar senha
+              </button>
+              <button
+                onClick={() => setDeleting(true)}
+                className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-red-50 text-red-600 text-sm font-semibold hover:bg-red-100 transition-all"
+              >
+                <Trash2 className="w-4 h-4" />
+                Deletar
+              </button>
+            </div>
+          </div>
+      )}
 
       {/* Dados */}
       <div className="bg-white rounded-2xl border border-border shadow-premium p-6">

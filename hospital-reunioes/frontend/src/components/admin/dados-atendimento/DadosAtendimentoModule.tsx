@@ -14,7 +14,13 @@ import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { isSuperAdmin } from "@/lib/auth";
 import { useToast } from "@/components/ui/Toast";
 import { Select } from "@/components/ui/Select";
-import { DataTable, type Column } from "@/components/admin/DataTable";
+import { type Column } from "@/components/admin/DataTable";
+import { AcaoDeIcone, TabelaDoAdmin } from "@/components/admin/TabelaDoAdmin";
+import { NaBordaDaTela } from "@/components/layout/NaBordaDaTela";
+import { Abas } from "@/components/ui/Abas";
+import { Botao } from "@/components/ui/Botao";
+import { FaixaDoTopo } from "@/components/ui/FaixaDoTopo";
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { RegistroFormModal } from "./RegistroFormModal";
 import { EspelhoGlobalHealth } from "./EspelhoGlobalHealth";
 import { TABELAS, type Registro, type TabelaSpec } from "./config";
@@ -44,10 +50,14 @@ function formatarData(iso: string | null): string {
  * alimentam a Ana, em abas. Super admin e secretária editam; facilitador lê.
  * A edição vale imediatamente para a Ana (sem cache).
  */
+/** O id da aba do espelho, ao lado das tabelas, no visual novo. */
+const ESPELHO = "espelho-global-health";
+
 export function DadosAtendimentoModule() {
   const { token, loading: authLoading } = useAuth();
   const { participante } = useCurrentParticipante();
   const { toast } = useToast();
+  const visualNovo = useVisualNovo();
 
   const [spec, setSpec] = useState<TabelaSpec>(TABELAS[0]);
   // O Espelho da Global Health (ADR 0038) é uma opção ao lado das tabelas
@@ -234,76 +244,132 @@ export function DadosAtendimentoModule() {
     },
   ];
 
-  return (
-    <div className="animate-fade-in-up space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-primary/10 text-primary">
-            <HeartPulse className="w-6 h-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-text">
-              Dados do Atendimento
-            </h1>
-            <p className="text-sm text-text-secondary">
-              Tabelas de valores que alimentam a Ana. Editou, valeu: a resposta
-              seguinte já usa o dado novo.
-            </p>
-          </div>
-        </div>
-        {podeEditar && !espelhoAberto && (
-          <button
-            onClick={() => setShowCreate(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-light text-white text-sm font-semibold shadow-md hover:shadow-lg transition-all"
-          >
-            <Plus className="w-4 h-4" />
-            {spec.artigo === "a" ? "Nova" : "Novo"} {spec.itemNoun}
-          </button>
-        )}
-      </div>
+  // No visual novo, a situação sai da coluna de cor própria para o selo da
+  // linha, à esquerda, pintado pelo nível do prazo (issue #2415).
+  const colunas = visualNovo ? columns.filter((c) => c.key !== "ativo") : columns;
 
-      <div className="flex flex-wrap gap-2">
-        {TABELAS.map((t) => (
-          <button
-            key={t.slug}
-            onClick={() => {
-              setSpec(t);
-              setQ("");
-              setEspelhoAberto(false);
-              // Zera a listagem na troca de aba: linha da tabela anterior
-              // nunca renderiza (nem recebe ação) sob as colunas da nova.
-              setRows([]);
-              setUltimaAtualizacao(null);
+  const novoRegistro = `${spec.artigo === "a" ? "Nova" : "Novo"} ${spec.itemNoun}`;
+
+  function trocarDeTabela(t: TabelaSpec) {
+    setSpec(t);
+    setQ("");
+    setEspelhoAberto(false);
+    // Zera a listagem na troca de aba: linha da tabela anterior
+    // nunca renderiza (nem recebe ação) sob as colunas da nova.
+    setRows([]);
+    setUltimaAtualizacao(null);
+  }
+
+  return (
+    <div className={visualNovo ? "flex flex-col gap-6" : "animate-fade-in-up space-y-6"}>
+      {visualNovo ? (
+        <>
+          <NaBordaDaTela>
+            <FaixaDoTopo
+              modulo="admin"
+              titulo="Dados do Atendimento"
+              situacao="Tabelas de valores que alimentam a Ana. Editou, valeu: a resposta seguinte já usa o dado novo."
+              acao={
+                podeEditar && !espelhoAberto ? (
+                  <Botao onClick={() => setShowCreate(true)} className="max-md:w-full">
+                    <Plus aria-hidden size={18} />
+                    {novoRegistro}
+                  </Botao>
+                ) : undefined
+              }
+            />
+          </NaBordaDaTela>
+          <Abas
+            rotulo="Tabelas do atendimento"
+            abas={[
+              ...TABELAS.map((t) => ({ id: t.slug, rotulo: t.titulo })),
+              { id: ESPELHO, rotulo: "Espelho da Global Health" },
+            ]}
+            ativa={espelhoAberto ? ESPELHO : spec.slug}
+            aoTrocar={(id) => {
+              if (id === ESPELHO) {
+                setEspelhoAberto(true);
+                return;
+              }
+              const t = TABELAS.find((x) => x.slug === id);
+              if (t) trocarDeTabela(t);
             }}
-            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
-              !espelhoAberto && t.slug === spec.slug
-                ? "bg-primary/10 text-primary border border-primary/30"
-                : "bg-white text-text-secondary border border-border hover:bg-primary/5 hover:text-text"
-            }`}
-          >
-            {t.titulo}
-          </button>
-        ))}
-        <button
-          onClick={() => setEspelhoAberto(true)}
-          className={`px-4 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
-            espelhoAberto
-              ? "bg-primary/10 text-primary border border-primary/30"
-              : "bg-white text-text-secondary border border-border hover:bg-primary/5 hover:text-text"
-          }`}
-        >
-          Espelho da Global Health
-        </button>
-      </div>
+          />
+        </>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                <HeartPulse className="w-6 h-6" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-text">
+                  Dados do Atendimento
+                </h1>
+                <p className="text-sm text-text-secondary">
+                  Tabelas de valores que alimentam a Ana. Editou, valeu: a resposta
+                  seguinte já usa o dado novo.
+                </p>
+              </div>
+            </div>
+            {podeEditar && !espelhoAberto && (
+              <button
+                onClick={() => setShowCreate(true)}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-light text-white text-sm font-semibold shadow-md hover:shadow-lg transition-all"
+              >
+                <Plus className="w-4 h-4" />
+                {spec.artigo === "a" ? "Nova" : "Novo"} {spec.itemNoun}
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {TABELAS.map((t) => (
+              <button
+                key={t.slug}
+                onClick={() => {
+                  setSpec(t);
+                  setQ("");
+                  setEspelhoAberto(false);
+                  // Zera a listagem na troca de aba: linha da tabela anterior
+                  // nunca renderiza (nem recebe ação) sob as colunas da nova.
+                  setRows([]);
+                  setUltimaAtualizacao(null);
+                }}
+                className={`px-4 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+                  !espelhoAberto && t.slug === spec.slug
+                    ? "bg-primary/10 text-primary border border-primary/30"
+                    : "bg-white text-text-secondary border border-border hover:bg-primary/5 hover:text-text"
+                }`}
+              >
+                {t.titulo}
+              </button>
+            ))}
+            <button
+              onClick={() => setEspelhoAberto(true)}
+              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+                espelhoAberto
+                  ? "bg-primary/10 text-primary border border-primary/30"
+                  : "bg-white text-text-secondary border border-border hover:bg-primary/5 hover:text-text"
+              }`}
+            >
+              Espelho da Global Health
+            </button>
+          </div>
+        </>
+      )}
 
       {espelhoAberto ? (
         <EspelhoGlobalHealth />
       ) : (
-        <DataTable
+        <TabelaDoAdmin<Registro>
+          legenda={spec.titulo}
           data={visiveis}
           loading={loading || authLoading}
-          columns={columns}
+          columns={colunas}
           getRowKey={(r) => r.id}
+          situacao={(r) => ({ rotulo: r.ativo ? "Ativo" : "Desativado" })}
           emptyState={{
             title: `Nenhum registro de ${spec.titulo.toLowerCase()} encontrado`,
             hint: podeEditar
@@ -337,7 +403,22 @@ export function DadosAtendimentoModule() {
             </div>
           }
           rowActions={
-            podeEditar
+            podeEditar && visualNovo
+              ? (r) => (
+                  <>
+                    <Botao variante="contorno" tamanho="linha" onClick={() => setEditTarget(r)}>
+                      Editar
+                    </Botao>
+                    <AcaoDeIcone
+                      titulo={r.ativo ? "Desativar" : "Reativar"}
+                      destrutiva={r.ativo}
+                      onClick={() => handleToggleAtivo(r)}
+                    >
+                      {r.ativo ? <Archive aria-hidden size={16} /> : <ArchiveRestore aria-hidden size={16} />}
+                    </AcaoDeIcone>
+                  </>
+                )
+              : podeEditar
               ? (r) => (
                   <>
                     <button
