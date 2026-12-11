@@ -19,8 +19,9 @@ verbo da linha pelo dado do servidor, sem deduzir cor nem regra:
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 
+from app.services import relogio
 from app.services.nivel_do_prazo import (
     ATENCAO,
     CONCLUIDO_NIVEL,
@@ -60,7 +61,7 @@ _FECHADA = {
 
 
 def agora() -> datetime:
-    return datetime.now(UTC)
+    return relogio.agora()
 
 
 def _dia(valor) -> date | None:
