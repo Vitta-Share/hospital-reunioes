@@ -70,12 +70,17 @@ const CASO = {
 
 let corpo: Record<string, unknown> = CASO;
 let podeConvidar = false;
+let recusa: string | null = null;
 
 beforeEach(() => {
   podeConvidar = false;
+  recusa = null;
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) => {
+    vi.fn(async (url: string, opcoes?: RequestInit) => {
+      if (opcoes?.method === "POST" && recusa) {
+        return { ok: false, status: 409, json: async () => ({ detail: recusa }) } as Response;
+      }
       const resposta = url.endsWith("/casos/c1")
         ? corpo
         : url.endsWith("/convites")
@@ -109,7 +114,7 @@ function outrasAcoes(): HTMLElement {
 
 describe("o cartão do caso do Comitê (issue #2408)", () => {
   it("o protocolo como título, as etiquetas e o link do guia do rito, com a volta fora", async () => {
-    await montar(CASO);
+    await montar({ ...CASO, papel: "membro" });
 
     expect(within(cartao()).getByRole("heading", { level: 1, name: "CND-2026-0412" })).not.toBeNull();
     expect(within(cartao()).getByText("Rito Completo")).not.toBeNull();
@@ -236,5 +241,56 @@ describe("o caso do Comitê com a chave desligada (issue #2408)", () => {
     expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.getByRole("list", { name: "Trilho do rito" })).not.toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "CND-2026-0412" })).not.toBeNull();
+  });
+});
+
+describe("as correções da revisão do caso do Comitê (issue #2408)", () => {
+  it("o relato de quem não vê o nome do relator não sai como anônimo", async () => {
+    await montar({ ...CASO, papel: "convidado", relator_nome: null });
+
+    expect(within(cartao()).queryByText("Relato anônimo")).toBeNull();
+  });
+
+  it("para a fila comum, o relato identificado não sai como anônimo", async () => {
+    await montar({ ...CASO, papel: "coordenacao", relator_nome: "Pessoa de Teste" });
+
+    expect(within(cartao()).queryByText("Relato anônimo")).toBeNull();
+  });
+
+  it("a recusa do servidor ao prorrogar aparece dentro da folha lateral", async () => {
+    recusa = "O prazo já foi prorrogado.";
+    await montar({ ...CASO, papel: "coordenacao" });
+
+    fireEvent.click(within(outrasAcoes()).getByRole("button", { name: "Prorrogar o prazo" }));
+    const folha = screen.getByRole("dialog");
+    fireEvent.change(within(folha).getByRole("textbox"), { target: { value: "Faltam depoimentos." } });
+    fireEvent.click(within(folha).getByRole("button", { name: "PRORROGAR POR 30 DIAS" }));
+
+    expect((await within(folha).findByRole("alert")).textContent).toBe("O prazo já foi prorrogado.");
+  });
+
+  it("o afastamento já registrado continua ao alcance de quem não pode pedir outro", async () => {
+    await montar({
+      ...CASO,
+      pode_registrar_afastamento: false,
+      afastamentos: [
+        {
+          id: "a1",
+          rota: "comum",
+          quem: "Pessoa Citada",
+          motivo: "Risco à apuração.",
+          registrado_em: "2026-10-21T10:00:00+00:00",
+          resultado: "afastar",
+          entregas: { dp: null, juridico: null },
+          parecer: null,
+          pode_registrar_entrega: true,
+          pode_anexar_parecer: false,
+        },
+      ],
+    });
+
+    expect(within(outrasAcoes()).queryByRole("button", { name: "Pedir afastamento cautelar" })).toBeNull();
+    fireEvent.click(within(outrasAcoes()).getByRole("button", { name: "Afastamentos cautelares" }));
+    expect(within(screen.getByRole("dialog")).getByText(/Pessoa Citada/)).not.toBeNull();
   });
 });

@@ -38,7 +38,7 @@ vi.mock("@/lib/supabase/client", () => ({
   }),
 }));
 
-vi.mock("@/components/reunioes/SignatariosCard", () => ({ SignatariosCard: () => null }));
+vi.mock("@/components/reunioes/SignatariosCard", () => ({ SignatariosCard: () => <div data-testid="signatarios" /> }));
 vi.mock("@/components/seguranca-do-paciente/AtaDoNucleo", () => ({ AtaDoNucleo: () => null }));
 
 const PARTICIPANTES = [
@@ -261,6 +261,16 @@ describe("a Reunião com Ata (issue #2408)", () => {
     await montar();
 
     expect(screen.getByRole("tab", { name: "Signatários" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("com a Ata assinada, a aba Signatários continua e mostra quem assinou", async () => {
+    servir("ASSINADA", { envelope_key_clicksign: "env-1" });
+    await montar();
+
+    const aba = screen.getByRole("tab", { name: "Signatários" });
+    expect(aba.getAttribute("aria-selected")).toBe("false");
+    fireEvent.click(aba);
+    expect(screen.getByTestId("signatarios")).not.toBeNull();
   });
 
   it("com nomes a resolver, a aba Resolução de nomes aparece e abre", async () => {

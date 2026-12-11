@@ -1947,13 +1947,17 @@ export default function ReuniaoDetailPage() {
   // ══════════════════════════════════════════
   // As abas da Ata no visual novo (issue #2408): o resto da página entra
   // na aba dele; com a chave desligada, tudo aparece como hoje.
+  const comSignatarios =
+    reuniao.status_ata === "AGUARDANDO_ASSINATURA" ||
+    (reuniao.status_ata === "ASSINADA" && Boolean(reuniao.envelope_key_clicksign) && !reuniao.do_nucleo);
   const abasDaAta = [
     { id: "resumo", rotulo: "Resumo" },
     { id: "pauta", rotulo: "Pauta e discussão" },
     { id: "quadro", rotulo: "Quadro de atribuições", contador: ata?.quadro_atribuicoes?.length || undefined },
     { id: "participantes", rotulo: "Participantes" },
     ...(reuniao.status_ata === "AGUARDANDO_RESOLUCAO" ? [{ id: "resolucao", rotulo: "Resolução de nomes" }] : []),
-    ...(reuniao.status_ata === "AGUARDANDO_ASSINATURA" ? [{ id: "signatarios", rotulo: "Signatários" }] : []),
+    // Signatários também com a Ata assinada: quem assinou e quando.
+    ...(comSignatarios ? [{ id: "signatarios", rotulo: "Signatários" }] : []),
   ];
   const abaDoPasso =
     reuniao.status_ata === "AGUARDANDO_RESOLUCAO"
@@ -2026,7 +2030,8 @@ export default function ReuniaoDetailPage() {
       {/* Card: status live dos signatarios (polling 30s + botao Atualizar + Lembrar por linha).
           Só com Envelope gravado: antes dele não há o que consultar na ClickSign.
           A ata do Núcleo tem envelope próprio e a situação dela na tela da ata (issue #1776). */}
-      {naAba("signatarios") && reuniao.status_ata === "AGUARDANDO_ASSINATURA" &&
+      {naAba("signatarios") &&
+        (reuniao.status_ata === "AGUARDANDO_ASSINATURA" || (visualNovo && reuniao.status_ata === "ASSINADA")) &&
         !hideAtaSections &&
         !reuniao.do_nucleo &&
         Boolean(reuniao.envelope_key_clicksign) && (

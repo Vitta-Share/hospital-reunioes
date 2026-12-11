@@ -673,6 +673,9 @@ async def caso_do_nucleo(
             # Os vencimentos congelados na confirmação da triagem (issue #1993).
             caso["prazos"] = prazos.do_caso(supabase, str(caso_id))
             caso["notificacao_externa"] = prazos.notificacao_externa_do_caso(supabase, str(caso_id))
+            # Os Anexos do cartão do caso (issue #2408), como na lista: sem o
+            # caminho no bucket, e nada para a Diretoria (issue #1999).
+            caso["anexos"] = anexos.anexos_dos_casos(supabase, [str(caso_id)]).get(str(caso_id), []) if todos else []
             # O selo do cabeçalho do caso (issue #2408), pela mesma conta da
             # lista: o prazo mais próximo, o nível e o rótulo.
             prazos.com_o_nivel_do_prazo(supabase, [caso], relogio.agora())

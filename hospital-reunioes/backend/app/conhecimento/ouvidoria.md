@@ -104,7 +104,7 @@ Com o visual novo ligado, a página de cada manifestação fica igual ao site de
 - O selo pinta pela mesma conta da linha da fila: vermelho para o vencido, laranja para o que vence hoje, amarelo para o que vence em até dois dias úteis ou está parado esperando alguém, azul para o que está em dia, verde para o encerrado. O elogio, que não vence, fica com o selo cinza.
 - Abaixo do cartão, a página tem duas colunas. Na principal, a ficha do caso (tipo, gravidade, área, por onde chegou e há quanto tempo está aberto) e cinco abas: Resumo, Relato, Resposta, Manifestante e Linha do tempo.
 - Na lateral, o quadro O que fazer agora diz o passo do caso e traz as ações em coluna, só uma cheia: Validar e acionar a área no caso novo, Cobrar a área quando o prazo dela estourou, Encerrar e responder quando a área respondeu, além de Redirecionar e Arquivar. Abaixo dele, o pedido de prorrogação com Aprovar e Negar, quando há um, o cartão Segurança do paciente para enviar o caso ao Núcleo e, no fim, Apagar o caso, em vermelho.
-- Abaixo de 1100 px de largura a lateral desce para baixo da coluna principal. No celular o cartão fica numa coluna, a ação ocupa a largura toda e as etapas rolam de lado dentro do cartão, sem a tela rolar de lado.
+- Abaixo de 1040 px de largura a lateral desce para baixo da coluna principal. No celular o cartão fica numa coluna, a ação ocupa a largura toda e as etapas rolam de lado dentro do cartão, sem a tela rolar de lado.
 - Com o visual novo desligado, a página fica como antes.
 
 

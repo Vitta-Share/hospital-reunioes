@@ -28,8 +28,8 @@ describe("o leiaute do caso", () => {
     expect(lateral.textContent).toBe("Ações");
     expect(principal.compareDocumentPosition(lateral) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const grade = document.querySelector("[data-leiaute-do-caso]") as HTMLElement;
-    expect(grade.className).toContain("min-[1100px]:grid-cols-[minmax(0,1fr)_340px]");
-    expect(lateral.className).toContain("min-[1100px]:sticky");
+    expect(grade.className).toContain("lg:grid-cols-[minmax(0,1fr)_340px]");
+    expect(lateral.className).toContain("lg:sticky");
   });
 
   it("sem lateral, a coluna principal fica sozinha", () => {

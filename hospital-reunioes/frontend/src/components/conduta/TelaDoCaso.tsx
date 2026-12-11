@@ -205,6 +205,9 @@ const ABA_DO_PASSO: Record<string, AbaDoComite> = {
 /** As ações da coluna que abrem na folha lateral. */
 type Folha = "prorrogar" | "convidar" | "sinalizar" | "afastamento" | "impedimento";
 
+/** Os papéis que recebem o nome de quem relatou (PAPEIS_DA_FILA_COMUM no servidor). */
+const PAPEIS_QUE_VEEM_QUEM_RELATOU: readonly string[] = ["coordenacao", "segundo_leitor", "membro"];
+
 const TITULO_DA_FOLHA: Record<Folha, string> = {
   prorrogar: "Prorrogar o prazo",
   convidar: "Convidar ao caso",
@@ -786,7 +789,11 @@ export function TelaDoCaso({ casoId }: { casoId: string }) {
     const abaAberta = aba ?? abaDaEtapa(caso.etapa);
     const podeProrrogar = Boolean(caso.prorrogacao && !caso.prorrogacao.justificativa && !caso.prorrogacao.bloqueio);
     const podeBaixar = Boolean(caso.trilha?.pode_baixar_dossie);
-    const relatoAnonimo = !caso.relator_nome && caso.relato !== null && caso.origem !== "ouvidoria";
+    // Só a fila comum recebe o nome de quem relatou (conduta_comite.py): para
+    // o convidado e quem está só por atribuição o nome vem nulo sempre, e o
+    // relato identificado não pode sair como anônimo.
+    const veQuemRelatou = caso.papel !== null && PAPEIS_QUE_VEEM_QUEM_RELATOU.includes(caso.papel);
+    const relatoAnonimo = veQuemRelatou && !caso.relator_nome && caso.relato !== null && caso.origem !== "ouvidoria";
     const prazo = prazoGrande(caso.faltam_dias, encerrado);
     const agir = (acao: string) => {
       const destino = ABA_DO_PASSO[acao];
@@ -794,6 +801,7 @@ export function TelaDoCaso({ casoId }: { casoId: string }) {
       aoAgir(acao);
     };
     const abrirFolha = (qual: Folha) => {
+      setAviso(null);
       if (qual === "prorrogar") setPasso("prorrogar");
       setFolha(qual);
     };
@@ -810,6 +818,9 @@ export function TelaDoCaso({ casoId }: { casoId: string }) {
     if (podeConvidar) outras.push({ rotulo: "Convidar ao caso", icone: <Users aria-hidden className="size-4" />, aoClicar: () => abrirFolha("convidar") });
     if (caso.papel !== null) outras.push({ rotulo: "Sinalizar ao NSP", icone: <TriangleAlert aria-hidden className="size-4" />, aoClicar: () => abrirFolha("sinalizar") });
     if (caso.pode_registrar_afastamento) outras.push({ rotulo: "Pedir afastamento cautelar", icone: <UserMinus aria-hidden className="size-4" />, aoClicar: () => abrirFolha("afastamento") });
+    // O afastamento já registrado continua ao alcance, como na tela antiga,
+    // mesmo sem poder pedir outro (quem não coordena, o caso encerrado).
+    else if ((caso.afastamentos ?? []).length > 0) outras.push({ rotulo: "Afastamentos cautelares", icone: <UserMinus aria-hidden className="size-4" />, aoClicar: () => abrirFolha("afastamento") });
     if (podeBaixar) outras.push({ rotulo: "Baixar o dossiê do caso", icone: <Download aria-hidden className="size-4" />, aoClicar: () => void baixar() });
 
     return (
@@ -857,7 +868,7 @@ export function TelaDoCaso({ casoId }: { casoId: string }) {
               </div>
               <CartaoDoCaso>
                 <div id="painel-do-caso" role="tabpanel" aria-labelledby={`aba-${abaAberta}`} className="space-y-5 min-w-0">
-                  {parte.aviso}
+                  {folha === null ? parte.aviso : null}
                   {abaAberta === "triagem" && (
                     <>
                       {parte.confirmarTriagem}
@@ -959,6 +970,8 @@ export function TelaDoCaso({ casoId }: { casoId: string }) {
           }}
           titulo={folha ? TITULO_DA_FOLHA[folha] : ""}
         >
+          {/* A recusa do servidor aparece na folha, onde a pessoa tocou o botão. */}
+          {parte.aviso}
           {folha === "prorrogar" && parte.prorrogacao}
           {folha === "convidar" && parte.convidar}
           {folha === "sinalizar" && parte.sinalizar}

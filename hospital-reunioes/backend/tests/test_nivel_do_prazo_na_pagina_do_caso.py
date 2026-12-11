@@ -252,3 +252,43 @@ def test_a_diretoria_recebe_os_mesmos_campos_sem_quem_notificou_nem_quem_decidiu
     assert "quem" not in corpo["linha_do_tempo"][-1]
     assert "notificante" not in corpo
     assert "Pessoa de Teste P1" not in json.dumps(corpo)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 6. Os Anexos no caso do Núcleo: o cartão mostra os arquivos com o Abrir
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+def _abrir_com_anexo(pessoa, caso: dict, triagens: list[dict]) -> dict:
+    banco = _banco([caso], triagens)
+    banco.tabelas["nsp_notificacao_anexos"] = [
+        {
+            "id": "anexo-1",
+            "notificacao_id": caso["id"],
+            "storage_path": "nsp/caminho-secreto.jpg",
+            "content_type": "image/jpeg",
+            "tamanho_bytes": 1234,
+            "criado_em": "2026-11-03T10:00:00+00:00",
+        }
+    ]
+    resposta = _cliente(banco, pessoa).get(f"/api/nsp/notificacoes/{caso['id']}")
+    assert resposta.status_code == 200, resposta.text
+    return resposta.json()
+
+
+def test_o_caso_do_nucleo_traz_os_anexos_sem_o_caminho_no_bucket():
+    caso = _notificacao(7, estado="classificada")
+
+    corpo = _abrir_com_anexo(PRESIDENTE, caso, [])
+
+    assert corpo["anexos"] == [{"id": "anexo-1", "content_type": "image/jpeg", "tamanho_bytes": 1234}]
+    assert "caminho-secreto" not in json.dumps(corpo)
+
+
+def test_a_diretoria_abre_o_caso_sem_os_anexos():
+    caso = _notificacao(8, estado="classificada")
+    decisao = _sugestao(caso, versao=2, autor_tipo="pessoa", autor_id="P1", **OBITO)
+
+    corpo = _abrir_com_anexo(DIRETOR, caso, [_sugestao(caso, **OBITO), decisao])
+
+    assert corpo["anexos"] == []
