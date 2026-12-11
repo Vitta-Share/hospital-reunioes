@@ -22,6 +22,10 @@ RE_CONTROLE = re.compile(r"[\x00-\x1f\x7f]")
 TRIAGEM = ("needs-triage", "needs-info")
 ONDA_VIVA = ("rodando", "pronto-para-voce", "erro")
 ONDA_VELHA = timedelta(days=3)
+PR_PARADO = timedelta(days=3)
+RE_ACESSO = re.compile(r"^\**Acesso:\**\s*(.+)$", re.M | re.I)
+MARCA_DE_REFINO = re.compile(r"<!-- refino(?:: \S+)? -->")
+RE_NUMERO_NA_BRANCH = re.compile(r"-(\d+)$")
 
 
 def limpo(t: str) -> str:
@@ -73,7 +77,8 @@ def marcar_diretor(issues: list[dict], diretores: set[str]) -> list[dict]:
     O diretor não faz merge; quem fecha o card dele é o Pedro ou o agente, e o bloqueio nativo solta o resto."""
     abertas = {i["number"]: i for i in issues}
     do_diretor = {i["number"]: falta_do_diretor(i) for i in issues
-                  if set(i.get("assignees") or []) & diretores and not eh_prd(i)}
+                  if set(i.get("assignees") or []) & diretores and not eh_prd(i)
+                  and not i.get("refino") and i.get("ultimo_comentario") not in diretores}
 
     def raizes(n: int) -> set[int]:
         vistos: set[int] = set()
@@ -96,6 +101,9 @@ def marcar_diretor(issues: list[dict], diretores: set[str]) -> list[dict]:
         novo = dict(i)
         if i["number"] in do_diretor:
             novo["diretor_falta"] = do_diretor[i["number"]]
+        elif (set(i.get("assignees") or []) & diretores and i.get("ultimo_comentario") in diretores
+              and not eh_prd(i) and not i.get("refino")):
+            novo["voltou"] = True  # o diretor respondeu por último: a bola está com o time
         pelo = sorted(r for r in raizes(i["number"]) if r in do_diretor)
         if pelo:
             novo["pelo_diretor"] = [(r, do_diretor[r]) for r in pelo]
@@ -121,12 +129,80 @@ def o_que_muda(i: dict) -> str | None:
     return texto if len(texto) <= LARGURA else texto[: LARGURA - 3].rstrip() + "..."
 
 
+def marcar_refino(issues: list[dict], marcador: re.Pattern | None = None) -> list[dict]:
+    """PRD que veio do diretor (label `origem:diretor` ou marcador da Demanda), em `needs-triage` e sem a marca de
+    Refino: o PRD e as fatias dele ganham `refino` (o número do PRD). Quem segura é o grill técnico do time, não o
+    diretor."""
+    filhos: dict[int, list[dict]] = {}
+    for i in issues:
+        if i.get("parent"):
+            filhos.setdefault(i["parent"]["number"], []).append(i)
+    pendentes = set()
+    for i in issues:
+        corpo = i.get("body") or ""
+        labels = set(i.get("labels") or [])
+        do_leitor = "origem:diretor" in labels or bool(marcador and marcador.search(corpo))
+        e_prd = eh_prd(i) or i.get("subs") or i["number"] in filhos
+        if e_prd and do_leitor and "needs-triage" in labels and not MARCA_DE_REFINO.search(corpo):
+            pendentes.add(i["number"])
+    saida = []
+    for i in issues:
+        novo = dict(i)
+        prd = i["number"] if i["number"] in pendentes else (i.get("parent") or {}).get("number")
+        if prd in pendentes:
+            novo["refino"] = prd
+        saida.append(novo)
+    return saida
+
+
+def marcar_prs(issues: list[dict], prs: list[dict], agora: datetime | None = None) -> list[dict]:
+    """Liga cada card ao PR aberto dele (pelo `closes` ou pelo número no fim da branch) e diz há quantos dias o PR
+    não mexe. Card com PR não está livre: ou anda, ou está parado e um corretor retoma."""
+    agora = agora or datetime.now(timezone.utc)
+    pr_de: dict[int, dict] = {}
+    for pr in prs:
+        nums = set(pr.get("closes") or [])
+        if m := RE_NUMERO_NA_BRANCH.search(pr.get("headRefName") or ""):
+            nums.add(int(m.group(1)))
+        for n in nums:
+            pr_de.setdefault(n, pr)
+    saida = []
+    for i in issues:
+        novo = dict(i)
+        if pr := pr_de.get(i["number"]):
+            mexido = pr.get("updatedAt")
+            dias = (agora - datetime.fromisoformat(mexido.replace("Z", "+00:00"))).days if mexido else 0
+            novo["pr"] = {"numero": pr["number"], "dias": dias,
+                          "parado": bool(mexido) and agora - datetime.fromisoformat(mexido.replace("Z", "+00:00")) > PR_PARADO}
+        saida.append(novo)
+    return saida
+
+
+def acesso(i: dict) -> str | None:
+    """A linha `**Acesso:**` do card humano: a conta que só uma pessoa tem, ou `nenhum` quando o agente faz com o ok."""
+    m = RE_ACESSO.search(i.get("body") or "")
+    return limpo(m.group(1).strip("* ")) if m else None
+
+
+def quem_faz(i: dict) -> str:
+    """Grupo do card humano livre: `ok` (o agente faz com o seu ok), `conta` (precisa de você numa conta) ou
+    `ler` (sem a linha Acesso: leia o card antes de decidir)."""
+    a = acesso(i)
+    if a is None:
+        return "ler"
+    return "ok" if a.lower().startswith("nenhum") else "conta"
+
+
 def situacao(i: dict, na_onda: set[int] = frozenset()) -> str | None:
     """Onde o card está, pelos labels e pelos bloqueios abertos; None quando não há sinal."""
     labels = set(i.get("labels") or [])
     bloqueios = i.get("bloqueios") or []
     if "in-progress" in labels:
         return "andando"
+    if i.get("refino") and i["refino"] != i["number"]:
+        return f"espera o Refino do #{i['refino']}"
+    if i.get("voltou"):
+        return "voltou para você (o diretor respondeu)"
     if i.get("pelo_diretor"):
         return linha_do_diretor(i["pelo_diretor"])
     if i.get("diretor_falta") and not bloqueios:
@@ -135,6 +211,8 @@ def situacao(i: dict, na_onda: set[int] = frozenset()) -> str | None:
         return "travada por " + ", ".join(f"#{n}" for n in sorted(bloqueios))
     if i["number"] in na_onda:
         return "andando"
+    if pr := i.get("pr"):
+        return f"PR #{pr['numero']} parado há {pr['dias']} dias" if pr["parado"] else f"PR #{pr['numero']} aberto"
     if labels & set(TRIAGEM):
         return "triagem"
     if "ready-for-human" in labels:
@@ -231,6 +309,7 @@ def painel(issues: list[dict], ondas: list[dict] | None = None, nomes: dict[str,
         cont: dict[str, int] = {}
         for i in filhos:
             onde = (situacao(i, na_onda) or "sem label").split(" por ")[0].split(":")[0]
+            onde = re.sub(r"^PR #\d+ (parado|aberto).*", r"PR \1", re.sub(r" do #\d+$| \(.*\)$", "", onde))
             cont[onde] = cont.get(onde, 0) + 1
         prd = abertas.get(n)
         titulo = _titulo_prd(prd["title"] if prd else next(i["parent"]["title"] for i in filhos))
@@ -246,7 +325,14 @@ def painel(issues: list[dict], ondas: list[dict] | None = None, nomes: dict[str,
     def livres(tipo: str) -> list[dict]:
         return [i for i in issues if situacao(i, na_onda) == tipo and i["number"] not in prds]
 
-    linhas.append("Agente livre (pronto para Onda)")
+    def linha(i: dict, extra: str = "") -> str:
+        g = _grupo(i)
+        return f"  #{i['number']} {_donos(i, nomes)}{f' (PRD #{g})' if g else ''}{extra}: {limpo(i['title'])[:80]}"
+
+    # Quem faz: os três grupos fixos da tela (100% agente, agente com o seu ok, precisa de você numa conta).
+    linhas.append("== Quem faz")
+    linhas.append("")
+    linhas.append("100% agente: pronto para Onda")
     por_prd: dict[int | None, list[int]] = {}
     for i in livres("agente livre"):
         por_prd.setdefault(_grupo(i), []).append(i["number"])
@@ -257,15 +343,63 @@ def painel(issues: list[dict], ondas: list[dict] | None = None, nomes: dict[str,
         linhas.append("  nenhum")
     linhas.append("")
 
-    for tipo, titulo in (("humana livre", "Humana livre"), ("triagem", "Triagem (grill ou resposta)")):
-        linhas.append(titulo)
-        achou = livres(tipo)
-        for i in sorted(achou, key=lambda x: x["number"]):
-            g = _grupo(i)
-            linhas.append(f"  #{i['number']} {_donos(i, nomes)}{f' (PRD #{g})' if g else ''}: {limpo(i['title'])[:80]}")
-        if not achou:
-            linhas.append("  nenhuma")
+    linhas.append("100% agente: PR parado, um corretor retoma (com o ok do dono)")
+    parados = [i for i in issues if (i.get("pr") or {}).get("parado") and "in-progress" not in (i.get("labels") or [])
+               and i["number"] not in na_onda and not i.get("bloqueios")]
+    for i in sorted(parados, key=lambda x: x["number"]):
+        linhas.append(linha(i, f", PR #{i['pr']['numero']} há {i['pr']['dias']} dias"))
+    if not parados:
+        linhas.append("  nenhum")
+    linhas.append("")
+
+    linhas.append("100% agente depois de destravar (ready-for-agent preso)")
+    presos = [i for i in issues if "ready-for-agent" in (i.get("labels") or []) and i["number"] not in prds
+              and i.get("bloqueios") and not i.get("refino")]
+    for i in sorted(presos, key=lambda x: x["number"]):
+        linhas.append(linha(i, " espera " + ", ".join(f"#{b}" for b in sorted(i["bloqueios"]))))
+    if not presos:
+        linhas.append("  nenhum")
+    linhas.append("")
+
+    humanas = livres("humana livre")
+    linhas.append("Agente com o seu ok (Acesso: nenhum, Refino pendente, voltou do diretor)")
+    ok = [i for i in humanas if quem_faz(i) == "ok"]
+    for i in sorted(ok, key=lambda x: x["number"]):
+        linhas.append(linha(i))
+    refinos = sorted({i["refino"] for i in issues if i.get("refino")})
+    for n in refinos:
+        presas = sum(1 for i in issues if i.get("refino") == n and i["number"] != n)
+        linhas.append(f"  #{n} Refino pendente, {presas} fatias esperam: `/grill-with-docs #{n} --lote`")
+    voltaram = [i for i in issues if i.get("voltou")]
+    for i in sorted(voltaram, key=lambda x: x["number"]):
+        a = acesso(i)
+        linhas.append(linha(i, f", voltou do diretor{f'; Acesso: {a[:70]}' if a else ''}"))
+    if not (ok or refinos or voltaram):
+        linhas.append("  nenhum")
+    linhas.append("")
+
+    linhas.append("Precisa de você numa conta")
+    conta = [i for i in humanas if quem_faz(i) == "conta"]
+    for i in sorted(conta, key=lambda x: x["number"]):
+        linhas.append(linha(i, f"; Acesso: {acesso(i)[:70]}"))
+    if not conta:
+        linhas.append("  nenhum")
+    linhas.append("")
+
+    ler = [i for i in humanas if quem_faz(i) == "ler"]
+    if ler:
+        linhas.append("Humana sem a linha Acesso (leia o card e diga o grupo)")
+        for i in sorted(ler, key=lambda x: x["number"]):
+            linhas.append(linha(i))
         linhas.append("")
+
+    linhas.append("Triagem (grill ou resposta)")
+    achou = livres("triagem")
+    for i in sorted(achou, key=lambda x: x["number"]):
+        linhas.append(linha(i))
+    if not achou:
+        linhas.append("  nenhuma")
+    linhas.append("")
 
     trava: dict[int, list[int]] = {}
     for i in issues:
@@ -341,6 +475,8 @@ query($q: String!) {
       labels(first: 20) { nodes { name } }
       blockedBy(first: 20) { nodes { number state } }
       subIssuesSummary { total completed }
+      updatedAt
+      comments(last: 1) { nodes { author { login } } }
     } }
   }
 }
@@ -355,7 +491,17 @@ def fluxo_do_repo() -> dict:
     return ler_fluxo(raiz)
 
 
-def coletar() -> tuple[list[dict], str, dict[str, str], list[dict]]:
+def prs_abertos() -> list[dict]:
+    """Os PRs abertos, com a branch, as issues que fecham e quando mexeram por último."""
+    brutos = json.loads(subprocess.run(
+        ["gh", "pr", "list", "--state", "open", "--limit", "100", "--json", "number,headRefName,updatedAt,closingIssuesReferences"],
+        capture_output=True, text=True, encoding="utf-8", check=True,
+    ).stdout)
+    return [{"number": p["number"], "headRefName": p["headRefName"], "updatedAt": p["updatedAt"],
+             "closes": [r["number"] for r in p["closingIssuesReferences"]]} for p in brutos]
+
+
+def coletar(prs: list[dict] | None = None) -> tuple[list[dict], str, dict[str, str], list[dict]]:
     repo = subprocess.run(
         ["gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"],
         capture_output=True, text=True, encoding="utf-8", check=True,
@@ -377,10 +523,15 @@ def coletar() -> tuple[list[dict], str, dict[str, str], list[dict]]:
             "labels": [x["name"] for x in n["labels"]["nodes"]],
             "bloqueios": [x["number"] for x in n["blockedBy"]["nodes"] if x["state"] == "OPEN"],
             "subs": n["subIssuesSummary"] if n["subIssuesSummary"]["total"] else None,
+            "updatedAt": n["updatedAt"],
+            "ultimo_comentario": next((((c.get("author") or {}).get("login")) for c in n["comments"]["nodes"]), None),
         }
         for n in busca["nodes"]
     ]
     fluxo = fluxo_do_repo()
+    marcador = (fluxo.get("prd_do_leitor") or {}).get("marcador")
+    issues = marcar_refino(issues, re.compile(marcador) if marcador else None)
+    issues = marcar_prs(issues, prs_abertos() if prs is None else prs)
     issues = marcar_diretor(issues, diretores_do_fluxo(fluxo))
     return issues, fluxo.get("nome") or repo.split("/")[-1], nomes_do_fluxo(fluxo), ler_ondas(fluxo.get("slug"))
 

@@ -72,6 +72,15 @@ O que o diretor precisa responder ou fazer no meio de um PRD é um card no nome 
 
 O Card de implantação (acima) é a Tarefa do diretor que vem depois do código. O login dele mora na variável `DIRETOR_LOGINS` do repositório. Os comandos estão em `docs/agents/issue-tracker.md`.
 
+## A linha Acesso do card humano
+
+Todo card `ready-for-human` termina com uma linha `**Acesso:**`, que o `/tarefas` lê para dizer quem faz:
+
+- `**Acesso:** nenhum. <o que o agente faz>`: o agente faz tudo e só pede o "pode" (variável sem segredo pelo CLI do Coolify, comentário, passagem). Cai em "Agente com o seu ok".
+- `**Acesso:** <a conta e o que fazer nela>`: precisa de alguém numa conta que só a pessoa tem (ClickSign, segredo na tela do Coolify, Fireflies, tela de produção logada). Cai em "Precisa de você numa conta".
+
+Sem a linha, o card aparece em "Humana sem a linha Acesso" e a sessão do `/tarefas` lê o card e grava a linha. Quem cria o card (`/to-issues`, `/triage`, a pendência humana do `/subir`) já escreve a linha.
+
 ## Labels de tamanho de fatia (Plano vivo)
 
 Família **descritiva de tamanho** (não de estado), aplicada pelo `/to-issues` no momento da quebra do PRD — uma por fatia, nunca no PRD pai:
