@@ -436,6 +436,73 @@ describe("a linha das Rotinas (issue #2406)", () => {
   });
 });
 
+describe("a caixa de data da linha (issue #2413)", () => {
+  it("mostra o dia grande e o mês abreviado, antes do selo, na linha do computador", () => {
+    naLargura(1440);
+    render(
+      <ListaDeLinhas
+        rotulo="Reuniões"
+        itens={[{ ...item("a", 2, "Programada"), caixaDeData: { dia: "13", mes: "nov", hoje: false } }]}
+      />,
+    );
+
+    const linha = screen.getByText("Manifestação a").closest("li") as HTMLElement;
+    const caixa = linha.querySelector("[data-caixa-de-data]") as HTMLElement;
+    expect(caixa.textContent).toBe("13nov");
+    expect(caixa.hasAttribute("data-hoje")).toBe(false);
+    const ordem = Array.from(linha.querySelectorAll("[data-caixa-de-data], [data-nivel]"));
+    expect(ordem.map((el) => (el.hasAttribute("data-nivel") ? "selo" : "data"))).toEqual(["data", "selo"]);
+  });
+
+  it("no dia de hoje diz hoje no lugar do mês e marca a caixa", () => {
+    naLargura(1440);
+    render(
+      <ListaDeLinhas
+        rotulo="Reuniões"
+        itens={[{ ...item("a", 2, "Programada"), caixaDeData: { dia: "29", mes: "nov", hoje: true } }]}
+      />,
+    );
+
+    const caixa = document.querySelector("[data-caixa-de-data]") as HTMLElement;
+    expect(caixa.textContent).toBe("29hoje");
+    expect(caixa.hasAttribute("data-hoje")).toBe(true);
+  });
+
+  it("no cartão do celular fica no topo, à direita do selo", () => {
+    naLargura(390);
+    render(
+      <ListaDeLinhas
+        rotulo="Reuniões"
+        itens={[{ ...item("a", 2, "Programada"), caixaDeData: { dia: "13", mes: "nov", hoje: false } }]}
+      />,
+    );
+
+    const caixa = document.querySelector("[data-caixa-de-data]") as HTMLElement;
+    expect(caixa.style.gridRow).toBe("1");
+    expect(caixa.style.justifySelf).toBe("end");
+  });
+});
+
+describe("o grupo vazio (issue #2413)", () => {
+  it("com a mensagem de vazio, o grupo continua com o cabeçalho e diz a mensagem no lugar das linhas", () => {
+    naLargura(1440);
+    render(
+      <ListaDeLinhas
+        rotulo="Reuniões"
+        grupos={[
+          { chave: "a", titulo: "Precisam de você", etapa: "aguarda-comecar", itens: [], vazio: "Nada espera por você." },
+          { chave: "b", titulo: "Próximas", etapa: "em-andamento", itens: [item("x", 2, "Programada")] },
+        ]}
+      />,
+    );
+
+    const cabecalho = document.querySelector("[data-etapa='aguarda-comecar']") as HTMLElement;
+    expect(cabecalho.textContent).toBe("0Precisam de você");
+    expect(screen.getByText("Nada espera por você.")).toBeTruthy();
+    expect(screen.getAllByRole("list")).toHaveLength(1);
+  });
+});
+
 describe("a sobrelinha, o ponto de novidade e a ação do grupo (issue #2407)", () => {
   it.each([
     ["no computador", 1280],

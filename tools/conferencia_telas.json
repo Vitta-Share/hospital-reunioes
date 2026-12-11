@@ -16,10 +16,12 @@
     },
     "calendario": {
       "rota": "/reunioes/calendario",
+      "acesso": "super_admin",
       "capturas": ["desktop/facilitadora_calendario.png", "desktop/superadmin_calendario.png", "celular/calendario.png"]
     },
     "reunioes": {
       "rota": "/reunioes",
+      "acesso": "super_admin",
       "capturas": ["desktop/facilitadora_reunioes.png", "desktop/superadmin_reunioes.png", "celular/reunioes.png"]
     },
     "reuniao": {
@@ -28,10 +30,12 @@
     },
     "dashboard": {
       "rota": "/dashboard",
+      "acesso": "super_admin",
       "capturas": ["desktop/superadmin_dashboard.png"]
     },
     "processos": {
       "rota": "/reunioes/processos",
+      "acesso": "super_admin",
       "capturas": ["desktop/superadmin_processos.png", "celular/processos.png"]
     },
     "pops": {

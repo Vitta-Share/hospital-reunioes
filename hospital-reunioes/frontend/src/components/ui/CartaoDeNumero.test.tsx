@@ -163,3 +163,35 @@ describe("o cartão de número que age", () => {
     expect(cartao("Prazos vencidos").getAttribute("data-tom")).toBe("critico");
   });
 });
+
+describe("a variação da semana (issue #2413)", () => {
+  it("mostra a linha embaixo do número, com o tom que diz se melhorou ou piorou", () => {
+    render(
+      <>
+        <CartaoDeNumero rotulo="Conformidade" valor="82%" variacao={{ texto: "+3 pontos na semana", tom: "melhora" }} />
+        <CartaoDeNumero rotulo="Aguardam assinatura" valor="2" variacao={{ texto: "1 a mais", tom: "piora" }} />
+        <CartaoDeNumero rotulo="Vencem em 3 dias" valor="3" variacao={{ texto: "mesmo número", tom: "neutro" }} />
+      </>,
+    );
+
+    const linha = (rotulo: string) => cartao(rotulo).querySelector("[data-variacao]") as HTMLElement;
+    expect(linha("Conformidade").textContent).toBe("+3 pontos na semana");
+    expect(linha("Conformidade").getAttribute("data-variacao")).toBe("melhora");
+    expect(linha("Aguardam assinatura").getAttribute("data-variacao")).toBe("piora");
+    expect(linha("Vencem em 3 dias").getAttribute("data-variacao")).toBe("neutro");
+  });
+
+  it("com a variação, todos crescem juntos para a mesma altura fixa", () => {
+    render(
+      <>
+        <CartaoDeNumero rotulo="Com" valor="1" variacao={{ texto: "igual", tom: "neutro" }} />
+        <CartaoDeNumero rotulo="Outro com" valor="2" variacao={{ texto: "um texto bem mais comprido que o outro", tom: "piora" }} />
+        <CartaoDeNumero rotulo="Sem" valor="3" />
+      </>,
+    );
+
+    expect(cartao("Com").style.height).toBe(cartao("Outro com").style.height);
+    expect(cartao("Com").style.height).not.toBe(cartao("Sem").style.height);
+    expect(cartao("Sem").style.height).toBe("104px");
+  });
+});

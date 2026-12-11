@@ -6,6 +6,7 @@ import { ROTAS_DE_CONTAS_MEDICAS } from "./contas-medicas";
 import { ROTAS_DO_NSP } from "./nsp";
 import { ROTAS_DA_OUVIDORIA } from "./ouvidoria";
 import { ROTAS_DOS_POPS } from "./pops";
+import { ROTAS_DE_REUNIOES } from "./reunioes";
 import { ROTAS_DA_TECNOLOGIA } from "./tecnologia";
 
 /*
@@ -20,6 +21,7 @@ export const ROTAS_DAS_TELAS: RotaFicticia[] = [
   ...ROTAS_DA_CONDUTA,
   ...ROTAS_DE_CONTAS_MEDICAS,
   ...ROTAS_DA_OUVIDORIA,
+  ...ROTAS_DE_REUNIOES,
   ...ROTAS_DA_TECNOLOGIA,
   ...ROTAS_DA_CENTRAL,
 ];

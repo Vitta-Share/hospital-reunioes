@@ -61,7 +61,7 @@ export function SeloDeSituacao({ nivel, rotulo, largura }: SeloDeSituacaoProps) 
 }
 
 /**
- * 32 px de altura, raio de 12 px, texto em caixa alta 12/16 centralizado, 16 px
+ * 32 px de altura, raio de 12 px, texto em caixa alta 12/16 centralizado, 8 px
  * de respiro de cada lado e largura entre 96 e 152 px (`PLATAFORMA.md` 4.3).
  */
 const FORMA_DO_SELO: CSSProperties = {
@@ -71,7 +71,7 @@ const FORMA_DO_SELO: CSSProperties = {
   height: "var(--altura-selo)",
   minWidth: "var(--largura-selo-min)",
   maxWidth: "var(--largura-selo)",
-  padding: "0 var(--espaco-4)",
+  padding: "0 var(--espaco-2)",
   borderRadius: "var(--raio)",
 };
 

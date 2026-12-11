@@ -14,6 +14,8 @@ export type FraseDoProposito = "Cuidar bem." | "Agir certo." | "Crescer juntos."
 export const PROPOSITO_DO_MODULO = {
   inicio: "Crescer juntos.",
   reunioes: "Crescer juntos.",
+  // Os combinados de como o trabalho deve ser feito (issue #2413).
+  "definicoes-de-processo": "Agir certo.",
   pendencias: "Crescer juntos.",
   // Pendências e Rotinas na seção Meu trabalho (issue #2406): é o que cada
   // pessoa faz com o próprio prazo, e as capturas do diretor dizem "Agir certo.".
