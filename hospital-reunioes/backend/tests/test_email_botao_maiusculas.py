@@ -139,7 +139,9 @@ def test_gerador_dos_e_mails_de_acesso_poe_o_botao_em_maiusculas(tmp_path):
     # em frontend/public/email-templates, dois níveis acima.
     copia = tmp_path / "supabase" / "templates" / "generate_templates.py"
     copia.parent.mkdir(parents=True)
-    copia.write_text((RAIZ / "supabase" / "templates" / "generate_templates.py").read_text(encoding="utf-8"))
+    copia.write_text(
+        (RAIZ / "supabase" / "templates" / "generate_templates.py").read_text(encoding="utf-8"), encoding="utf-8"
+    )
     subprocess.run([sys.executable, str(copia)], check=True, capture_output=True)
 
     recuperacao = (copia.parent / "recovery.html").read_text(encoding="utf-8")
