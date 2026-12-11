@@ -317,3 +317,40 @@ class TestOComiteVeOQueChegou:
         assert corpo["relator_nome"] is None
         assert corpo["relator_contato"] is None
         assert corpo["dados_da_ouvidoria"]["preenchidos"]["data"] == "2026-10-20"
+
+
+CONVIDADO = _pessoa("P5")
+
+
+class TestOConvidadoNaoVeAIdentidade:
+    """O apurador convidado e a CIPA abrem o caso pela atribuição, mas nunca
+    veem o nome nem o contato de quem manifestou, nem com o aceite (issue
+    #2652, achado da revisão do PR #2648; ADR 0125, decisão 7)."""
+
+    @pytest.mark.parametrize("motivo", ["apurador", "cipa"])
+    def test_com_o_aceite_o_convidado_nao_ve_o_nome_nem_o_contato(self, motivo):
+        banco = _banco()
+        _cliente(banco, OUVIDOR).post(ROTA, json={"aceite_contato": True})
+        (caso,) = _casos(banco)
+        # O aceite chegou ao caso: sem isto o teste passaria no vazio.
+        assert caso["relator_nome_cifrado"] and caso["relator_contato_cifrado"]
+        banco.tabelas["participantes"].append(dict(CONVIDADO))
+        banco.tabelas.setdefault("conduta_atribuicoes", []).append(
+            {
+                "caso_id": caso["id"],
+                "participante_id": CONVIDADO["id"],
+                "motivo": motivo,
+                "termo_assinado_em": "2026-11-01T10:00:00+00:00",
+                "impedido_em": None,
+                "revogada_em": None,
+            }
+        )
+
+        resposta = _cliente(banco, CONVIDADO).get(f"/api/comite-de-conduta/casos/{caso['id']}")
+
+        assert resposta.status_code == 200, resposta.text
+        corpo = resposta.json()
+        assert corpo["relator_nome"] is None
+        assert corpo["relator_contato"] is None
+        for dado in (NOME, "Josefa", EMAIL, TELEFONE):
+            assert dado not in resposta.text
