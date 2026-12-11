@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from test_pendencia_historico_banco import _bin_do_postgres, _Postgres
 
-MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "261_conduta_fila_do_comite.sql"
+MIGRATION = Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "262_conduta_fila_do_comite.sql"
 
 ESQUEMA_ANTERIOR = """
 DO $$ BEGIN
