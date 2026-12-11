@@ -28,6 +28,11 @@ Os blocos:
 - `objetivos`: os três Objetivos em foco, com o número vivo **reaproveitado** dos
   dois blocos acima, sem nenhuma ida extra à fonte. Objetivo cuja fonte falhou
   fica sem número, mas o card continua.
+- `contatos` e `nota_no_google` (issue #2414): os números dos cartões do módulo,
+  que todas as abas da Central mostram lendo esta resposta. Os contatos são a
+  soma dos canais medidos dos Dados do Google, que a leitura dos Visitantes já
+  faz (nulo se o Google caiu ou nenhum canal é medido). A nota é a última
+  leitura do diário de Nota externa da Ouvidoria, como na lente dela.
 
 Cada bloco de fonte tem `estado`: `ok` (com os números, mesmo que sejam o último
 valor bom da #815), `sem-dado` (a fonte caiu e não havia número guardado) ou
@@ -43,9 +48,15 @@ decisão 5).
 from __future__ import annotations
 
 import copy
+import logging
 from collections.abc import Callable
 from datetime import date
 
+import httpx
+from postgrest.exceptions import APIError
+
+from app.config import settings
+from app.services import ouvidoria_nota_google
 from app.services.central_de_comando import dados_do_google, provedor_google, provedor_instagram
 from app.services.central_de_comando import periodo as periodos
 from app.services.central_de_comando.cache import cache_da_central
@@ -65,10 +76,14 @@ OBJETIVOS_EM_FOCO: tuple[str, ...] = ("site-visitantes", "instagram-seguidores",
 PERIODOS_DO_INSTAGRAM: tuple[Periodo, ...] = ("7d", "28d")
 
 
-def ler(periodo: Periodo, *, forcar: bool = False) -> dict:
+logger = logging.getLogger(__name__)
+
+
+def ler(periodo: Periodo, *, forcar: bool = False, supabase=None) -> dict:
     """O payload inteiro da Visão Geral no período, por bloco. Nunca levanta por
     falha de fonte: cada bloco traz o seu `estado`. `forcar` é o Atualizar agora,
-    que renova todos os blocos de fonte."""
+    que renova todos os blocos de fonte. `supabase` lê a nota no Google; sem ele
+    (o aquecimento do cache), a nota vem como não medida."""
     hoje = periodos.hoje_utc()
     visitantes, chave_visitantes = _bloco_visitantes(periodo, forcar)
     instagram, chave_instagram = _bloco_instagram(periodo, forcar)
@@ -78,8 +93,26 @@ def ler(periodo: Periodo, *, forcar: bool = False) -> dict:
         "visitantes": visitantes,
         "instagram": instagram,
         "objetivos": _bloco_objetivos_em_foco(visitantes, instagram),
+        "contatos": visitantes.get("contatos") if visitantes["estado"] == "ok" else None,
+        "nota_no_google": _nota_no_google(supabase, hoje),
         "frescor": frescor.como_dict(),
     }
+
+
+def _nota_no_google(supabase, hoje: date) -> dict:
+    """A nota do cartão: a última leitura do diário de Nota externa, a mesma da
+    lente do Objetivo. Leitura do banco, sem cache; falha do banco vira nota
+    nula, nunca derruba a Visão Geral."""
+    medida = bool(settings.google_places_api_key) and supabase is not None
+    vazia = {"medida": medida, "nota": None, "escala": ouvidoria_nota_google.ESCALA["google"], "lida_em": None}
+    if not medida:
+        return vazia
+    try:
+        resumo = ouvidoria_nota_google.resumo_do_mes(supabase, hoje, medida=True)
+    except (APIError, httpx.HTTPError):
+        logger.warning("Visão Geral: a nota no Google não foi lida", exc_info=True)
+        return vazia
+    return {chave: resumo.get(chave) for chave in ("medida", "nota", "escala", "lida_em")}
 
 
 def _bloco_visitantes(periodo: Periodo, forcar: bool) -> tuple[dict, tuple | None]:
@@ -114,6 +147,7 @@ def _buscar_visitantes(periodo: Periodo) -> dict:
     visitantes = provedor_google.visitantes_comparados(periodo, hoje)
     dados = dados_do_google.montar(periodo)
     return {
+        "contatos": _total_de_contatos(dados["contatos_gerados"]),
         "atual": visitantes.atual,
         "anterior": visitantes.anterior,
         "variacao": variacao_relativa(visitantes.atual, visitantes.anterior),
@@ -123,6 +157,13 @@ def _buscar_visitantes(periodo: Periodo) -> dict:
             "dispositivo": _dispositivo_mais_usado(dados["dispositivos"]),
         },
     }
+
+
+def _total_de_contatos(canais: list[dict]) -> int | None:
+    """A soma dos cliques dos canais medidos. Sem canal medido, nulo: em
+    construção e não medido nunca viram zero."""
+    medidos = [canal["cliques"] for canal in canais if canal["estado"] == "medido"]
+    return sum(medidos) if medidos else None
 
 
 def _area_que_mais_atrai(areas: list[dict]) -> dict | None:

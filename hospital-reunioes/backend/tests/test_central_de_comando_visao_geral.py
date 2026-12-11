@@ -645,3 +645,56 @@ class TestMotivoSemSegredo:
         assert corpo["frescor"]["atualizacao_falhou"] is True
         _sem_segredo(resposta, _TOKEN_DO_INSTAGRAM_VENCIDO, TOKEN_DO_INSTAGRAM)
         assert "Renove o token" in corpo["frescor"]["motivo"]
+
+
+# ─── 12. Os números dos cartões do módulo (issue #2414) ─────────────────────
+
+
+class TestNumerosDosCartoes:
+    """Os quatro cartões da faixa da Central (Visitantes, Contatos gerados,
+    Seguidores, Nota no Google) aparecem em todas as abas e saem desta mesma
+    resposta: nenhuma aba faz uma ida a mais ao servidor por eles."""
+
+    def test_contatos_e_a_soma_dos_canais_medidos_sem_ida_extra_ao_google(self, central_falsa):
+        """28 dias: WhatsApp 4514 e Fale Conosco 2272 medidos; o agendar (em
+        construção) e o telefone (não medido) não entram na soma, que sai da
+        mesma leitura dos Visitantes."""
+        corpo = _visao_geral("28d").json()
+
+        assert corpo["contatos"] == 4514 + 2272
+
+    def test_contatos_nulo_quando_o_google_cai(self, central_falsa):
+        central_falsa.google.forcar = erro_da_ga4(500, "INTERNAL", "Internal error encountered.")
+
+        corpo = _visao_geral("28d").json()
+
+        assert corpo["contatos"] is None
+
+    def test_nota_no_google_vem_do_diario_da_ouvidoria(self, central_falsa, monkeypatch):
+        from app.services import ouvidoria_nota_google
+
+        def resumo(_supabase, _hoje, *, medida):
+            return {"medida": medida, "nota": 4.6, "escala": 5, "lida_em": "2026-09-15T09:00:00+00:00", "total": 900}
+
+        monkeypatch.setattr(ouvidoria_nota_google, "resumo_do_mes", resumo)
+        monkeypatch.setattr("app.config.settings.google_places_api_key", "chave-de-teste")
+
+        nota = _visao_geral("28d").json()["nota_no_google"]
+
+        assert nota == {"medida": True, "nota": 4.6, "escala": 5, "lida_em": "2026-09-15T09:00:00+00:00"}
+
+    def test_sem_a_chave_da_places_api_a_nota_nao_e_medida(self, central_falsa, monkeypatch):
+        monkeypatch.setattr("app.config.settings.google_places_api_key", "")
+
+        nota = _visao_geral("28d").json()["nota_no_google"]
+
+        assert nota["medida"] is False
+        assert nota["nota"] is None
+
+    def test_atualizar_agora_tambem_traz_os_numeros_dos_cartoes(self, central_falsa, monkeypatch):
+        monkeypatch.setattr("app.config.settings.google_places_api_key", "")
+
+        corpo = _atualizar_agora("28d").json()
+
+        assert corpo["contatos"] == 4514 + 2272
+        assert corpo["nota_no_google"]["medida"] is False
