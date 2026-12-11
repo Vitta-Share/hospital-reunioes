@@ -1,6 +1,6 @@
 # ENTIDADES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-10T22:06+0000 -->
+<!-- last_update: 2026-12-11T00:44+0000 -->
 
 Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
@@ -2814,7 +2814,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## conduta_depoimentos
 
-> Origem: `193_conduta_depoimentos.sql` (alterada em: 215_conduta_termo_de_declaracao.sql, 255_conduta_codigo_da_gravacao.sql, 261_conduta_fila_do_comite.sql)
+> Origem: `193_conduta_depoimentos.sql` (alterada em: 215_conduta_termo_de_declaracao.sql, 255_conduta_codigo_da_gravacao.sql, 262_conduta_fila_do_comite.sql)
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -3728,7 +3728,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 
 ## conduta_gravacoes_sem_destino
 
-> Origem: `261_conduta_fila_do_comite.sql`
+> Origem: `262_conduta_fila_do_comite.sql`
 
 | Campo | Tipo | Constraints | Default | FK |
 |-------|------|-------------|---------|-----|
@@ -3744,7 +3744,7 @@ Modelo de dados do Hospital Reuniões. Tabelas no Postgres (via Supabase).
 | `expira_em` | `TIMESTAMPTZ` | NOT NULL | — | — |
 
 **Indexes:**
-- `idx_conduta_gravacoes_sem_destino_expira_em` em `(expira_em)` (de `261_conduta_fila_do_comite.sql`)
+- `idx_conduta_gravacoes_sem_destino_expira_em` em `(expira_em)` (de `262_conduta_fila_do_comite.sql`)
 
 ---
 
