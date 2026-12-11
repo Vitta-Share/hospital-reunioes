@@ -246,6 +246,33 @@ describe("a tela do caso", () => {
     expect(within(anonimo).queryByText(/Relatou com identificação/)).toBeNull();
   });
 
+  it("o caso vindo da Ouvidoria mostra os Dados mínimos e, com o aceite, o contato (#2371)", async () => {
+    respostas = {
+      "/casos/c1": {
+        ...CASO,
+        relator_nome: "Joana Prudente",
+        relator_contato: "joana@exemplo.com, 31988887777",
+        dados_da_ouvidoria: {
+          preenchidos: { profissional: "Técnica de enfermagem", setor: "Enfermaria do 4o andar" },
+          nao_informados: { data: "Não lembra o dia." },
+        },
+      },
+    };
+    render(<TelaDoCaso casoId="c1" />);
+
+    const relato = await screen.findByRole("region", { name: "Relato original" });
+    expect(within(relato).getByText(/Contato: joana@exemplo.com, 31988887777/)).toBeTruthy();
+    const dados = within(relato).getByLabelText("Dados mínimos da Ouvidoria");
+    expect(dados.textContent).toContain("Profissional citado: Técnica de enfermagem");
+    expect(dados.textContent).toContain("Data ou período: Não informado pelo manifestante (Não lembra o dia.)");
+
+    cleanup();
+    respostas = { "/casos/c1": { ...CASO, relator_contato: null, dados_da_ouvidoria: null } };
+    render(<TelaDoCaso casoId="c1" />);
+    const semAceite = await screen.findByRole("region", { name: "Relato original" });
+    expect(within(semAceite).queryByText(/Contato:/)).toBeNull();
+  });
+
   it("declarado o impedimento, o caso sai da tela e ela leva de volta aos casos (#1828)", async () => {
     respostas = { "/casos/c1": CASO, "/casos/c1/impedimento": { caso: {} } };
     render(<TelaDoCaso casoId="c1" />);

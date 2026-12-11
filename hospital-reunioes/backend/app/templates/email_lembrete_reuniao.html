@@ -150,7 +150,7 @@
       <td align="center">
         <a href="{{ frontend_url }}/reunioes/{{ id_reuniao }}"
            style="display:inline-block;{{ e.fundo_do_botao('background:linear-gradient(135deg,#2B2E7E,#2558A0)') }};color:{{ e.cor('#ffffff', 'cor_texto_sobre_cor') }};font-size:14px;font-weight:{{ e.peso(700) }};text-decoration:none;padding:13px 36px;border-radius:{{ e.raio('10px') }};">
-          Ver Reunião na Plataforma
+          {% call e.rotulo_do_botao() %}Ver Reunião na Plataforma{% endcall %}
         </a>
       </td>
     </tr>
