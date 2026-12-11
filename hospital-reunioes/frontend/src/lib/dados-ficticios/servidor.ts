@@ -1,5 +1,5 @@
 import { acessoDoCookie, COOKIE_VER_COMO } from "./acessos";
-import { envolverFetch } from "./fetch";
+import { blindarFetch } from "./fetch";
 import { clienteFicticio } from "./supabase";
 
 /*
@@ -15,9 +15,9 @@ export function supabaseDoServidor(lerCookie: (nome: string) => string | undefin
   return clienteFicticio(() => acesso);
 }
 
-/** Troca o `fetch` do servidor pelo fictício. */
+/** Troca o `fetch` do servidor pelo fictício, e o mantém trocado nas recargas do `next dev`. */
 export function instalarNoServidor() {
-  globalThis.fetch = envolverFetch(globalThis.fetch.bind(globalThis), {
+  blindarFetch(globalThis, {
     apiBase: process.env.API_PROXY_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api",
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || "",
     // O pedido do servidor leva o token fictício, que diz o acesso.

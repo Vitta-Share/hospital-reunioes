@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Select } from "@/components/ui/Select";
 
-import { acessoDoCookie, ACESSOS, COOKIE_VER_COMO, PESSOAS, type Acesso } from "./acessos";
+import { ACESSO_PADRAO, acessoDoCookie, ACESSOS, COOKIE_VER_COMO, PESSOAS, type Acesso } from "./acessos";
 
 /*
  * O seletor "Ver como" (issue #2485): só existe com a camada de dados
@@ -20,7 +20,10 @@ function recarregarAPagina() {
 }
 
 export function VerComo({ recarregar = recarregarAPagina }: { recarregar?: () => void }) {
-  const [acesso, setAcesso] = useState<Acesso>(() => acessoDoCookie(document.cookie));
+  // O cookie só existe no navegador: o servidor desenha o padrão e o efeito
+  // acerta logo depois de montar.
+  const [acesso, setAcesso] = useState<Acesso>(ACESSO_PADRAO);
+  useEffect(() => setAcesso(acessoDoCookie(document.cookie)), []);
 
   function escolher(valor: string) {
     const novo = acessoDoCookie(`${COOKIE_VER_COMO}=${valor}`);

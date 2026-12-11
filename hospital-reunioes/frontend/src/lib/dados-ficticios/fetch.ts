@@ -76,6 +76,33 @@ export function envolverFetch(original: typeof fetch, opcoes: OpcoesDoFetch): ty
       busca: url.searchParams,
       acesso: acessoDoToken(token) ?? opcoes.acessoAtual(),
     });
+    if (resposta.semDado) {
+      // A rota que a tela pede e a camada ainda não tem: o aviso diz onde pôr.
+      console.warn(`[dados fictícios] ${(resposta.corpo as { detail: string }).detail}`);
+    }
     return json(resposta.status, resposta.corpo);
   } as typeof fetch;
+}
+
+/**
+ * Troca o `fetch` do alvo pelo fictício e o mantém trocado: quem gravar outro
+ * fetch depois ganha o fictício por cima dele. O `next dev` devolve o fetch
+ * original a cada recarga do servidor, e sem isto os pedidos voltariam a sair.
+ */
+export function blindarFetch(alvo: { fetch: typeof fetch }, opcoes: OpcoesDoFetch): void {
+  const envolvidos = new WeakSet<typeof fetch>();
+  const envolver = (f: typeof fetch) => {
+    const novo = envolverFetch(f, opcoes);
+    envolvidos.add(novo);
+    return novo;
+  };
+  let atual = envolver(alvo.fetch.bind(alvo));
+  Object.defineProperty(alvo, "fetch", {
+    configurable: true,
+    enumerable: true,
+    get: () => atual,
+    set: (novo: typeof fetch) => {
+      atual = envolvidos.has(novo) ? novo : envolver(novo);
+    },
+  });
 }

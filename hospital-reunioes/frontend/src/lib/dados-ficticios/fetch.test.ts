@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { envolverFetch } from "./fetch";
+import { blindarFetch, envolverFetch } from "./fetch";
 
 /*
  * Critério da issue #2485: com a camada ligada, nenhuma requisição sai para a
@@ -73,5 +73,26 @@ describe("fetch com a camada de dados fictícios", () => {
     });
     const me = (await res.json()) as { access_profile: string };
     expect(me.access_profile).toBe("super_admin");
+  });
+});
+
+describe("fetch blindado no servidor", () => {
+  it("quem troca o fetch depois (o recarregar do Next) não abre a porta para a rede", async () => {
+    const rede = vi.fn(async () => new Response("rede de verdade"));
+    const alvo = { fetch: rede as unknown as typeof fetch };
+    blindarFetch(alvo, {
+      apiBase: API_DE_PRODUCAO,
+      supabaseUrl: SUPABASE,
+      acessoAtual: () => "colaborador",
+      origem: "http://localhost",
+    });
+    // O `next dev` devolve o fetch original a cada recarga do servidor.
+    alvo.fetch = rede as unknown as typeof fetch;
+    await alvo.fetch(`${API_DE_PRODUCAO}/participantes/me`);
+    await alvo.fetch(`${SUPABASE}/auth/v1/user`);
+    expect(rede).not.toHaveBeenCalled();
+    // E o resto continua indo à rede pelo fetch novo.
+    await alvo.fetch("https://fonts.gstatic.com/fonte.woff2");
+    expect(rede).toHaveBeenCalledTimes(1);
   });
 });

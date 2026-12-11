@@ -15,7 +15,7 @@ export type Pedido = {
   acesso: Acesso;
 };
 
-export type Resposta = { status: number; corpo: unknown };
+export type Resposta = { status: number; corpo: unknown; semDado?: boolean };
 
 /**
  * Uma rota fictícia. `caminho` casa o caminho inteiro (texto) ou por regex.
@@ -59,6 +59,7 @@ export function responderFicticio(pedido: Pedido): Resposta {
   if (!rota) {
     return {
       status: 404,
+      semDado: true,
       corpo: {
         detail: `Sem dado fictício para GET ${pedido.caminho}. Acrescente em src/lib/dados-ficticios/telas/.`,
       },
