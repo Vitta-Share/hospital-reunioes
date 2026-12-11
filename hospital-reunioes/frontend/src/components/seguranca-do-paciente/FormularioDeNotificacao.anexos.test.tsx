@@ -15,6 +15,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FormularioDeNotificacao } from "./FormularioDeNotificacao";
+import { passarPelaTrilha, respostaDaTrilha, semPacienteEnvolvido } from "./trilhaDeTeste";
 
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
@@ -41,6 +42,8 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
+      const trilha = respostaDaTrilha(url);
+      if (trilha) return trilha;
       if (url === "/api/nsp/publico/setores") {
         return {
           ok: true,
@@ -91,6 +94,7 @@ async function escolherSetor(nome: string) {
 
 async function irAteOEnvio() {
   fireEvent.change(screen.getByLabelText("O que aconteceu"), { target: { value: "O soro acabou e ninguém viu." } });
+  semPacienteEnvolvido();
   fireEvent.click(botao("Continuar"));
   await escolherSetor("UTI Adulto");
   escolher("Turno", "Noite");
@@ -116,8 +120,9 @@ function prepararReducao(tamanhoDoResultado: number) {
 }
 
 describe("anexar no celular", () => {
-  it("a primeira tela aceita foto e PDF, até três, e diz o limite", async () => {
+  it("a tela do relato aceita foto e PDF, até três, e diz o limite", async () => {
     render(<FormularioDeNotificacao porta="qr" />);
+    await passarPelaTrilha();
 
     const campo = screen.getByLabelText(/Fotos ou PDF/) as HTMLInputElement;
     expect(campo.type).toBe("file");
@@ -134,6 +139,7 @@ describe("anexar no celular", () => {
 
   it("o quarto arquivo é recusado com a mensagem, e os três ficam", async () => {
     render(<FormularioDeNotificacao porta="qr" />);
+    await passarPelaTrilha();
     escolherArquivos(...["a", "b", "c"].map((n) => arquivo(`${n}.jpg`, 1000, "image/jpeg")));
     await waitFor(() => expect(anexados()).toHaveLength(3));
 
@@ -145,6 +151,7 @@ describe("anexar no celular", () => {
 
   it("o tipo não aceito e a soma acima do limite são recusados com a mensagem", async () => {
     render(<FormularioDeNotificacao porta="qr" />);
+    await passarPelaTrilha();
 
     escolherArquivos(arquivo("planilha.xlsx", 1000, "application/vnd.ms-excel"));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/planilha\.xlsx não é aceito/));
@@ -157,6 +164,7 @@ describe("anexar no celular", () => {
 
   it("tirar um arquivo da lista abre espaço para outro", async () => {
     render(<FormularioDeNotificacao porta="qr" />);
+    await passarPelaTrilha();
     escolherArquivos(...["a", "b", "c"].map((n) => arquivo(`${n}.jpg`, 1000, "image/jpeg")));
     await waitFor(() => expect(anexados()).toHaveLength(3));
 
@@ -170,6 +178,7 @@ describe("enviar com arquivo", () => {
   it("a foto grande é reduzida antes e vai em multipart com o relato, abaixo do corte do proxy", async () => {
     prepararReducao(700 * 1024);
     render(<FormularioDeNotificacao porta="qr" />);
+    await passarPelaTrilha();
     escolherArquivos(arquivo("IMG_0001.jpg", 12 * MB, "image/jpeg"), arquivo("escala.pdf", 300 * 1024, "application/pdf"));
     await waitFor(() => expect(anexados()).toHaveLength(2));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -195,6 +204,7 @@ describe("enviar com arquivo", () => {
   it("a recusa do servidor aparece na tela, com o relato e os arquivos ainda lá", async () => {
     respostaDoEnvio = { status: 415, corpo: { detail: "O arquivo x.gif não é aceito. Envie foto (JPG, PNG, WEBP ou HEIC) ou PDF." } };
     render(<FormularioDeNotificacao porta="qr" />);
+    await passarPelaTrilha();
     escolherArquivos(arquivo("a.jpg", 1000, "image/jpeg"));
     await waitFor(() => expect(anexados()).toHaveLength(1));
 
@@ -206,6 +216,7 @@ describe("enviar com arquivo", () => {
   it("se os arquivos não ficaram guardados, a confirmação avisa", async () => {
     respostaDoEnvio = { status: 201, corpo: { protocolo: "NSP-2026-0008", criado_em: null, anexos_guardados: false } };
     render(<FormularioDeNotificacao porta="qr" />);
+    await passarPelaTrilha();
     escolherArquivos(arquivo("a.jpg", 1000, "image/jpeg"));
     await waitFor(() => expect(anexados()).toHaveLength(1));
 

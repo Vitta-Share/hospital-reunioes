@@ -38,6 +38,7 @@ import shutil
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -64,6 +65,20 @@ PESSOAS = [
     # O ranking com nomes é só do Super admin (issue #2144): o print dele entra
     # por ela (issue #1880).
     ("P17215", "Laura Pacheco", "Gerente de Qualidade", "Qualidade", "super_admin"),
+    # A Líder do Setor que acompanha a Equipe (issue #2236, ADR 0126): não
+    # conduz reunião, não participa e não responde por nada.
+    ("P17216", "Helena Barbosa", "Gerente de Enfermagem", "Gerência de Enfermagem", "regular"),
+]
+LIDER = PESSOAS[-1]
+
+# O pedaço do Organograma que a Líder vê: (id, nome, Setor de cima, visão
+# liberada, Líderes, quem está lotado). A Patrícia, na UTI Adulto, responde
+# pela Pendência e pela Rotina de exemplo, e a Ata assinada é da UTI Adulto.
+GERENCIA = "17210000-0000-4000-8000-000000002236"
+UTI_ADULTO = "17210000-0000-4000-8000-000000002237"
+ORGANOGRAMA = [
+    (GERENCIA, "Gerência de Enfermagem", None, True, [LIDER[0]], [LIDER[0]]),
+    (UTI_ADULTO, "UTI Adulto", GERENCIA, False, [FACILITADORA[0]], ["P17212"]),
 ]
 
 
@@ -141,7 +156,7 @@ TOKEN_DO_LINK = "manual-reunioes-1880-link-de-exemplo"
 DONO_DO_LINK = "P17212"
 
 # Quem entra no app para cada print; o resto sai pela Facilitadora.
-QUEM_TIRA = {"ranking": "P17215"}
+QUEM_TIRA = {"ranking": "P17215", "minha-equipe": LIDER[0], "pendencia-da-equipe": LIDER[0]}
 
 
 # --------------------------------------------------------------------------
@@ -380,6 +395,7 @@ def semear() -> None:
             prefer="resolution=merge-duplicates",
         )
 
+    semear_organograma()
     setor = _rest("setores?nome=eq.UTI%20Adulto&select=id")
     comum = {
         "hora_inicio": "09:00:00",
@@ -426,7 +442,7 @@ def semear() -> None:
         novos = [
             {"id_reuniao": id_reuniao, "participante_id": pid}
             for pid, *_ in PESSOAS
-            if pid not in ja_estao
+            if pid not in ja_estao and pid != LIDER[0]
         ]
         if novos:
             _rest("reuniao_participantes", "POST", novos)
@@ -511,6 +527,33 @@ def semear_contestacao() -> None:
             }
         ],
     )
+
+
+def semear_organograma() -> None:
+    """A Gerência de Enfermagem, com a visão liberada, e a UTI Adulto abaixo dela.
+
+    O nome do Setor é único: se o banco local já tem um Setor com o mesmo nome,
+    o roteiro usa o de lá, para a reunião, a Pendência e a Rotina que já
+    apontam para ele continuarem ligadas.
+    """
+    ids: dict[str, str] = {}
+    for sid, nome, de_cima, liberada, lideres, lotados in ORGANOGRAMA:
+        campos = {"responde_a_id": ids.get(de_cima, de_cima), "visao_liberada": liberada, "ativo": True}
+        achado = _rest(f"setores?nome=eq.{urllib.parse.quote(nome)}&select=id")
+        if achado:
+            ids[sid] = achado[0]["id"]
+            _rest(f"setores?id=eq.{ids[sid]}", "PATCH", campos)
+        else:
+            ids[sid] = sid
+            _rest("setores", "POST", [{"id": sid, "nome": nome, **campos}], prefer="resolution=merge-duplicates")
+        _rest(
+            "setor_lideres",
+            "POST",
+            [{"setor_id": ids[sid], "participante_id": pid} for pid in lideres],
+            prefer="resolution=merge-duplicates",
+        )
+        for pid in lotados:
+            _rest(f"participantes?id=eq.{pid}", "PATCH", {"setor_id": ids[sid]})
 
 
 def semear_rotina() -> None:
@@ -1143,6 +1186,30 @@ def definicoes_de_processo() -> str:
     """
 
 
+def minha_equipe() -> str:
+    """A Minha equipe da Líder: os Setores dela, quem lidera e quem está lotado (issue #2236)."""
+    return """
+    await abrir('/minha-equipe', 1440, 900);
+    const uti = page.getByRole('heading', { name: 'UTI Adulto', exact: true });
+    await uti.waitFor();
+    await page.waitForTimeout(800);
+    await balao(page.getByRole('link', { name: 'Minha equipe', exact: true }).first(), 1);
+    await balao(uti, 2);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    return await pronto({ x: 0, y: 0, width: 1440, height: 900 });
+    """
+
+
+def pendencia_da_equipe() -> str:
+    """A Pendência da Patrícia aberta pela Líder: lê e comenta, sem botão de status."""
+    return f"""
+    const janela = await abrirPendencia({_descricao(PENDENCIAS[0][0])});
+    const comentario = janela.getByPlaceholder('Escreva algo... (@ para menção)');
+    await balao(comentario, 1);
+    return await pronto(await recorte([janela], 0));
+    """
+
+
 # O e-mail de segunda sai do próprio backend (`montar_emails` e
 # `montar_mensagem`, com o template de verdade), alimentado pelo seed e não
 # pelo banco: o resumo é o da pessoa de exemplo e de mais ninguém.
@@ -1276,6 +1343,8 @@ PRINTS = {
     "reabrir-pendencia": reabrir_pendencia,
     "rotinas": rotinas,
     "definicoes-de-processo": definicoes_de_processo,
+    "minha-equipe": minha_equipe,
+    "pendencia-da-equipe": pendencia_da_equipe,
     "email-de-segunda": email_de_segunda,
     "link-pessoal": link_pessoal,
 }

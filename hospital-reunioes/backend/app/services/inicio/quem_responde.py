@@ -1,11 +1,13 @@
 """Quem responde a você (issue #1943, ADR 0104 decisão 9).
 
 O bloco do Início de quem acompanha outras pessoas, em pedido separado do
-resto do Início: a falha dele não derruba a Minha Fila. Até o organograma
-chegar (#1910), quem aparece segue o vínculo da ADR 0098, decisão 7, sem
-hierarquia e sem `role`: o Super admin vê todas as pessoas com Pendência
-aberta, e o Facilitador vê os responsáveis e co-responsáveis das Pendências
-das Reuniões que conduziu. Quem não é nenhum dos dois não recebe o bloco.
+resto do Início: a falha dele não derruba a Minha Fila. Quem aparece (issue
+#2234, ADR 0126), sem `role`: o Super admin e quem tem a marca do hospital
+inteiro veem todas as pessoas com Pendência aberta; os outros veem a união da
+Equipe (as pessoas lotadas nos Setores sob quem lidera Setor liberado, mesmo
+sem item, com todas as Pendências delas) com os responsáveis e
+co-responsáveis das Pendências das Reuniões que conduziram, cada pessoa uma
+vez. Quem não é nenhum desses não recebe o bloco.
 
 O sigilo do Núcleo vale para todos, o Super admin incluído (ADR 0095): a
 Pendência de Reunião do Núcleo que quem pede não alcança fica fora, e o
@@ -20,16 +22,24 @@ Rotinas do ciclo entram em outra fatia.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
 from pydantic import BaseModel
 
-from app.dependencies import is_super_admin, recursos_nsp_da_pessoa, reunioes_ocultas, tem_acesso_reunioes
+from app.dependencies import (
+    foi_desligado,
+    is_super_admin,
+    recursos_nsp_da_pessoa,
+    reunioes_ocultas,
+    tem_acesso_reunioes,
+)
 from app.services.inicio import entregas
 from app.services.inicio.fonte_pendencias import STATUS_ABERTOS
 from app.services.inicio.registro_de_acesso import TABELA as TABELA_DO_REGISTRO
 from app.services.inicio.regras import FUSO, dias_de_atraso
+from app.services.organograma import carregar_arvore, carregar_marca, equipe, setores_sob
 from app.services.paginacao import ler_tudo
 from app.services.pendencia_service import e_lembrete_do_nucleo
 from app.services.seguranca_do_paciente.recalibracao import e_recalibracao
@@ -119,27 +129,65 @@ def _origem(linha: dict, reunioes: dict[str, dict]) -> str:
     return f"{titulo}, de {quando.strftime('%d/%m/%Y')}." if quando else f"{titulo}."
 
 
-def _visiveis(supabase, me: dict) -> tuple[list[dict], dict[str, dict], set[str]] | None:
+@dataclass(frozen=True)
+class _Alcance:
+    """O que quem pede acompanha. `todos`: o Super admin e quem tem a marca do
+    hospital inteiro, que veem todas as pessoas com item. `conduzidas`: as
+    Reuniões que a pessoa conduziu, cujos responsáveis entram todos. `equipe`:
+    as pessoas lotadas nos Setores sob ela, que entram mesmo sem item."""
+
+    linhas: list[dict]
+    reunioes: dict[str, dict]
+    ocultas: set[str]
+    todos: bool
+    conduzidas: frozenset[str]
+    equipe: frozenset[str]
+
+
+def _equipe(supabase, participante_id: str) -> tuple[bool, frozenset[str]]:
+    """Se a pessoa lidera Setor liberado no organograma e quem é a Equipe dela
+    (ADR 0126), sem as pessoas desligadas."""
+    arvore = carregar_arvore(supabase)
+    setores = setores_sob(arvore, participante_id)
+    if not setores:
+        return False, frozenset()
+    resultado = supabase.table("participantes").select("id, setor_id, ativo").in_("setor_id", sorted(setores)).execute()
+    lotacao = {linha["id"]: linha.get("setor_id") for linha in resultado.data or [] if not foi_desligado(linha)}
+    return True, equipe(arvore, participante_id, lotacao)
+
+
+def _alcance(supabase, me: dict) -> _Alcance | None:
     """As Pendências abertas que quem pede acompanha, com as Reuniões delas e
     as Reuniões do Núcleo que quem pede não alcança. None quando a pessoa não
     acompanha ninguém e não recebe o bloco."""
     if not tem_acesso_reunioes(me):
         return None
     ocultas = set(reunioes_ocultas(supabase, me))
-    if is_super_admin(me):
-        linhas = _abertas(supabase, None)
-        com_agenda = "agenda" in recursos_nsp_da_pessoa(supabase, me)
-        linhas = [
-            linha
-            for linha in linhas
-            if (com_agenda if e_lembrete_do_nucleo(linha) else linha["id_reuniao"] not in ocultas)
-        ]
-        reunioes = _reunioes(supabase, sorted({linha["id_reuniao"] for linha in linhas if linha.get("id_reuniao")}))
-        return linhas, reunioes, ocultas
-    conduzidas = {rid: r for rid, r in _reunioes_que_conduziu(supabase, me).items() if rid not in ocultas}
-    if not conduzidas:
+    super_admin = is_super_admin(me)
+    lidera, da_equipe = (False, frozenset()) if super_admin else _equipe(supabase, me["id"])
+    todos = super_admin or carregar_marca(supabase, me["id"])
+    conduzidas = (
+        {} if todos else {rid: r for rid, r in _reunioes_que_conduziu(supabase, me).items() if rid not in ocultas}
+    )
+    if not (todos or lidera or conduzidas):
         return None
-    return _abertas(supabase, sorted(conduzidas)), conduzidas, ocultas
+    if not (todos or lidera):
+        return _Alcance(
+            _abertas(supabase, sorted(conduzidas)), conduzidas, ocultas, False, frozenset(conduzidas), da_equipe
+        )
+    com_agenda = "agenda" in recursos_nsp_da_pessoa(supabase, me)
+    linhas = [
+        linha
+        for linha in _abertas(supabase, None)
+        if (com_agenda if e_lembrete_do_nucleo(linha) else linha["id_reuniao"] not in ocultas)
+        and (
+            todos
+            or linha["id_reuniao"] in conduzidas
+            or bool({linha.get("responsavel_id"), linha.get("co_responsavel_id")} & da_equipe)
+        )
+    ]
+    reunioes = _reunioes(supabase, sorted({linha["id_reuniao"] for linha in linhas if linha.get("id_reuniao")}))
+    return _Alcance(linhas, reunioes, ocultas, todos, frozenset(conduzidas), da_equipe)
 
 
 def _ultimos_acessos(supabase, ids: list[str]) -> dict[str, date]:
@@ -169,15 +217,20 @@ def _ultimos_acessos(supabase, ids: list[str]) -> dict[str, date]:
 def montar(supabase, me: dict | None, agora: datetime) -> QuemRespondeAVoce | None:
     if not me:
         return None
-    visiveis = _visiveis(supabase, me)
-    if visiveis is None:
+    alcance = _alcance(supabase, me)
+    if alcance is None:
         return None
-    linhas, reunioes, ocultas = visiveis
+    reunioes, ocultas = alcance.reunioes, alcance.ocultas
     hoje = agora.astimezone(FUSO).date()
 
-    por_pessoa: dict[str, list[dict]] = {}
-    for linha in linhas:
-        for pessoa_id in {linha.get("responsavel_id"), linha.get("co_responsavel_id")} - {None, me["id"]}:
+    # A Equipe entra inteira, mesmo sem item. Da Pendência que só chega pela
+    # Equipe, entra só quem é da Equipe; o co-responsável de fora fica fora.
+    por_pessoa: dict[str, list[dict]] = {pessoa_id: [] for pessoa_id in alcance.equipe}
+    for linha in alcance.linhas:
+        pessoas = {linha.get("responsavel_id"), linha.get("co_responsavel_id")} - {None, me["id"]}
+        if not (alcance.todos or linha["id_reuniao"] in alcance.conduzidas):
+            pessoas &= alcance.equipe
+        for pessoa_id in pessoas:
             por_pessoa.setdefault(pessoa_id, []).append(linha)
 
     ids = sorted(por_pessoa)

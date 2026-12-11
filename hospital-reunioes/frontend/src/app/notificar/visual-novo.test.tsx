@@ -5,7 +5,7 @@
 /**
  * Notificar incidente igual à referência (issue #2463, PRD #2342,
  * `T.notificarpublico` do protótipo): a abertura "Viu algo que podia machucar
- * um paciente?", os quatro passos no cartão de passo com as perguntas da
+ * um paciente?", os cinco passos da trilha (issue #2530) no cartão de passo com as perguntas da
  * referência, e a tela final com o protocolo, o bloco "Caso grave" quando o
  * dano é grave e "Acompanhar a notificação". Sem a chave, fica como hoje
  * (`page.test.tsx`).
@@ -20,12 +20,19 @@ vi.mock("next/navigation", () => ({
 }));
 
 import NotificarPage from "./page";
+import {
+  passarPelaTrilha,
+  respostaDaTrilha,
+  semPacienteEnvolvido,
+} from "@/components/seguranca-do-paciente/trilhaDeTeste";
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
+      const trilha = respostaDaTrilha(String(url));
+      if (trilha) return trilha;
       if (String(url).includes("/publico/setores")) {
         return { ok: true, status: 200, json: async () => ({ setores: [{ id: "s1", nome: "Emergência" }] }) } as Response;
       }
@@ -64,7 +71,9 @@ async function escolherSetor(nome: string) {
 
 async function ateOFim(container: HTMLElement, { grave }: { grave: boolean }) {
   fireEvent.click(botao("Começar"));
+  await passarPelaTrilha();
   fireEvent.change(screen.getByLabelText("Conte com as suas palavras"), { target: { value: "Dose dupla." } });
+  semPacienteEnvolvido();
   fireEvent.click(botao("Continuar"));
   await escolherSetor("Emergência");
   fireEvent.click(botao("Tarde"));
@@ -101,28 +110,33 @@ describe("Notificar incidente no visual novo", () => {
     expect(pe(container).at(-1)).toBe("Começar");
   });
 
-  it("segue pelos quatro passos com as perguntas da referência", async () => {
+  it("segue pelos cinco passos da trilha com as perguntas da referência", async () => {
     const { container } = render(<NotificarPage />);
 
     fireEvent.click(botao("Começar"));
-    expect(linhaDoPasso(container)).toBe("Passo 1 de 4 · O que aconteceu");
+    expect(linhaDoPasso(container)).toBe("Passo 1 de 5 · O que aconteceu");
     expect(titulo()).toBe("O que aconteceu?");
     expect(pe(container)).toEqual(["Voltar", "Continuar"]);
+    await passarPelaTrilha();
+
+    expect(linhaDoPasso(container)).toBe("Passo 2 de 5 · O relato");
+    expect(titulo()).toBe("Conte com as suas palavras");
     fireEvent.change(screen.getByLabelText("Conte com as suas palavras"), { target: { value: "Dose dupla." } });
+    semPacienteEnvolvido();
     fireEvent.click(botao("Continuar"));
 
-    expect(linhaDoPasso(container)).toBe("Passo 2 de 4 · Onde e quando");
+    expect(linhaDoPasso(container)).toBe("Passo 3 de 5 · Onde e quando");
     expect(titulo()).toBe("Onde e quando?");
     await escolherSetor("Emergência");
     fireEvent.click(botao("Tarde"));
     fireEvent.click(botao("Continuar"));
 
-    expect(linhaDoPasso(container)).toBe("Passo 3 de 4 · O paciente");
+    expect(linhaDoPasso(container)).toBe("Passo 4 de 5 · O paciente");
     expect(titulo()).toBe("O paciente foi atingido?");
     fireEvent.click(botao("Não chegou"));
     fireEvent.click(botao("Continuar"));
 
-    expect(linhaDoPasso(container)).toBe("Passo 4 de 4 · Identificação");
+    expect(linhaDoPasso(container)).toBe("Passo 5 de 5 · Identificação");
     expect(titulo()).toBe("Quer se identificar?");
     expect(container.innerHTML).not.toMatch(/rounded-xl|bg-primary|text-slate-/);
   });
@@ -146,9 +160,10 @@ describe("Notificar incidente no visual novo", () => {
 
   // Revisão do PR #2484: o input de arquivo fica escondido, então o acesso
   // precisa ser um botão que recebe foco, senão quem usa teclado não anexa.
-  it("Anexar foto é um botão de verdade, que recebe foco e abre a escolha de arquivo", () => {
+  it("Anexar foto é um botão de verdade, que recebe foco e abre a escolha de arquivo", async () => {
     const { container } = render(<NotificarPage />);
     fireEvent.click(botao("Começar"));
+    await passarPelaTrilha();
 
     const anexar = botao("Anexar foto");
     expect(anexar.tagName).toBe("BUTTON");

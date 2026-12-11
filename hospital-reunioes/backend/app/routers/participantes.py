@@ -53,10 +53,11 @@ from app.dependencies import (
     require_role,
 )
 from app.models.schemas import FacilitadorOption, ParticipanteCreate, ParticipanteResponse
-from app.services import link_pessoal, ouvidoria_papel, relogio
+from app.services import link_pessoal, organograma, ouvidoria_papel, relogio
 from app.services.auth_provisioning import definir_login_liberado
 from app.services.cargo_mapping import list_cargos
 from app.services.conduta import membros as membros_do_comite
+from app.services.organograma import ve_minha_equipe
 from app.services.ouvidoria_prazos import FUSO as FUSO_HOSPITAL
 
 logger = logging.getLogger(__name__)
@@ -293,7 +294,19 @@ async def get_me(
         "recursos_nsp": sorted(recursos_nsp_da_pessoa(supabase, me)),
         "papel_ouvidoria": _papel_ouvidoria(supabase, me),
         "ve_membros_do_comite": _ve_membros_do_comite(supabase, me),
+        "ve_minha_equipe": _ve_minha_equipe(supabase, me),
+        "preenche_setores": organograma.perfil_de_cadastro(supabase, me["id"]) == "dp_rh",
     }
+
+
+def _ve_minha_equipe(supabase, me: dict) -> bool:
+    """Se o menu mostra a Minha equipe (issue #2610). Falha de leitura esconde
+    o item: a rota decide de novo."""
+    try:
+        return ve_minha_equipe(supabase, str(me["id"]))
+    except Exception as erro:  # noqa: BLE001
+        logger.warning(f"[me] Não deu para saber se a pessoa vê a Minha equipe: {erro}")
+        return False
 
 
 def _ve_membros_do_comite(supabase, me: dict) -> bool:
@@ -338,14 +351,31 @@ async def get_participante(
 async def update_participante(
     participante_id: str,
     body: ParticipanteUpdate,
-    _: dict = Depends(autorizar_edicao_participante),
+    me: dict = Depends(autorizar_edicao_participante),
     supabase=Depends(get_supabase_client),
 ):
     """Edita o cadastro. Só o dono da linha ou o Super Admin chegam aqui
-    (`autorizar_edicao_participante`, issue #440)."""
+    (`autorizar_edicao_participante`, issue #440).
+
+    O Setor é do DP/RH e do Super admin (issue #2612, ADR 0126, decisão 9):
+    a pessoa que trocasse o próprio sairia da vista do Líder dela. A troca do
+    Super admin grava `setor_id` junto e entra no registro do Organograma."""
     update_data = body.model_dump(exclude_unset=True)
     if not update_data:
         raise HTTPException(status_code=400, detail="Nenhum campo para atualizar")
+
+    setor_antes: dict | None = None
+    if "setor" in update_data:
+        if not is_super_admin(me):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="O Setor é preenchido pelo DP/RH ou pelo Super Admin",
+            )
+        linhas = supabase.table("participantes").select("setor, setor_id").eq("id", participante_id).execute().data
+        if not linhas:
+            raise HTTPException(status_code=404, detail="Participante não encontrado")
+        setor_antes = linhas[0]
+        update_data["setor_id"] = organograma.setor_id_pelo_nome(supabase, update_data["setor"])
 
     # Email é identidade de login: não pode ser "removido" via PATCH (NULL na
     # tabela com conta auth viva = divergência). Mesma regra do caminho admin.
@@ -406,6 +436,17 @@ async def update_participante(
                 logger.error(f"[participantes] Compensação falhou, auth e tabela divergem para {participante_id}: {e}")
             raise HTTPException(status_code=500, detail="Erro ao atualizar participante")
         raise HTTPException(status_code=404, detail="Participante não encontrado")
+    if setor_antes is not None and (
+        setor_antes.get("setor") != update_data["setor"] or setor_antes.get("setor_id") != update_data["setor_id"]
+    ):
+        organograma.registrar_troca_de_setor(
+            supabase,
+            autor_id=me["id"],
+            participante_id=participante_id,
+            antes=setor_antes,
+            depois=update_data,
+            origem="super_admin",
+        )
     return result.data[0]
 
 

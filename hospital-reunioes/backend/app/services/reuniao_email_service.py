@@ -63,10 +63,10 @@ def _parse_date(value: Any) -> date | None:
 
 
 def _buscar_dados_reuniao(supabase, id_reuniao: str) -> dict | None:
-    """Carrega titulo, data, hora, tipo, objetivo e id do facilitador."""
+    """Carrega titulo, data, hora, tipo, objetivo, local, Código da gravação e id do facilitador."""
     res = (
         supabase.table("reunioes")
-        .select("id_reuniao, titulo, data, hora_inicio, tipo, objetivo, facilitador_id")
+        .select("id_reuniao, titulo, data, hora_inicio, tipo, objetivo, facilitador_id, local, codigo_gravacao")
         .eq("id_reuniao", id_reuniao)
         .limit(1)
         .execute()
@@ -116,6 +116,9 @@ def _montar_contexto(reuniao: dict, destinatario_nome: str, facilitador_nome: st
         "tipo": reuniao.get("tipo"),
         "facilitador_nome": facilitador_nome,
         "objetivo": reuniao.get("objetivo"),
+        "local": reuniao.get("local"),
+        # Só o lembrete mostra o código (issue #2597): quem grava copia do e-mail.
+        "codigo_gravacao": reuniao.get("codigo_gravacao"),
         "destinatario_nome": destinatario_nome,
         "frontend_url": settings.frontend_url,
         # URL absoluta servida pelo frontend (Next.js public/). Em prod o Gmail consegue
@@ -143,6 +146,8 @@ def _texto_fallback(reuniao: dict, destinatario_nome: str, facilitador_nome: str
         f"Data: {data_str}",
         f"Horário: {hora_str}",
     ]
+    if reuniao.get("local"):
+        linhas.append(f"Local: {reuniao['local']}")
     if reuniao.get("tipo"):
         linhas.append(f"Tipo: {reuniao['tipo']}")
     if facilitador_nome:
@@ -239,6 +244,54 @@ def enviar_email_aceite_interno(
     return enviar_email(destinatario_email, assunto, html, texto)
 
 
+def enviar_ata_pronta_para_revisao(supabase, id_reuniao: str) -> bool:
+    """A Ata que nasceu sozinha da gravação do Fireflies (issue #2598, ADR 0114,
+    decisão 11): um e-mail só, para quem conduz, com o link da Reunião.
+    False quando não há a quem mandar ou o envio falhou."""
+    reuniao = _buscar_dados_reuniao(supabase, id_reuniao)
+    if not reuniao or not reuniao.get("facilitador_id"):
+        return False
+    res = (
+        supabase.table("participantes")
+        .select("nome_completo, email, ativo")
+        .eq("id", reuniao["facilitador_id"])
+        .limit(1)
+        .execute()
+    )
+    pessoa = res.data[0] if res.data else {}
+    email = (pessoa.get("email") or "").strip()
+    if not email or not pessoa.get("ativo"):
+        return False
+    nome = pessoa.get("nome_completo") or "Facilitador"
+    contexto = _montar_contexto(reuniao, nome, nome)
+    link = f"{settings.frontend_url}/reunioes/{id_reuniao}"
+    contexto["link_da_reuniao"] = link
+    html = _renderizar("email_ata_pronta_para_revisao.html", contexto)
+    titulo = reuniao.get("titulo") or "sem título"
+    texto = "\n".join(
+        [
+            f"Olá, {nome}!",
+            "",
+            "A transcrição do Fireflies chegou à reunião e a Ata já está pronta para a sua revisão.",
+            "Revise antes de mandar para assinatura:",
+            "",
+            link,
+            "",
+            f"Reunião: {titulo}",
+            f"Data: {contexto['data_formatada']}",
+            "",
+            "Hospital São Matheus",
+        ]
+    )
+    assunto = f"A Ata da reunião {titulo} está pronta para revisão"
+    try:
+        return enviar_email(email, assunto, html, texto)
+    except Exception as exc:
+        # Sem a mensagem do erro: ela pode trazer o assunto, que leva o título.
+        logger.error(f"[ata-pronta] Falha ao enviar o e-mail da reunião {id_reuniao}: {type(exc).__name__}")
+        return False
+
+
 def enviar_lembrete_24h(supabase, id_reuniao: str) -> bool:
     """Envia lembrete 24h aos participantes. Retorna True quando a flag pode ser marcada.
 
@@ -282,6 +335,11 @@ def enviar_lembrete_24h(supabase, id_reuniao: str) -> bool:
                 facilitador_nome,
                 "Sua reunião acontece em aproximadamente 24 horas. Detalhes abaixo.",
             )
+            if reuniao.get("codigo_gravacao"):
+                texto += (
+                    f"\n\nCódigo da gravação: {reuniao['codigo_gravacao']}\n"
+                    "Quem gravar no Fireflies digita este código no título da gravação."
+                )
             ok = enviar_email(dest["email"], assunto, html, texto)
             if ok:
                 enviados += 1

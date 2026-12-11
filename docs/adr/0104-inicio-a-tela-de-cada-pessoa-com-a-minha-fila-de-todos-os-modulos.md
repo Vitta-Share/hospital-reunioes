@@ -1,6 +1,7 @@
 ---
 status: accepted
 amends: 0098
+amended_by: 0126
 ---
 
 # O Início é a tela de cada pessoa, e a Minha Fila junta todos os módulos
@@ -26,6 +27,8 @@ Decisão do Pedro (18/11/2026, grill em duas rodadas com protótipo, todas as re
 8. **A atenção vem do peso, não do movimento.** Faixa escura no topo enquanto há prazo vencido, o número de dias em destaque, vermelho contido só em texto e o contador no título da aba do navegador. Uma entrada ao abrir, nada piscando, e tudo parado para quem pediu menos movimento. O sino continua para o que aconteceu e não ganha aviso de prazo.
 
 9. **"Quem responde a você" segue a regra do vínculo até o organograma.** O Super admin vê todas as pessoas com item, e o Facilitador vê os responsáveis das Reuniões dele (ADR 0098, decisão 7). Sinais: vencidos agora, em aberto, entregas em 90 dias no prazo e fora, Rotinas do ciclo e último acesso. Clicar na linha abre o que venceu e não foi entregue. A #1910 troca a regra de quem aparece quando o organograma chegar. Cada pessoa vê, no Início dela, os próprios números de 90 dias.
+
+   **Emenda de 09/12/2026 (ADR 0126):** com o Organograma, o bloco lista a união da Equipe com os responsáveis das Reuniões conduzidas, cada pessoa uma vez; quem tem a marca do hospital inteiro vê todas as pessoas com item.
 
 10. **O app registra o dia em que a pessoa abriu o Início.** Uma marca por pessoa por dia, sem trilha de cliques, guardada por 90 dias. Só aparece para quem já vê os itens da pessoa.
 

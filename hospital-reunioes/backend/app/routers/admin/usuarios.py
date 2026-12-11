@@ -43,7 +43,7 @@ from app.models.admin_schemas import (
     PromoteExternoPayload,
     ReasonRequest,
 )
-from app.services import audit, ouvidoria_escalonamento, relogio
+from app.services import audit, organograma, ouvidoria_escalonamento, relogio
 from app.services.auth_provisioning import definir_login_liberado
 from app.services.conduta import membros as membros_do_comite
 from app.services.tecnologia_vinculo import (
@@ -66,7 +66,7 @@ _SELECT_FIELDS = (
     "id, nome_completo, email, cargo, area, setor, role, ativo, is_externo, "
     "is_super_admin, access_profile, perfil_pop, perfil_ouvidoria, github_login, auth_user_id, data_cadastro, "
     "perfil_nsp, conselho_profissional, registro_profissional, registro_uf, perfil_conduta, responsavel_tecnico, "
-    "diretora_medica"
+    "diretora_medica, setor_id, perfil_cadastro"
 )
 
 
@@ -583,6 +583,18 @@ async def update_usuario(
     for marca, marcar in trocas.items():
         _trocar_marca(supabase, actor, participante_id, marca, marcar, reason, request)
         atualizado = {**atualizado, marca: marcar}
+
+    # Toda troca de Setor entra no registro do Organograma (issue #2612, ADR
+    # 0126, decisão 10), com o nome e o id de antes e de depois.
+    if "setor" in changes:
+        organograma.registrar_troca_de_setor(
+            supabase,
+            autor_id=actor.get("id"),
+            participante_id=participante_id,
+            antes=atual,
+            depois=data,
+            origem="super_admin",
+        )
 
     reativou = "ativo" in changes and bool(atualizado.get("ativo"))
     if "ativo" in changes:

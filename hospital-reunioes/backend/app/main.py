@@ -20,6 +20,7 @@ from app.routers import (
     ana,
     assistente_do_app,
     auth,
+    cadastro_setores,
     comentarios,
     conduta_acompanhamento,
     conduta_afastamento,
@@ -29,6 +30,7 @@ from app.routers import (
     conduta_convites,
     conduta_depoimentos,
     conduta_direcao,
+    conduta_fila_do_comite,
     conduta_membros,
     conduta_mensagens,
     conduta_publico,
@@ -53,6 +55,7 @@ from app.routers import (
     definicoes_processo,
     health,
     inicio,
+    minha_equipe,
     notificacoes,
     ouvidoria,
     ouvidoria_publica,
@@ -68,10 +71,14 @@ from app.routers import (
     seguranca_do_paciente,
     seguranca_do_paciente_agenda,
     seguranca_do_paciente_capacitacoes,
+    seguranca_do_paciente_designacao,
     seguranca_do_paciente_documentos,
     seguranca_do_paciente_documentos_assinatura,
     seguranca_do_paciente_membros,
+    seguranca_do_paciente_mesmo_incidente,
+    seguranca_do_paciente_notificacao_externa,
     seguranca_do_paciente_notificacoes,
+    seguranca_do_paciente_notivisa,
     seguranca_do_paciente_prazos,
     seguranca_do_paciente_recalibracao,
     seguranca_do_paciente_recebimento,
@@ -80,6 +87,7 @@ from app.routers import (
     seguranca_do_paciente_triagem,
     tecnologia_automacao,
     transcricao,
+    transcricoes_sem_destino,
     webhooks,
 )
 from app.routers.admin import acertos_de_setor as admin_acertos_de_setor
@@ -87,6 +95,7 @@ from app.routers.admin import central_de_comando as admin_central_de_comando
 from app.routers.admin import dados_atendimento as admin_dados_atendimento
 from app.routers.admin import espelho_global_health as admin_espelho_global_health
 from app.routers.admin import manual as admin_manual
+from app.routers.admin import organograma as admin_organograma
 from app.routers.admin import super_admins as admin_super_admins
 from app.routers.admin import taxonomia as admin_taxonomia
 from app.routers.admin import tecnologia as admin_tecnologia
@@ -159,8 +168,10 @@ app.include_router(health.router, prefix=settings.api_prefix)
 app.include_router(auth.router, prefix=settings.api_prefix)
 app.include_router(acesso.router, prefix=settings.api_prefix)
 app.include_router(participantes.router, prefix=settings.api_prefix)
+app.include_router(cadastro_setores.router, prefix=settings.api_prefix)
 app.include_router(reunioes.router, prefix=settings.api_prefix)
 app.include_router(transcricao.router, prefix=settings.api_prefix)
+app.include_router(transcricoes_sem_destino.router, prefix=settings.api_prefix)
 # As Definições de processo do setor (ADR 0098, decisão 9).
 app.include_router(definicoes_processo.router, prefix=settings.api_prefix)
 app.include_router(pendencias.router, prefix=settings.api_prefix)
@@ -189,6 +200,7 @@ app.include_router(ouvidoria_responder.router, prefix=settings.api_prefix)
 # Perfil da Ouvidoria. O webhook que o recebe mora no router de webhooks.
 app.include_router(ouvidoria_triagem_email.router, prefix=settings.api_prefix)
 app.include_router(perfil.router, prefix=settings.api_prefix)
+app.include_router(minha_equipe.router, prefix=settings.api_prefix)
 app.include_router(configuracoes.router, prefix=settings.api_prefix)
 # Contas médicas (PRD #1113, ADR 0070): router próprio, eixo próprio.
 app.include_router(contas_medicas.router, prefix=settings.api_prefix)
@@ -210,13 +222,17 @@ app.include_router(seguranca_do_paciente_capacitacoes.router, prefix=settings.ap
 app.include_router(seguranca_do_paciente_documentos.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_documentos_assinatura.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_membros.router, prefix=settings.api_prefix)
+app.include_router(seguranca_do_paciente_mesmo_incidente.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_notificacoes.router, prefix=settings.api_prefix)
+app.include_router(seguranca_do_paciente_notivisa.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_prazos.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_reunioes.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_termo.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_triagem.router, prefix=settings.api_prefix)
+app.include_router(seguranca_do_paciente_designacao.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_recalibracao.router, prefix=settings.api_prefix)
 app.include_router(seguranca_do_paciente_recebimento.router, prefix=settings.api_prefix)
+app.include_router(seguranca_do_paciente_notificacao_externa.router, prefix=settings.api_prefix)
 # Canal de Conduta (PRD #1786, ADR 0097): o Comitê em /comite-de-conduta,
 # atrás do portão; o lado público em /conduta, em 404 até a chave de abertura.
 app.include_router(conduta_acompanhamento.router, prefix=settings.api_prefix)
@@ -227,6 +243,7 @@ app.include_router(conduta_codigo.router, prefix=settings.api_prefix)
 app.include_router(conduta_convites.router, prefix=settings.api_prefix)
 app.include_router(conduta_depoimentos.router, prefix=settings.api_prefix)
 app.include_router(conduta_direcao.router, prefix=settings.api_prefix)
+app.include_router(conduta_fila_do_comite.router, prefix=settings.api_prefix)
 app.include_router(conduta_membros.router, prefix=settings.api_prefix)
 app.include_router(conduta_mensagens.router, prefix=settings.api_prefix)
 app.include_router(conduta_publico.router, prefix=settings.api_prefix)
@@ -241,6 +258,8 @@ app.include_router(admin_usuarios.router, prefix=settings.api_prefix)
 app.include_router(admin_taxonomia.router, prefix=settings.api_prefix)
 # Acertos de setor (issue #1861): só Super admin, gate no próprio router.
 app.include_router(admin_acertos_de_setor.router, prefix=settings.api_prefix)
+# A aba Organograma (issue #2607, ADR 0126): só Super admin, gate no próprio router.
+app.include_router(admin_organograma.router, prefix=settings.api_prefix)
 app.include_router(admin_tecnologia.router, prefix=settings.api_prefix)
 app.include_router(admin_dados_atendimento.router, prefix=settings.api_prefix)
 app.include_router(admin_espelho_global_health.router, prefix=settings.api_prefix)

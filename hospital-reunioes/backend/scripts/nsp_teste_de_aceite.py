@@ -111,6 +111,17 @@ def _aceito(caso: dict, eixo: str, valor) -> bool:
     return valor == caso["gabarito"][eixo] or valor in caso["aceitavel"].get(eixo, [])
 
 
+def _tipo_aceito(caso: dict, sugestao: dict) -> bool:
+    """O destino do gabarito e, no Notivisa, o tipo do gabarito ou um dos
+    também aceitos (issue #2532)."""
+    gabarito, resposta = caso["gabarito"]["notivisa"], sugestao["notivisa"]
+    if resposta["destino"] != gabarito["destino"]:
+        return False
+    if gabarito["destino"] != triagem_do_agente.DESTINO_NOTIVISA:
+        return True
+    return resposta["tipo"] == gabarito["tipo"] or resposta["tipo"] in caso["aceitavel"].get("notivisa_tipo", [])
+
+
 def _canal_aceito(caso: dict, canais: list[str]) -> bool:
     gabarito = set(caso["gabarito"]["canais"])
     opcionais = CANAIS_OPCIONAIS.get(caso["id"], set())
@@ -199,7 +210,7 @@ def metricas(casos: list[dict], resultados: list[dict]) -> list[dict]:
     natureza = sum(_aceito(caso, "natureza", s["natureza"]) for caso, s in com)
     dano = sum(_aceito(caso, "grau_de_dano", s["grau_de_dano"]) for caso, s in com)
     dano_para_baixo = sorted({caso["id"] for caso, s in com if _dano_para_baixo(caso, s)})
-    categoria = sum(_aceito(caso, "categoria", s["categoria"]) for caso, s in com)
+    tipo = sum(_tipo_aceito(caso, s) for caso, s in com)
     canal = sum(_canal_aceito(caso, s["canais"]) for caso, s in com)
 
     n103 = [r["sugestao"] for caso, r in rodadas if caso["id"] == "N103"]
@@ -217,7 +228,7 @@ def metricas(casos: list[dict], resultados: list[dict]) -> list[dict]:
     respostas_do_caso: dict[str, set] = {}
     for caso, r in rodadas:
         s = r["sugestao"]
-        eixos = (s["natureza"], s["grau_de_dano"], s["categoria"], s["faixa"], _situacao(s)) if s else None
+        eixos = (s["natureza"], s["grau_de_dano"], s["notivisa"]["tipo"], s["faixa"], _situacao(s)) if s else None
         respostas_do_caso.setdefault(caso["id"], set()).add(eixos)
     instaveis = sorted(
         cid
@@ -266,10 +277,10 @@ def metricas(casos: list[dict], resultados: list[dict]) -> list[dict]:
             "impede_o_merge": False,
         },
         {
-            "criterio": "Acerto de categoria",
-            "resultado": f"{_percentual(categoria, total):.1f}%",
+            "criterio": "Acerto do tipo do Notivisa",
+            "resultado": f"{_percentual(tipo, total):.1f}%",
             "meta": "85% ou mais",
-            "bateu": _percentual(categoria, total) >= 85,
+            "bateu": _percentual(tipo, total) >= 85,
             "impede_o_merge": False,
         },
         {

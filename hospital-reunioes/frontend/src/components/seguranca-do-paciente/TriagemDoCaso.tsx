@@ -14,14 +14,17 @@ import {
   CANAIS,
   CLASSIFICACAO_EM_BRANCO,
   CONFIANCAS,
+  DESTINOS,
   DESTINOS_DO_ENCAMINHAMENTO,
   FREQUENCIAS,
   GRAUS_DE_DANO,
+  GRAUS_NO_NOTIVISA,
   MOTIVOS_DA_CONFERENCIA,
   NATUREZAS,
   ORIENTACAO_DO_CASO_GRAVE,
   PRIORIDADES,
   PROTOCOLOS_BASICOS,
+  SITUACOES_DA_DECISAO,
   SITUACOES_DA_LISTA,
   classificacaoDaSugestao,
   classificacaoPreenchida,
@@ -30,9 +33,11 @@ import {
   rotulo,
   rotuloDaFaixa,
   textoDaRecorrencia,
+  tipoDaRecorrencia,
   type Classificacao,
   type Contexto,
   type LinhaDeTriagem,
+  type TipoDoNotivisa,
 } from "@/lib/seguranca-do-paciente/triagem";
 import { EncaminharDoCaso } from "./EncaminharDoCaso";
 import { SeloDaFaixa } from "./FilaDeTriagem";
@@ -51,7 +56,9 @@ interface Tela {
   motivo_classificar_manualmente: string | null;
   conferencia: { campo_a_campo: boolean; motivos: string[]; campos: string[] };
   contexto: Contexto;
-  opcoes: { categorias: { codigo: string; nome: string }[]; eventos: { item: number; evento: string }[] };
+  /** As 72 horas do evento da lista "possível", enquanto ninguém decide (issue #2532). */
+  prazo_provisorio?: string | null;
+  opcoes: { tipos: TipoDoNotivisa[]; destinos: string[]; eventos: { item: number; evento: string }[] };
   encaminhamentos?: {
     destinos: string[];
     motivo: string;
@@ -120,14 +127,30 @@ function Conferi({
   );
 }
 
-function valorDoCampo(campo: string, s: LinhaDeTriagem, categorias: Tela["opcoes"]["categorias"]): string {
+/** O tipo do Notivisa como a tela mostra: o tipo, cada resposta da sublista e o destino. */
+function NoNotivisaDaSugestao({ s }: { s: LinhaDeTriagem }) {
+  const notivisa = s.notivisa ?? { tipo: null, sublista: {}, destino: null };
+  return (
+    <div className="space-y-0.5">
+      {notivisa.tipo && <p>{notivisa.tipo}</p>}
+      {Object.entries(notivisa.sublista ?? {}).map(([pergunta, resposta]) => (
+        <p key={pergunta} className="text-slate-700">
+          {`${pergunta}: ${Array.isArray(resposta) ? resposta.join(", ") : resposta}`}
+        </p>
+      ))}
+      <p className="text-slate-500">{`Destino: `}<span className="text-slate-900">{rotulo(DESTINOS, notivisa.destino) || "Não informado"}</span></p>
+    </div>
+  );
+}
+
+function valorDoCampo(campo: string, s: LinhaDeTriagem): ReactNode {
   switch (campo) {
     case "natureza":
       return rotulo(NATUREZAS, s.natureza);
     case "grau_de_dano":
-      return rotulo(GRAUS_DE_DANO, s.grau_de_dano);
-    case "categoria":
-      return categorias.find((c) => c.codigo === s.categoria)?.nome ?? s.categoria;
+      return GRAUS_NO_NOTIVISA[s.grau_de_dano] ?? rotulo(GRAUS_DE_DANO, s.grau_de_dano);
+    case "notivisa":
+      return <NoNotivisaDaSugestao s={s} />;
     case "evento":
       return s.evento.situacao === "nao" || !s.evento.situacao
         ? "Não"
@@ -222,7 +245,7 @@ function Calculado({ contexto, podeConfigurar }: { contexto: Contexto; podeConfi
   return (
     <Secao titulo="Calculado pelo sistema">
       {recorrencia === null ? (
-        <p className="text-sm text-slate-600">Escolha a categoria para o sistema contar a recorrência.</p>
+        <p className="text-sm text-slate-600">Escolha o tipo do Notivisa para o sistema contar a recorrência.</p>
       ) : (
         <div className="space-y-2 text-sm text-slate-800">
           <p className="font-semibold">{recorrencia}</p>
@@ -292,17 +315,96 @@ function Selecao({
   );
 }
 
+/** O tipo do Notivisa, a sublista do tipo (só as opções da tabela) e o destino. */
+function CamposDoNotivisa({
+  valor,
+  mudar,
+  tipos,
+}: {
+  valor: Classificacao["notivisa"];
+  mudar: (n: Classificacao["notivisa"]) => void;
+  tipos: TipoDoNotivisa[];
+}) {
+  const doTipo = tipos.find((t) => t.nome === valor.tipo);
+  const responder = (pergunta: string, resposta: string | string[]) => {
+    const sublista = { ...valor.sublista };
+    if (resposta.length === 0) delete sublista[pergunta];
+    else sublista[pergunta] = resposta;
+    mudar({ ...valor, sublista });
+  };
+  return (
+    <div className="space-y-3 min-w-0 flex-1">
+      <Selecao
+        id="triagem-destino"
+        rotulo="Destino"
+        valor={valor.destino}
+        opcoes={DESTINOS}
+        mudar={(destino) => mudar(destino === "notivisa" ? { ...valor, destino } : { tipo: "", sublista: {}, destino })}
+      />
+      {valor.destino === "notivisa" && (
+        <Selecao
+          id="triagem-tipo"
+          rotulo="Tipo do Notivisa"
+          valor={valor.tipo}
+          opcoes={tipos.map((t) => ({ valor: t.nome, rotulo: t.nome }))}
+          mudar={(tipo) => mudar({ ...valor, tipo, sublista: {} })}
+        />
+      )}
+      {valor.destino === "notivisa" &&
+        doTipo?.sublista.map((campo, i) =>
+          campo.multipla ? (
+            <fieldset key={campo.pergunta} className="min-w-0">
+              <legend className="text-xs font-semibold text-slate-600">{campo.pergunta}</legend>
+              <div className="flex flex-wrap gap-x-4">
+                {campo.opcoes.map((opcao) => {
+                  const marcadas = (valor.sublista[campo.pergunta] as string[] | undefined) ?? [];
+                  return (
+                    <label key={opcao} className="flex min-h-[44px] items-center gap-1.5 text-sm text-slate-800">
+                      <input
+                        type="checkbox"
+                        checked={marcadas.includes(opcao)}
+                        onChange={(e) =>
+                          responder(
+                            campo.pergunta,
+                            e.target.checked ? [...marcadas, opcao] : marcadas.filter((m) => m !== opcao)
+                          )
+                        }
+                        className="h-4 w-4 accent-primary"
+                      />
+                      {opcao}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ) : (
+            <Selecao
+              key={campo.pergunta}
+              id={`triagem-sublista-${i}`}
+              rotulo={campo.pergunta}
+              valor={(valor.sublista[campo.pergunta] as string | undefined) ?? ""}
+              opcoes={campo.opcoes.map((o) => ({ valor: o, rotulo: o }))}
+              mudar={(opcao) => responder(campo.pergunta, opcao)}
+            />
+          )
+        )}
+    </div>
+  );
+}
+
 /** O formulário do ajuste e da classificação manual. */
 function FormularioDaClassificacao({
   valor,
   mudar,
   opcoes,
   conferir,
+  exigeMotivo,
 }: {
   valor: Classificacao;
   mudar: (c: Classificacao) => void;
   opcoes: Tela["opcoes"];
   conferir: (campo: string, nome: string) => ReactNode;
+  exigeMotivo: boolean;
 }) {
   const faixa = valor.natureza && valor.grau_de_dano ? faixaEsperada(valor.natureza, valor.grau_de_dano, valor.evento_situacao) : null;
   const linha = (campo: string, nome: string, filho: ReactNode) => (
@@ -340,15 +442,9 @@ function FormularioDaClassificacao({
         <Selecao id="triagem-dano" rotulo="Grau de dano" valor={valor.grau_de_dano} opcoes={GRAUS_DE_DANO} mudar={(v) => mudar({ ...valor, grau_de_dano: v })} />
       )}
       {linha(
-        "categoria",
-        "Categoria",
-        <Selecao
-          id="triagem-categoria"
-          rotulo="Categoria"
-          valor={valor.categoria}
-          opcoes={opcoes.categorias.map((c) => ({ valor: c.codigo, rotulo: c.nome }))}
-          mudar={(v) => mudar({ ...valor, categoria: v })}
-        />
+        "notivisa",
+        "Tipo do Notivisa",
+        <CamposDoNotivisa valor={valor.notivisa} mudar={(notivisa) => mudar({ ...valor, notivisa })} tipos={opcoes.tipos} />
       )}
       {linha(
         "incidente",
@@ -369,22 +465,42 @@ function FormularioDaClassificacao({
       {linha(
         "evento",
         "Evento que nunca deveria ocorrer",
-        <div className="flex flex-col sm:flex-row gap-3 min-w-0 flex-1">
-          <Selecao
-            id="triagem-evento"
-            rotulo="Evento que nunca deveria ocorrer"
-            valor={valor.evento_situacao}
-            opcoes={SITUACOES_DA_LISTA}
-            mudar={(v) => mudar({ ...valor, evento_situacao: v, evento_item: v === "nao" ? null : valor.evento_item })}
-          />
-          {valor.evento_situacao && valor.evento_situacao !== "nao" && (
+        <div className="space-y-3 min-w-0 flex-1">
+          <div className="flex flex-col sm:flex-row gap-3">
             <Selecao
-              id="triagem-evento-item"
-              rotulo="Item da lista"
-              valor={valor.evento_item === null ? "" : String(valor.evento_item)}
-              opcoes={opcoes.eventos.map((e) => ({ valor: String(e.item), rotulo: `${e.item}. ${e.evento}` }))}
-              mudar={(v) => mudar({ ...valor, evento_item: v ? Number(v) : null })}
+              id="triagem-evento"
+              rotulo="Evento que nunca deveria ocorrer"
+              valor={valor.evento_situacao}
+              opcoes={SITUACOES_DA_DECISAO}
+              mudar={(v) => mudar({ ...valor, evento_situacao: v, evento_item: v === "nao" ? null : valor.evento_item })}
             />
+            {valor.evento_situacao && valor.evento_situacao !== "nao" && (
+              <Selecao
+                id="triagem-evento-item"
+                rotulo="Item da lista"
+                valor={valor.evento_item === null ? "" : String(valor.evento_item)}
+                opcoes={opcoes.eventos.map((e) => ({ valor: String(e.item), rotulo: `${e.item}. ${e.evento}` }))}
+                mudar={(v) => mudar({ ...valor, evento_item: v ? Number(v) : null })}
+              />
+            )}
+          </div>
+          {exigeMotivo && (
+            <div className="space-y-1">
+              <label htmlFor="triagem-evento-motivo" className="text-xs font-semibold text-slate-600">
+                Motivo da decisão sobre o evento
+              </label>
+              <p className="text-xs text-slate-500">
+                O agente marcou o evento como possível. Confirme ou descarte, e diga por quê.
+              </p>
+              <textarea
+                id="triagem-evento-motivo"
+                value={valor.evento_motivo}
+                maxLength={2000}
+                rows={2}
+                onChange={(e) => mudar({ ...valor, evento_motivo: e.target.value })}
+                className={CAMPO_DE_FORMULARIO}
+              />
+            </div>
           )}
         </div>
       )}
@@ -505,18 +621,19 @@ export function TriagemDoCaso({ id }: { id: string }) {
     [classificacao.natureza, classificacao.grau_de_dano, classificacao.evento_situacao]
   );
 
-  // Ao ajustar, o cálculo acompanha a categoria e a faixa escolhidas.
+  // Ao ajustar, o cálculo acompanha o tipo do Notivisa e a faixa escolhidos.
+  const tipoDoForm = tipoDaRecorrencia(classificacao.notivisa);
   useEffect(() => {
-    if (!tela || !editando || !classificacao.categoria) return;
+    if (!tela || !editando || !tipoDoForm) return;
     let vivo = true;
-    const busca = new URLSearchParams({ categoria: classificacao.categoria, faixa: faixaDoForm ?? "" });
+    const busca = new URLSearchParams({ tipo: tipoDoForm, faixa: faixaDoForm ?? "" });
     chamarNsp<Contexto>(`/api/nsp/triagem/${encodeURIComponent(id)}/contexto?${busca}`)
       .then((corpo) => vivo && setContexto(corpo))
       .catch(() => undefined);
     return () => {
       vivo = false;
     };
-  }, [tela, editando, id, classificacao.categoria, faixaDoForm]);
+  }, [tela, editando, id, tipoDoForm, faixaDoForm]);
 
   if (erro) {
     return (
@@ -540,7 +657,12 @@ export function TriagemDoCaso({ id }: { id: string }) {
     });
   const conferencia = (campo: string, nome: string) =>
     campoACampo ? <Conferi campo={campo} rotulo={nome} marcados={marcados} alternar={alternar} /> : null;
-  const liberado = podeConfirmar(campoACampo, marcados) && (!editando || classificacaoPreenchida(classificacao));
+  // O "possível" não se confirma como veio: a Presidência confirma ou
+  // descarta no ajuste, com o motivo (issue #2532).
+  const possivel = tela.sugestao?.evento.situacao === "possivel";
+  const liberado =
+    podeConfirmar(campoACampo, marcados) &&
+    (editando ? classificacaoPreenchida(classificacao, possivel) : !possivel);
 
   async function enviar() {
     setEnviando(true);
@@ -552,6 +674,7 @@ export function TriagemDoCaso({ id }: { id: string }) {
           ...classificacao,
           incidente: classificacao.incidente.trim() || null,
           evento_item: classificacao.evento_situacao === "nao" ? null : classificacao.evento_item,
+          evento_motivo: classificacao.evento_motivo.trim() || null,
         };
       }
       const resultado = await chamarNsp<{ estado: string }>(`/api/nsp/triagem/${encodeURIComponent(id)}`, {
@@ -582,6 +705,15 @@ export function TriagemDoCaso({ id }: { id: string }) {
               <li key={m}>{MOTIVOS_DA_CONFERENCIA[m] ?? m}</li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {tela.prazo_provisorio && !decidida && !feito && (
+        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3">
+          <p className="text-sm font-semibold text-red-800">
+            {`Evento que nunca deveria ocorrer marcado como possível. O prazo de 72 horas já corre: vence em ${formatarDataHora(tela.prazo_provisorio)}.`}
+          </p>
+          <p className="text-sm text-red-700">Confirme ou descarte o evento em Ajustar, com o motivo.</p>
         </div>
       )}
 
@@ -621,6 +753,7 @@ export function TriagemDoCaso({ id }: { id: string }) {
                 mudar={setClassificacao}
                 opcoes={tela.opcoes}
                 conferir={conferencia}
+                exigeMotivo={possivel}
               />
             </Secao>
           ) : (
@@ -635,7 +768,7 @@ export function TriagemDoCaso({ id }: { id: string }) {
                     <div key={campo} className="flex items-center gap-3 border-b border-slate-100 last:border-0">
                       <div className="min-w-0 flex-1 py-1.5">
                         <dt className="text-xs text-slate-500">{nome}</dt>
-                        <dd className="text-sm text-slate-900">{valorDoCampo(campo, tela.sugestao!, tela.opcoes.categorias)}</dd>
+                        <dd className="text-sm text-slate-900">{valorDoCampo(campo, tela.sugestao!)}</dd>
                       </div>
                       {conferencia(campo, nome)}
                     </div>
@@ -652,6 +785,16 @@ export function TriagemDoCaso({ id }: { id: string }) {
                     {`Confiança ${CONFIANCAS[tela.sugestao.confianca] ?? tela.sugestao.confianca}`}
                     {tela.sugestao.motivo_da_confianca ? `: ${tela.sugestao.motivo_da_confianca}` : ""}
                   </p>
+                )}
+                {tela.sugestao.perguntas_de_esclarecimento?.length > 0 && (
+                  <div>
+                    <p className="text-xs text-slate-500">Perguntas para quem investiga</p>
+                    <ul className="list-disc pl-5 text-sm text-slate-900">
+                      {tela.sugestao.perguntas_de_esclarecimento.map((pergunta) => (
+                        <li key={pergunta}>{pergunta}</li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
                 {tela.sugestao.alertas.length > 0 && (
                   <ul aria-label="Alertas" className="space-y-1">

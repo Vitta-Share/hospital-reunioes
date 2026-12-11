@@ -2,6 +2,918 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-10T21:46:22-03:00",
+      "sha": "3bf896ea67e1391e678e2783fb7fc1a4027dd738",
+      "app_version": "0.432.2",
+      "subject": "PR #2644, sem issue: A fila do Comitê vira a 262, a 261 fica com o NSP",
+      "raw_subject": "chore(deploy): registro do PR avulso (#2644)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 173,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "PR avulso: PR #2644, sem issue. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 146
+        },
+        "health_s": 10
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-10T19:49:28-03:00",
+      "sha": "d22af0938a5b58d49fc131c115657383e471fc5a",
+      "app_version": "0.432.1",
+      "subject": "Onda onda-notivisa-onda7: Manual da Segurança do Paciente no fluxo do Notivisa",
+      "raw_subject": "chore(deploy): registro da onda onda-notivisa-onda7 (#2642)",
+      "scope": [
+        "frontend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 263,
+      "services_touched": [
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-notivisa-onda7: PR #2642 (issue #2539), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "frontend": 236
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-10T19:11:04-03:00",
+      "sha": "980007b75d597ebbb8aca9d87ce995b8d843ef21",
+      "app_version": "0.432.0",
+      "subject": "Onda onda-notivisa-onda6: Revisão do agente ao concluir a investigação e devolução pela Presidência",
+      "raw_subject": "chore(deploy): registro da onda onda-notivisa-onda6 (#2641)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 1290,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "261_nsp_revisao_da_investigacao.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-notivisa-onda6: PR #2641 (issue #2538), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 26,
+          "frontend": 277
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-10T19:02:53-03:00",
+      "sha": "95283e7e65806addde96f017f49816211aed8279",
+      "app_version": "0.431.0",
+      "subject": "Onda fireflies-onda4: Fila Gravações do Comitê sem destino e BUSCAR NA FILA no cartão",
+      "raw_subject": "chore(deploy): registro da onda fireflies-onda4 (#2639)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2286
+      ],
+      "result": "healthy",
+      "duration_seconds": 459,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "261_conduta_fila_do_comite.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta fireflies-onda4: PR #2639 (issue #2608), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 25,
+          "frontend": 350
+        },
+        "health_s": 81
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-10T18:38:16-03:00",
+      "sha": "a5a5c7b1af0b7109092208549dbb4d42868e8dd7",
+      "app_version": "0.430.0",
+      "subject": "Onda fireflies-onda4: Transcrição da reunião do Comitê entra sozinha na etapa Voto",
+      "raw_subject": "chore(deploy): registro da onda fireflies-onda4 (#2638)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2286
+      ],
+      "result": "healthy",
+      "duration_seconds": 79183,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta fireflies-onda4: PR #2638 (issue #2604), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 3,
+        "build_s": {
+          "backend": 24,
+          "frontend": 250
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-10T18:28:06-03:00",
+      "sha": "250ee785efcefbae5e18c8a9671b742969cb8448",
+      "app_version": "0.429.0",
+      "subject": "Onda onda-notivisa-onda5: Investigação guiada, roteiro do agente e retorno em camadas",
+      "raw_subject": "chore(deploy): registro da onda onda-notivisa-onda5 (#2640)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 78314,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "260_nsp_investigacao_guiada.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-notivisa-onda5: PR #2640 (issue #2537), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 145,
+          "frontend": 444
+        },
+        "health_s": 1
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-09T20:14:25-03:00",
+      "sha": "1941e64e21d36ae69db2fe5735a0649748f0a815",
+      "app_version": "0.428.0",
+      "subject": "Onda onda-notivisa-onda4: Designação da investigação pela faixa com trava de impedimento",
+      "raw_subject": "chore(deploy): registro da onda onda-notivisa-onda4 (#2637)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 562,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "259_nsp_designacao_da_investigacao.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-notivisa-onda4: PR #2637 (issue #2536), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 5,
+        "build_s": {
+          "backend": 31,
+          "frontend": 270
+        },
+        "health_s": 2
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-09T20:06:24-03:00",
+      "sha": "1d1a9d803e7f543de69aeee35c329acbf8d98296",
+      "app_version": "0.427.0",
+      "subject": "Onda fireflies-onda3: Fila Transcrições sem destino com sugestão, criar Reunião, juntar e descartar; Conferência periódica do Fireflies, apagar pendente e expiração da fila; Depoimento gravado no Fire",
+      "raw_subject": "chore(deploy): registro da onda fireflies-onda3 (#2635 #2634 #2636)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2260,
+        2286
+      ],
+      "result": "healthy",
+      "duration_seconds": 1949,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta fireflies-onda3: PR #2635 (issue #2599), PR #2634 (issue #2600), PR #2636 (issue #2603), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 12,
+        "build_s": {
+          "backend": 25,
+          "frontend": 226
+        },
+        "health_s": 1
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-09T19:54:09-03:00",
+      "sha": "f7b8a03d0ea640635925f8aad966e794ea80fe54",
+      "app_version": "0.426.0",
+      "subject": "Onda onda-notivisa-onda3: Fila A notificar na Anvisa com a Ficha do Notivisa; Mesmo incidente, sugestão de parecidas e caso principal; Encaminhamento da notificação externa à Farmácia, CCIH e Agência ",
+      "raw_subject": "chore(deploy): registro da onda onda-notivisa-onda3 (#2627 #2628 #2629)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 2459,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "256_nsp_numero_do_notivisa.sql",
+        "257_nsp_mesmo_incidente.sql",
+        "257_nsp_mesmo_incidente.sql",
+        "258_nsp_encaminhamento_externo.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-notivisa-onda3: PR #2627 (issue #2535), PR #2628 (issue #2534), PR #2629 (issue #2533), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 11,
+        "build_s": {
+          "backend": 38,
+          "frontend": 258
+        },
+        "health_s": 6
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-09T19:39:54-03:00",
+      "sha": "90b536b304605af3e53751d26c69c81e9eaa3859",
+      "app_version": "0.425.0",
+      "subject": "Onda onda-cadastro-onda2: DP/RH preenche o Setor das pessoas; Importar e exportar a planilha na aba; Ver como na aba Organograma",
+      "raw_subject": "chore(deploy): registro da onda onda-cadastro-onda2 (#2626 #2630 #2631)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        1910
+      ],
+      "result": "healthy",
+      "duration_seconds": 2348,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-cadastro-onda2: PR #2626 (issue #2612), PR #2630 (issue #2235), PR #2631 (issue #2609), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 11,
+        "build_s": {
+          "backend": 25,
+          "frontend": 230
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-09T19:03:05-03:00",
+      "sha": "828e4d7a519f8618e1f3c55e609a80646bcf4c80",
+      "app_version": "0.424.1",
+      "subject": "Onda onda-visao-onda3: Reuniões e Pendências ganha Acompanhar a sua Equipe; Início explica Quem responde ao Líder do Setor e a Minha equipe",
+      "raw_subject": "chore(deploy): registro da onda onda-visao-onda3 (#2633 #2632)",
+      "scope": [
+        "frontend"
+      ],
+      "prds": [
+        1910
+      ],
+      "result": "healthy",
+      "duration_seconds": 315,
+      "services_touched": [
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-visao-onda3: PR #2633 (issue #2236), PR #2632 (issue #2237), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 7,
+        "build_s": {
+          "frontend": 251
+        },
+        "health_s": 3
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-09T18:54:20-03:00",
+      "sha": "2140994604485c92ca4fa335193690bd5fa9467f",
+      "app_version": "0.424.0",
+      "subject": "Onda fireflies-onda2: Transcrição do Fireflies entra sozinha pelo código e a Ata nasce na chegada; Código da gravação no depoimento e na reunião do Comitê",
+      "raw_subject": "chore(deploy): registro da onda fireflies-onda2 (#2624 #2623)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2260,
+        2286
+      ],
+      "result": "healthy",
+      "duration_seconds": 330,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "254_gravacoes_do_fireflies.sql",
+        "255_conduta_codigo_da_gravacao.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta fireflies-onda2: PR #2624 (issue #2598), PR #2623 (issue #2602), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 10,
+        "build_s": {
+          "backend": 18,
+          "frontend": 266
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-09T18:39:07-03:00",
+      "sha": "2feaadb10abe82715af5c44ada90753111627f30",
+      "app_version": "0.423.0",
+      "subject": "Onda onda-visao-onda2: Quem responde a você pela Equipe; O Líder vê as Rotinas da Equipe; O Líder vê as Pendências da Equipe",
+      "raw_subject": "chore(deploy): registro da onda onda-visao-onda2 (#2619 #2618 #2622)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        1910
+      ],
+      "result": "healthy",
+      "duration_seconds": 285,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-visao-onda2: PR #2619 (issue #2234), PR #2618 (issue #2605), PR #2622 (issue #2233), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 11,
+        "build_s": {
+          "backend": 23
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-09T18:31:59-03:00",
+      "sha": "dae72644059949db4f8e7415b47b10f18e909ae8",
+      "app_version": "0.422.1",
+      "subject": "Onda onda-cadastro-onda1: Tira o Network importado duas vezes, que quebrou o build da v0.422.0",
+      "raw_subject": "chore(deploy): registro da onda onda-cadastro-onda1 (#2625)",
+      "scope": [
+        "frontend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 327,
+      "services_touched": [
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-cadastro-onda1: PR #2625 (sem issue), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "frontend": 295
+        },
+        "health_s": 4
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-09T17:44:53-03:00",
+      "sha": "66b7a963f0cb4519b3c9727017db5b6e92b8a510",
+      "app_version": "0.421.0",
+      "subject": "Onda onda-notivisa-onda2: Trilha de notificação do QR com dados mínimos obrigatórios; Agente do Núcleo classifica no tipo do Notivisa e never event possível conta as 72 horas",
+      "raw_subject": "chore(deploy): registro da onda onda-notivisa-onda2 (#2613 #2616)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 424,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "252_nsp_feito_na_hora.sql",
+        "253_nsp_triagem_no_tipo_do_notivisa.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-notivisa-onda2: PR #2613 (issue #2530), PR #2616 (issue #2532), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 7,
+        "build_s": {
+          "backend": 43,
+          "frontend": 290
+        },
+        "health_s": 0
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-09T17:29:13-03:00",
+      "sha": "0f74312074da6d40bcec6a0608fbca44ff58611e",
+      "app_version": "0.420.0",
+      "subject": "Onda fireflies-onda1: Código da gravação na Reunião, cartão para copiar e lembrete de 24 horas",
+      "raw_subject": "chore(deploy): registro da onda fireflies-onda1 (#2615)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2260
+      ],
+      "result": "healthy",
+      "duration_seconds": 419,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "251_reunioes_codigo_da_gravacao.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta fireflies-onda1: PR #2615 (issue #2597), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 25,
+          "frontend": 318
+        },
+        "health_s": 2
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-09T17:15:40-03:00",
+      "sha": "bba4e335c74f2c967be17941f077a68a9ad0282b",
+      "app_version": "0.419.0",
+      "subject": "Onda onda-visao-onda1: Árvore de Setores, Líderes do Setor e a Equipe no banco",
+      "raw_subject": "chore(deploy): registro da onda onda-visao-onda1 (#2614)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        1910
+      ],
+      "result": "healthy",
+      "duration_seconds": 151,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "250_organograma.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-visao-onda1: PR #2614 (issue #2232), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 24
+        },
+        "health_s": 40
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-09T16:56:10-03:00",
+      "sha": "c9919afe3e4bc38f96cf5de087eb1b8e6f45203c",
+      "app_version": "0.418.0",
+      "subject": "Onda onda-reun-onda1: Local da reunião no agendamento, na página, no calendário e nos e-mails; Troca de transcrição tira do roster quem veio da transcrição errada",
+      "raw_subject": "chore(deploy): registro da onda onda-reun-onda1 (#2592 #2594)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [],
+      "result": "healthy",
+      "duration_seconds": 1174,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "249_local_da_reuniao.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-reun-onda1: PR #2592 (issue #2458), PR #2594 (issue #2590), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 8,
+        "build_s": {
+          "backend": 22,
+          "frontend": 301
+        },
+        "health_s": 1
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
+      "at": "2026-12-09T16:44:36-03:00",
+      "sha": "f622066f71247ea4892a79e8b8775bf616b8958b",
+      "app_version": "0.417.0",
+      "subject": "Onda onda-notivisa-onda1: Tabela do formulário do Núcleo no Notivisa 2.21.6",
+      "raw_subject": "chore(deploy): registro da onda onda-notivisa-onda1 (#2595)",
+      "scope": [
+        "backend"
+      ],
+      "prds": [
+        2475
+      ],
+      "result": "healthy",
+      "duration_seconds": 223,
+      "services_touched": [
+        "backend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta onda-notivisa-onda1: PR #2595 (issue #2558), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 4,
+        "build_s": {
+          "backend": 179
+        },
+        "health_s": 20
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-07T21:48:48-03:00",
       "sha": "0107fa684f7967785d358c4c957a9b6be6b7f48e",
       "app_version": "0.416.0",

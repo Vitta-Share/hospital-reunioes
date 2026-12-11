@@ -142,6 +142,9 @@ const COMBINACOES: [string, CurrentParticipante][] = [
   ],
   ["Presidente do Comitê sem Reuniões", pessoa({ access_profile: null, perfil_conduta: "presidente" })],
   ["membro do Comitê com Reuniões", pessoa({ access_profile: "regular", ve_membros_do_comite: true })],
+  ["Líder de Setor liberado", pessoa({ access_profile: "regular", ve_minha_equipe: true })],
+  ["Líder de Setor liberado sem Reuniões", pessoa({ access_profile: null, ve_minha_equipe: true })],
+  ["Secretária Líder de Setor liberado", pessoa({ access_profile: "secretaria", ve_minha_equipe: true })],
 ];
 
 /** Os links folha de uma lista de itens, sem os "Em breve". */
@@ -227,7 +230,7 @@ describe("Os itens nas seções da referência, na ordem da referência", () => 
         "Administração",
         [
           "Usuários e acessos",
-          "Cadastros [Setores, Acertos de setor, Cargos, Tipos de reunião]",
+          "Cadastros [Setores, Acertos de setor, Organograma, Cargos, Tipos de reunião]",
           "Dados do atendimento",
           "Central de Comando [Visão geral, Objetivos, Dados do Google, Instagram]",
           "Tecnologia",
@@ -254,6 +257,14 @@ describe("Os itens nas seções da referência, na ordem da referência", () => 
       ...DESENHO_DO_FACILITADOR,
       ["Gestão", ["Contas médicas", "Comitê de Conduta [Recomendações, Membros]"]],
     ]);
+  });
+
+  it("o Líder de Setor liberado vê a Minha equipe na Gestão; quem não lidera não vê", () => {
+    expect(desenho({ ...FACILITADOR, ve_minha_equipe: true })).toEqual([
+      ...DESENHO_DO_FACILITADOR,
+      ["Gestão", ["Minha equipe"]],
+    ]);
+    expect(desenho({ ...FACILITADOR, ve_minha_equipe: false })).toEqual(DESENHO_DO_FACILITADOR);
   });
 
   it("a Secretária: a Agenda das Reuniões, a seção Agenda e a Ouvidoria", () => {

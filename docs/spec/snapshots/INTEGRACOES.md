@@ -1,6 +1,6 @@
 # INTEGRACOES.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-07T22:49+0000 -->
+<!-- last_update: 2026-12-10T22:49+0000 -->
 
 Serviços externos usados pelo Hospital Reuniões. Secrets configurados no Coolify (não no git).
 
@@ -29,8 +29,9 @@ Serviços externos usados pelo Hospital Reuniões. Secrets configurados no Cooli
 
 ## Fireflies
 **Pra que serve:** Sync de transcrições via webhook
-**Onde aparece no código:** `app/routers/admin/legacy.py`, `app/config.py`
+**Onde aparece no código:** `app/cron/scheduler.py`, `app/services/conferencia_do_fireflies.py`, `app/services/fireflies_client.py`
 **Secret/env primária:** `FIREFLIES_API_KEY`
+**Variáveis relacionadas:** `FIREFLIES_WEBHOOK_SECRET`
 
 ---
 **Resumo:** 5 integrações externas.

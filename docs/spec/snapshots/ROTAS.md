@@ -1,6 +1,6 @@
 # ROTAS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-07T18:12+0000 -->
+<!-- last_update: 2026-12-10T22:06+0000 -->
 
 Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 
@@ -62,6 +62,13 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | Método | Rota | O que faz | Auth |
 |--------|------|-----------|------|
 | GET | `/pops/biblioteca` | Os POPs Publicados do escopo do perfil, com metadados completos. | ✅ |
+
+## cadastro (`app/routers/cadastro_setores.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/cadastro/setores` | Listar | ✅ |
+| PATCH | `/cadastro/setores/{participante_id}` | Trocar | ✅ |
 
 ## admin (`app/routers/admin/central_de_comando.py`)
 
@@ -191,6 +198,16 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | GET | `/comite-de-conduta/direcao/recomendacoes/{caso_id}/ata` | A ata assinada, entregue pelo backend, sem cache. | ✅ |
 | POST | `/comite-de-conduta/direcao/recomendacoes/{caso_id}/comunicacao` | A cópia da comunicação da medida, anexada à trilha. | ✅ |
 | POST | `/comite-de-conduta/direcao/recomendacoes/{caso_id}/decisao` | A diretoria executiva registra a decisão do Presidente. | ✅ |
+
+## canal-de-conduta (`app/routers/conduta_fila_do_comite.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/comite-de-conduta/casos/{caso_id}/depoimentos/{depoimento_id}/fila-das-reunioes` | BUSCAR NA FILA: a fila Transcrições sem destino, com data, hora e | ✅ |
+| POST | `/comite-de-conduta/casos/{caso_id}/depoimentos/{depoimento_id}/fila-das-reunioes/{id_recibo}` | Puxar da fila das reunioes para o depoimento | ✅ |
+| POST | `/comite-de-conduta/casos/{caso_id}/depoimentos/{depoimento_id}/fila-do-comite/{item_id}` | Puxar da fila do comite para o depoimento | ✅ |
+| POST | `/comite-de-conduta/casos/{caso_id}/reuniao/fila-do-comite/{item_id}` | Puxar da fila do comite para a reuniao | ✅ |
+| GET | `/comite-de-conduta/fila-do-comite` | Data, hora e duração de cada gravação, e para onde a pessoa pode puxar. | ✅ |
 
 ## canal-de-conduta (`app/routers/conduta_membros.py`)
 
@@ -493,6 +510,12 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 |--------|------|-----------|------|
 | GET | `/admin/manual/ana/retrato/{caminho}` | Arquivo do retrato | ✅ |
 
+## organograma (`app/routers/minha_equipe.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/minha-equipe` | Minha equipe | ✅ |
+
 ## notificacoes (`app/routers/notificacoes.py`)
 
 | Método | Rota | O que faz | Auth |
@@ -501,6 +524,26 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | GET | `/notificacoes/count` | Retorna a contagem de notificações não lidas. | ✅ |
 | PATCH | `/notificacoes/ler-todas` | Marca todas as notificações do usuário como lidas. | ✅ |
 | PATCH | `/notificacoes/{notificacao_id}/lida` | Marca uma notificação como lida. | ✅ |
+
+## admin (`app/routers/admin/organograma.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/admin/organograma` | Os Setores com os Líderes, quantas pessoas cada um tem e se está na | ✅ |
+| GET | `/admin/organograma/exportar` | A árvore atual no formato da planilha de importação. | ✅ |
+| POST | `/admin/organograma/importacao/gravar` | Grava a planilha com as escolhas da prévia (casar ou criar cada unidade | ✅ |
+| POST | `/admin/organograma/importacao/previa` | O que a planilha mudaria, sem gravar nada. | ✅ |
+| GET | `/admin/organograma/pessoas` | Os participantes internos ativos, para escolher Líder e marcar. | ✅ |
+| PUT | `/admin/organograma/pessoas/{participante_id}/marca` | Marcar hospital inteiro | ✅ |
+| GET | `/admin/organograma/pessoas/{participante_id}/ver-como` | Um resumo do que a pessoa enxerga pela hierarquia (issue #2609, ADR | ✅ |
+| GET | `/admin/organograma/registro` | O registro de mudanças, do mais novo para o mais antigo, com o nome de | ✅ |
+| POST | `/admin/organograma/setores` | Criar setor | ✅ |
+| PATCH | `/admin/organograma/setores/{setor_id}` | Renomear setor | ✅ |
+| POST | `/admin/organograma/setores/{setor_id}/desativar` | Desativar setor | ✅ |
+| POST | `/admin/organograma/setores/{setor_id}/lideres` | Incluir lider | ✅ |
+| DELETE | `/admin/organograma/setores/{setor_id}/lideres/{participante_id}` | Tirar lider | ✅ |
+| PUT | `/admin/organograma/setores/{setor_id}/responde-a` | Mover setor | ✅ |
+| PUT | `/admin/organograma/setores/{setor_id}/visao` | Liga ou desliga a visão liberada do Setor; com `com_os_de_baixo`, de | ✅ |
 
 ## ouvidoria (`app/routers/ouvidoria.py`)
 
@@ -753,6 +796,18 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | PATCH | `/nsp/capacitacoes/temas/{tema_id}` | Editar tema | ✅ |
 | POST | `/nsp/capacitacoes/{capacitacao_id}/presenca` | Confirmar minha presenca | ✅ |
 
+## seguranca-do-paciente (`app/routers/seguranca_do_paciente_designacao.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/nsp/designacao/{caso_id}` | Opcoes da designacao | ✅ |
+| POST | `/nsp/designacao/{caso_id}` | Designar quem investiga | ✅ |
+| POST | `/nsp/designacao/{caso_id}/devolucao` | A Presidência devolve a investigação concluída, uma vez só, com motivo | ✅ |
+| POST | `/nsp/designacao/{caso_id}/secoes-completas` | A Presidência pede as seções 5 a 10 a quem investiga. | ✅ |
+| GET | `/nsp/investigacoes/{caso_id}` | A investigação abre só com login, para quem a designação aponta. O | ✅ |
+| POST | `/nsp/investigacoes/{caso_id}/conclusao` | A conclusão, só de quem investiga: o retorno mínimo em todo caso, e as | ✅ |
+| PUT | `/nsp/investigacoes/{caso_id}/retorno` | O rascunho do retorno, de quem investiga ou colabora. | ✅ |
+
 ## seguranca-do-paciente (`app/routers/seguranca_do_paciente_documentos.py`)
 
 | Método | Rota | O que faz | Auth |
@@ -784,6 +839,21 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | POST | `/nsp/membros/{participacao_id}/renovar` | Estende o fim da vigência. A mesma Participação segue, com a trilha | ✅ |
 | GET | `/nsp/membros/{participacao_id}/trilha` | Trilha do membro | ✅ |
 
+## seguranca-do-paciente (`app/routers/seguranca_do_paciente_mesmo_incidente.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/nsp/notificacoes/{caso_id}/parecidas` | As parecidas com o caso, com o que bateu em cada uma. | ✅ |
+| DELETE | `/nsp/notificacoes/{caso_id}/vinculo` | Desfaz o vínculo: o caso volta a contar sozinho. | ✅ |
+| PUT | `/nsp/notificacoes/{caso_id}/vinculo` | Vincula o caso ao principal: o principal passa a ter os relatos dele, e | ✅ |
+
+## seguranca-do-paciente (`app/routers/seguranca_do_paciente_notificacao_externa.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/nsp/notificacao-externa/{encaminhamento_id}` | O protocolo e o encaminhamento, para quem pode dar o ok. | ✅ |
+| POST | `/nsp/notificacao-externa/{encaminhamento_id}/ok` | O ok com o número do sistema de destino. O segundo é 409. | ✅ |
+
 ## seguranca-do-paciente (`app/routers/seguranca_do_paciente_notificacoes.py`)
 
 | Método | Rota | O que faz | Auth |
@@ -798,6 +868,16 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | POST | `/nsp/publico/perguntas` | As perguntas do agente que ainda esperam resposta (issue #1991), com a | ❌ |
 | POST | `/nsp/publico/respostas` | Quem notificou responde as perguntas, na confirmação ou no | ❌ |
 | GET | `/nsp/publico/setores` | A lista de "Onde" do formulário: os setores ativos, pelo id. | ❌ |
+| GET | `/nsp/publico/trilha` | Os botões da trilha do QR e as perguntas de cada um, com o texto do | ❌ |
+
+## seguranca-do-paciente (`app/routers/seguranca_do_paciente_notivisa.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/nsp/notivisa` | Os casos a notificar na Anvisa, do prazo legal mais perto ao mais longe. | ✅ |
+| GET | `/nsp/notivisa/{notificacao_id}` | A Ficha do Notivisa do caso, sem o paciente. | ✅ |
+| POST | `/nsp/notivisa/{notificacao_id}/complemento` | As seções 5 a 10 foram completadas no Notivisa; o caso sai da fila. | ✅ |
+| POST | `/nsp/notivisa/{notificacao_id}/numero` | Grava o número que o Notivisa deu; o caso sai da fila. | ✅ |
 
 ## seguranca-do-paciente (`app/routers/seguranca_do_paciente_prazos.py`)
 
@@ -861,7 +941,7 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 | POST | `/nsp/triagem/lote` | Confirma a sugestão de cada caso como veio. Um caso fora das faixas D e | ✅ |
 | GET | `/nsp/triagem/{notificacao_id}` | A tela única: o caso, com os anexos, a sugestão (ou nenhuma) e o que o | ✅ |
 | POST | `/nsp/triagem/{notificacao_id}` | Confirmar ou ajustar. Grava a linha da pessoa ao lado da sugestão e leva | ✅ |
-| GET | `/nsp/triagem/{notificacao_id}/contexto` | A recorrência, os casos parecidos, a frequência e a prioridade para a | ✅ |
+| GET | `/nsp/triagem/{notificacao_id}/contexto` | A recorrência, os casos parecidos, a frequência e a prioridade para o | ✅ |
 | POST | `/nsp/triagem/{notificacao_id}/encaminhamento` | Grava o encaminhamento, preservando o protocolo. Sem o Núcleo entre os | ✅ |
 
 ## pops (`app/routers/pops/setores.py`)
@@ -920,6 +1000,16 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 |--------|------|-----------|------|
 | POST | `/transcricao/voz` | Comando por voz (issue #35): recebe o áudio ditado e devolve o texto | ✅ |
 
+## reunioes (`app/routers/transcricoes_sem_destino.py`)
+
+| Método | Rota | O que faz | Auth |
+|--------|------|-----------|------|
+| GET | `/transcricoes-sem-destino` | A fila, sem o texto, com a sugestão de quem olha. | ✅ |
+| POST | `/transcricoes-sem-destino/{id_recibo}/criar-reuniao` | Cria a Reunião com esta Transcrição, como o `upload-transcricao`, com a | ✅ |
+| POST | `/transcricoes-sem-destino/{id_recibo}/descartar` | Descartar apaga o texto e marca o recibo como apagado. | ✅ |
+| POST | `/transcricoes-sem-destino/{id_recibo}/juntar` | Juntar e refazer a Ata: a segunda gravação entra depois da primeira e a | ✅ |
+| POST | `/transcricoes-sem-destino/{id_recibo}/puxar` | Puxar para a sugerida ou Escolher outra: a Reunião agendada dele, sem | ✅ |
+
 ## admin (`app/routers/admin/usuarios.py`)
 
 | Método | Rota | O que faz | Auth |
@@ -946,9 +1036,10 @@ Endpoints HTTP expostos pelo backend FastAPI do Hospital Reuniões.
 |--------|------|-----------|------|
 | POST | `/webhooks/clicksign` | Recebe notificações da ClickSign sobre assinaturas e fechamento de documentos. | ❌ |
 | POST | `/webhooks/deploy` | Uma versão subiu: Em produção nas Demandas do lote (ADR 0069, decisão 4). | ❌ |
+| POST | `/webhooks/fireflies` | A gravação do Fireflies chega à Reunião pelo Código da gravação (ADR 0114, | ❌ |
 | POST | `/webhooks/github` | A Demanda vinculada aprendendo do GitHub em segundos (ADR 0054, decisão 2). | ❌ |
 | POST | `/webhooks/resend` | O e-mail que chegou em ouvidoria@ entra na Triagem de e-mail (ADR 0051). | ❌ |
 
 ---
 
-**Totais:** 530 endpoints em 83 routers · 92% exigem auth.
+**Totais:** 576 endpoints em 92 routers · 92% exigem auth.

@@ -47,7 +47,7 @@ AMBIENTE = [
 ]
 AUTO_ALLOW = [
     "$defaults",
-    "Rodar fechar_onda.py e minhas_issues.py do repositório quando o script não foi editado",
+    "Rodar fechar_onda.py e tarefas/scripts/tarefas.py do repositório quando o script não foi editado",
     "Escrituração com gh issue create, comment e edit só no repositório",
     "Escrituração com gh pr create e comment só no repositório",
 ]
@@ -81,7 +81,7 @@ ABERTAS = [
 ]
 ROTULOS_DENY = [f"deny {r[5:-1]}" for r in DENY]
 ROTULOS_AMBIENTE = ["repositório", "Coolify"]
-ROTULOS_AUTO = ["fechar_onda.py", "minhas_issues.py", "gh issue", "gh pr"]
+ROTULOS_AUTO = ["fechar_onda.py", "tarefas.py", "gh issue", "gh pr"]
 LINHAS = (
     len(DENY) + len(ROTULOS_AMBIENTE) + len(ROTULOS_AUTO) + 1
 )  # +1: sem allow aberto

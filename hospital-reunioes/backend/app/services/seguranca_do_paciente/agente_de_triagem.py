@@ -5,9 +5,11 @@ plano (`BackgroundTasks`, no executor da IA): quem notificou já recebeu o
 protocolo quando o modelo é chamado. O agente só sugere; quem decide é a
 Presidência, na tela de triagem.
 
-A instrução de sistema é o prompt do Anexo B seguido da base do Anexo A, os
-dois versionados em `app/prompts/` (a versão é a linha "Versão" de cada
-arquivo), com a marca de cache no fim. A notificação entra pseudonimizada, no
+A instrução de sistema é o prompt do Anexo B, a base do Anexo A e a tabela do
+formulário do Núcleo no Notivisa 2.21.6 (issue #2532), os três em
+`app/prompts/` (a versão é a linha "Versão" do prompt e da base; a tabela é
+o texto de `formulario_do_notivisa`, e o teste confere que o arquivo é ele),
+com a marca de cache no fim. A notificação entra pseudonimizada, no
 formato `<notificacao>` (`triagem_do_agente`).
 
 O que pode acontecer com a notificação:
@@ -47,6 +49,8 @@ logger = logging.getLogger(__name__)
 
 PROMPT = "nsp_agente_triagem"
 BASE = "nsp_base_de_conhecimento"
+TABELA_DO_NOTIVISA = "nsp_tabela_do_notivisa"
+TEXTOS = (PROMPT, BASE, TABELA_DO_NOTIVISA)
 
 TETO_DIARIO = 100
 FUNCAO_DA_COTA = "nsp_agente_reservar_chamada"
@@ -73,8 +77,13 @@ _O_QUE_A_REGRA_DIZ = {
         "evento adverso exige dano de leve a óbito"
     ),
     "faixa": (
-        "a faixa não corresponde: A para óbito ou evento da lista com situação sim, B grave, C moderado, "
-        "D leve ou incidente sem dano, E quase erro ou circunstância de risco"
+        "a faixa não corresponde: A para óbito ou evento da lista com situação sim ou possível, B grave, "
+        "C moderado, D leve ou incidente sem dano, E quase erro ou circunstância de risco"
+    ),
+    "notivisa": (
+        "o tipo, a sublista ou o destino estão fora da tabela do Notivisa: o tipo é um dos 22 com o nome exato, "
+        "cada pergunta é da sublista desse tipo e cada resposta é uma opção dela com o texto exato; medicamento, "
+        "infecção e transfusão vão ao destino externo sem tipo; o que não é do NSP vai com destino nenhum"
     ),
     "revisao": (
         "a revisão é campo a campo nas faixas A e B, em qualquer menção a morte e quando a situação "
@@ -93,9 +102,9 @@ def versao(nome: str) -> str:
 
 
 def instrucao_de_sistema() -> list[dict]:
-    """O prompt e a base, nessa ordem, com o cache no fim: os dois não mudam
-    entre uma notificação e outra."""
-    return agente_de_texto.instrucao((PROMPT, BASE), cache=True)
+    """O prompt, a base e a tabela do Notivisa, nessa ordem, com o cache no
+    fim: os três não mudam entre uma notificação e outra."""
+    return agente_de_texto.instrucao(TEXTOS, cache=True)
 
 
 @dataclass
@@ -130,7 +139,7 @@ def _perguntar_ao_agente_do_nucleo(modelo: str, mensagem: str):
     resposta inválida, e não como agente fora). O agente fora do ar sobe."""
     try:
         return agente_de_texto.pedir_json(
-            (PROMPT, BASE),
+            TEXTOS,
             mensagem,
             modelo=modelo,
             max_tokens=MAX_TOKENS,
@@ -239,7 +248,9 @@ def _linha_de_triagem(notificacao_id: str, triagem: Triagem, modelo: str) -> dic
         "assunto": sugestao["assunto"],
         "natureza": sugestao["natureza"],
         "grau_de_dano": sugestao["grau_de_dano"],
-        "categoria": sugestao["categoria"],
+        "notivisa_tipo": sugestao["notivisa"]["tipo"] or None,
+        "notivisa_sublista": sugestao["notivisa"]["sublista"],
+        "destino": sugestao["notivisa"]["destino"],
         "incidente": sugestao["incidente"],
         "evento_situacao": evento["situacao"],
         "evento_item": evento["item"] if evento["situacao"] != "nao" else None,
@@ -255,7 +266,10 @@ def _linha_de_triagem(notificacao_id: str, triagem: Triagem, modelo: str) -> dic
         "confianca": sugestao["confianca"],
         "motivo_da_confianca": sugestao["motivo_da_confianca"],
         "alertas": sugestao["alertas"],
-        "perguntas_ao_notificante": sugestao["perguntas_ao_notificante"],
+        # As perguntas vão a quem investiga (issue #2532): a lista de quem
+        # notificou fica vazia, e a página de acompanhamento não pergunta.
+        "perguntas_ao_notificante": [],
+        "perguntas_de_esclarecimento": sugestao["perguntas_de_esclarecimento"],
         "prompt_versao": versao(PROMPT),
         "base_versao": versao(BASE),
         "modelo": modelo,

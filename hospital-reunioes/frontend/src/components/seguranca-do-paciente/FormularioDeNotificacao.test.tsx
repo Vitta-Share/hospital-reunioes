@@ -15,6 +15,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FormularioDeNotificacao } from "./FormularioDeNotificacao";
+import { escolherNaTrilha, passarPelaTrilha, respostaDaTrilha, semPacienteEnvolvido } from "./trilhaDeTeste";
 
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
@@ -53,6 +54,8 @@ beforeEach(() => {
         corpo: init?.body ? JSON.parse(String(init.body)) : null,
         autorizacao: cabecalhos.get("Authorization"),
       });
+      const trilha = respostaDaTrilha(url);
+      if (trilha) return trilha;
       if (url === "/api/nsp/publico/setores") {
         if (falhasDosSetores > 0) {
           falhasDosSetores -= 1;
@@ -101,8 +104,11 @@ function camposVisiveis(): number {
   return formulario.querySelectorAll("input:not([type=hidden]), textarea, select, [role=combobox], [role=group]").length;
 }
 
-async function preencherAteAIdentificacao() {
+/** Na trilha (QR e endereço), a primeira tela são os botões, e o paciente vem com o relato. */
+async function preencherAteAIdentificacao(naTrilha = true) {
+  if (naTrilha) await passarPelaTrilha();
   escrever("O que aconteceu", "A bomba de infusão alarmou e ninguém ouviu.");
+  if (naTrilha) semPacienteEnvolvido();
   fireEvent.click(botao("Continuar"));
   await escolherSetor("UTI Adulto");
   escolher("Turno", "Noite");
@@ -112,12 +118,13 @@ async function preencherAteAIdentificacao() {
   fireEvent.click(botao("Continuar"));
 }
 
-describe("as quatro telas", () => {
+describe("as cinco telas da trilha", () => {
   it("cada tela tem a orientação no topo, o rodapé e no máximo 7 campos", async () => {
     render(<FormularioDeNotificacao porta="endereco" />);
 
     const telas = [
-      ["O que aconteceu", "Conte com as suas palavras. Você não precisa classificar nada."],
+      ["O que aconteceu", "Toque no que mais parece com o que aconteceu. Se não souber, toque em Não sei."],
+      ["Conte o que aconteceu", "Conte com as suas palavras. Você não precisa classificar nada."],
       ["Onde e quando", "Ajude o Núcleo a localizar o incidente."],
       ["O paciente foi atingido", "Diga até onde o incidente chegou."],
       ["Identificação", "Escolha se o Núcleo pode saber quem notificou."],
@@ -126,41 +133,57 @@ describe("as quatro telas", () => {
       expect(screen.getByRole("heading", { name: titulo })).toBeTruthy();
       expect(screen.getByText(orientacao)).toBeTruthy();
       expect(screen.getByText("Notificar não gera punição.")).toBeTruthy();
-      expect(screen.getByText(`Tela ${indice + 1} de 4`)).toBeTruthy();
+      expect(screen.getByText(`Tela ${indice + 1} de 5`)).toBeTruthy();
       if (indice === 0) {
-        expect(
-          screen.getByText(
-            "Não escreva o nome do paciente. Se precisar, informe o leito ou o número do atendimento."
-          )
-        ).toBeTruthy();
-        escrever("O que aconteceu", "A bomba de infusão alarmou e ninguém ouviu.");
+        await screen.findByRole("group", { name: "O que mais parece com o que aconteceu?" });
+        escolherNaTrilha("O que mais parece com o que aconteceu?", "Queda");
+        escolherNaTrilha("Tipo de queda", "Escorregar");
+        escolherNaTrilha("Queda envolvendo / local do incidente", "Banheiro");
       }
       if (indice === 1) {
-        await escolherSetor("UTI Adulto");
-        expect((screen.getByLabelText("Data") as HTMLInputElement).value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-        escolher("Turno", "Noite");
+        expect(
+          screen.getByText("Não escreva o nome do paciente no relato. Ele vai no campo próprio, logo abaixo.")
+        ).toBeTruthy();
+        escrever("O que aconteceu", "A bomba de infusão alarmou e ninguém ouviu.");
+        escolherNaTrilha("O incidente envolveu um paciente?", "Sim");
+        escrever("Leito", "12");
       }
       if (indice === 2) {
+        await escolherSetor("UTI Adulto");
+        expect((screen.getByLabelText("Data") as HTMLInputElement).value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      }
+      if (indice === 3) {
         escolher("O incidente chegou ao paciente?", "Chegou, com dano");
         escolher("Foi grave ou houve morte?", "Sim");
       }
       expect(camposVisiveis()).toBeGreaterThan(0);
       expect(camposVisiveis()).toBeLessThanOrEqual(7);
-      if (indice < 3) fireEvent.click(botao("Continuar"));
+      if (indice < 4) fireEvent.click(botao("Continuar"));
     }
   });
 
-  it("não segue sem o relato", () => {
+  it("não segue sem o relato nem sem dizer do paciente", async () => {
     render(<FormularioDeNotificacao porta="endereco" />);
+    await passarPelaTrilha();
 
     expect(botao("Continuar").disabled).toBe(true);
     escrever("O que aconteceu", "   ");
     expect(botao("Continuar").disabled).toBe(true);
+    escrever("O que aconteceu", "Queda no banheiro.");
+    expect(botao("Continuar").disabled).toBe(true);
+    escolherNaTrilha("O incidente envolveu um paciente?", "Sim");
+    expect(botao("Continuar").disabled).toBe(true);
+    escrever("Atendimento", "  ");
+    expect(botao("Continuar").disabled).toBe(true);
+    escrever("Atendimento", "A-1234");
+    expect(botao("Continuar").disabled).toBe(false);
   });
 
   it("a gravidade só é perguntada quando houve dano ou não sei", async () => {
     render(<FormularioDeNotificacao porta="endereco" />);
+    await passarPelaTrilha();
     escrever("O que aconteceu", "Queda no banheiro.");
+    semPacienteEnvolvido();
     fireEvent.click(botao("Continuar"));
     await escolherSetor("UTI Adulto");
     escolher("Turno", "Tarde");
@@ -233,7 +256,7 @@ describe("a origem vem da porta", () => {
         identificacao={{ nome: "Pessoa de Teste", contato: "pessoa@hsm.test" }}
       />
     );
-    await preencherAteAIdentificacao();
+    await preencherAteAIdentificacao(false);
 
     expect(screen.getByText(/Pessoa de Teste/)).toBeTruthy();
     expect(screen.getByText(/pessoa@hsm\.test/)).toBeTruthy();
@@ -270,7 +293,7 @@ describe("a recusa do servidor", () => {
   it("pelo módulo, a recusa não fala da rede nem de um minuto", async () => {
     respostaDoEnvio = { status: 429, corpo: { error: "Rate limit exceeded" } };
     render(<FormularioDeNotificacao porta="modulo" identificacao={{ nome: "Pessoa de Teste", contato: "p@hsm.test" }} />);
-    await preencherAteAIdentificacao();
+    await preencherAteAIdentificacao(false);
     fireEvent.click(botao("Enviar notificação"));
 
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
@@ -285,7 +308,9 @@ describe("a lista de setores", () => {
   it("se não carrega, a tela avisa e deixa tentar de novo, sem perder o relato", async () => {
     falhasDosSetores = 1;
     render(<FormularioDeNotificacao porta="endereco" />);
+    await passarPelaTrilha();
     escrever("O que aconteceu", "A bomba de infusão alarmou e ninguém ouviu.");
+    semPacienteEnvolvido();
     fireEvent.click(botao("Continuar"));
 
     await waitFor(() =>
@@ -313,12 +338,146 @@ describe("a lista de setores", () => {
         throw new TypeError("Failed to fetch");
       })
     );
-    render(<FormularioDeNotificacao porta="qr" />);
+    // O botão do módulo não carrega a trilha: a primeira tela é o relato.
+    render(<FormularioDeNotificacao porta="modulo" />);
     escrever("O que aconteceu", "Queda no banheiro.");
     fireEvent.click(botao("Continuar"));
 
     await waitFor(() =>
       expect(screen.getByRole("alert").textContent).toMatch(/Não foi possível carregar a lista de setores/)
     );
+  });
+});
+
+describe("a trilha do QR (issue #2530)", () => {
+  const BOTOES = "O que mais parece com o que aconteceu?";
+
+  it("mostra os botões e, em cada um, só as perguntas dele, com Não sei", async () => {
+    render(<FormularioDeNotificacao porta="qr" />);
+    await screen.findByRole("group", { name: BOTOES });
+
+    expect(screen.queryByRole("group", { name: "Tipo de queda" })).toBeNull();
+    escolherNaTrilha(BOTOES, "Queda");
+    const tipo = screen.getByRole("group", { name: "Tipo de queda" });
+    expect(within(tipo).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Desmaio",
+      "Escorregar",
+      "Perda do equilíbrio",
+      "Tropeçar",
+      "Não sei",
+    ]);
+    expect(screen.getByRole("group", { name: "Queda envolvendo / local do incidente" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Problema ocorrido (opcional)" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Qual foi o mecanismo do acidente?" })).toBeNull();
+
+    escolherNaTrilha(BOTOES, "Choque, queimadura ou corte");
+    expect(screen.queryByRole("group", { name: "Tipo de queda" })).toBeNull();
+    escolherNaTrilha("Qual foi o mecanismo do acidente?", "Mecanismo de lesão por eletricidade");
+    expect(screen.getByRole("group", { name: "Detalhe de: Mecanismo de lesão por eletricidade" })).toBeTruthy();
+
+    escolherNaTrilha(BOTOES, /^Medicamento/);
+    expect(screen.getAllByRole("group")).toHaveLength(1);
+    expect(botao("Continuar").disabled).toBe(false);
+  });
+
+  it("não segue sem responder as perguntas obrigatórias do botão, e Não sei conta", async () => {
+    render(<FormularioDeNotificacao porta="qr" />);
+    await screen.findByRole("group", { name: BOTOES });
+
+    expect(botao("Continuar").disabled).toBe(true);
+    escolherNaTrilha(BOTOES, "Queda");
+    escolherNaTrilha("Tipo de queda", "Não sei");
+    expect(botao("Continuar").disabled).toBe(true);
+    escolherNaTrilha("Queda envolvendo / local do incidente", "Não sei");
+    expect(botao("Continuar").disabled).toBe(false);
+  });
+
+  it("o envio leva o botão, as respostas, o paciente, o que foi feito, e a data, o plantão e a hora de agora", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 9, 14, 25) });
+    try {
+      render(<FormularioDeNotificacao porta="qr" />);
+      await passarPelaTrilha();
+      escrever("O que aconteceu", "Escorregou no banheiro.");
+      escolherNaTrilha("O incidente envolveu um paciente?", "Sim");
+      escrever("Nome do paciente", "Paciente Ficticio");
+      fireEvent.click(botao("Continuar"));
+      await escolherSetor("UTI Adulto");
+      expect((screen.getByLabelText("Data") as HTMLInputElement).value).toBe("2026-12-09");
+      const turno = within(screen.getByRole("group", { name: "Turno" }));
+      expect(turno.getByRole("button", { name: "Tarde" }).getAttribute("aria-pressed")).toBe("true");
+      expect((screen.getByLabelText(/Hora aproximada/) as HTMLInputElement).value).toBe("14:25");
+      fireEvent.click(botao("Continuar"));
+      escolher("O incidente chegou ao paciente?", "Não chegou");
+      escrever("O que foi feito na hora (opcional)", "Chamamos o plantonista.");
+      fireEvent.click(botao("Continuar"));
+      fireEvent.click(botao("Sem me identificar"));
+      fireEvent.click(botao("Enviar notificação"));
+      await waitFor(() => expect(chamadas.some((c) => c.metodo === "POST")).toBe(true));
+    } finally {
+      vi.useRealTimers();
+    }
+
+    const envio = chamadas.find((c) => c.metodo === "POST");
+    expect(envio?.corpo).toMatchObject({
+      origem: "qr",
+      botao: "queda",
+      respostas: { "Tipo de queda": ["Escorregar"], "Queda envolvendo / local do incidente": ["Banheiro"] },
+      envolveu_paciente: true,
+      paciente: { nome: "Paciente Ficticio", leito: null, atendimento: null },
+      leito_ou_atendimento: null,
+      data_ocorrencia: "2026-12-09",
+      turno: "tarde",
+      hora_aproximada: "14:25",
+      feito_na_hora: "Chamamos o plantonista.",
+    });
+    expect(String(envio?.corpo?.relato)).not.toContain("Paciente Ficticio");
+  });
+
+  it("a opção never event mostra o aviso das 72 horas antes do envio", async () => {
+    render(<FormularioDeNotificacao porta="qr" />);
+    await screen.findByRole("group", { name: BOTOES });
+    escolherNaTrilha(BOTOES, "Queda");
+    escolherNaTrilha("Tipo de queda", "Escorregar");
+    escolherNaTrilha("Queda envolvendo / local do incidente", "Banheiro");
+    escolherNaTrilha(
+      "Problema ocorrido (opcional)",
+      "Óbito associado à queda do paciente durante prestação de cuidados / atendimento (Never event)"
+    );
+    fireEvent.click(botao("Continuar"));
+    escrever("O que aconteceu", "Queda com óbito.");
+    semPacienteEnvolvido();
+    fireEvent.click(botao("Continuar"));
+    await escolherSetor("UTI Adulto");
+    fireEvent.click(botao("Continuar"));
+    escolher("O incidente chegou ao paciente?", "Chegou, com dano");
+    escolher("Foi grave ou houve morte?", "Sim");
+    fireEvent.click(botao("Continuar"));
+
+    expect(screen.getByText(/O Núcleo tem 72 horas para notificar/)).toBeTruthy();
+    expect(chamadas.some((c) => c.metodo === "POST")).toBe(false);
+  });
+
+  it("a opção never event de dentro da sublista também mostra o aviso, e sem never event não há aviso", async () => {
+    render(<FormularioDeNotificacao porta="qr" />);
+    await screen.findByRole("group", { name: BOTOES });
+    escolherNaTrilha(BOTOES, "Choque, queimadura ou corte");
+    escolherNaTrilha("Qual foi o mecanismo do acidente?", "Mecanismo de lesão por eletricidade");
+    fireEvent.click(botao("Continuar"));
+    escrever("O que aconteceu", "Choque no desfibrilador.");
+    semPacienteEnvolvido();
+    fireEvent.click(botao("Continuar"));
+    await escolherSetor("UTI Adulto");
+    fireEvent.click(botao("Continuar"));
+    escolher("O incidente chegou ao paciente?", "Não chegou");
+    fireEvent.click(botao("Continuar"));
+    expect(screen.queryByText(/72 horas/)).toBeNull();
+
+    for (let i = 0; i < 4; i++) fireEvent.click(botao("Voltar"));
+    escolherNaTrilha(
+      "Detalhe de: Mecanismo de lesão por eletricidade",
+      "Óbito ou lesão grave de paciente associados a choque elétrico (Never event)"
+    );
+    for (let i = 0; i < 4; i++) fireEvent.click(botao("Continuar"));
+    expect(screen.getByText(/O Núcleo tem 72 horas para notificar/)).toBeTruthy();
   });
 });

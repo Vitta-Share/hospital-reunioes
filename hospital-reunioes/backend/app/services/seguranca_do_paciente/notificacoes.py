@@ -60,6 +60,9 @@ _CAMPOS_DO_RELATO = (
     "grave_ou_morte",
     "percebido_ou_reclamacao",
 )
+# Os campos que só a trilha do QR traz (issue #2530): entram na linha só
+# quando o envio os tem, e as outras portas seguem gravando o que gravavam.
+_CAMPOS_DA_TRILHA = ("envolveu_paciente", "notivisa_tipo", "notivisa_sublista", "feito_na_hora")
 
 
 def registrar(
@@ -79,6 +82,7 @@ def registrar(
     if origem not in ORIGENS:
         raise ValueError(f"Origem desconhecida: {origem!r}")
     linha: dict[str, Any] = {campo: relato.get(campo) for campo in _CAMPOS_DO_RELATO}
+    linha.update({campo: relato[campo] for campo in _CAMPOS_DA_TRILHA if campo in relato})
     linha["origem"] = origem
     linha["anonimo"] = anonimo
     codigo: str | None = None
@@ -98,6 +102,19 @@ def registrar(
     if codigo:
         recibo["codigo_acompanhamento"] = codigo
     return recibo
+
+
+def gravar_paciente(supabase, notificacao_id: str, paciente: dict[str, Any]) -> None:
+    """O Paciente da notificação no campo próprio (ADR 0119, decisão 2),
+    fora do relato, também na anônima."""
+    supabase.table("nsp_pacientes_da_notificacao").insert(
+        {
+            "notificacao_id": notificacao_id,
+            "nome": paciente.get("nome"),
+            "leito": paciente.get("leito"),
+            "atendimento": paciente.get("atendimento"),
+        }
+    ).execute()
 
 
 ORIGEM_OUVIDORIA = "ouvidoria"

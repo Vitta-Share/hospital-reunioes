@@ -39,6 +39,7 @@ import {
   Target,
   MessageSquare,
   ArrowRightLeft,
+  MapPin,
 } from "lucide-react";
 import ChatCorrecao from "@/components/reunioes/ChatCorrecao";
 import AtaEnxutaView from "@/components/reunioes/AtaEnxutaView";
@@ -46,6 +47,7 @@ import { Section } from "@/components/ui/Section";
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import { SignatariosCard } from "@/components/reunioes/SignatariosCard";
 import TrocarFacilitadorModal from "@/components/reunioes/TrocarFacilitadorModal";
+import { GravarNoFireflies } from "@/components/reunioes/GravarNoFireflies";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { isSecretaria, isSuperAdmin } from "@/lib/auth";
 import { copiaDaRecorrencia, falhaDaRecorrencia } from "@/lib/reunioes/copiaDaRecorrencia";
@@ -140,6 +142,10 @@ interface Reuniao {
   objetivo: string | null;
   // A Recorrência leva o setor para as cópias (issue #1861).
   setor?: string | null;
+  // Onde a reunião acontece (issue #2458); a antiga não tem.
+  local?: string | null;
+  // Código da gravação (issue #2597): sorteado quando a Reunião nasce agendada; a antiga não tem.
+  codigo_gravacao?: string | null;
   status_ata: StatusAta;
   total_acoes: number;
   acoes_concluidas: number;
@@ -1531,6 +1537,9 @@ export default function ReuniaoDetailPage() {
               </div>
             </div>
 
+            {/* Gravar no Fireflies: o Código da gravação para o título (issue #2597) */}
+            {reuniao.codigo_gravacao && <GravarNoFireflies codigo={reuniao.codigo_gravacao} />}
+
             {/* Anexar Transcrição — secretária não tem acesso ao pipeline de ata (backend 403) */}
             {!hideAtaSections && (
               <div className="bg-white rounded-2xl border border-border shadow-premium">
@@ -1632,6 +1641,12 @@ export default function ReuniaoDetailPage() {
                   <span className="text-slate-500">Tipo</span>
                   <span className="font-medium text-slate-800">{reuniao.tipo ?? "-"}</span>
                 </div>
+                {reuniao.local && (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-slate-500">Local</span>
+                    <span className="font-medium text-slate-800">{reuniao.local}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-500">Participantes</span>
                   <span className="font-medium text-slate-800">{reuniao.participantes_programada?.length ?? 0}</span>
@@ -1947,6 +1962,7 @@ export default function ReuniaoDetailPage() {
             icon: Clock,
           },
           { label: "Tipo", value: reuniao.tipo ?? "-", icon: FileText },
+          ...(reuniao.local ? [{ label: "Local", value: reuniao.local, icon: MapPin }] : []),
           ...(hideAtaSections
             ? []
             : [{ label: "Ações", value: `${reuniao.total_acoes} total`, icon: ListChecks }]),

@@ -124,6 +124,52 @@ A ata de deliberação registra a decisão do Comitê e o fundamento dela. Ela n
 
 No rito Completo, a lista de conferência da reunião tem quatro itens: transcrição anexada e ata assinada pelos três, que o aplicativo marca sozinho, e as duas declarações da coordenação, "Apaguei a gravação de áudio da plataforma de gravação" e "Apaguei os arquivos do computador e do celular", com quem marcou e quando. "CONCLUIR REUNIÃO" só libera com os quatro. Ao concluir a reunião, a transcrição é eliminada do banco e do bucket, e a eliminação fica na trilha do caso. Fica a ata assinada. O áudio da reunião não é anexado em nenhum momento: o botão da transcrição recusa arquivo de áudio.
 
+## O Código da gravação
+
+Cada depoimento e cada reunião do Comitê (rito Completo) têm o próprio Código da gravação: a letra C, hífen e cinco números, como C-48272. O último número confere os outros, e o código é sorteado: ele não tem relação com o protocolo do caso e não conta casos nem depoimentos. Nenhum código C repete outro código C nem os códigos R e N das Reuniões e do Núcleo.
+
+- O depoimento ganha o código quando nasce, e a reunião do Comitê quando o caso fica no rito Completo. Os depoimentos e as reuniões que estavam em aberto ganharam o código na mudança.
+- O código aparece só no cartão do depoimento e na tela da reunião do Comitê, com o botão "Copiar código", para quem abre o caso. Ele nunca vai por e-mail.
+- O código do depoimento vale até "CONCLUIR DEPOIMENTO", e o da reunião até "CONCLUIR REUNIÃO". Depois disso ele some da tela e não leva mais nenhuma gravação ao caso.
+- Quem grava no Fireflies digita o código no título da gravação. O título leva só o código.
+
+### O depoimento gravado no Fireflies
+
+O áudio e a transcrição do depoimento gravado no Fireflies entram sozinhos no cartão, cifrados, minutos depois de a gravação terminar, quando o título traz o código de um depoimento em aberto. Ninguém baixa o áudio no computador nem no celular.
+
+- O aplicativo apaga a gravação no Fireflies depois de guardar os dois arquivos e marca sozinho o item "Apaguei a gravação de áudio da plataforma de gravação", com a hora em que apagou. "Apaguei os arquivos do computador e do celular" continua sendo declaração de quem conduziu, porque o aplicativo do Fireflies no celular pode guardar uma cópia.
+- A trilha do caso registra a chegada e o apagar com o autor "Fireflies (sistema)". Os arquivos que chegaram só abrem para quem abre o caso, como os anexados à mão.
+- Quem pôs a pessoa a ouvir recebe uma linha em MINHA VEZ, "Abrir os arquivos do depoimento que chegou", e o e-mail de sempre ("Há uma tarefa no Canal de Conduta."), que não diz o que chegou. A linha sai quando a pessoa marca "Abri os arquivos na aplicação e estão corretos".
+- Uma segunda gravação com o mesmo código entra como mais uma versão da transcrição e do áudio. A anterior fica.
+- Com o áudio acima de 300 MB, entra só a transcrição, a gravação continua no Fireflies e a linha em MINHA VEZ pede "Anexar o áudio do depoimento" à mão.
+- Os downloads do Comitê passam um de cada vez.
+- A gravação com código C nunca vira Ata das Reuniões. Quando o código não é de nenhum depoimento em aberto nem de uma reunião do Comitê em aberto, ela vai para a fila Gravações do Comitê sem destino.
+- Tudo isso só vale com a chave do Comitê no Fireflies ligada. Desligada, toda gravação com código C vai para a fila Gravações do Comitê sem destino só com o texto, a gravação continua no Fireflies e o áudio continua sendo anexado à mão.
+
+### A fila Gravações do Comitê sem destino
+
+A gravação com código C digitado errado espera numa fila que só o Comitê vê, em "FILA DO COMITÊ", na tela MINHA VEZ. O texto e o áudio ficam cifrados no aplicativo e a gravação sai do Fireflies. O título não fica guardado.
+
+- A fila mostra só a data, a hora e a duração de cada gravação, sem o título.
+- Só vê a fila quem tem depoimento em aberto ou reunião do Comitê em aberto num caso que abre. Para os outros, o aplicativo nega.
+- "PUXAR" leva a gravação para um depoimento em aberto ou para a reunião do Comitê de um desses casos, como a chegada pelo código: os arquivos com o autor "Fireflies (sistema)", o item "Apaguei a gravação de áudio da plataforma de gravação" marcado com a hora em que o aplicativo apagou e a linha em MINHA VEZ de quem conduz. A reunião recebe só o texto.
+- O que ninguém puxa é apagado com 15 dias. Do sétimo dia em diante, MINHA VEZ avisa quantas gravações esperam na fila, sem dizer de quem.
+
+### BUSCAR NA FILA
+
+O depoimento gravado sem código nenhum cai na fila Transcrições sem destino, das Reuniões. O cartão do depoimento tem "BUSCAR NA FILA", que lista essa fila com a data, a hora e a duração, sem o título, para quem conduz puxar de lá. A transcrição entra no cartão e, como aquela fila não guarda áudio, o item do áudio fica "Não se aplica", com o motivo "A gravação chegou sem código."
+
+### A reunião do Comitê gravada no Fireflies
+
+A transcrição da reunião do Comitê gravada no Fireflies entra sozinha na etapa Voto, cifrada, quando o título traz o código da reunião e ela ainda não foi concluída. Entra só o texto: o áudio da reunião nunca é pedido ao Fireflies nem entra no aplicativo.
+
+- O aplicativo apaga a gravação no Fireflies depois de guardar o texto e marca sozinho o item "Apaguei a gravação de áudio da plataforma de gravação" da reunião, com a hora em que apagou. "Apaguei os arquivos do computador e do celular" continua sendo declaração da coordenação.
+- A trilha do caso registra a chegada e o apagar com o autor "Fireflies (sistema)".
+- Nada nasce sozinho: a ata de deliberação continua no "GERAR ATA" da coordenação, que precisa dos três votos registrados, e o termo de declaração continua no "REDIGIR TERMO".
+- A coordenação recebe uma linha em MINHA VEZ, "Gerar a ata com a transcrição da reunião que chegou", e o e-mail de sempre ("Há uma tarefa no Canal de Conduta."), que não diz o que chegou. A linha sai quando a ata é gerada.
+- Uma segunda gravação com o mesmo código entra como mais uma versão da transcrição. A transcrição continua eliminada ao concluir a reunião.
+- Fora da etapa Voto, no rito Rápido ou com a reunião concluída, a gravação fica "do Comitê, sem destino".
+
 ## A trilha do caso e o Dossiê
 
 A área "Trilha do caso" da tela do caso mostra tudo o que foi feito e assinado nele, numa linha do tempo:

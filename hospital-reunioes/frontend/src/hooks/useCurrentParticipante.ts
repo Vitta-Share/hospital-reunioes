@@ -38,10 +38,15 @@ export interface CurrentParticipante {
   // A tela Membros do Comitê de Conduta (issues #1822 e #2318): quem está no
   // Comitê hoje ou é da diretoria executiva. Calculado no servidor.
   ve_membros_do_comite?: boolean;
+  // A Minha equipe (issue #2610, ADR 0126): quem lidera Setor com a visão
+  // liberada. Calculado no servidor; a rota decide de novo.
+  ve_minha_equipe?: boolean;
   // O perfil nominal do Canal de Conduta (ADR 0097, decisão 3; issue #1835):
   // o Presidente e a diretoria executiva leem a Recomendação do Comitê, e a
   // diretoria executiva nomeia os membros (issue #2318).
   perfil_conduta?: "presidente" | "diretoria_executiva" | null;
+  // A tela Setor das pessoas do DP/RH (issue #2612). Calculado no servidor.
+  preenche_setores?: boolean;
 }
 
 interface State {

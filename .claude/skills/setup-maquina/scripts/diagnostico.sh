@@ -119,7 +119,7 @@ DENY
 environment|repositório|vitta-share/hospital-reunioes
 environment|Coolify|coolify
 allow|fechar_onda.py|fechar_onda.py
-allow|minhas_issues.py|minhas_issues.py
+allow|tarefas.py|tarefas/scripts/tarefas.py
 allow|gh issue|gh issue
 allow|gh pr|gh pr
 AUTO

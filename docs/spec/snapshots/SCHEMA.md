@@ -1,6 +1,6 @@
 # SCHEMA.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-07T18:12+0000 -->
+<!-- last_update: 2026-12-11T00:44+0000 -->
 
 Diagrama relacional do Hospital Reuniões. Renderiza nativo no GitHub.
 
@@ -111,9 +111,12 @@ erDiagram
     nsp_documentos_envios ||--o{ nsp_documentos_signatarios : "envio_id"
     nsp_encaminhamentos ||--o{ nsp_recebimentos : "encaminhamento_id"
     nsp_eventos_que_nunca_deveriam_ocorrer ||--o{ nsp_triagens : "evento_item"
+    nsp_notificacoes ||--o{ nsp_designacoes : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_encaminhamentos : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_esclarecimentos : "notificacao_id"
+    nsp_notificacoes ||--o{ nsp_investigacoes : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_notificacao_anexos : "notificacao_id"
+    nsp_notificacoes ||--o{ nsp_notificacoes : "caso_principal_id"
     nsp_notificacoes ||--o{ nsp_notificacoes_externas : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_notificacoes_trilha : "notificacao_id"
     nsp_notificacoes ||--o{ nsp_pacientes_da_notificacao : "notificacao_id"
@@ -211,12 +214,21 @@ erDiagram
     participantes ||--o{ nsp_convocados : "convocado_por"
     participantes ||--o{ nsp_convocados : "participante_id"
     participantes ||--o{ nsp_cortes_de_frequencia : "atualizado_por"
+    participantes ||--o{ nsp_designacoes : "autor_id"
+    participantes ||--o{ nsp_designacoes : "colaborador_id"
+    participantes ||--o{ nsp_designacoes : "investigador_id"
     participantes ||--o{ nsp_documentos : "publicado_por"
     participantes ||--o{ nsp_documentos_envios : "autor_id"
     participantes ||--o{ nsp_documentos_signatarios : "participante_id"
     participantes ||--o{ nsp_encaminhamentos : "autor_id"
+    participantes ||--o{ nsp_investigacoes : "concluida_por"
+    participantes ||--o{ nsp_investigacoes : "revisao"
+    participantes ||--o{ nsp_investigacoes : "secoes_completas_pedidas_por"
     participantes ||--o{ nsp_notificacoes : "editado_por"
     participantes ||--o{ nsp_notificacoes : "notificante_id"
+    participantes ||--o{ nsp_notificacoes : "vinculado_por"
+    participantes ||--o{ nsp_notificacoes_externas : "complemento_pendente"
+    participantes ||--o{ nsp_notificacoes_externas : "enviada_por"
     participantes ||--o{ nsp_notificacoes_trilha : "autor_id"
     participantes ||--o{ nsp_pautas : "editada_por"
     participantes ||--o{ nsp_recalibracoes : "decidido_por"
@@ -224,6 +236,7 @@ erDiagram
     participantes ||--o{ nsp_tabela_de_prazos : "atualizado_por"
     participantes ||--o{ nsp_tabela_de_prazos_historico : "alterado_por"
     participantes ||--o{ nsp_triagens : "autor_id"
+    participantes ||--o{ organograma_registro : "autor_id"
     participantes ||--o{ ouvidoria_acessos : "ator_id"
     participantes ||--o{ ouvidoria_anexos : "enviado_por"
     participantes ||--o{ ouvidoria_avaliacoes : "revisada_por"
@@ -255,6 +268,8 @@ erDiagram
     participantes ||--o{ reunioes : "facilitador_id"
     participantes ||--o{ reunioes : "nome_arquivo_original"
     participantes ||--o{ rotinas : "responsavel_id"
+    participantes ||--o{ setor_lideres : "created_by"
+    participantes ||--o{ setor_lideres : "participante_id"
     participantes ||--o{ tecnologia_anexos : "anexado_por"
     participantes ||--o{ tecnologia_checks_do_pedido : "em_nome_de"
     participantes ||--o{ tecnologia_checks_do_pedido : "por"
@@ -288,6 +303,7 @@ erDiagram
     pops_versoes ||--o{ pops_devolucoes : "versao_id"
     pops_versoes ||--o{ pops_materiais_referencia : "versao_id"
     reunioes ||--o{ definicoes_processo : "id_reuniao"
+    reunioes ||--o{ gravacoes_do_fireflies : "id_reuniao"
     reunioes ||--o{ nsp_convocados : "id_reuniao"
     reunioes ||--o{ nsp_documentos : "reuniao_id"
     reunioes ||--o{ nsp_pautas : "id_reuniao"
@@ -325,7 +341,7 @@ erDiagram
         TEXT setor
         user_role role
         BOOLEAN ativo
-        _ mais_colunas "+18"
+        _ mais_colunas "+20"
     }
     reunioes {
         VARCHAR id_reuniao PK
@@ -336,7 +352,7 @@ erDiagram
         TEXT tipo
         VARCHAR facilitador_id FK
         TEXT setor
-        _ mais_colunas "+33"
+        _ mais_colunas "+35"
     }
     reuniao_participantes {
         UUID id PK
@@ -1383,7 +1399,7 @@ erDiagram
         TEXT estado
         TEXT relato
         TEXT leito_ou_atendimento
-        _ mais_colunas "+23"
+        _ mais_colunas "+27"
     }
     nsp_notificacoes_trilha {
         UUID id PK
@@ -1404,7 +1420,7 @@ erDiagram
         TEXT categoria
         TIMESTAMPTZ recebido_em
         DATE prazo_em
-        _ mais_colunas "+12"
+        _ mais_colunas "+13"
     }
     conduta_atribuicoes {
         UUID id PK
@@ -1526,7 +1542,7 @@ erDiagram
         TEXT natureza
         TEXT grau_de_dano
         TEXT categoria FK
-        _ mais_colunas "+25"
+        _ mais_colunas "+29"
     }
     nsp_agente_cota {
         DATE dia PK
@@ -1580,7 +1596,7 @@ erDiagram
         VARCHAR criado_por FK
         TIMESTAMPTZ criado_em
         TIMESTAMPTZ sem_gravacao_em
-        _ mais_colunas "+6"
+        _ mais_colunas "+8"
     }
     conduta_depoimento_arquivos {
         UUID id PK
@@ -1716,6 +1732,9 @@ erDiagram
         TIMESTAMPTZ prazo_legal
         TEXT estado
         TIMESTAMPTZ criado_em
+        TEXT numero_notivisa
+        TIMESTAMPTZ enviada_em
+        _ mais_colunas "+2"
     }
     nsp_encaminhamentos {
         UUID id PK
@@ -1961,6 +1980,65 @@ erDiagram
         TIMESTAMPTZ atualizado_em
         DATE nascimento
     }
+    setor_lideres {
+        UUID setor_id FK
+        VARCHAR participante_id FK
+        TIMESTAMPTZ created_at
+        VARCHAR created_by FK
+    }
+    organograma_registro {
+        BIGINT id PK
+        VARCHAR autor_id FK
+        TIMESTAMPTZ created_at
+        TEXT tipo
+        TEXT alvo
+        JSONB antes
+        JSONB depois
+    }
+    gravacoes_do_fireflies {
+        BIGINT id PK
+        TEXT meeting_id
+        TEXT estado
+        VARCHAR id_reuniao FK
+        BOOLEAN apagar_pendente
+        TIMESTAMPTZ apagada_no_fireflies_em
+        TEXT titulo
+        TEXT texto
+        _ mais_colunas "+6"
+    }
+    nsp_designacoes {
+        UUID id PK
+        UUID notificacao_id FK
+        VARCHAR investigador_id FK
+        VARCHAR colaborador_id FK
+        TEXT faixa
+        VARCHAR citados
+        VARCHAR autor_id FK
+        SMALLINT degrau_cobrado
+        _ mais_colunas "+3"
+    }
+    nsp_investigacoes {
+        UUID notificacao_id PK
+        JSONB roteiro
+        TIMESTAMPTZ roteiro_em
+        TEXT roteiro_modelo
+        TEXT roteiro_prompt_versao
+        JSONB retorno
+        TIMESTAMPTZ secoes_completas_pedidas_em
+        VARCHAR secoes_completas_pedidas_por FK
+        _ mais_colunas "+5"
+    }
+    conduta_gravacoes_sem_destino {
+        UUID id PK
+        TEXT meeting_id
+        DATE data
+        TIME hora
+        NUMERIC duracao_minutos
+        TEXT transcricao_path
+        TEXT audio_path
+        TIMESTAMPTZ apagada_no_fireflies_em
+        _ mais_colunas "+2"
+    }
 ```
 
 ## Indexes principais
@@ -1998,6 +2076,7 @@ erDiagram
 | `reunioes` | `idx_reunioes_reagendada_de` | `reagendada_de` | `153_nsp_presenca_e_quorum.sql` |
 | `reunioes` | `idx_reunioes_setor_id` | `setor_id` | `168_reunioes_setor_obrigatorio.sql` |
 | `reunioes` | `uq_reunioes_nsp_caso` | `nsp_caso_id` | `218_nsp_reuniao_de_analise_e_avisos_da_confirmacao.sql` |
+| `reunioes` | `uq_reunioes_codigo_gravacao` | `codigo_gravacao` | `251_reunioes_codigo_da_gravacao.sql` |
 | `reuniao_participantes` | `idx_reuniao_part_reuniao` | `id_reuniao` | `002_create_reunioes.sql` |
 | `reuniao_participantes` | `idx_reuniao_part_participante` | `participante_id` | `002_create_reunioes.sql` |
 | `pendencias` | `idx_pendencias_reuniao` | `id_reuniao` | `003_create_pendencias.sql` |
@@ -2177,6 +2256,9 @@ erDiagram
 | `nsp_notificacoes` | `idx_nsp_notificacoes_notificante` | `notificante_id` | `174_nsp_notificacao_de_incidente.sql` |
 | `nsp_notificacoes` | `idx_nsp_notificacoes_editado_por` | `editado_por` | `174_nsp_notificacao_de_incidente.sql` |
 | `nsp_notificacoes` | `uq_nsp_notificacoes_manifestacao` | `manifestacao_id` | `183_nsp_caso_vindo_da_ouvidoria.sql` |
+| `nsp_notificacoes` | `nsp_notificacoes_caso_principal_idx` | `caso_principal_id` | `257_nsp_mesmo_incidente.sql` |
+| `nsp_notificacoes` | `nsp_notificacoes_data_ocorrencia_idx` | `data_ocorrencia` | `257_nsp_mesmo_incidente.sql` |
+| `nsp_notificacoes` | `nsp_notificacoes_vinculado_por_idx` | `vinculado_por` | `257_nsp_mesmo_incidente.sql` |
 | `nsp_notificacoes_trilha` | `idx_nsp_notificacoes_trilha_notificacao` | `notificacao_id, ocorrido_em DESC` | `174_nsp_notificacao_de_incidente.sql` |
 | `nsp_notificacoes_trilha` | `idx_nsp_notificacoes_trilha_autor` | `autor_id` | `174_nsp_notificacao_de_incidente.sql` |
 | `conduta_casos` | `idx_conduta_casos_rota_etapa` | `rota, etapa, recebido_em DESC` | `175_conduta_fundacao.sql` |
@@ -2194,6 +2276,7 @@ erDiagram
 | `conduta_casos` | `idx_conduta_casos_papel_lacrado_por` | `papel_lacrado_por` | `242_conduta_papel_guarda_e_eliminacao.sql` |
 | `conduta_casos` | `idx_conduta_casos_congelado_por` | `congelado_por` | `242_conduta_papel_guarda_e_eliminacao.sql` |
 | `conduta_casos` | `idx_conduta_casos_em_guarda` | `encerrado_em` | `242_conduta_papel_guarda_e_eliminacao.sql` |
+| `conduta_casos` | `uq_conduta_casos_reuniao_codigo_gravacao` | `reuniao_codigo_gravacao` | `255_conduta_codigo_da_gravacao.sql` |
 | `conduta_atribuicoes` | `idx_conduta_atribuicoes_pessoa` | `participante_id, caso_id` | `175_conduta_fundacao.sql` |
 | `conduta_atribuicoes` | `idx_conduta_atribuicoes_caso` | `caso_id` | `175_conduta_fundacao.sql` |
 | `conduta_atribuicoes` | `idx_conduta_atribuicoes_substitui` | `substitui_id` | `191_conduta_impedimento_e_citado.sql` |
@@ -2230,6 +2313,7 @@ erDiagram
 | `conduta_depoimentos` | `idx_conduta_depoimentos_criado_por` | `criado_por` | `193_conduta_depoimentos.sql` |
 | `conduta_depoimentos` | `idx_conduta_depoimentos_sem_gravacao_por` | `sem_gravacao_por` | `193_conduta_depoimentos.sql` |
 | `conduta_depoimentos` | `idx_conduta_depoimentos_concluido_por` | `concluido_por` | `193_conduta_depoimentos.sql` |
+| `conduta_depoimentos` | `uq_conduta_depoimentos_codigo_gravacao` | `codigo_gravacao` | `255_conduta_codigo_da_gravacao.sql` |
 | `conduta_depoimento_arquivos` | `idx_conduta_depoimento_arquivos_enviado_por` | `enviado_por` | `193_conduta_depoimentos.sql` |
 | `conduta_depoimento_conferencia` | `idx_conduta_depoimento_conferencia_marcado_por` | `marcado_por` | `193_conduta_depoimentos.sql` |
 | `email_de_segunda` | `idx_email_de_segunda_semana` | `semana` | `196_email_de_segunda.sql` |
@@ -2247,6 +2331,9 @@ erDiagram
 | `nsp_tabela_de_prazos_historico` | `idx_nsp_tabela_de_prazos_historico_alterado_por` | `alterado_por` | `208_nsp_prazos_do_caso.sql` |
 | `nsp_prazos_do_caso` | `idx_nsp_prazos_do_caso_vence_em` | `vence_em` | `208_nsp_prazos_do_caso.sql` |
 | `nsp_notificacoes_externas` | `idx_nsp_notificacoes_externas_prazo` | `estado, prazo_legal` | `208_nsp_prazos_do_caso.sql` |
+| `nsp_notificacoes_externas` | `idx_nsp_notificacoes_externas_enviada_por` | `enviada_por` | `256_nsp_numero_do_notivisa.sql` |
+| `nsp_notificacoes_externas` | `idx_nsp_notificacoes_externas_complemento` | `sistema` | `260_nsp_investigacao_guiada.sql` |
+| `nsp_notificacoes_externas` | `idx_nsp_notificacoes_externas_complemento_por` | `complemento_enviado_por` | `260_nsp_investigacao_guiada.sql` |
 | `nsp_encaminhamentos` | `idx_nsp_encaminhamentos_notificacao` | `notificacao_id, criado_em` | `209_nsp_encaminhamento.sql` |
 | `nsp_encaminhamentos` | `idx_nsp_encaminhamentos_autor` | `autor_id` | `209_nsp_encaminhamento.sql` |
 | `nsp_recalibracoes` | `idx_nsp_recalibracoes_decidido_por` | `decidido_por` | `210_nsp_recalibracao_do_agente.sql` |
@@ -2289,6 +2376,23 @@ erDiagram
 | `conduta_verificacoes_de_retaliacao` | `idx_conduta_verificacoes_de_retaliacao_caso_novo` | `caso_novo_id` | `229_conduta_verificacao_de_retaliacao.sql` |
 | `tecnologia_checks_do_pedido` | `idx_tecnologia_checks_do_pedido_pedido` | `pedido_id, criado_em` | `232_pedido_da_vitta_passo_a_passo.sql` |
 | `pendencia_anexos` | `idx_pendencia_anexos_acao` | `id_acao` | `239_anexo_da_conclusao_da_pendencia.sql` |
+| `setor_lideres` | `idx_setor_lideres_participante` | `participante_id` | `250_organograma.sql` |
+| `setor_lideres` | `idx_setor_lideres_created_by` | `created_by` | `250_organograma.sql` |
+| `organograma_registro` | `idx_organograma_registro_autor` | `autor_id` | `250_organograma.sql` |
+| `organograma_registro` | `idx_organograma_registro_created_at` | `created_at DESC` | `250_organograma.sql` |
+| `gravacoes_do_fireflies` | `idx_gravacoes_do_fireflies_id_reuniao` | `id_reuniao` | `254_gravacoes_do_fireflies.sql` |
+| `gravacoes_do_fireflies` | `idx_gravacoes_do_fireflies_na_fila` | `expira_em` | `254_gravacoes_do_fireflies.sql` |
+| `gravacoes_do_fireflies` | `idx_gravacoes_do_fireflies_apagar_pendente` | `meeting_id` | `254_gravacoes_do_fireflies.sql` |
+| `nsp_designacoes` | `uq_nsp_designacoes_vigente` | `notificacao_id` | `259_nsp_designacao_da_investigacao.sql` |
+| `nsp_designacoes` | `idx_nsp_designacoes_notificacao` | `notificacao_id` | `259_nsp_designacao_da_investigacao.sql` |
+| `nsp_designacoes` | `idx_nsp_designacoes_abertas` | `notificacao_id` | `259_nsp_designacao_da_investigacao.sql` |
+| `nsp_designacoes` | `idx_nsp_designacoes_investigador` | `investigador_id` | `259_nsp_designacao_da_investigacao.sql` |
+| `nsp_designacoes` | `idx_nsp_designacoes_colaborador` | `colaborador_id` | `259_nsp_designacao_da_investigacao.sql` |
+| `nsp_designacoes` | `idx_nsp_designacoes_autor` | `autor_id` | `259_nsp_designacao_da_investigacao.sql` |
+| `nsp_investigacoes` | `idx_nsp_investigacoes_pedidas_por` | `secoes_completas_pedidas_por` | `260_nsp_investigacao_guiada.sql` |
+| `nsp_investigacoes` | `idx_nsp_investigacoes_concluida_por` | `concluida_por` | `260_nsp_investigacao_guiada.sql` |
+| `nsp_investigacoes` | `idx_nsp_investigacoes_devolvida_por` | `devolvida_por` | `261_nsp_revisao_da_investigacao.sql` |
+| `conduta_gravacoes_sem_destino` | `idx_conduta_gravacoes_sem_destino_expira_em` | `expira_em` | `262_conduta_fila_do_comite.sql` |
 
 ---
-**Resumo:** 179 tabelas · 307 relacionamentos FK detectados.
+**Resumo:** 185 tabelas · 323 relacionamentos FK detectados.

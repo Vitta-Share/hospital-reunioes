@@ -1065,3 +1065,86 @@ async def webhook_resend(
     if recebimento.incompleto and recebimento.desfecho != ouvidoria_triagem_email.DUPLICADO:
         raise HTTPException(status_code=503, detail=MOTIVO_EMAIL_INCOMPLETO)
     return {"recebido": True, "desfecho": recebimento.desfecho}
+
+
+# ─── Webhook do Fireflies: a Transcrição pelo Código da gravação (ADR 0114) ──
+
+# O único evento do Webhooks V2 que interessa: a transcrição ficou pronta.
+EVENTO_FIREFLIES_TRANSCRITO = "meeting.transcribed"
+
+# O aviso traz só o `meeting_id` e o evento; o resto vem da API depois.
+TETO_DO_CORPO_DO_WEBHOOK_FIREFLIES = 64 * 1024
+
+LIMITE_DO_WEBHOOK_FIREFLIES = "120/minute"
+
+
+def _assinatura_do_fireflies_confere(corpo: bytes, cabecalho: str | None, segredo: str) -> bool:
+    """Se o `X-Hub-Signature` é o HMAC SHA-256 do CORPO CRU com o segredo, em
+    hexadecimal, com ou sem o prefixo `sha256=`. Comparação em BYTES, pelo
+    motivo do webhook do GitHub: com `str` fora de ASCII o `compare_digest`
+    levanta em vez de recusar."""
+    if not cabecalho:
+        return False
+    recebida = cabecalho.strip()
+    if recebida.lower().startswith("sha256="):
+        recebida = recebida[len("sha256=") :]
+    if not recebida:
+        return False
+    esperada = hmac.new(segredo.encode("utf-8"), corpo, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(esperada.encode("ascii"), recebida.encode("utf-8", "surrogateescape"))
+
+
+@router.post("/fireflies")
+@limiter.limit(LIMITE_DO_WEBHOOK_FIREFLIES)
+async def webhook_fireflies(
+    request: Request,
+    tarefas: BackgroundTasks,
+    supabase=Depends(get_supabase_client),
+):
+    """A gravação do Fireflies chega à Reunião pelo Código da gravação (ADR 0114,
+    decisão 5; issue #2598).
+
+    Cadastro no Fireflies: o Webhook V2 do evento `meeting.transcribed` com a URL
+    desta rota e o segredo igual ao `FIREFLIES_WEBHOOK_SECRET` do ambiente. Sem o
+    segredo a rota responde 503 e não faz nada.
+
+    A rota só confere e agenda: o Fireflies espera 30 segundos e não tenta de
+    novo, então a resposta sai antes da leitura na API, da Transcrição e da Ata,
+    que rodam em segundo plano (`gravacoes_do_fireflies.receber`). O recibo de
+    cada `meeting_id` segura o aviso repetido e o `reprocessed_at`.
+    """
+    from app.services import gravacoes_do_fireflies
+
+    segredo = settings.fireflies_webhook_secret
+    if not segredo:
+        logger.error("[Fireflies webhook] FIREFLIES_WEBHOOK_SECRET ausente; aviso recusado.")
+        raise HTTPException(status_code=503, detail=MOTIVO_WEBHOOK_INDISPONIVEL)
+
+    anunciado = request.headers.get("content-length") or ""
+    if anunciado.isdigit() and int(anunciado) > TETO_DO_CORPO_DO_WEBHOOK_FIREFLIES:
+        raise HTTPException(status_code=413, detail=MOTIVO_CORPO_GRANDE_DEMAIS)
+    acumulado = bytearray()
+    async for pedaco in request.stream():
+        acumulado.extend(pedaco)
+        if len(acumulado) > TETO_DO_CORPO_DO_WEBHOOK_FIREFLIES:
+            raise HTTPException(status_code=413, detail=MOTIVO_CORPO_GRANDE_DEMAIS)
+    corpo = bytes(acumulado)
+
+    if not _assinatura_do_fireflies_confere(corpo, request.headers.get("x-hub-signature"), segredo):
+        logger.warning("[Fireflies webhook] Assinatura inválida: aviso recusado.")
+        raise HTTPException(status_code=401, detail=MOTIVO_ASSINATURA_INVALIDA)
+
+    try:
+        payload = json.loads(corpo)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Payload JSON inválido")
+
+    if not isinstance(payload, dict) or payload.get("event") != EVENTO_FIREFLIES_TRANSCRITO:
+        return {"ignorado": "evento"}
+    meeting_id = payload.get("meeting_id")
+    if not isinstance(meeting_id, str) or not meeting_id.strip():
+        return {"ignorado": "meeting_id"}
+
+    # A função é lida no módulo na hora de agendar: o teste troca por um dublê.
+    tarefas.add_task(gravacoes_do_fireflies.receber, supabase, meeting_id.strip())
+    return {"recebido": True}

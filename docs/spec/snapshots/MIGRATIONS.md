@@ -1,6 +1,6 @@
 # MIGRATIONS.md
 <!-- gerado automaticamente por /snapshot — não editar -->
-<!-- last_update: 2026-12-08T00:41+0000 -->
+<!-- last_update: 2026-12-11T00:44+0000 -->
 
 Ordem cronológica das migrations do Postgres do Hospital Reuniões.
 
@@ -236,6 +236,20 @@ Ordem cronológica das migrations do Postgres do Hospital Reuniões.
 | 246 | `246_nsp_diretora_medica.sql` | a marca de diretora médica no cadastro | 0 | 1 | 1 | 0 |
 | 247 | `247_nsp_dados_minimos_da_ouvidoria.sql` | os Dados mínimos do caso que a Ouvidoria encaminha ao | 0 | 2 | 0 | 0 |
 | 248 | `248_nsp_data_e_plantao_da_ouvidoria.sql` | a data do ocorrido e o plantão do caso que a Ouvidoria | 0 | 0 | 0 | 0 |
+| 249 | `249_local_da_reuniao.sql` | Local da reunião no agendamento (issue #2458). | 0 | 1 | 0 | 0 |
+| 250 | `250_organograma.sql` | Organograma (ADR 0126; issue #2232, PRD #1910) | 2 | 4 | 5 | 0 |
+| 251 | `251_reunioes_codigo_da_gravacao.sql` | o Código da gravação da Reunião | 0 | 1 | 1 | 0 |
+| 252 | `252_nsp_feito_na_hora.sql` | o que foi feito na hora, na notificação da trilha do QR | 0 | 1 | 0 | 0 |
+| 253 | `253_nsp_triagem_no_tipo_do_notivisa.sql` | a triagem do Núcleo no tipo do Notivisa (issue #2532, | 0 | 4 | 0 | 0 |
+| 254 | `254_gravacoes_do_fireflies.sql` | o recibo de cada gravação do Fireflies | 1 | 0 | 3 | 0 |
+| 255 | `255_conduta_codigo_da_gravacao.sql` | o Código da gravação no Comitê de Conduta | 0 | 2 | 2 | 0 |
+| 256 | `256_nsp_numero_do_notivisa.sql` | o número do Notivisa na notificação externa (issue #2535, | 0 | 3 | 1 | 0 |
+| 257 | `257_nsp_mesmo_incidente.sql` | o mesmo incidente, o vínculo ao caso principal (issue | 0 | 3 | 3 | 0 |
+| 258 | `258_nsp_encaminhamento_externo.sql` | o encaminhamento da notificação externa à Farmácia, à CCIH | 0 | 0 | 1 | 0 |
+| 259 | `259_nsp_designacao_da_investigacao.sql` | a Designação da investigação pela faixa | 1 | 0 | 6 | 0 |
+| 260 | `260_nsp_investigacao_guiada.sql` | a Investigação guiada, o roteiro do agente e o retorno | 1 | 1 | 4 | 0 |
+| 261 | `261_nsp_revisao_da_investigacao.sql` | a revisão do agente na conclusão da investigação e a | 0 | 1 | 1 | 0 |
+| 262 | `262_conduta_fila_do_comite.sql` | a fila Gravações do Comitê sem destino | 1 | 1 | 1 | 0 |
 
 **Legenda:** C = CREATE TABLE · A = ALTER TABLE · I = CREATE INDEX · D = DROP.
-**Total:** 230 migrations.
+**Total:** 244 migrations.

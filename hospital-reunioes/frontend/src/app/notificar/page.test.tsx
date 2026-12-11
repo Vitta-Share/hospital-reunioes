@@ -14,6 +14,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NotificarPage from "./page";
 import NotificarPeloQrPage from "./qr/page";
+import {
+  passarPelaTrilha,
+  respostaDaTrilha,
+  semPacienteEnvolvido,
+} from "@/components/seguranca-do-paciente/trilhaDeTeste";
 
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({ auth: { getSession: async () => ({ data: { session: null } }) } }),
@@ -26,6 +31,8 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
+      const trilha = respostaDaTrilha(url);
+      if (trilha) return trilha;
       if (url === "/api/nsp/publico/setores") {
         return { ok: true, status: 200, json: async () => ({ setores: [{ id: "setor-uti", nome: "UTI Adulto" }] }) } as Response;
       }
@@ -57,7 +64,9 @@ function escolher(grupo: string, opcao: string) {
 }
 
 async function notificarSemSeIdentificar() {
+  await passarPelaTrilha();
   fireEvent.change(screen.getByLabelText("O que aconteceu"), { target: { value: "Queda no banheiro." } });
+  semPacienteEnvolvido();
   fireEvent.click(botao("Continuar"));
   // O Setor é o Select do design system: abre a lista e escolhe quando a opção chega.
   fireEvent.click(await screen.findByRole("combobox", { name: "Setor" }));

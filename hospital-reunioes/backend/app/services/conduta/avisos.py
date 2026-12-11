@@ -40,6 +40,7 @@ from postgrest.exceptions import APIError
 
 from app.config import settings
 from app.services import relogio
+from app.services.conduta import depoimentos
 from app.services.conduta.acesso import CAMPOS_DA_LISTA, pessoa_no_comite, pode_abrir
 from app.services.conduta.membros import ids_dos_membros_vigentes
 from app.services.conduta.ritos import ACOES_DA_MINHA_VEZ, Olhar, o_que_fazer_agora, votante
@@ -101,7 +102,7 @@ def _quem_abre(supabase, caso: dict, hoje: date) -> list[tuple[str, Olhar, list[
             contestacao=contestacao,
             ja_votou_na_contestacao=pid in votaram,
         )
-        saida.append((pid, olhar, das))
+        saida.append((pid, depoimentos.com_a_gravacao(supabase, olhar, caso, pid), das))
     return saida
 
 

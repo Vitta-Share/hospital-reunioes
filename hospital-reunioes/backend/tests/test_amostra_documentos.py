@@ -1,7 +1,7 @@
 """Amostra dos documentos (issue #2545, ADR 0124).
 
-O script `tools/amostra_documentos.py` renderiza os 50 modelos de Documento
-(15 PDFs e 35 e-mails) com dados fictícios e monta a página da conferência do
+O script `tools/amostra_documentos.py` renderiza os 51 modelos de Documento
+(15 PDFs e 36 e-mails) com dados fictícios e monta a página da conferência do
 diretor. O teste mora aqui, e não em `tools/`, porque precisa do Jinja, do
 WeasyPrint e dos serviços do backend, que o job das ferramentas não instala.
 """
@@ -76,12 +76,12 @@ def _modelos_de_email() -> set[str]:
     return da_plataforma | de_acesso
 
 
-def test_amostra_com_a_chave_desligada_gera_os_15_pdfs_e_os_35_emails(amostra_desligada):
+def test_amostra_com_a_chave_desligada_gera_os_15_pdfs_e_os_36_emails(amostra_desligada):
     pdfs = {f.stem for f in (amostra_desligada / "pdf").glob("*.pdf")}
     emails = {f.stem for f in (amostra_desligada / "email").glob("*.html")}
 
     assert len(_modelos_de_pdf()) == 15
-    assert len(_modelos_de_email()) == 35
+    assert len(_modelos_de_email()) == 36
     assert pdfs == _modelos_de_pdf()
     assert emails == _modelos_de_email()
     for pdf in (amostra_desligada / "pdf").glob("*.pdf"):
@@ -95,12 +95,12 @@ def test_pagina_lista_cada_modelo_pelo_nome_com_o_documento_aberto(amostra_desli
     abertos = {caminho for _nome, caminho in secoes}
     arquivos = {f"pdf/{f.name}" for f in (amostra_desligada / "pdf").glob("*.pdf")}
     arquivos |= {f"email/{f.name}" for f in (amostra_desligada / "email").glob("*.html")}
-    assert len(secoes) == 50
+    assert len(secoes) == 51
     assert abertos == arquivos
     nomes = {caminho: nome for nome, caminho in secoes}
     assert nomes["pdf/ata_template.pdf"] == "Ata de reunião"
     assert nomes["email/acesso_recovery.html"] == "Acesso: troca de senha"
-    assert len(set(nomes.values())) == 50
+    assert len(set(nomes.values())) == 51
 
 
 def test_sem_a_opcao_de_envio_nenhum_email_sai(tmp_path, envios):
@@ -109,10 +109,10 @@ def test_sem_a_opcao_de_envio_nenhum_email_sai(tmp_path, envios):
     assert envios == []
 
 
-def test_com_a_opcao_e_um_endereco_sai_um_email_de_cada_um_dos_35_modelos(tmp_path, envios):
+def test_com_a_opcao_e_um_endereco_sai_um_email_de_cada_um_dos_36_modelos(tmp_path, envios):
     _script().main(["--saida", str(tmp_path), "--chave", "desligada", "--enviar-para", "diretor@exemplo.com.br"])
 
-    assert len(envios) == 35
+    assert len(envios) == 36
     assert {destinatario for destinatario, _ in envios} == {"diretor@exemplo.com.br"}
     corpos = {corpo for _, corpo in envios}
     for arquivo in (tmp_path / "email").glob("*.html"):

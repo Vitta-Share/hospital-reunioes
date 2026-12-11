@@ -13,6 +13,8 @@ import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/components/ui/Toast";
 import { MultiSelect } from "@/components/ui/MultiSelect";
 import { Select } from "@/components/ui/Select";
+import { CampoLocal } from "@/components/reunioes/CampoLocal";
+import { escolhaDoLocal, localEscolhido } from "@/lib/reunioes/local";
 import {
   ArrowLeft,
   Loader2,
@@ -82,6 +84,9 @@ export default function NovaReuniaoSecretaria() {
   // Obrigatório ao agendar (issue #1861). Na edição o campo não aparece: as
   // reuniões antigas sem setor se acertam na tela do Super admin.
   const [setor, setSetor] = useState<string>("");
+  // Obrigatório ao salvar (issue #2458); a reunião antiga chega sem local.
+  const [localOpcao, setLocalOpcao] = useState<string>("");
+  const [localOutro, setLocalOutro] = useState<string>("");
   const [objetivo, setObjetivo] = useState("");
   const [facilitadorId, setFacilitadorId] = useState<string>("");
   const [participantesSelecionados, setParticipantesSelecionados] = useState<
@@ -160,6 +165,9 @@ export default function NovaReuniaoSecretaria() {
         setTipo(r.tipo || "");
         setObjetivo(r.objetivo || "");
         setFacilitadorId(r.facilitador_id || "");
+        const escolha = escolhaDoLocal(r.local);
+        setLocalOpcao(escolha.opcao);
+        setLocalOutro(escolha.outro);
         const pps = (r.participantes_programada || []) as Array<{ id: string }>;
         const ids = pps.map((p) => p.id);
         setParticipantesSelecionados(ids);
@@ -216,6 +224,11 @@ export default function NovaReuniaoSecretaria() {
       showToast("Escolha o setor da reunião.", "error");
       return;
     }
+    const local = localEscolhido(localOpcao, localOutro);
+    if (!local) {
+      showToast("Escolha o local da reunião.", "error");
+      return;
+    }
     setSubmitting(true);
     try {
       const supabase = createClient();
@@ -232,6 +245,7 @@ export default function NovaReuniaoSecretaria() {
         tipo: tipo || null,
         objetivo: objetivo.trim() || null,
         facilitador_id: facilitadorId,
+        local,
       };
       if (!editId) {
         body.participante_ids = participantesSelecionados;
@@ -443,6 +457,21 @@ export default function NovaReuniaoSecretaria() {
               />
             </div>
           )}
+          <div>
+            <label
+              htmlFor="nova-reuniao-local"
+              className="block text-sm font-medium text-slate-700 mb-1.5"
+            >
+              Local <span className="text-rose-500">*</span>
+            </label>
+            <CampoLocal
+              id="nova-reuniao-local"
+              opcao={localOpcao}
+              outro={localOutro}
+              onOpcao={setLocalOpcao}
+              onOutro={setLocalOutro}
+            />
+          </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1.5">
               Facilitador <span className="text-rose-500">*</span>
