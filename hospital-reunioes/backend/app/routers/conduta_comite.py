@@ -198,6 +198,8 @@ async def abrir_caso(aberto: CasoAberto = Depends(portao_do_caso), supabase: Cli
         "trilho": trilho(caso),
         "o_que_fazer_agora": o_que_fazer_agora(caso, olhar),
         "prazo_vencido": caso["id"] in vencidos,
+        # O selo do cabeçalho do caso (issue #2408), pela conta da lista.
+        **triagem.selo_do_caso(supabase, caso, relogio.hoje()),
         "contestacao": contestacao,
         "pode_contestar": olhar.papel == "segundo_leitor"
         and o_que_fazer_agora(caso, olhar)["acao"] == "conferir_triagem",

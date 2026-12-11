@@ -184,6 +184,17 @@ As notas do Comitê de Conduta:
 - quem lê a nota não abre nenhum caso do Canal de Conduta só por isso: o caso continua fechado para quem não é do Comitê;
 - a nota é só uma lista para leitura. Ela não vira notificação de incidente sozinha: se o Núcleo quiser tratar o risco como caso, registra a notificação pelo caminho de sempre.
 
+## A página do caso no visual novo
+
+Com o visual novo ligado, o caso do Núcleo fica igual ao site de referência, como as páginas de caso da Ouvidoria, do Comitê de Conduta e das Reuniões. A volta às Notificações fica fora do cartão. O cartão branco do caso traz, na linha de cima, a marca da faixa (a confirmada na triagem ou, antes dela, a que o agente sugeriu), o selo de situação, de onde o caso veio e o aviso Grave ou houve morte; o título é o protocolo com o tipo do incidente; a linha de baixo diz onde foi, há quanto tempo foi registrado e a faixa, sugerida ou confirmada; e as etapas são Recebida, Triagem, Investigação, Plano de ação e Encerrada.
+
+- Quem faz a triagem vê, à direita do cartão, o botão cheio Triar este caso, enquanto o caso espera a triagem.
+- O selo pinta pela mesma conta da lista de notificações, pelo prazo mais próximo do caso. Antes da triagem, sem prazo, o selo fica cinza.
+- Abaixo do cartão, a coluna principal mostra O que aconteceu: o relato numa caixa, onde foi, se o paciente foi atingido e quem notificou (só para quem pode ver), os anexos, a linha do tempo da triagem (notificação registrada, faixa sugerida pelo agente e triagem confirmada, com quem confirmou para quem pode ver) e, no caso vindo da Ouvidoria, o que a Ouvidoria apurou.
+- Na lateral ficam os Prazos, cada um com a regra e o selo dele, com a nota "Prazo legal não pausa e não muda pela tela.", e a Notificação externa, quando o caso pede. O caso do Núcleo não tem o quadro O que fazer agora.
+- Com o visual novo desligado, a página fica como antes.
+
+
 ## Quem vê
 
 O item NSP do menu aparece para todo usuário logado, com o botão Notificar incidente, inclusive para quem só tem papel nas Reuniões e para o super admin. As telas do Núcleo aparecem para quem tem participação vigente no Núcleo, para quem tem o Acesso pleno ao NSP e para a Diretoria. Os demais veem só o botão Notificar incidente.

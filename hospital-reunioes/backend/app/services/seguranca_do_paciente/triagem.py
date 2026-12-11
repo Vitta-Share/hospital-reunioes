@@ -180,6 +180,51 @@ def _vigente(linhas: list[dict[str, Any]]) -> dict[str, Any] | None:
     return _decisao(linhas) or _sugestao(linhas)
 
 
+def _nome_da_categoria(supabase, codigo: str | None) -> str | None:
+    """O nome da categoria pelo código da triagem; o código, se ela sumiu."""
+    if not codigo:
+        return None
+    linhas = supabase.table("nsp_categorias").select("codigo, nome").eq("codigo", codigo).limit(1).execute().data
+    return linhas[0]["nome"] if linhas else codigo
+
+
+def _nome_de_quem_decidiu(supabase, autor_id: str | None) -> str | None:
+    if not autor_id:
+        return None
+    linhas = supabase.table("participantes").select("id, nome_completo").eq("id", autor_id).limit(1).execute().data
+    return linhas[0].get("nome_completo") if linhas else None
+
+
+def cartao_do_caso(supabase, caso: dict[str, Any], *, com_identidade: bool) -> dict[str, Any]:
+    """O que o cartão do caso mostra além do caso (issue #2408): a faixa
+    vigente (só depois da triagem), a sugerida pelo agente, o tipo do
+    incidente e a linha do tempo da triagem. Quem decidiu a triagem só vem
+    com `com_identidade`, o mesmo corte de quem notificou: a Diretoria recebe
+    os mesmos campos, sem nome de pessoa."""
+    linhas = supabase.table("nsp_triagens").select("*").eq("notificacao_id", caso["id"]).execute().data or []
+    sugestao, decisao = _sugestao(linhas), _decisao(linhas)
+    vigente = decisao or sugestao
+    linha_do_tempo: list[dict[str, Any]] = [
+        {"marco": "registrada", "em": caso.get("criado_em"), "origem": caso.get("origem")}
+    ]
+    if sugestao:
+        linha_do_tempo.append({"marco": "sugestao", "em": sugestao.get("criado_em"), "faixa": sugestao.get("faixa")})
+    if decisao:
+        triada = {"marco": "triagem", "em": decisao.get("criado_em"), "faixa": decisao.get("faixa")}
+        if com_identidade:
+            triada["quem"] = _nome_de_quem_decidiu(supabase, decisao.get("autor_id"))
+        linha_do_tempo.append(triada)
+    return {
+        "faixa": decisao.get("faixa") if decisao else None,
+        "faixa_sugerida": sugestao.get("faixa") if sugestao else None,
+        # O tipo do incidente é o do Notivisa (issue #2532); a triagem de antes
+        # dele só tem a categoria antiga, pelo nome.
+        "categoria": (vigente.get("notivisa_tipo") if vigente else None)
+        or _nome_da_categoria(supabase, vigente.get("categoria") if vigente else None),
+        "linha_do_tempo": linha_do_tempo,
+    }
+
+
 def faixas_vigentes(supabase, notificacao_ids: list[str]) -> dict[str, str]:
     """A faixa que vale para cada notificação: a da decisão, ou a da sugestão
     enquanto não há decisão. Sem triagem, a notificação fica de fora."""

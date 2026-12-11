@@ -26,6 +26,7 @@
     },
     "reuniao": {
       "rota": "/reunioes/{registro}",
+      "acesso": "facilitador",
       "capturas": ["desktop/superadmin_reuniao-r1.png", "celular/reuniao-r1.png"]
     },
     "dashboard": {
@@ -59,6 +60,7 @@
     },
     "ouvcaso": {
       "rota": "/ouvidoria/m/{registro}",
+      "acesso": "ouvidoria",
       "capturas": ["desktop/superadmin_ouvcaso-0481.png", "celular/ouvcaso-0481.png"]
     },
     "ouvresponsaveis": {
@@ -77,6 +79,7 @@
     },
     "nspcaso": {
       "rota": "/seguranca-do-paciente/notificacoes/{registro}",
+      "acesso": "nucleo_nsp",
       "capturas": ["desktop/superadmin_nspcaso-0418.png", "celular/nspcaso-0418.png"]
     },
     "contas": {
@@ -107,6 +110,7 @@
     },
     "comitecaso": {
       "rota": "/comite-de-conduta/casos/{registro}",
+      "acesso": "presidente_comite",
       "capturas": ["desktop/superadmin_comitecaso-12.png", "celular/comitecaso-c15.png"]
     },
     "comitemembros": {

@@ -8,6 +8,7 @@ import { ArrowLeft, FileSignature, Inbox, Lock } from "lucide-react";
 import { Abas, type AbaDeLink } from "@/components/ui/Abas";
 import { useCurrentParticipante } from "@/hooks/useCurrentParticipante";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
+import { CabecalhoDoCaso } from "@/components/ui/CabecalhoDoCaso";
 import { chamarNsp } from "@/lib/seguranca-do-paciente/membros";
 
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
@@ -100,6 +101,21 @@ function FaixaDoTermo({ documentoUrl }: { documentoUrl: string | null }) {
   );
 }
 
+/** A tela que não está liberada para quem a abriu. */
+function TelaTrancada() {
+  return (
+    <div className={`${CARTAO} flex gap-3 items-start px-4 py-4`}>
+      <Lock className="w-5 h-5 shrink-0 text-slate-400" aria-hidden />
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-slate-900">Esta tela ainda não está liberada para você.</p>
+        <p className="text-sm text-slate-600 mt-0.5">
+          Quem está no Núcleo libera as telas ao assinar o Termo de Adesão.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 interface Props {
   titulo: string;
   /** A linha no topo dizendo o que fazer ali (seção 17 da especificação). */
@@ -114,6 +130,12 @@ interface Props {
   /** O link de voltar no alto (issue #2249): por padrão, a Visão geral do
    * Núcleo. `null` tira o link (a própria Visão geral, a triagem do caso). */
   voltar?: VoltarDoNucleo | null;
+  /**
+   * A página de um caso (issue #2408): no visual novo, o conteúdo desenha o
+   * cabeçalho do caso e ocupa a largura da tela. Fora dele, ou para quem não
+   * tem a tela liberada, a moldura de sempre.
+   */
+  paginaDeCaso?: boolean;
 }
 
 /**
@@ -128,11 +150,36 @@ interface Props {
  * assinou o Termo vê, no lugar da recusa, a faixa com o documento pendente
  * (issue #1768).
  */
-export function TelaDoNucleo({ titulo, orientacao, recurso, children, larga = false, voltar = VOLTAR_PADRAO }: Props) {
+export function TelaDoNucleo({
+  titulo,
+  orientacao,
+  recurso,
+  children,
+  larga = false,
+  voltar = VOLTAR_PADRAO,
+  paginaDeCaso = false,
+}: Props) {
+  const visualNovo = useVisualNovo();
   const { participante } = useCurrentParticipante();
   const aceitos = typeof recurso === "string" ? [recurso] : recurso;
   const liberada = participante?.recursos_nsp?.some((r) => aceitos.includes(r)) ?? false;
   const meuTermo = useMeuTermo(Boolean(participante) && !liberada);
+
+  if (visualNovo && paginaDeCaso && liberada) return <>{children}</>;
+  if (visualNovo && paginaDeCaso && voltar) {
+    return (
+      <div data-pagina-do-caso="" className="min-w-0">
+        <CabecalhoDoCaso voltar={voltar} titulo={titulo} detalhe={orientacao} />
+        <div className="px-5 md:px-6 lg:px-8 py-(--espaco-6) min-w-0">
+          {participante && meuTermo?.pendente ? (
+            <FaixaDoTermo documentoUrl={meuTermo.documento_url} />
+          ) : participante ? (
+            <TelaTrancada />
+          ) : null}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`p-4 md:p-8 ${larga ? "max-w-6xl" : "max-w-3xl"} mx-auto w-full`}>
@@ -151,15 +198,7 @@ export function TelaDoNucleo({ titulo, orientacao, recurso, children, larga = fa
       {participante && !liberada && meuTermo?.pendente ? (
         <FaixaDoTermo documentoUrl={meuTermo.documento_url} />
       ) : participante && !liberada ? (
-        <div className={`${CARTAO} flex gap-3 items-start px-4 py-4`}>
-          <Lock className="w-5 h-5 shrink-0 text-slate-400" aria-hidden />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-slate-900">Esta tela ainda não está liberada para você.</p>
-            <p className="text-sm text-slate-600 mt-0.5">
-              Quem está no Núcleo libera as telas ao assinar o Termo de Adesão.
-            </p>
-          </div>
-        </div>
+        <TelaTrancada />
       ) : (
         (children ?? (
           <div className={`${CARTAO} flex flex-col items-center text-center gap-2 px-4 py-10`}>

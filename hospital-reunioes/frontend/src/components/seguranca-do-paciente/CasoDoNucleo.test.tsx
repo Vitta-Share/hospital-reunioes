@@ -273,7 +273,8 @@ describe("o caso aberto no visual novo (issue #2409)", () => {
 
     const anexos = await screen.findByRole("list", { name: "Anexos" });
     expect(anexos.querySelectorAll("li")).toHaveLength(2);
-    expect(screen.getByText("Recebida")).toBeTruthy();
+    // "Recebida" aparece no selo e na primeira etapa do cartão do caso (issue #2408).
+    expect(screen.getAllByText("Recebida").length).toBeGreaterThan(0);
     expect(screen.getByText("Grave ou houve morte")).toBeTruthy();
   });
 

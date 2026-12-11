@@ -673,9 +673,15 @@ async def caso_do_nucleo(
             # Os vencimentos congelados na confirmação da triagem (issue #1993).
             caso["prazos"] = prazos.do_caso(supabase, str(caso_id))
             caso["notificacao_externa"] = prazos.notificacao_externa_do_caso(supabase, str(caso_id))
-            # Os anexos, sem o caminho no bucket: com o visual novo, saem da
-            # lista e ficam na tela do caso (issue #2409). A Diretoria não os vê.
+            # Os Anexos do cartão do caso (issue #2408), como na lista: sem o
+            # caminho no bucket, e nada para a Diretoria (issue #1999).
             caso["anexos"] = anexos.anexos_dos_casos(supabase, [str(caso_id)]).get(str(caso_id), []) if todos else []
+            # O selo do cabeçalho do caso (issue #2408), pela mesma conta da
+            # lista: o prazo mais próximo, o nível e o rótulo.
+            prazos.com_o_nivel_do_prazo(supabase, [caso], relogio.agora())
+            # A faixa, o tipo do incidente e a linha do tempo do cartão do
+            # caso (issue #2408), com o mesmo corte de identidade.
+            caso.update(triagem.cartao_do_caso(supabase, caso, com_identidade=com_identidade))
             # O mesmo incidente (issue #2534): o principal do vinculado e os
             # relatos dos vinculados no principal. Só a Presidência vincula.
             caso.update(mesmo_incidente.do_caso(supabase, str(caso_id)))

@@ -17,7 +17,8 @@ function usuario(acesso: Acesso) {
     role: "authenticated",
     created_at: "2026-01-01T00:00:00.000Z",
     app_metadata: {},
-    user_metadata: { nome: p.nome_completo },
+    // Os cartões do primeiro acesso ao Comitê já vistos: senão cobrem a página do caso (issue #2408).
+    user_metadata: { nome: p.nome_completo, conduta_apresentacao_vista_em: "2026-01-01T00:00:00Z" },
   };
 }
 
