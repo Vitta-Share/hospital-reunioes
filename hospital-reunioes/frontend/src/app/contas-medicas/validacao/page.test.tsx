@@ -618,9 +618,9 @@ describe("a Validação no visual novo (issue #2411)", () => {
     const numeros = await screen.findByRole("region", { name: "Números da Validação" });
     const cartoes = numeros.querySelectorAll("[data-cartao-de-numero]");
     expect([...cartoes].map((c) => c.textContent)).toEqual([
-      "Aguardando decisão4",
-      "Contas afetadas3",
-      "R$ em jogoR$ 361,50",
+      "Aguardando decisão 4",
+      "Contas afetadas 3",
+      "R$ em jogo R$ 361,50",
     ]);
   });
 
