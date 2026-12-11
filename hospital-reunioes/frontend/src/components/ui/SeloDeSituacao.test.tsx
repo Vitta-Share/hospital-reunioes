@@ -83,4 +83,12 @@ describe("o selo de situação", () => {
       expect(selo(rotulo).title).toBe(rotulo);
     }
   });
+
+  it("deixa 8 px de respiro dentro, como o site de referência, para o rótulo de até 20 letras caber nos 152 px (issue #2413)", () => {
+    // Com 16 px de cada lado sobravam 120 px e "AGUARDA ASSINATURA" saía com
+    // reticências na conferência por foto; com 8 px sobram 136 px.
+    render(<SeloDeSituacao nivel={3} rotulo="Aguarda assinatura" largura={152} />);
+
+    expect(selo("Aguarda assinatura").style.padding).toBe("0 var(--espaco-2)");
+  });
 });

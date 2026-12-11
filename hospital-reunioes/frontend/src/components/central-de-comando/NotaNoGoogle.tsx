@@ -175,10 +175,12 @@ export function NotaNoGoogle({ periodo = PERIODO_PADRAO }: { periodo?: Periodo }
 
 function Lente({ dados }: { dados: NotaNoGooglePayload }) {
   const { objetivo, reputacao } = dados;
+  const visualNovo = useVisualNovo();
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold text-text">{objetivo.nome}</h1>
+        {/* No visual novo o nome do Objetivo é o título da faixa do topo (issue #2414). */}
+        {!visualNovo && <h1 className="text-2xl font-bold text-text">{objetivo.nome}</h1>}
         <p className="text-sm text-text-secondary">{objetivo.descricao}</p>
       </header>
 

@@ -961,6 +961,59 @@ def test_infra_diz_o_menu_lateral_do_visual_novo():
         assert termo in decisoes[0], termo
 
 
+def test_reunioes_diz_o_calendario_no_visual_novo():
+    """Reuniões e o Calendário no design system (issue #2413): o diretor
+    pergunta ao Assistente o que quer dizer a cor de cada reunião no
+    calendário, por que uma Reunião está em Precisam de você ou por que o selo
+    ficou cinza, e a resposta tem que estar no texto de Reuniões.
+
+    Mutante: apagar o paragrafo do calendario no visual novo.
+    """
+    calendario = _secao(_texto("reunioes.md"), "O calendário")
+    paragrafos = [p for p in calendario.split("\n\n") if "visual novo" in p]
+    assert len(paragrafos) == 1, paragrafos
+    for termo in (
+        "Mês, Semana e Lista",
+        "Você conduz",
+        "Você participa",
+        "Ata parada",
+        "Já aconteceu",
+        "as horas",
+        "No celular o calendário abre na Lista",
+        "Filtros",
+        "Precisam de você",
+        "Próximas",
+        "Já aconteceram",
+        "Assinar a Ata",
+        "Casar os nomes",
+        "Validar a Ata",
+        "Começar a Ata",
+        "No computador abre no Mês",
+        "Todas as Reuniões",
+        "nível do prazo",
+        "cinza",
+        "não tem prazo",
+        "fica como era antes",
+    ):
+        assert termo in paragrafos[0], termo
+
+
+def test_reunioes_diz_o_dashboard_e_as_definicoes_no_visual_novo():
+    """O Dashboard e as Definições de processo no design system (issue
+    #2413): o diretor pergunta onde foi parar a pizza do painel ou o que é a
+    porcentagem do ranking, e a resposta tem que estar no texto de Reuniões.
+
+    Mutante: apagar o paragrafo do painel no visual novo.
+    """
+    painel = _secao(_texto("reunioes.md"), "O painel de Reuniões")
+    paragrafos = [p for p in painel.split("\n\n") if "visual novo" in p]
+    assert len(paragrafos) == 1, paragrafos
+    for termo in ("Período", "pizza", "no prazo e as atrasadas", "conformidade de cada semana", "80%"):
+        assert termo in paragrafos[0], termo
+    definicoes = _secao(_texto("reunioes.md"), "As definições de processo do setor")
+    assert "Novos em 30 dias" in definicoes
+
+
 def test_infra_diz_o_admin_a_secretaria_e_o_perfil_do_visual_novo():
     """Admin, Secretaria e Perfil no design system (issue #2415): o diretor
     pergunta ao Assistente por que a tela de Usuarios mudou de nome, por que o

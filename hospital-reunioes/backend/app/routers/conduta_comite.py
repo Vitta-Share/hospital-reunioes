@@ -8,6 +8,7 @@ Toda rota daqui passa pelo portão (`app.services.conduta.portao`).
 As listas levam só metadados: nenhum nome e nenhum trecho de relato.
 """
 
+import json
 from typing import Literal
 from uuid import UUID
 
@@ -148,6 +149,19 @@ async def abrir_caso(aberto: CasoAberto = Depends(portao_do_caso), supabase: Cli
             if caso.get("relator_nome_cifrado") and aberto.pessoa.papel in PAPEIS_DA_FILA_COMUM
             else None
         )
+        # O contato de quem manifestou na Ouvidoria e aceitou ser procurado
+        # (issue #2371, ADR 0125, decisão 7): a mesma régua do nome.
+        relator_contato = (
+            cifra.decifrar_texto(caso["relator_contato_cifrado"])
+            if caso.get("relator_contato_cifrado") and aberto.pessoa.papel in PAPEIS_DA_FILA_COMUM
+            else None
+        )
+        # Os Dados mínimos do caso encaminhado pela Ouvidoria (issue #2371).
+        dados_da_ouvidoria = (
+            json.loads(cifra.decifrar_texto(caso["dados_minimos_cifrados"]))
+            if caso.get("dados_minimos_cifrados")
+            else None
+        )
         contestacao = triagem.contestacao_para_a_tela(supabase, caso["id"])
         prorrogacao = cifra.decifrar_texto(caso["prorrogacao_cifrada"]) if caso.get("prorrogacao_cifrada") else None
         orientacao = cifra.decifrar_texto(caso["orientacao_cifrada"]) if caso.get("orientacao_cifrada") else None
@@ -177,6 +191,8 @@ async def abrir_caso(aberto: CasoAberto = Depends(portao_do_caso), supabase: Cli
         **_metadados(caso),
         "relato": relato,
         "relator_nome": relator_nome,
+        "relator_contato": relator_contato,
+        "dados_da_ouvidoria": dados_da_ouvidoria,
         "situacao": situacao(caso),
         "papel": aberto.pessoa.papel,
         "trilho": trilho(caso),

@@ -24,12 +24,14 @@
 
 import { AlertTriangle, ArrowDown, ArrowUp, Camera, KeyRound, Loader2, PlugZap } from "lucide-react";
 
+import { useVisualNovo } from "@/hooks/useVisualNovo";
 import { CAUSA_TOKEN_VENCIDO, type Frescor } from "@/lib/central-de-comando/api";
 import { formatarInteiro, formatarPercentual } from "@/lib/central-de-comando/formato";
 import { PERIODOS_DO_INSTAGRAM, type Periodo } from "@/lib/central-de-comando/periodo";
 
 import { BarraDeFrescor } from "./BarraDeFrescor";
 import type { PeriodoDoPayload } from "./BlocoVisitantes";
+import { PeriodoEmPilula } from "./PeriodoEmPilula";
 import { SeletorDePeriodo } from "./SeletorDePeriodo";
 import { useTelaDaCentral } from "./useTelaDaCentral";
 
@@ -69,23 +71,26 @@ export type InstagramPayload = {
 export function Instagram({ periodo }: { periodo: Periodo }) {
   const { estado, atualizando, aviso, atualizarAgora } = useTelaDaCentral<InstagramPayload>("instagram", periodo);
   const tokenVencido = estado.tipo === "falhou" && estado.causa === CAUSA_TOKEN_VENCIDO;
+  const visualNovo = useVisualNovo();
 
   return (
     <div className="animate-fade-in-up space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-primary/10 p-2 text-primary">
-            <Camera className="h-6 w-6" />
+      {!visualNovo && (
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-primary/10 p-2 text-primary">
+              <Camera className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-text">Instagram</h1>
+              <p className="text-sm text-text-secondary">
+                Central de Comando: o Instagram do hospital, na linguagem do próprio app.
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-2xl font-bold text-text">Instagram</h1>
-            <p className="text-sm text-text-secondary">
-              Central de Comando: o Instagram do hospital, na linguagem do próprio app.
-            </p>
-          </div>
-        </div>
-        <SeletorDePeriodo ativo={periodo} caminho={CAMINHO_INSTAGRAM} periodos={PERIODOS_DO_INSTAGRAM} />
-      </header>
+          <SeletorDePeriodo ativo={periodo} caminho={CAMINHO_INSTAGRAM} periodos={PERIODOS_DO_INSTAGRAM} />
+        </header>
+      )}
 
       <p className="text-xs text-text-secondary">
         Só 7 e 28 dias: o Instagram entrega no máximo 30 dias por consulta.
@@ -108,6 +113,7 @@ export function Instagram({ periodo }: { periodo: Periodo }) {
             atualizando={atualizando}
             aviso={aviso}
             onAtualizar={atualizarAgora}
+            periodo={visualNovo ? <PeriodoEmPilula ativo={periodo} caminho={CAMINHO_INSTAGRAM} periodos={PERIODOS_DO_INSTAGRAM} /> : null}
           />
           <div className={`space-y-6 transition-opacity ${atualizando ? "pointer-events-none opacity-50" : ""}`}>
             <div className="grid gap-4 sm:grid-cols-3">

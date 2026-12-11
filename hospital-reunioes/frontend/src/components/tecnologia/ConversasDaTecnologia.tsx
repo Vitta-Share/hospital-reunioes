@@ -29,17 +29,16 @@
  * está nem nele vira o aviso "Você não tem acesso a esta Demanda".
  */
 
-import { ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
+import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Loader2, Maximize2, Search, X } from "lucide-react";
 
-import { Botao } from "@/components/ui/Botao";
 import { Select } from "@/components/ui/Select";
-import { useTelaEstreita } from "@/hooks/useTelaEstreita";
 import { useTelaLarga } from "@/hooks/useTelaLarga";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 import { CabecalhoDaDemanda, DocumentoDoCard, SeloDoPlanoValidado } from "./DocumentoDoCard";
+import { FiltrosDaTecnologia } from "./FiltrosDaTecnologia";
 import { useProjetosDoFiltro } from "./useProjetosDoFiltro";
 import { QuadroDaTecnologia } from "./QuadroDaTecnologia";
 import { SeloDeEtapa } from "./SeloDeEtapa";
@@ -115,6 +114,14 @@ const SO_ENVIO_FALHOU = "Só envio falhou";
 export const MOSTRAR_AS_QUE_NAO_SERAO_FEITAS = "Mostrar as que não serão feitas";
 /** A espera depois da última tecla, para a busca não pedir a lista a cada letra. */
 const ESPERA_DA_BUSCA_MS = 300;
+
+/** O cartão claro da linha de filtros no visual novo (o `.cartao.bloco` da referência). */
+const CARTAO_DOS_FILTROS = {
+  padding: "var(--espaco-4)",
+  borderRadius: "var(--raio)",
+  background: "var(--cor-superficie)",
+  border: "var(--espessura-borda) solid var(--cor-borda)",
+} as const;
 
 /** O que a lista pede ao servidor (issue #1551). */
 type FiltrosDaLista = {
@@ -445,22 +452,19 @@ export function ConversasDaTecnologia({
   token,
   demandaInicial = null,
   onVerEntregas,
+  aoCarregar,
 }: {
   token: string | null;
   /** A Demanda que o aviso do sino pediu para abrir. */
   demandaInicial?: string | null;
   /** O "Ver todos nas Entregas" da coluna Entregue troca para a aba Entregas (issue #1644). */
   onVerEntregas?: () => void;
+  /** A lista lida, para o topo do módulo contar (issue #2414). */
+  aoCarregar?: (demandas: Demanda[]) => void;
 }) {
   /** A partir de 1280px a aba é o Quadro, e a Demanda abre na largura toda (issue #1642, ADR 0090). */
   const largo = useTelaLarga();
   const visualNovo = useVisualNovo();
-  const telaEstreita = useTelaEstreita();
-  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
-  const idDosFiltros = useId();
-  // No visual novo, o celular guarda os filtros atrás do botão "Filtros", para
-  // o primeiro pedido aparecer logo (`PLATAFORMA.md` 5.1).
-  const filtrosAtras = visualNovo && telaEstreita;
   const [demandas, setDemandas] = useState<Demanda[] | null>(null);
   const [erroDaLista, setErroDaLista] = useState<string | null>(null);
   /** A Demanda clicada, aberta no Documento do card. */
@@ -583,6 +587,10 @@ export function ConversasDaTecnologia({
   useEffect(() => {
     carregar();
   }, [carregar]);
+
+  useEffect(() => {
+    if (demandas) aoCarregar?.(demandas);
+  }, [demandas, aoCarregar]);
 
   /** Escreve no endereço e lembra o que escreveu, para o eco do endereço não reabrir o card. */
   const escreverNoEndereco = useCallback((demandaId: string | null) => {
@@ -721,20 +729,44 @@ export function ConversasDaTecnologia({
 
   return (
     <div className="space-y-4">
-      {filtrosAtras && naTela === "lista" && (
-        <Botao
-          variante="contorno"
-          aria-expanded={filtrosAbertos}
-          aria-controls={idDosFiltros}
-          onClick={() => setFiltrosAbertos((aberto) => !aberto)}
-          className="w-full"
-        >
-          Filtros
-        </Botao>
-      )}
-      {(!filtrosAtras || filtrosAbertos) && (
+      {visualNovo ? (
         <section
-          id={idDosFiltros}
+          role="region"
+          aria-label="Filtros da lista"
+          className={`${naTela === "lista" ? "" : "hidden"} ${recolhida ? "md:hidden" : "md:block"}`}
+          style={CARTAO_DOS_FILTROS}
+        >
+          <FiltrosDaTecnologia
+            busca={textoDaBusca}
+            aoBuscar={setTextoDaBusca}
+            tipo={tipo}
+            aoEscolherTipo={setTipo}
+            etapa={largo ? undefined : { valor: etapa, aoEscolher: setEtapa }}
+            origem={origem}
+            aoEscolherOrigem={setOrigem}
+            projeto={projeto}
+            aoEscolherProjeto={setProjeto}
+            projetos={projetos}
+            responsavel={desenvolvedor ? { valor: responsavel, aoEscolher: setResponsavel, desenvolvedores } : undefined}
+            recorte={desenvolvedor ? { valor: filtro, aoEscolher: setFiltro } : undefined}
+            mostrarOpcoes={[
+              ...(desenvolvedor ? (["envio_falhou"] as const) : []),
+              ...(largo ? (["nao_sera_feita"] as const) : []),
+            ]}
+            mostrar={[
+              ...(envioFalhou ? (["envio_falhou"] as const) : []),
+              ...(naoSeraFeita ? (["nao_sera_feita"] as const) : []),
+            ]}
+            aoMostrar={(escolhas) => {
+              setEnvioFalhou(escolhas.includes("envio_falhou"));
+              setNaoSeraFeita(escolhas.includes("nao_sera_feita"));
+            }}
+            filtroAtivo={filtroAtivo}
+            aoLimpar={limparFiltros}
+          />
+        </section>
+      ) : (
+        <section
           role="region"
           aria-label="Filtros da lista"
           className={`${naTela === "lista" ? "" : "hidden"} ${recolhida ? "md:hidden" : "md:block"} rounded-2xl border border-border bg-white shadow-sm p-4 space-y-4`}

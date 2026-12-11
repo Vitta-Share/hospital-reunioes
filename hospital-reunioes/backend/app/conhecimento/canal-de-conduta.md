@@ -44,6 +44,7 @@ O Guia do rito e o primeiro acesso:
 A triagem e os ritos:
 
 - a triagem é manual: a coordenação diz se o caso é do canal (dentro, fora ou misto), a categoria (A a F), o rito e, quando parte do assunto é de fora, para onde ele vai (Departamento Pessoal, Ouvidoria, Núcleo de Segurança do Paciente ou a liderança);
+- o caso Encaminhado ao Canal de Conduta pela Ouvidoria chega à triagem com o relato integral e os Dados mínimos: o profissional citado, a data, o setor e o fato, e o que ficou como não informado pelo manifestante, com o motivo. Só com o aceite de quem manifestou o caso traz também o nome e o contato de quem manifestou, cifrados como o resto do caso, e só o Comitê os vê. Sem o aceite, e sempre na manifestação anônima, a identidade fica na Ouvidoria;
 - o segundo leitor vê a mesma fila e confere cada triagem, ou contesta com o motivo em uma linha e a triagem que defende. A contestação vai à decisão dos três membros votantes, e vale o que dois deles escolherem;
 - os ritos desta fase são Encaminhamento (5 dias úteis, sem contar feriado cadastrado), Rápido (20 dias corridos) e Completo (30 dias corridos). O prazo conta do dia em que o relato foi enviado, nunca da triagem;
 - prazo vencido fica registrado para sempre: nenhum perfil apaga o registro, e prorrogar depois não o tira;

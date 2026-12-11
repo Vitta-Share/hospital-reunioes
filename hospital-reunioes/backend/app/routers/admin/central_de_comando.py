@@ -167,7 +167,11 @@ async def _do_fonte(funcao, *args):
 
 @router.get("/visao-geral")
 @limiter.limit("30/minute")
-async def visao_geral(request: Request, periodo: Periodo = Query(PERIODO_PADRAO)):
+async def visao_geral(
+    request: Request,
+    periodo: Periodo = Query(PERIODO_PADRAO),
+    supabase=Depends(get_supabase_client),
+):
     """A Visão Geral no período, por bloco (issue #821): o número-manchete e o
     contexto dele, o Instagram num relance e os Objetivos em foco, cada bloco com
     o seu `estado`, mais o frescor combinado. Dentro da hora, cada bloco sai do
@@ -176,8 +180,11 @@ async def visao_geral(request: Request, periodo: Periodo = Query(PERIODO_PADRAO)
     Responde 200 mesmo com uma fonte fora: o erro mora no bloco (`sem-dado` ou
     `nao-configurado`), nunca derruba a tela. Período fora de 7, 28 e 90 dias é
     422 aqui: quem é leniente com o que se digita no endereço é a tela.
+
+    Traz também os números dos cartões do módulo (issue #2414): `contatos` e
+    `nota_no_google`, que todas as abas leem daqui.
     """
-    return await anyio.to_thread.run_sync(visao_geral_service.ler, periodo)
+    return await anyio.to_thread.run_sync(partial(visao_geral_service.ler, periodo, supabase=supabase))
 
 
 # ─── Dados do Google (issue #817) ────────────────────────────────────────────
@@ -311,7 +318,12 @@ LIMITE_DO_ATUALIZAR_AGORA = "5/minute"
 
 @router.post("/atualizar-agora")
 @limiter.limit(LIMITE_DO_ATUALIZAR_AGORA)
-async def atualizar_agora(request: Request, tela: str = Query(...), periodo: Periodo = Query(PERIODO_PADRAO)):
+async def atualizar_agora(
+    request: Request,
+    tela: str = Query(...),
+    periodo: Periodo = Query(PERIODO_PADRAO),
+    supabase=Depends(get_supabase_client),
+):
     """Força a renovação da tela pedida, no período pedido, e devolve o
     payload novo, com o carimbo novo.
 
@@ -328,7 +340,7 @@ async def atualizar_agora(request: Request, tela: str = Query(...), periodo: Per
     """
     leitor_composto = LEITORES_COMPOSTOS.get(tela)
     if leitor_composto is not None:
-        return await anyio.to_thread.run_sync(partial(leitor_composto, periodo, forcar=True))
+        return await anyio.to_thread.run_sync(partial(leitor_composto, periodo, forcar=True, supabase=supabase))
     if tela.startswith(PREFIXO_DA_LENTE):
         identificador = tela.removeprefix(PREFIXO_DA_LENTE)
         return await _do_fonte(partial(objetivos.ler_lente, identificador, periodo, forcar=True))

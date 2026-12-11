@@ -50,11 +50,13 @@ import {
   DESTINOS,
   ESCOPOS,
   RITOS,
+  ROTULO_DO_DADO_DA_OUVIDORIA,
   chamarComite,
   rotuloDaEtapa,
   rotuloDoRito,
   textoDoPrazo,
   type CasoAberto,
+  type DadosDaOuvidoria,
   type Escopo,
   type Rito,
 } from "@/lib/conduta/comite";
@@ -735,6 +737,12 @@ export function TelaDoCaso({ casoId }: { casoId: string }) {
         {caso.relator_nome && (
           <p className="text-sm text-slate-600">Relatou com identificação: {caso.relator_nome}</p>
         )}
+        {caso.relator_contato && (
+          <p className="text-sm text-slate-600">
+            Aceitou ser procurado pelo Comitê. Contato: {caso.relator_contato}
+          </p>
+        )}
+        {caso.dados_da_ouvidoria && <DadosDaOuvidoriaNoCaso dados={caso.dados_da_ouvidoria} />}
         <p className="text-sm text-slate-800 whitespace-pre-line break-words">
           {caso.relato ?? "O conteúdo deste caso foi eliminado ao fim da guarda."}
         </p>
@@ -987,5 +995,24 @@ export function TelaDoCaso({ casoId }: { casoId: string }) {
       {cabecalhoAntigo}
       {resto}
     </div>
+  );
+}
+
+/** Os Dados mínimos que a Ouvidoria mandou com o caso (issue #2371, ADR 0125). */
+function DadosDaOuvidoriaNoCaso({ dados }: { dados: DadosDaOuvidoria }) {
+  const campos = Object.keys(ROTULO_DO_DADO_DA_OUVIDORIA) as (keyof DadosDaOuvidoria["preenchidos"])[];
+  const linhas = campos.filter((c) => dados.preenchidos?.[c] || dados.nao_informados?.[c]);
+  if (linhas.length === 0) return null;
+  return (
+    <dl aria-label="Dados mínimos da Ouvidoria" className="text-sm text-slate-600 space-y-0.5">
+      {linhas.map((campo) => (
+        <div key={campo}>
+          <dt className="inline">{ROTULO_DO_DADO_DA_OUVIDORIA[campo]}: </dt>
+          <dd className="inline">
+            {dados.preenchidos?.[campo] ?? `Não informado pelo manifestante (${dados.nao_informados?.[campo]})`}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }

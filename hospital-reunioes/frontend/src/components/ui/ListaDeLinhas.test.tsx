@@ -192,6 +192,31 @@ describe("a linha nas três larguras", () => {
     }
     expect(screen.getByRole("list", { name: "Fila" })).toBeTruthy();
   });
+
+  // Em 390 px sobram 324 px dentro do cartão: o selo de 152 px e uma
+  // etiqueta de 160 px, lado a lado com as lacunas, passam disso e o cartão
+  // rolaria de lado. A etiqueta desce para uma faixa própria, que quebra.
+  it("no cartão, a etiqueta desce para uma faixa própria na largura toda e o selo fica sozinho com o ⋯", () => {
+    naLargura(390);
+    const comEtiqueta: ItemDaLista = {
+      ...item("a", 5, "Vencido há 12 dias"),
+      etiqueta: <span data-teste="etiqueta">Grave ou houve morte</span>,
+      aoAbrirMaisOpcoes: () => {},
+    };
+    render(<ListaDeLinhas rotulo="Fila" itens={[comEtiqueta]} />);
+
+    const cartao = linhaDoSelo(selos()[0]);
+    const faixaDaEtiqueta = (cartao.querySelector("[data-teste='etiqueta']") as HTMLElement).parentElement as HTMLElement;
+    expect(faixaDaEtiqueta.parentElement).toBe(cartao);
+    expect(faixaDaEtiqueta.style.gridColumn).toBe("1 / -1");
+    expect(faixaDaEtiqueta.style.gridRow).not.toBe("1");
+    expect(faixaDaEtiqueta.style.flexWrap).toBe("wrap");
+
+    const naPrimeiraLinha = Array.from(cartao.children).filter((filho) => (filho as HTMLElement).style.gridRow === "1");
+    expect(naPrimeiraLinha).toHaveLength(2);
+    expect(naPrimeiraLinha[0].contains(selos()[0])).toBe(true);
+    expect(naPrimeiraLinha[1].getAttribute("aria-label")).toMatch(/mais ações/i);
+  });
 });
 
 describe("a ação cheia", () => {
@@ -267,6 +292,27 @@ describe("a ação cheia", () => {
     render(<ListaDeLinhas rotulo="Fila" semAcaoCheia itens={[item("a", 5, "Vencido há 1 dia")]} />);
 
     expect(acaoDoNivel(5)).toEqual(["contorno"]);
+  });
+});
+
+describe("a linha que se marca para agir em lote (issue #2409)", () => {
+  it("tem a caixa de marcar antes do selo, com o nome da linha, e a linha marcada fica selecionada", () => {
+    const alternar = vi.fn();
+    const marcavel: ItemDaLista = {
+      ...item("a", 0, "Há 3 dias", "Triar"),
+      marcacao: { rotulo: "Marcar NSP-2026-0001 para confirmar em lote", marcada: true, aoAlternar: alternar },
+    };
+    render(<ListaDeLinhas rotulo="Fila" itens={[marcavel, item("b", 0, "Há 1 dia", "Triar")]} />);
+
+    const caixa = screen.getByRole("checkbox", { name: "Marcar NSP-2026-0001 para confirmar em lote" });
+    expect((caixa as HTMLInputElement).checked).toBe(true);
+    const [linhaMarcada, linhaSolta] = selos().map(linhaDoSelo);
+    expect(within(linhaMarcada).getByRole("checkbox")).toBe(caixa);
+    expect(linhaMarcada.style.background).toBe("var(--cor-superficie-selecionada)");
+    expect(within(linhaSolta).queryByRole("checkbox")).toBeNull();
+
+    caixa.click();
+    expect(alternar).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -387,6 +433,73 @@ describe("a linha das Rotinas (issue #2406)", () => {
     render(<ListaDeLinhas rotulo="Rotinas" itens={[{ ...item("a", 0, "Encerrada"), acao: undefined }]} />);
 
     expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("a caixa de data da linha (issue #2413)", () => {
+  it("mostra o dia grande e o mês abreviado, antes do selo, na linha do computador", () => {
+    naLargura(1440);
+    render(
+      <ListaDeLinhas
+        rotulo="Reuniões"
+        itens={[{ ...item("a", 2, "Programada"), caixaDeData: { dia: "13", mes: "nov", hoje: false } }]}
+      />,
+    );
+
+    const linha = screen.getByText("Manifestação a").closest("li") as HTMLElement;
+    const caixa = linha.querySelector("[data-caixa-de-data]") as HTMLElement;
+    expect(caixa.textContent).toBe("13nov");
+    expect(caixa.hasAttribute("data-hoje")).toBe(false);
+    const ordem = Array.from(linha.querySelectorAll("[data-caixa-de-data], [data-nivel]"));
+    expect(ordem.map((el) => (el.hasAttribute("data-nivel") ? "selo" : "data"))).toEqual(["data", "selo"]);
+  });
+
+  it("no dia de hoje diz hoje no lugar do mês e marca a caixa", () => {
+    naLargura(1440);
+    render(
+      <ListaDeLinhas
+        rotulo="Reuniões"
+        itens={[{ ...item("a", 2, "Programada"), caixaDeData: { dia: "29", mes: "nov", hoje: true } }]}
+      />,
+    );
+
+    const caixa = document.querySelector("[data-caixa-de-data]") as HTMLElement;
+    expect(caixa.textContent).toBe("29hoje");
+    expect(caixa.hasAttribute("data-hoje")).toBe(true);
+  });
+
+  it("no cartão do celular fica no topo, à direita do selo", () => {
+    naLargura(390);
+    render(
+      <ListaDeLinhas
+        rotulo="Reuniões"
+        itens={[{ ...item("a", 2, "Programada"), caixaDeData: { dia: "13", mes: "nov", hoje: false } }]}
+      />,
+    );
+
+    const caixa = document.querySelector("[data-caixa-de-data]") as HTMLElement;
+    expect(caixa.style.gridRow).toBe("1");
+    expect(caixa.style.justifySelf).toBe("end");
+  });
+});
+
+describe("o grupo vazio (issue #2413)", () => {
+  it("com a mensagem de vazio, o grupo continua com o cabeçalho e diz a mensagem no lugar das linhas", () => {
+    naLargura(1440);
+    render(
+      <ListaDeLinhas
+        rotulo="Reuniões"
+        grupos={[
+          { chave: "a", titulo: "Precisam de você", etapa: "aguarda-comecar", itens: [], vazio: "Nada espera por você." },
+          { chave: "b", titulo: "Próximas", etapa: "em-andamento", itens: [item("x", 2, "Programada")] },
+        ]}
+      />,
+    );
+
+    const cabecalho = document.querySelector("[data-etapa='aguarda-comecar']") as HTMLElement;
+    expect(cabecalho.textContent).toBe("0Precisam de você");
+    expect(screen.getByText("Nada espera por você.")).toBeTruthy();
+    expect(screen.getAllByRole("list")).toHaveLength(1);
   });
 });
 

@@ -789,16 +789,68 @@ def test_a_evolucao_mostra_no_maximo_8_semanas_so_as_fotografadas(painel):
     evolucao = pedir("admin").json()["evolucao"]
 
     # As 8 semanas de 28/09 a 16/11, sem a que não tem fotografia, da mais antiga à mais nova.
-    assert evolucao == [
-        {"semana": "2026-09-28", "atrasadas": 7},
-        {"semana": "2026-10-05", "atrasadas": 6},
-        {"semana": "2026-10-12", "atrasadas": 5},
-        {"semana": "2026-10-19", "atrasadas": 4},
-        {"semana": "2026-11-02", "atrasadas": 2},
-        {"semana": "2026-11-09", "atrasadas": 1},
-        {"semana": "2026-11-16", "atrasadas": 0},
+    assert [(s["semana"], s["atrasadas"]) for s in evolucao] == [
+        ("2026-09-28", 7),
+        ("2026-10-05", 6),
+        ("2026-10-12", 5),
+        ("2026-10-19", 4),
+        ("2026-11-02", 2),
+        ("2026-11-09", 1),
+        ("2026-11-16", 0),
     ]
-    assert pedir("ana").json()["evolucao"] == [{"semana": "2026-11-16", "atrasadas": 50}]
+    assert [(s["semana"], s["atrasadas"]) for s in pedir("ana").json()["evolucao"]] == [("2026-11-16", 50)]
 
     banco.painel_fotografias.append(_foto("P_ADMIN", "2026-10-26", atrasadas=3))
     assert len(pedir("admin").json()["evolucao"]) == 8
+
+
+def test_a_evolucao_traz_a_conformidade_de_cada_semana_fotografada(painel):
+    """O Dashboard do visual novo (issue #2413) desenha a conformidade das 8
+    semanas, que a fotografia já guarda.
+
+    Mutante: tirar a conformidade da semana em `ler_fotografias`.
+    """
+    pedir, estado = painel
+    banco = _banco_de_papeis()
+    banco.painel_fotografias = [
+        _foto("P_ADMIN", SEMANA_ANTERIOR, atrasadas=3, conformidade=74),
+        _foto("P_ADMIN", SEMANA, atrasadas=1, conformidade=82),
+    ]
+    estado["banco"] = banco
+
+    evolucao = pedir("admin").json()["evolucao"]
+
+    assert [(s["semana"], s["conformidade"]) for s in evolucao] == [(SEMANA_ANTERIOR, 74), (SEMANA, 82)]
+
+
+def test_ranking_traz_as_entregas_e_a_porcentagem_no_prazo(painel):
+    """O ranking do visual novo (issue #2413) mostra as entregas dos 90 dias e
+    quantas delas sairam no prazo, de 0 a 100. Sem entrega, não há porcentagem.
+
+    Mutante: contar a conclusão atrasada como no prazo.
+    """
+    pedir, estado = painel
+    estado["banco"] = _banco_do_ranking(
+        [
+            _pendencia("A1", "P_ANA", id_reuniao="R9", status="CONCLUIDO", prazo="2026-11-20"),
+            _pendencia("A2", "P_ANA", id_reuniao="R9", status="CONCLUIDO", prazo="2026-11-20"),
+            _pendencia("A3", "P_ANA", id_reuniao="R9", status="CONCLUIDO", prazo="2026-11-10"),
+            _pendencia("A4", "P_ANA", id_reuniao="R9", status="CONCLUIDO", prazo="2026-11-20"),
+            _pendencia("B1", "P_BRUNO", id_reuniao="R9", prazo=ONTEM),
+        ],
+        [
+            _evento("A1", "concluir", ONTEM_AS_15H, prazo_antes="2026-11-20"),
+            _evento("A2", "concluir", ONTEM_AS_15H, prazo_antes="2026-11-20"),
+            _evento("A3", "concluir", ONTEM_AS_15H, prazo_antes="2026-11-10"),
+            _evento("A4", "concluir", ONTEM_AS_15H, prazo_antes="2026-11-20"),
+            # Fora da janela de 90 dias: não é entrega do ranking.
+            _evento("A1", "concluir", "2026-06-01T15:00:00+00:00", prazo_antes="2026-07-01"),
+        ],
+    )
+
+    ranking = _ranking(pedir("admin").json())
+
+    assert ranking["P_ANA"]["entregas"] == 4
+    assert ranking["P_ANA"]["no_prazo"] == 75
+    assert ranking["P_BRUNO"]["entregas"] == 0
+    assert ranking["P_BRUNO"]["no_prazo"] is None

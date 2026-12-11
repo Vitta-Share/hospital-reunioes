@@ -157,8 +157,13 @@ function enderecos(itens: NavItem[]): string[] {
  * Pendências; Documentos, Capacitações e Agenda regulatória são abas da tela
  * do Núcleo (a `TelaDoNucleo`), que o menu novo abre por Membros; e
  * `/reunioes` redireciona para o Calendário (`app/reunioes/page.tsx`).
+ * Objetivos, Dados do Google e Instagram são abas da Central de Comando
+ * (issue #2414), que o menu novo abre pela Visão geral.
  */
 const MESMA_TELA: Record<string, string> = {
+  "/admin/central-de-comando/objetivos": "/admin/central-de-comando/visao-geral",
+  "/admin/central-de-comando/dados-do-google": "/admin/central-de-comando/visao-geral",
+  "/admin/central-de-comando/instagram": "/admin/central-de-comando/visao-geral",
   "/pendencias/kanban": "/pendencias",
   "/seguranca-do-paciente/documentos": "/seguranca-do-paciente/membros",
   "/seguranca-do-paciente/capacitacoes": "/seguranca-do-paciente/membros",
@@ -232,7 +237,7 @@ describe("Os itens nas seções da referência, na ordem da referência", () => 
           "Usuários e acessos",
           "Cadastros [Setores, Acertos de setor, Organograma, Cargos, Tipos de reunião]",
           "Dados do atendimento",
-          "Central de Comando [Visão geral, Objetivos, Dados do Google, Instagram]",
+          "Central de Comando",
           "Tecnologia",
         ],
       ],
@@ -351,7 +356,7 @@ describe("A busca e o nome da tela saem das mesmas seções", () => {
     ["/seguranca-do-paciente/agenda", "Núcleo"],
     ["/contas-medicas/contratos", "Contas médicas"],
     ["/admin/cargos", "Cargos"],
-    ["/admin/central-de-comando/instagram", "Instagram"],
+    ["/admin/central-de-comando/instagram", "Central de Comando"],
     ["/admin/usuarios", "Colaboradores e acessos"],
     ["/admin/usuarios/123", "Colaboradores e acessos"],
     ["/perfil", "Meu perfil"],

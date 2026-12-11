@@ -26,6 +26,7 @@ from fastapi import BackgroundTasks, HTTPException
 from app.services import (
     acesso_a_dados,
     ouvidoria_acionamentos,
+    ouvidoria_canal_de_conduta,
     ouvidoria_dados_minimos,
     ouvidoria_encerramento,
     ouvidoria_escalonamento,
@@ -37,6 +38,7 @@ from app.services import (
     ouvidoria_setor_tokens,
     relogio,
 )
+from app.services.conduta import cifra as cifra_do_canal
 from app.services.feriados import carregar_feriados
 from app.services.ouvidoria_estados import (
     DESFECHO_SEM_RETORNO,
@@ -1136,6 +1138,46 @@ def conferir_a_decisao_do_nucleo(caso: dict, pedido) -> str | None:
     return pedido.nsp_decisao
 
 
+CANAL_DESCARTE_SEM_MOTIVO = "Para descartar o Canal de Conduta, escreva o motivo em uma linha."
+CANAL_JA_SINALIZADO = "Este caso já foi encaminhado ao Canal de Conduta."
+CANAL_INDISPONIVEL = "O Canal de Conduta está indisponível no momento. Tente de novo mais tarde."
+
+
+def conferir_a_decisao_do_canal(caso: dict, pedido) -> str | None:
+    """A decisão sobre o Canal de Conduta que a validação vai aplicar, ou None
+    (issue #2371, ADR 0125, decisão 1). O caso já encaminhado não recebe
+    outra decisão, e descartar pede o motivo. Não escreve nada."""
+    decisao = getattr(pedido, "conduta_decisao", None)
+    if decisao is None or caso.get("conduta_sinalizada_em"):
+        return None
+    if decisao == DESCARTADO_NO_CANAL and not getattr(pedido, "conduta_motivo", None):
+        raise PedidoIncompleto(CANAL_DESCARTE_SEM_MOTIVO)
+    if decisao == ENCAMINHADO_AO_CANAL and not cifra_do_canal.chave_configurada():
+        raise ForaDoAr(CANAL_INDISPONIVEL)
+    return decisao
+
+
+ENCAMINHADO_AO_CANAL = "confirmado"
+DESCARTADO_NO_CANAL = "descartado"
+
+
+def mandar_ao_canal(supabase, me: dict, caso: dict, agora: dt.datetime, conferencia, aceite_contato: bool) -> None:
+    """O Encaminhar ao Canal em si, com as recusas em frase da tela."""
+    try:
+        ouvidoria_canal_de_conduta.sinalizar(
+            supabase,
+            manifestacao=caso,
+            autor=me,
+            agora=agora,
+            conferencia=conferencia,
+            aceite_contato=aceite_contato,
+        )
+    except ouvidoria_canal_de_conduta.JaSinalizadaError as exc:
+        raise AtoRecusado(CANAL_JA_SINALIZADO) from exc
+    except cifra_do_canal.CifraIndisponivelError as exc:
+        raise ForaDoAr(CANAL_INDISPONIVEL) from exc
+
+
 # O que a conferência dos Dados mínimos lê do caso (issue #2369, ADR 0125).
 # O nome de quem manifestou só entra para virar o paciente quando é ele o
 # paciente; o contato nunca é lido aqui.
@@ -1143,6 +1185,9 @@ _CAMPOS_DOS_DADOS_MINIMOS = (
     "relato_integral, paciente_nome, paciente_nascimento, manifestante_nome, manifestante_vinculo, anonimo, "
     "data_ocorrencia, local_informado, setor, profissionais"
 )
+# O contato só é lido para a pergunta do aceite e, com o "Sim", para o caso do
+# Canal (issue #2371, ADR 0125, decisão 7). Nunca vai ao Núcleo.
+_CAMPOS_DO_ACEITE = ", manifestante_contato, manifestante_telefone"
 
 
 def conferir_os_dados_minimos(caso: dict, dados_minimos, *, destinos=(ouvidoria_dados_minimos.NUCLEO,), setor=None):
@@ -1160,28 +1205,42 @@ def conferir_os_dados_minimos(caso: dict, dados_minimos, *, destinos=(ouvidoria_
     )
 
 
-def exigir_os_dados_minimos_do_nucleo(caso: dict, dados_minimos, *, setor=None):
+_NOME_DO_DESTINO = {
+    ouvidoria_dados_minimos.NUCLEO: "ao Núcleo de Segurança do Paciente",
+    ouvidoria_dados_minimos.CANAL: "ao Canal de Conduta",
+}
+
+
+def exigir_os_dados_minimos(caso: dict, dados_minimos, *, destinos=(ouvidoria_dados_minimos.NUCLEO,), setor=None):
     """A conferência que recusa: faltando campo sem valor e sem a marca de não
-    informado com motivo, o envio ao Núcleo não sai, antes de qualquer efeito."""
-    conferencia = conferir_os_dados_minimos(caso, dados_minimos, setor=setor)
+    informado com motivo, o encaminhamento não sai, antes de qualquer efeito.
+    Com os dois destinos, a conferência é uma só e os campos comuns valem
+    para os dois (ADR 0125, decisão 4)."""
+    conferencia = conferir_os_dados_minimos(caso, dados_minimos, destinos=destinos, setor=setor)
     if not conferencia.pode_enviar:
         faltam = ", ".join(campo.rotulo for campo in conferencia.faltando)
+        para = " e ".join(_NOME_DO_DESTINO[d] for d in destinos)
         raise PedidoIncompleto(
-            f"Para encaminhar ao Núcleo de Segurança do Paciente, faltam: {faltam}. "
+            f"Para encaminhar {para}, faltam: {faltam}. "
             "Preencha ou marque Não informado pelo manifestante, com o motivo."
         )
     return conferencia
 
 
-def dados_minimos_que_faltam(supabase, manifestacao_id: str, destino: str, setor: str | None) -> dict:
+def dados_minimos_que_faltam(supabase, manifestacao_id: str, destinos, setor: str | None) -> dict:
     """O que a janela COMPLETAR PARA ENCAMINHAR mostra: só os campos que faltam,
-    com o rótulo e a dica. Não escreve nada."""
-    caso = _manifestacao_pedida(supabase, manifestacao_id, "id, " + _CAMPOS_DOS_DADOS_MINIMOS)
-    conferencia = conferir_os_dados_minimos(caso, None, destinos=(destino,), setor=setor)
+    com o rótulo e a dica, os comuns aos destinos uma vez, e se ela pergunta o
+    aceite de contato (só com o Canal, e só com identificação e contato). Não
+    escreve nada."""
+    destinos = tuple(dict.fromkeys(destinos))
+    caso = _manifestacao_pedida(supabase, manifestacao_id, "id, " + _CAMPOS_DOS_DADOS_MINIMOS + _CAMPOS_DO_ACEITE)
+    conferencia = conferir_os_dados_minimos(caso, None, destinos=destinos, setor=setor)
     return {
         "faltando": [
             {"campo": campo.campo, "rotulo": campo.rotulo, "dica": campo.dica} for campo in conferencia.faltando
-        ]
+        ],
+        "pergunta_contato": ouvidoria_dados_minimos.CANAL in destinos
+        and ouvidoria_canal_de_conduta.pede_aceite_de_contato(caso),
     }
 
 
@@ -1251,7 +1310,7 @@ def mandar_ao_nucleo(
 _CAMPOS_DA_VALIDACAO = (
     "id, status, sigilo_reforcado, tipo_manifestacao, contato_em, data_abertura, "
     "prazo_conclusivo_em, setor, anonimizada_em, apagamento_pedido_em, nsp_sugerido, nsp_decisao, "
-    + _CAMPOS_DOS_DADOS_MINIMOS
+    "conduta_sinalizada_em, " + _CAMPOS_DOS_DADOS_MINIMOS + _CAMPOS_DO_ACEITE
 )
 
 _CAMPOS_DO_ENVIO_AO_NUCLEO = (
@@ -1300,18 +1359,27 @@ def validar_e_acionar(
     # (issue #1621): com o apontamento do agente, validar sem decidir é
     # recusado, e descartar pede o motivo.
     decisao = conferir_a_decisao_do_nucleo(caso, pedido)
-    dados_minimos = None
+    decisao_do_canal = conferir_a_decisao_do_canal(caso, pedido)
+    dados_do_pedido = _dados_minimos_do_pedido(pedido)
     nucleo = None
+    destinos: list[str] = []
     if decisao == ouvidoria_nucleo.CONFIRMADO:
         # Com ou sem a sugestão do agente, o Encaminhar passa pelos Dados
         # mínimos (issue #2369, ADR 0125, decisão 1).
         nucleo = conferir_o_nucleo(supabase, hoje)
-        dados_minimos = exigir_os_dados_minimos_do_nucleo(caso, _dados_minimos_do_pedido(pedido), setor=pedido.setor)
+        destinos.append(ouvidoria_dados_minimos.NUCLEO)
+    if decisao_do_canal == ENCAMINHADO_AO_CANAL:
+        destinos.append(ouvidoria_dados_minimos.CANAL)
+    if destinos:
+        # Uma conferência só para os dois destinos: os campos comuns valem
+        # para os dois (issue #2371, ADR 0125, decisão 4).
+        exigir_os_dados_minimos(caso, dados_do_pedido, destinos=tuple(destinos), setor=pedido.setor)
     area = conferir_o_acionamento(supabase, caso, pedido, hoje)
     # A decisão é aplicada antes do acionamento da área: se o acionamento
     # falhar depois, a nova tentativa já não pede a decisão de novo, e o Núcleo
     # não recebe o caso duas vezes.
     if nucleo is not None:
+        dados_minimos = conferir_os_dados_minimos(caso, dados_do_pedido, setor=pedido.setor)
         mandar_ao_nucleo(supabase, me, caso, nucleo, pedido.gravidade, agora, tarefas, dados_minimos)
     elif decisao == ouvidoria_nucleo.DESCARTADO:
         try:
@@ -1322,6 +1390,23 @@ def validar_e_acionar(
             logger.error("Falha ao gravar o descarte do Núcleo no caso %s", manifestacao_id)
             raise ForaDoAr(
                 "Não foi possível gravar a decisão sobre o Núcleo agora. Tente de novo em instantes."
+            ) from exc
+    if decisao_do_canal == ENCAMINHADO_AO_CANAL:
+        do_canal = conferir_os_dados_minimos(
+            caso, dados_do_pedido, destinos=(ouvidoria_dados_minimos.CANAL,), setor=pedido.setor
+        )
+        mandar_ao_canal(supabase, me, caso, agora, do_canal, bool(getattr(pedido, "conduta_aceite_contato", False)))
+    elif decisao_do_canal == DESCARTADO_NO_CANAL:
+        try:
+            ouvidoria_canal_de_conduta.descartar(
+                supabase, manifestacao=caso, autor=me, motivo=pedido.conduta_motivo or ""
+            )
+        except Exception as exc:
+            if not _e_do_banco(exc):
+                raise
+            logger.error("Falha ao gravar o descarte do Canal no caso %s", manifestacao_id)
+            raise ForaDoAr(
+                "Não foi possível gravar a decisão sobre o Canal de Conduta agora. Tente de novo em instantes."
             ) from exc
     return acionador_do_tipo(pedido)(
         supabase,
@@ -1364,7 +1449,7 @@ def enviar_ao_nucleo(
     # O envio manual, sem sugestão do agente, passa pela mesma conferência
     # (issue #2369, ADR 0125, decisão 1).
     nucleo = conferir_o_nucleo(supabase, agora.astimezone(FUSO_HOSPITAL).date())
-    conferencia = exigir_os_dados_minimos_do_nucleo(caso, dados_minimos)
+    conferencia = exigir_os_dados_minimos(caso, dados_minimos)
     ciencia = mandar_ao_nucleo(supabase, me, caso, nucleo, caso.get("gravidade"), agora, tarefas, conferencia)
     registrar_acesso(supabase, me, manifestacao_id, "enviar_ao_nucleo")
     return {
@@ -1373,6 +1458,35 @@ def enviar_ao_nucleo(
         "setor": nucleo.setor,
         "prazo": ciencia.get("prazo"),
     }
+
+
+_CAMPOS_DO_ENVIO_AO_CANAL = (
+    "id, status, conduta_sinalizada_em, anonimizada_em, apagamento_pedido_em, "
+    + _CAMPOS_DOS_DADOS_MINIMOS
+    + _CAMPOS_DO_ACEITE
+)
+
+
+def encaminhar_ao_canal(
+    supabase,
+    me: dict,
+    manifestacao_id: str,
+    agora: dt.datetime,
+    dados_minimos: dict | None = None,
+    aceite_contato: bool = False,
+) -> dict:
+    """O botão Encaminhar ao Canal de Conduta do Dossiê (issue #2371, ADR 0125,
+    decisões 1 e 7): sem sugestão do agente, a mesma conferência dos Dados
+    mínimos do Canal. A manifestação continua no estado em que estava, e nada
+    do caso do Canal volta ao ouvidor."""
+    caso = _manifestacao_pedida(supabase, manifestacao_id, _CAMPOS_DO_ENVIO_AO_CANAL)
+    _barrar_caso_apagado(caso, "encaminhado ao Canal de Conduta")
+    if caso.get("conduta_sinalizada_em"):
+        raise AtoRecusado(CANAL_JA_SINALIZADO)
+    conferencia = exigir_os_dados_minimos(caso, dados_minimos, destinos=(ouvidoria_dados_minimos.CANAL,))
+    mandar_ao_canal(supabase, me, caso, agora, conferencia, aceite_contato)
+    registrar_acesso(supabase, me, manifestacao_id, "sinalizar_ao_canal_de_conduta")
+    return {"conduta_sinalizada_em": agora.isoformat(), "selo": ouvidoria_canal_de_conduta.SELO}
 
 
 # =====================================================================
