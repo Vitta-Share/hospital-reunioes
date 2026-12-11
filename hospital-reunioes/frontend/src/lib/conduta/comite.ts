@@ -125,6 +125,11 @@ export interface CasoAberto extends CasoDaLista {
   relato: string | null;
   // O nome de quem relatou com identificação (issue #1843); nulo no anônimo.
   relator_nome?: string | null;
+  // O contato de quem manifestou na Ouvidoria e aceitou ser procurado
+  // (issue #2371); nulo sem o aceite.
+  relator_contato?: string | null;
+  // Os Dados mínimos do caso que a Ouvidoria encaminhou (issue #2371).
+  dados_da_ouvidoria?: DadosDaOuvidoria | null;
   // Os anexos do relato, já sem os dados de origem (issue #1844).
   anexos?: AnexoDoRelato[];
   escopo: Escopo | null;
@@ -304,3 +309,16 @@ export async function chamarComite<T>(caminho: string, opcoes: { method?: string
   }
   return (await res.json()) as T;
 }
+
+/** Os Dados mínimos do caso encaminhado pela Ouvidoria (issue #2371, ADR 0125). */
+export interface DadosDaOuvidoria {
+  preenchidos: Partial<Record<"profissional" | "data" | "setor" | "fato", string>>;
+  nao_informados: Partial<Record<"profissional" | "data" | "setor" | "fato", string>>;
+}
+
+export const ROTULO_DO_DADO_DA_OUVIDORIA: Record<keyof DadosDaOuvidoria["preenchidos"], string> = {
+  profissional: "Profissional citado",
+  data: "Data ou período",
+  setor: "Setor ou local",
+  fato: "Fato",
+};

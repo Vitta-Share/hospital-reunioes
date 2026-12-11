@@ -12,3 +12,7 @@ Sem espaço fora das tags: a saída entra no meio do atributo style. -#}
 {%- macro fundo_do_botao(antigo) -%}{% if visual.novo %}background-color:{{ visual.cor_acao }}{% else %}{{ antigo }}{% endif %}{%- endmacro -%}
 {%- macro forte() -%}{% if visual.novo %}font-weight:{{ visual.peso_forte }};{% endif %}{%- endmacro -%}
 {%- macro estilo_forte() -%}{% if visual.novo %} style="font-weight:{{ visual.peso_forte }};"{% endif %}{%- endmacro -%}
+{#- Texto do botão de chamada em maiúsculas com a chave ligada (issue #2646).
+Uso: {% call e.rotulo_do_botao() %}Texto{% endcall %}. O filtro upper converte
+o acento e não depende de o cliente de e-mail respeitar text-transform. -#}
+{%- macro rotulo_do_botao() -%}{% if visual.novo %}{{ caller() | upper }}{% else %}{{ caller() }}{% endif %}{%- endmacro -%}

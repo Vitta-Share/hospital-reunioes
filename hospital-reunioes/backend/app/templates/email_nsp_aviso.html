@@ -21,7 +21,7 @@
       <td align="center">
         <a href="{{ link }}"
            style="display:inline-block;{{ e.fundo_do_botao('background:linear-gradient(135deg,#2B2E7E,#2558A0)') }};color:{{ e.cor('#ffffff', 'cor_texto_sobre_cor') }};font-size:14px;font-weight:{{ e.peso(700) }};text-decoration:none;padding:13px 36px;border-radius:{{ e.raio('10px') }};">
-          {{ botao | default("Abrir Membros do Núcleo") }}
+          {% call e.rotulo_do_botao() %}{{ botao | default("Abrir Membros do Núcleo") }}{% endcall %}
         </a>
       </td>
     </tr>

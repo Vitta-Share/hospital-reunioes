@@ -48,7 +48,7 @@
     <tr>
       <td align="center">
         <a href="{{ link }}" style="display:inline-block;{{ e.fundo_do_botao('background:linear-gradient(90deg,#2B2E7E 0%,#2558A0 100%)') }};color:{{ e.cor('#ffffff', 'cor_texto_sobre_cor') }};font-size:14px;font-weight:{{ e.peso(600) }};text-decoration:none;padding:13px 36px;border-radius:{{ e.raio('10px') }};">
-          Ler e validar o POP
+          {% call e.rotulo_do_botao() %}Ler e validar o POP{% endcall %}
         </a>
       </td>
     </tr>
