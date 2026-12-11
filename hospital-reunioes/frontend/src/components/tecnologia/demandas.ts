@@ -559,6 +559,34 @@ export function colunasDoQuadro(demandas: Demanda[], comNaoSeraFeita: boolean, h
   });
 }
 
+/** Os números do topo da Tecnologia (issue #2414): os quatro cartões e o contador das abas. */
+export type NumerosDaTecnologia = {
+  registradasEAnalise: number;
+  planejadas: number;
+  emDesenvolvimento: number;
+  /** A coluna Entregue: Entregue e Em produção dos últimos 30 dias. */
+  entregues30Dias: number;
+  /** O contador da aba Quadro: as Demandas fora de Entregue. */
+  noQuadro: number;
+};
+
+/**
+ * Os números do topo, contados pelas mesmas colunas do Quadro: a regra dos 30
+ * dias da coluna Entregue (ADR 0090) vale também para o cartão.
+ */
+export function numerosDaTecnologia(demandas: Demanda[], hoje: Date): NumerosDaTecnologia {
+  const contagem = new Map(colunasDoQuadro(demandas, false, hoje).map((coluna) => [coluna.etapa, coluna.contagem]));
+  const de = (etapa: EtapaDoQuadro) => contagem.get(etapa) ?? 0;
+  const registradasEAnalise = de("registrada") + de("em_analise");
+  return {
+    registradasEAnalise,
+    planejadas: de("planejada"),
+    emDesenvolvimento: de("em_desenvolvimento"),
+    entregues30Dias: de("entregue"),
+    noQuadro: registradasEAnalise + de("planejada") + de("em_desenvolvimento"),
+  };
+}
+
 /** As iniciais do círculo do card: a primeira letra do primeiro e do último nome. */
 export function iniciais(nome: string): string {
   const partes = nome.trim().split(/\s+/).filter(Boolean);

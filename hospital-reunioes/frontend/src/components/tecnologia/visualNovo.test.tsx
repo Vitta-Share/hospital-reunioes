@@ -189,13 +189,13 @@ describe("a lista da Tecnologia com o visual novo", () => {
     const grupos = await screen.findByRole("group", { name: "Pedidos" });
     expect(within(grupos).getByRole("listitem").getAttribute("data-forma")).toBe("cartao");
 
-    expect(screen.queryByRole("searchbox", { name: "Buscar pelo título" })).toBeNull();
+    expect(screen.queryByRole("searchbox", { name: "Buscar pelo título ou número" })).toBeNull();
     const filtros = screen.getByRole("button", { name: "Filtros" });
     expect(filtros.getAttribute("aria-expanded")).toBe("false");
 
     fireEvent.click(filtros);
     expect(filtros.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("searchbox", { name: "Buscar pelo título" })).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: "Buscar pelo título ou número" })).toBeTruthy();
   });
 
   it("no computador, os filtros ficam à vista, sem o botão", async () => {
@@ -204,7 +204,7 @@ describe("a lista da Tecnologia com o visual novo", () => {
     montar([EM_ANALISE]);
     await screen.findByRole("group", { name: "Pedidos" });
 
-    expect(screen.getByRole("searchbox", { name: "Buscar pelo título" })).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: "Buscar pelo título ou número" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Filtros" })).toBeNull();
   });
 
@@ -373,15 +373,16 @@ describe("o Quadro da Tecnologia com o visual novo", () => {
     ]);
   });
 
-  it("o card leva o avatar do responsável e as marcas na etiqueta, sem o mapa de cor do módulo", async () => {
+  it("o card leva as marcas na etiqueta e a versão no pé, sem o avatar (issue #2414)", async () => {
     vi.stubEnv("NEXT_PUBLIC_VISUAL_NOVO", "1");
     naLargura(1440);
     montar([ENTREGUE]);
 
     const quadro = await screen.findByRole("region", { name: "Quadro" });
     const entregue = within(quadro).getByRole("region", { name: "Entregue" });
-    expect(within(entregue).getByRole("img", { name: "Ana Souza" })).toBeTruthy();
-    for (const marca of ["Melhoria", "v0.300.0", "Envio falhou"]) {
+    expect(within(entregue).queryByRole("img", { name: "Ana Souza" })).toBeNull();
+    expect(within(entregue).getByText("Em produção desde v0.300.0")).toBeTruthy();
+    for (const marca of ["Melhoria", "Envio falhou"]) {
       const etiqueta = within(entregue).getByText(marca);
       expect(etiqueta.className).toBe("");
       expect(etiqueta.style.height).toBe("var(--altura-etiqueta)");
@@ -405,12 +406,13 @@ describe("a aba Tecnologia com o visual novo", () => {
     naLargura(1024);
     montarModulo();
 
+    // As abas do módulo são as encaixadas (issue #2414), com o contador: sem a barra da variante linha.
     const abas = screen.getByRole("tablist", { name: "Tecnologia" });
-    expect(abas.querySelector("[data-indicador]")).not.toBeNull();
+    expect(abas.querySelector("[data-indicador]")).toBeNull();
     expect(abas.closest(`[data-modulo="${MODULO_DA_TECNOLOGIA}"]`)).not.toBeNull();
 
-    fireEvent.click(within(abas).getByRole("tab", { name: "Entregas" }));
-    expect(within(abas).getByRole("tab", { name: "Entregas" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(within(abas).getByRole("tab", { name: /^Entregas/ }));
+    expect(within(abas).getByRole("tab", { name: /^Entregas/ }).getAttribute("aria-selected")).toBe("true");
     expect(await screen.findByRole("tabpanel", { name: "Entregas" })).toBeTruthy();
   });
 

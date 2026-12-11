@@ -24,6 +24,10 @@ export const PROPOSITO_DO_MODULO = {
   "comite-de-conduta": "Agir certo.",
   "contas-medicas": "Agir certo.",
   admin: "Agir certo.",
+  // A Tecnologia e a Central de Comando (issue #2414): o mapa de `hsm.js` do
+  // site do diretor dá "Crescer juntos." aos dois.
+  tecnologia: "Crescer juntos.",
+  "central-de-comando": "Crescer juntos.",
 } as const satisfies Record<string, FraseDoProposito>;
 
 /** Um módulo que tem faixa do topo. */
