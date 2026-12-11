@@ -84,7 +84,7 @@ type ResponsavelDasEntregas = { valor: string; nome: string };
 type Entrega = Demanda & { tamanho: Tamanho };
 /** Uma semana da lista: a segunda-feira (AAAA-MM-DD, dia do hospital) e o que saiu nela. */
 type GrupoDasEntregas = { inicio: string; entregas: Entrega[] };
-type Entregas = {
+export type Entregas = {
   topo: TopoDasEntregas;
   semanas: SemanaDasEntregas[];
   grupos: GrupoDasEntregas[];

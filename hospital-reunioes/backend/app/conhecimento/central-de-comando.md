@@ -21,6 +21,9 @@ O período se escolhe na tela: 7, 28 ou 90 dias, sempre terminando ontem, porque
 
 No visual novo do hospital, ainda em conferência e desligado no endereço de uso, a Central de Comando muda assim:
 
+- a Central vira um item só no menu, e as quatro telas viram abas no alto da própria Central: Visão geral, Objetivos (com quantos Objetivos estão ativos), Google e Instagram;
+- toda aba abre com a faixa azul: a linha Administração · Central de Comando, o título da aba (na lente, o nome do Objetivo), a frase com os Visitantes e os Contatos gerados do Site e os seguidores que o Instagram ganhou no período, e o Crescer juntos. Embaixo dela ficam quatro números, os mesmos em todas as abas: Visitantes, Contatos gerados, Seguidores e Nota no Google;
+- a barra de frescor fica no alto de toda aba, até nos Objetivos, com a escolha do período numa pílula ao lado do Atualizar agora;
 - o botão Atualizar agora vira o botão de contorno do design system, que gira enquanto busca os números e não aceita um segundo clique;
 - em Melhorar a nota no Google, a tabela do convite ao Google vira cartões no celular, um por ponto e um para o total;
 - fora das iniciais nada tem ponta totalmente redonda, e nenhuma tela da Central rola de lado no celular.

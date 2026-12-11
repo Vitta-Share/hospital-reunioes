@@ -127,6 +127,7 @@
     },
     "tecnologia": {
       "rota": "/admin/tecnologia",
+      "acesso": "super_admin",
       "capturas": ["desktop/superadmin_tecnologia.png"]
     },
     "secretaria": {

@@ -7,8 +7,6 @@ import {
   CalendarDays,
   CalendarPlus,
   CalendarRange,
-  Camera,
-  ChartLine,
   ChartNoAxesColumn,
   CircleHelp,
   ClipboardCheck,
@@ -16,7 +14,6 @@ import {
   FileText,
   House,
   Inbox,
-  LayoutDashboard,
   MapPinned,
   MessageSquare,
   MessageSquareText,
@@ -187,9 +184,9 @@ export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoM
       itens: tem("/admin")
         ? [
             { href: "/admin/usuarios", label: "Usuários e acessos", icon: Users, ativoTambemEm: "/admin" },
-            // Cadastros e Central de Comando são grupos: as telas deles não
-            // trocam entre si na própria tela, e o menu é o único caminho
-            // (o AdminSidebar de hoje dá um item a cada uma).
+            // Cadastros é grupo: as telas dele não trocam entre si na própria
+            // tela, e o menu é o único caminho (o AdminSidebar de hoje dá um
+            // item a cada uma).
             {
               href: "grupo:cadastros",
               label: "Cadastros",
@@ -203,16 +200,13 @@ export function secoesDoMenu(participante: CurrentParticipante | null): SecaoDoM
               ],
             },
             { href: "/admin/dados-atendimento", label: "Dados do atendimento", icon: MessageSquareText },
+            // A Central de Comando é um item só (issue #2414): as quatro telas
+            // viram as abas do módulo, no topo da própria Central.
             {
-              href: "grupo:central-de-comando",
+              href: "/admin/central-de-comando/visao-geral",
               label: "Central de Comando",
               icon: Target,
-              subItems: [
-                { href: "/admin/central-de-comando/visao-geral", label: "Visão geral", icon: LayoutDashboard },
-                { href: "/admin/central-de-comando/objetivos", label: "Objetivos", icon: Target },
-                { href: "/admin/central-de-comando/dados-do-google", label: "Dados do Google", icon: ChartLine },
-                { href: "/admin/central-de-comando/instagram", label: "Instagram", icon: Camera },
-              ],
+              ativoTambemEm: "/admin/central-de-comando",
             },
             // O catálogo de componentes (/admin/componentes) fica fora do menu
             // de propósito: segue só pelo endereço, atrás da chave.

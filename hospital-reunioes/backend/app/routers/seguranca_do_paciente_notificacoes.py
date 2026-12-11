@@ -673,6 +673,9 @@ async def caso_do_nucleo(
             # Os vencimentos congelados na confirmação da triagem (issue #1993).
             caso["prazos"] = prazos.do_caso(supabase, str(caso_id))
             caso["notificacao_externa"] = prazos.notificacao_externa_do_caso(supabase, str(caso_id))
+            # Os anexos, sem o caminho no bucket: com o visual novo, saem da
+            # lista e ficam na tela do caso (issue #2409). A Diretoria não os vê.
+            caso["anexos"] = anexos.anexos_dos_casos(supabase, [str(caso_id)]).get(str(caso_id), []) if todos else []
             # O mesmo incidente (issue #2534): o principal do vinculado e os
             # relatos dos vinculados no principal. Só a Presidência vincula.
             caso.update(mesmo_incidente.do_caso(supabase, str(caso_id)))
