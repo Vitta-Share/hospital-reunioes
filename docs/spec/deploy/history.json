@@ -2,6 +2,57 @@
   "schema_version": "1.0",
   "deploys": [
     {
+      "at": "2026-12-11T03:10:37-03:00",
+      "sha": "273ccad5507ac8b9667b1ba72ebd3acde1a59204",
+      "app_version": "0.438.0",
+      "subject": "Onda correcao-botao: Tira o data-variante duplicado do Botao que quebrou o build; Botão de chamada dos e-mails em maiúsculas; Encaminhar ao Canal de Conduta pelo mesmo botão, com aceite de contato",
+      "raw_subject": "chore(deploy): registro da onda correcao-botao (#2650 #2647 #2648)",
+      "scope": [
+        "backend",
+        "frontend"
+      ],
+      "prds": [
+        2367,
+        2526
+      ],
+      "result": "healthy",
+      "duration_seconds": 334,
+      "services_touched": [
+        "backend",
+        "frontend"
+      ],
+      "env_changes": [
+        {
+          "service": "backend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        },
+        {
+          "service": "frontend",
+          "action": "update",
+          "keys": [
+            "APP_VERSION"
+          ]
+        }
+      ],
+      "migrations_applied": [
+        "263_conduta_identidade_e_dados_minimos_da_ouvidoria.sql"
+      ],
+      "rollback_target_sha": null,
+      "notes": "onda-enxuta correcao-botao: PR #2650 (sem issue), PR #2647 (issue #2646), PR #2648 (issue #2371), mergeados PR a PR. Merge pela API do GitHub, um build. Registro pela Action pos-merge depois do health.",
+      "etapas": {
+        "merge_s": 17,
+        "build_s": {
+          "backend": 228,
+          "frontend": 205
+        },
+        "health_s": 21
+      },
+      "responsavel": "pedrorezendefig"
+    },
+    {
       "at": "2026-12-11T02:44:27-03:00",
       "sha": "32908696758e4a73dcad6777d54c1f1382ff4c5e",
       "app_version": "0.436.0",
