@@ -699,6 +699,8 @@ export default function ReuniaoDetailPage() {
     return "/reunioes/calendario";
   })();
   const backLabel = fromCalendario ? "Calendário" : "Reuniões";
+  // A volta do cartão do caso no visual novo (issue #2408).
+  const voltaDoCaso = { href: backHref, texto: fromCalendario ? "Voltar ao Calendário" : "Voltar às Reuniões" };
 
   const [reuniao, setReuniao] = useState<Reuniao | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1345,7 +1347,7 @@ export default function ReuniaoDetailPage() {
         day: "2-digit",
         month: "long",
         year: "numeric",
-      })
+      }).replace(/^./, (letra) => letra.toUpperCase())
     : "";
   const detalheDaReuniao = [
     [diaPorExtenso, reuniao.hora_inicio].filter(Boolean).join(", "),
@@ -1658,7 +1660,7 @@ export default function ReuniaoDetailPage() {
         />
         {modalDesmarcar}
         <CabecalhoDoCaso
-          voltar={{ href: backHref, texto: backLabel }}
+          voltar={voltaDoCaso}
           etiquetas={<Etiqueta tom="informacao">Programada</Etiqueta>}
           titulo={tituloEscrito}
           tituloEhConteudo
@@ -2807,7 +2809,7 @@ export default function ReuniaoDetailPage() {
         {modalDesmarcar}
         {modalTrocarTranscricao}
         <CabecalhoDoCaso
-          voltar={{ href: backHref, texto: backLabel }}
+          voltar={voltaDoCaso}
           etiquetas={<Etiqueta tom={tomDoEstado}>{isGuiada ? "Ata Guiada" : rotuloDoSeloDaReuniao(reuniao.status_ata)}</Etiqueta>}
           titulo={tituloEscrito}
           tituloEhConteudo

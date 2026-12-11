@@ -28,7 +28,7 @@ import { SeloDaOuvidoria } from "./SeloDaOuvidoria";
 
 const CARTAO = "bg-white rounded-2xl border border-border shadow-premium";
 
-interface CasoAberto extends Caso {
+export interface CasoAberto extends Caso {
   justificativa_tecnica?: string | null;
   /** Os prazos congelados na confirmação da triagem (issue #1993). */
   prazos?: PrazoDoCaso[];

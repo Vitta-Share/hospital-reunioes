@@ -27,6 +27,8 @@ import { Dossie } from "@/components/ouvidoria/Dossie";
 import { useVisualNovo } from "@/hooks/useVisualNovo";
 
 const VOLTA = { href: "/ouvidoria", texto: "Painel da Ouvidoria" };
+// No visual novo, a Fila mora em /ouvidoria (issue #2408).
+const VOLTA_A_FILA = { href: "/ouvidoria", texto: "Voltar à fila" };
 
 export default function PaginaDoCaso() {
   const params = useParams<{ protocolo: string }>();
@@ -61,7 +63,7 @@ export default function PaginaDoCaso() {
   // No visual novo a volta mora na faixa do cabeçalho do caso (issue #2408),
   // que ocupa a largura da tela; o Dossiê a desenha.
   if (visualNovo) {
-    return sessaoResolvida ? <Dossie protocolo={protocolo} token={token} voltar={VOLTA} /> : null;
+    return sessaoResolvida ? <Dossie protocolo={protocolo} token={token} voltar={VOLTA_A_FILA} /> : null;
   }
 
   return (

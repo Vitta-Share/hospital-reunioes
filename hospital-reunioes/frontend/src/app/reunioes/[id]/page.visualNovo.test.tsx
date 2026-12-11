@@ -137,7 +137,7 @@ describe("o cartão da Reunião (issue #2408)", () => {
     servir("PROGRAMADA");
     await montar();
 
-    expect(within(cartao()).getByText("quarta-feira, 04 de novembro de 2026, 14:00 · Você conduz esta Reunião")).not.toBeNull();
+    expect(within(cartao()).getByText("Quarta-feira, 04 de novembro de 2026, 14:00 · Você conduz esta Reunião")).not.toBeNull();
   });
 
   it("quando outra pessoa conduz, o detalhe diz o nome dela", async () => {
