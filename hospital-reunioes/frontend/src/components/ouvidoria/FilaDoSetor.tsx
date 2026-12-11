@@ -11,6 +11,7 @@ import { useState } from "react";
 import { AlertCircle, CircleCheck, ClipboardList } from "lucide-react";
 
 import { Abas } from "@/components/ui/Abas";
+import { Aviso } from "@/components/ui/Aviso";
 import { FaixaDoTopo, type NumeroDoModulo } from "@/components/ui/FaixaDoTopo";
 import { ListaDeLinhas, type ItemDaLista } from "@/components/ui/ListaDeLinhas";
 import { gruposDoResponsavel, seloDoCaso, type ManifestacaoIndice } from "@/lib/ouvidoria/fila";
@@ -72,22 +73,43 @@ function itemDoSetor(m: ManifestacaoIndice, respondido: boolean): ItemDaLista {
   };
 }
 
-export function FilaDoSetor({ manifestacoes, carregando }: { manifestacoes: ManifestacaoIndice[]; carregando: boolean }) {
+/**
+ * O que a lista do setor pode dizer. Só `pronta` mostra números e casos: com
+ * a leitura falhada, carregando ou recusada, "A responder 00" e "Nada por
+ * aqui" seriam o falso negativo que a fila evita ("erro não pode virar
+ * nenhuma manifestação").
+ */
+export type LeituraDoSetor = "carregando" | "sem-acesso" | "erro" | "pronta";
+
+const SITUACAO_SEM_LISTA: Record<Exclude<LeituraDoSetor, "pronta">, string> = {
+  carregando: "Carregando os casos do seu setor",
+  "sem-acesso": "Acesso restrito a quem tem papel na Ouvidoria.",
+  erro: "Não foi possível carregar os casos do seu setor.",
+};
+
+export function FilaDoSetor({
+  manifestacoes,
+  leitura,
+}: {
+  manifestacoes: ManifestacaoIndice[];
+  leitura: LeituraDoSetor;
+}) {
   const [aba, setAba] = useState<AbaDoSetor>("a-responder");
+  const pronta = leitura === "pronta";
   const { aResponder, respondidos } = gruposDoResponsavel(manifestacoes);
   const percentual = percentualDoSetorNoPrazo(respondidos);
   const estourados = aResponder.filter(estaEstourado).length;
   const cartoes: NumeroDoModulo[] = [
-    { rotulo: "A responder", valor: doisAlgarismos(aResponder.length), icone: <ClipboardList size={20} /> },
+    { rotulo: "A responder", valor: pronta ? doisAlgarismos(aResponder.length) : "-", icone: <ClipboardList size={20} /> },
     {
       rotulo: "Prazo estourado",
-      valor: doisAlgarismos(estourados),
+      valor: pronta ? doisAlgarismos(estourados) : "-",
       icone: <AlertCircle size={20} />,
-      tom: estourados > 0 ? "critico" : "neutro",
+      tom: pronta && estourados > 0 ? "critico" : "neutro",
     },
     {
       rotulo: "Respondidos no prazo",
-      valor: percentual === null ? "-" : `${percentual}%`,
+      valor: !pronta || percentual === null ? "-" : `${percentual}%`,
       icone: <CircleCheck size={20} />,
     },
   ];
@@ -99,7 +121,7 @@ export function FilaDoSetor({ manifestacoes, carregando }: { manifestacoes: Mani
         modulo="ouvidoria"
         sobre="Qualidade e segurança"
         titulo="Ouvidoria do setor"
-        situacao={carregando ? "Carregando os casos do seu setor" : situacaoDoSetor(aResponder)}
+        situacao={pronta ? situacaoDoSetor(aResponder) : SITUACAO_SEM_LISTA[leitura]}
         cartoes={cartoes}
       />
       <div className={`${MARGEM_DA_GRADE} py-(--espaco-6) min-w-0`}>
@@ -107,15 +129,27 @@ export function FilaDoSetor({ manifestacoes, carregando }: { manifestacoes: Mani
           <Abas
             rotulo="Casos do setor"
             abas={[
-              { id: "a-responder", rotulo: "A responder", contador: aResponder.length },
-              { id: "respondidos", rotulo: "Respondidos", contador: respondidos.length },
+              { id: "a-responder", rotulo: "A responder", contador: pronta ? aResponder.length : undefined },
+              { id: "respondidos", rotulo: "Respondidos", contador: pronta ? respondidos.length : undefined },
             ]}
             ativa={aba}
             aoTrocar={(id) => setAba(id as AbaDoSetor)}
             idDoPainel="casos-do-setor"
           />
           <div id="casos-do-setor" role="tabpanel" className="min-w-0">
-            {lista.length === 0 ? (
+            {leitura === "carregando" ? (
+              <p role="status" style={TEXTO_VAZIO}>
+                Carregando os casos do seu setor.
+              </p>
+            ) : leitura === "sem-acesso" ? (
+              <p role="status" style={TEXTO_VAZIO}>
+                Acesso restrito a quem tem papel na Ouvidoria.
+              </p>
+            ) : leitura === "erro" ? (
+              <Aviso estado="critico" titulo="Não foi possível carregar os casos">
+                Recarregue a página para tentar novamente.
+              </Aviso>
+            ) : lista.length === 0 ? (
               <p role="status" style={TEXTO_VAZIO}>
                 Nada por aqui. Quando a Ouvidoria enviar um caso ao seu setor, ele aparece nesta lista e no seu Início.
               </p>

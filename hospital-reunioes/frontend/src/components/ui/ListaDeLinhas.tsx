@@ -41,6 +41,8 @@ export interface AcaoDaLinha {
   rotuloAcessivel?: string;
   /** A ação já foi pedida e espera o servidor: não aceita segundo clique. */
   carregando?: boolean;
+  /** A ação já foi feita e não se repete (a cobrança reenviada): sem giro, sem clique. */
+  desabilitado?: boolean;
 }
 
 /** A segunda ação da linha: só texto, sem contorno (`PLATAFORMA.md` 4.7). */
@@ -416,6 +418,7 @@ function AcaoDaLinhaNaTela({
       variante={variante}
       tamanho={tamanho}
       carregando={acao.carregando}
+      desabilitado={acao.desabilitado}
       onClick={acao.aoClicar}
       style={estilo}
       {...comum}

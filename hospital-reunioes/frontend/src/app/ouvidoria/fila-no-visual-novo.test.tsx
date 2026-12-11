@@ -333,6 +333,19 @@ describe("com a chave ligada, os grupos e as linhas da fila", () => {
     expect(itens).toContain("Encerrar sem resposta da área");
   });
 
+  it("depois de reenviada, o Cobrar da linha para de girar e fica travado", async () => {
+    montar();
+    const linha = await linhaDe("2026-0003");
+    const cobrar = await within(linha).findByRole("button", { name: "Cobrar Carlos" });
+    fireEvent.click(cobrar);
+    await screen.findByText("Acionamento reenviado a Carlos Titular");
+    const depois = within(linha).getByRole("button", { name: "Cobrar Carlos" });
+    expect(depois.getAttribute("aria-disabled")).toBe("true");
+    expect(depois.getAttribute("aria-busy")).toBeNull();
+    fireEvent.click(depois);
+    expect(pedidos.filter((u) => u.includes("/cobrar-setor"))).toHaveLength(1);
+  });
+
   it("há no máximo um botão cheio na tela: o da primeira linha vencida", async () => {
     montar();
     await screen.findAllByRole("button", { name: "Cobrar Carlos" });
@@ -395,6 +408,17 @@ describe("com a chave ligada, os filtros e a busca recortam a fila", () => {
     expect(protocolosNaTela()).toEqual(["2026-0006", "2026-0001", "2026-0003", "2026-0004", "2026-0008", "2026-0005", "2026-0007"]);
     fireEvent.change(busca, { target: { value: "nada disso existe" } });
     expect(screen.getByText("Nenhum caso neste filtro. Limpe a busca ou troque o filtro.")).toBeTruthy();
+  });
+
+  it("com o filtro ligado, o Arquivar todos pergunta pelo lote inteiro, que é o que o servidor arquiva", async () => {
+    montar([...FILA, caso(10, "encerrado", { setor: "Farmácia", nivel_do_prazo: 1, rotulo_do_selo: "Encerrado" })]);
+    await linhaDe("2026-0010");
+    escolher("Setor", "Farmácia");
+    expect(protocolosNaTela()).toEqual(["2026-0010"]);
+    const confirmar = vi.fn(() => false);
+    vi.stubGlobal("confirm", confirmar);
+    fireEvent.click(screen.getByRole("button", { name: "Arquivar todos os encerrados" }));
+    expect(confirmar).toHaveBeenCalledWith(expect.stringMatching(/^Arquivar os 2 casos encerrados\?/));
   });
 
   it("Só com novidade mostra o que tem ponto, e Com os arquivados pede arquivados=todos e mostra o grupo Arquivados", async () => {
@@ -482,6 +506,29 @@ describe("com a chave ligada, a Ouvidoria do setor", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: /Respondidos/ }));
     expect(screen.getByRole("link", { name: "Ver a resposta" }).getAttribute("href")).toBe("/ouvidoria/responder/uuid-6");
+  });
+
+  it("se a fila não carrega, a tela diz que falhou, sem zeros nem Nada por aqui", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).includes("/protocolos")
+          ? ({ ok: false, status: 500, json: async () => ({}) } as Response)
+          : ({ ok: true, status: 200, json: async () => ({ responsaveis: [] }) } as Response)
+      )
+    );
+    render(<OuvidoriaPage />);
+    await screen.findByText("Não foi possível carregar os casos");
+    expect(screen.queryByText(/Nada por aqui/)).toBeNull();
+    const cartoes = Array.from(document.querySelectorAll<HTMLElement>("[data-cartao-de-numero]"));
+    expect(cartoes.map((c) => c.textContent)).toEqual(["A responder -", "Prazo estourado -", "Respondidos no prazo -"]);
+  });
+
+  it("enquanto carrega, a lista diz que está carregando, e não Nada por aqui", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+    render(<OuvidoriaPage />);
+    await screen.findByText("Carregando os casos do seu setor.");
+    expect(screen.queryByText(/Nada por aqui/)).toBeNull();
   });
 
   it("sem caso, a lista diz o que acontece quando chegar um", async () => {

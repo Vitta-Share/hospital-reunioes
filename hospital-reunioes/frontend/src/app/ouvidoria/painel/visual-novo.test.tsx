@@ -173,6 +173,42 @@ describe("com a chave ligada, o Painel igual à referência", () => {
     expect(document.querySelectorAll('[data-acao="cheia"], [data-variante="cheio"]')).toHaveLength(1);
   });
 
+  /** O fetch de sempre, com a resposta da rota de cobrança trocada. */
+  function cobrancaResponde(status: number, corpo: unknown) {
+    const deSempre = globalThis.fetch as unknown as (url: string) => Promise<Response>;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).includes("/cobrar-setor")
+          ? ({ ok: status < 400, status, json: async () => corpo } as Response)
+          : deSempre(url)
+      )
+    );
+  }
+
+  it("a recusa da cobrança aparece na linha do caso, com a frase do servidor", async () => {
+    cobrancaResponde(409, { detail: "O setor Farmácia está sem responsável vigente." });
+    render(<PainelEmTempoRealPage />);
+    const bloco = (await screen.findByText("Críticos")).closest("[data-bloco-do-painel]") as HTMLElement;
+    fireEvent.click(within(bloco).getByRole("button", { name: "Cobrar Rodrigo" }));
+    expect(await within(bloco).findByText("O setor Farmácia está sem responsável vigente.")).toBeTruthy();
+    expect(within(bloco).getByRole("button", { name: "Cobrar Rodrigo" }).getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("depois de reenviada, a cobrança diz a quem foi e o Cobrar fica travado", async () => {
+    cobrancaResponde(200, { destinatario: "Rodrigo Sales", entregue: true });
+    render(<PainelEmTempoRealPage />);
+    const bloco = (await screen.findByText("Críticos")).closest("[data-bloco-do-painel]") as HTMLElement;
+    fireEvent.click(within(bloco).getByRole("button", { name: "Cobrar Rodrigo" }));
+    expect(await within(bloco).findByText("Acionamento reenviado a Rodrigo Sales")).toBeTruthy();
+    const cobrar = within(bloco).getByRole("button", { name: "Cobrar Rodrigo" });
+    expect(cobrar.getAttribute("aria-disabled")).toBe("true");
+    expect(cobrar.getAttribute("aria-busy")).toBeNull();
+    fireEvent.click(cobrar);
+    const cobrancas = vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => String(url).includes("/cobrar-setor"));
+    expect(cobrancas).toHaveLength(1);
+  });
+
   it("um número de agora abre a lista dos casos logo abaixo", async () => {
     render(<PainelEmTempoRealPage />);
     await screen.findByText("Críticos");

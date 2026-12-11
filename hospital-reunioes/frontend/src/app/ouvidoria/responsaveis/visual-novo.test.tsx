@@ -88,9 +88,39 @@ describe("com a chave ligada, Responsáveis por setor", () => {
     await screen.findByText("Beatriz Souza");
     const faixa = document.querySelector("[data-faixa-do-topo]") as HTMLElement;
     expect(within(faixa).getByRole("heading", { level: 1 }).textContent).toBe("Responsáveis por setor");
-    expect(faixa.textContent).toContain("Quem responde a Ouvidoria em cada setor. 1 setor está sem titular vigente.");
+    // Faturamento só tem substituto, e Recepção não tem ninguém: os dois contam.
+    expect(faixa.textContent).toContain("Quem responde a Ouvidoria em cada setor. 2 setores estão sem titular vigente.");
     const abas = screen.getByRole("navigation", { name: "Telas da Ouvidoria" });
     expect(within(abas).getByRole("link", { current: "page" }).getAttribute("href")).toBe("/ouvidoria/responsaveis");
+  });
+
+  /** O fetch de sempre, com a resposta do cadastro trocada. */
+  function cadastroResponde(resposta: Response) {
+    const deSempre = globalThis.fetch as unknown as (url: string, init?: RequestInit) => Promise<Response>;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) =>
+        String(url).endsWith("/ouvidoria/responsaveis") ? resposta : deSempre(url, init)
+      )
+    );
+  }
+
+  it("com o cadastro vazio, a faixa conta os setores do hospital sem titular", async () => {
+    cadastroResponde({ ok: true, status: 200, json: async () => ({ responsaveis: [] }) } as Response);
+    render(<ResponsaveisDaOuvidoriaPage />);
+    await screen.findByText(/Nenhum responsável cadastrado/);
+    const faixa = document.querySelector("[data-faixa-do-topo]") as HTMLElement;
+    expect(faixa.textContent).toContain("3 setores estão sem titular vigente.");
+    expect(faixa.textContent).not.toContain("Todos os setores têm titular.");
+  });
+
+  it("se o cadastro não carrega, a tela não afirma nada sobre titulares", async () => {
+    cadastroResponde({ ok: false, status: 500, json: async () => ({}) } as Response);
+    render(<ResponsaveisDaOuvidoriaPage />);
+    await screen.findByText("O cadastro não pôde ser lido. Recarregue a página para tentar de novo.");
+    const faixa = document.querySelector("[data-faixa-do-topo]") as HTMLElement;
+    expect(faixa.textContent).not.toContain("Todos os setores têm titular.");
+    expect(screen.queryByText(/Nenhum responsável cadastrado/)).toBeNull();
   });
 
   it("a tabela tem as colunas da referência, o setor só na primeira linha e a etiqueta no setor sem titular", async () => {
@@ -130,6 +160,32 @@ describe("com a chave ligada, Responsáveis por setor", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const post = pedidos.find((p) => p.metodo === "POST");
     expect(JSON.parse(post?.corpo ?? "{}")).toMatchObject({ setor: "Recepção", nome: "Paulo Mendes", email: "paulo@hsm.br" });
+  });
+
+  it("e-mail sem login avisa na folha antes de salvar, e Cadastrar mesmo assim salva", async () => {
+    const deSempre = globalThis.fetch as unknown as (url: string, init?: RequestInit) => Promise<Response>;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) =>
+        String(url).includes("/responsaveis/pessoas")
+          ? ({ ok: true, status: 200, json: async () => ({ pessoas: [{ nome: "Carla", email: "r1@hsm.br" }] }) } as Response)
+          : deSempre(url, init)
+      )
+    );
+    render(<ResponsaveisDaOuvidoriaPage />);
+    await screen.findByText("Beatriz Souza");
+    fireEvent.click(screen.getByRole("button", { name: "Cadastrar responsável" }));
+    const folha = screen.getByRole("dialog", { name: "Cadastrar responsável" });
+    fireEvent.change(within(folha).getByLabelText("Nome"), { target: { value: "Paulo Mendes" } });
+    fireEvent.change(within(folha).getByLabelText("E-mail"), { target: { value: "paulo@hsm.br" } });
+    fireEvent.click(within(folha).getByRole("combobox", { name: "Setor" }));
+    fireEvent.click(screen.getByRole("option", { name: "Recepção" }));
+    fireEvent.click(within(folha).getByRole("button", { name: "Cadastrar" }));
+    await within(folha).findByText(/Nenhum usuário do app tem este e-mail/);
+    expect(pedidos.some((p) => p.metodo === "POST")).toBe(false);
+    fireEvent.click(within(folha).getByRole("button", { name: "Cadastrar mesmo assim" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(pedidos.filter((p) => p.metodo === "POST")).toHaveLength(1);
   });
 
   it("o ⋮ encerra a vigência hoje depois de confirmar, e remove em vermelho", async () => {

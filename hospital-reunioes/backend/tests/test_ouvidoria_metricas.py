@@ -1980,7 +1980,9 @@ class TestPrazoDaAreaPorSetor:
 
     def test_setor_sem_caso_medido_no_mes_nao_aparece_com_zero(self, monkeypatch):
         # O caso baixo não passa pela área: sem nada medido, a área não tem
-        # porcentagem, e um 0% ali acusaria quem nunca foi acionado.
+        # porcentagem, e um 0% ali acusaria quem nunca foi acionado. A linha
+        # existe mesmo assim, com o total (issue #2407): sem ela, o "Total em
+        # 90 dias" do Painel ficava "-" para o setor que recebeu casos.
         supabase = _SupabaseFake(
             casos=[
                 _caso(
@@ -1994,4 +1996,8 @@ class TestPrazoDaAreaPorSetor:
             ]
         )
 
-        assert self._por_setor(_metricas(_client(monkeypatch, supabase)).json()) == {}
+        nutricao = self._por_setor(_metricas(_client(monkeypatch, supabase)).json())["Nutricao"]
+
+        assert nutricao["percentual_cumprido"] is None
+        assert nutricao["medidos"] == 0
+        assert nutricao["total"] == 1

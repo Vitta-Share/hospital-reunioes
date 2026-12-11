@@ -118,6 +118,9 @@ export function itemDaFila(m: ManifestacaoIndice, opcoes: OpcoesDaLinha): ItemDa
           rotulo,
           aoClicar: () => acionar[primaria](m),
           carregando: primaria === "cobrar" && opcoes.cobranca?.fase === "enviando",
+          // Reenviada, a cobrança não sai de novo: cada clique a mais manda o
+          // relato e um token novo do portal (como a fila de hoje).
+          desabilitado: primaria === "cobrar" && opcoes.cobranca?.fase === "reenviada",
         };
 
   const menu: ItemDoMenu[] = acoesSecundariasDoStatus(m.status, arquivado).map((chave) =>

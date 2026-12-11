@@ -83,6 +83,8 @@ export default function ResponsaveisDaOuvidoriaPage() {
   const [setores, setSetores] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
+  // O cadastro chegou: sem ele, a lista vazia é falha de leitura, não cadastro vazio.
+  const [cadastroLido, setCadastroLido] = useState(false);
   const [novo, setNovo] = useState<Novo>(VAZIO);
   const [salvando, setSalvando] = useState(false);
   const [encerrando, setEncerrando] = useState<string | null>(null);
@@ -115,6 +117,7 @@ export default function ResponsaveisDaOuvidoriaPage() {
           setErro("Não foi possível carregar o cadastro de responsáveis.");
         } else {
           setResponsaveis((await resCadastro.json()).responsaveis);
+          setCadastroLido(true);
           setSetores(resSetores.ok ? await resSetores.json() : []);
         }
       } catch (e) {
@@ -248,12 +251,14 @@ export default function ResponsaveisDaOuvidoriaPage() {
         setores={setores}
         hoje={hoje}
         carregando={loading}
+        cadastroLido={cadastroLido}
         erro={erro}
         novo={novo}
         aoMudarONovo={setNovo}
         prontoParaCadastrar={prontoParaCadastrar}
         salvando={salvando}
         aoCadastrar={cadastrar}
+        avisoSemLogin={avisoSemLogin ? AVISO_SEM_LOGIN : null}
         aoEncerrar={encerrarVigencia}
         aoRemover={remover}
         nucleo={<SetorDoNucleo token={token} setores={setores} />}

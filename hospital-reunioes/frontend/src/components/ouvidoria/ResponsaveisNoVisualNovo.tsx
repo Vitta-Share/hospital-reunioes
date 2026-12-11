@@ -50,13 +50,20 @@ interface ResponsaveisNoVisualNovoProps {
   setores: string[];
   hoje: string;
   carregando: boolean;
+  /**
+   * O cadastro foi lido. Sem ele, a lista vazia é leitura que falhou, e a
+   * faixa e a tabela não afirmam nada sobre titulares.
+   */
+  cadastroLido: boolean;
   erro: string | null;
   novo: NovoResponsavel;
   aoMudarONovo: (novo: NovoResponsavel) => void;
   prontoParaCadastrar: boolean;
   salvando: boolean;
   /** Cadastra; devolve se deu certo, para a folha fechar. */
-  aoCadastrar: () => Promise<boolean>;
+  aoCadastrar: (confirmouSemLogin?: boolean) => Promise<boolean>;
+  /** O e-mail não casa com nenhum login (issue #2366): a folha pede confirmação. */
+  avisoSemLogin: string | null;
   aoEncerrar: (responsavel: Responsavel) => void;
   aoRemover: (responsavel: Responsavel) => void;
   /** O cartão do Núcleo de segurança, que a página já monta. */
@@ -76,9 +83,15 @@ export function vigenciaDaLinha(r: Responsavel, hoje: string): string {
   return r.vigencia_fim ? `até ${dataCurta(r.vigencia_fim)}` : "Sem data de fim";
 }
 
-/** Os setores do cadastro sem titular vigente, em ordem. */
-export function setoresSemTitular(responsaveis: Responsavel[], hoje: string): string[] {
-  const setores = [...new Set(responsaveis.map((r) => r.setor))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+/**
+ * Os setores sem titular vigente, em ordem: os do hospital (`setores`) e os
+ * do cadastro. Olhar só o cadastro diria "Todos os setores têm titular" com o
+ * cadastro vazio, ou com um setor que nunca teve ninguém.
+ */
+export function setoresSemTitular(responsaveis: Responsavel[], hoje: string, doHospital: readonly string[] = []): string[] {
+  const setores = [...new Set([...doHospital, ...responsaveis.map((r) => r.setor)])].sort((a, b) =>
+    a.localeCompare(b, "pt-BR")
+  );
   return setores.filter((s) => !setorTemTitularVigente(responsaveis.filter((r) => r.setor === s), hoje));
 }
 
@@ -104,12 +117,14 @@ export function ResponsaveisNoVisualNovo({
   setores,
   hoje,
   carregando,
+  cadastroLido,
   erro,
   novo,
   aoMudarONovo,
   prontoParaCadastrar,
   salvando,
   aoCadastrar,
+  avisoSemLogin,
   aoEncerrar,
   aoRemover,
   nucleo,
@@ -117,7 +132,7 @@ export function ResponsaveisNoVisualNovo({
   const [cadastrando, setCadastrando] = useState(false);
   const [confirmacao, setConfirmacao] = useState<Confirmacao>(null);
 
-  const semTitular = setoresSemTitular(responsaveis, hoje);
+  const semTitular = setoresSemTitular(responsaveis, hoje, setores);
   const ordenados = [...responsaveis].sort(
     (a, b) => a.setor.localeCompare(b.setor, "pt-BR") || PAPEIS.indexOf(a.papel) - PAPEIS.indexOf(b.papel)
   );
@@ -186,8 +201,8 @@ export function ResponsaveisNoVisualNovo({
     },
   ];
 
-  async function cadastrar() {
-    if (await aoCadastrar()) setCadastrando(false);
+  async function cadastrar(confirmouSemLogin = false) {
+    if (await aoCadastrar(confirmouSemLogin)) setCadastrando(false);
   }
 
   function confirmar() {
@@ -203,7 +218,13 @@ export function ResponsaveisNoVisualNovo({
         aba="responsaveis"
         perfil={perfil}
         titulo="Responsáveis por setor"
-        situacao={carregando ? "Carregando o cadastro" : situacaoDosResponsaveis(semTitular.length)}
+        situacao={
+          carregando
+            ? "Carregando o cadastro"
+            : cadastroLido
+              ? situacaoDosResponsaveis(semTitular.length)
+              : "Quem responde a Ouvidoria em cada setor. O cadastro não pôde ser lido."
+        }
         acao={
           <Botao variante="clara" onClick={() => setCadastrando(true)}>
             Cadastrar responsável
@@ -219,6 +240,8 @@ export function ResponsaveisNoVisualNovo({
         <section data-cadastro-de-responsaveis="" style={CARTAO_BRANCO} className="min-w-0">
           {carregando ? (
             <p style={LEGENDA}>Carregando o cadastro...</p>
+          ) : !cadastroLido ? (
+            <p style={LEGENDA}>O cadastro não pôde ser lido. Recarregue a página para tentar de novo.</p>
           ) : responsaveis.length === 0 ? (
             <p style={LEGENDA}>Nenhum responsável cadastrado. Enquanto isso, nenhum setor pode ser acionado.</p>
           ) : (
@@ -242,7 +265,7 @@ export function ResponsaveisNoVisualNovo({
             <Botao variante="texto" onClick={() => setCadastrando(false)}>
               Cancelar
             </Botao>
-            <Botao variante="cheio" onClick={cadastrar} disabled={!prontoParaCadastrar || salvando}>
+            <Botao variante="cheio" onClick={() => void cadastrar()} disabled={!prontoParaCadastrar || salvando}>
               {salvando ? "Cadastrando..." : "Cadastrar"}
             </Botao>
           </>
@@ -251,6 +274,14 @@ export function ResponsaveisNoVisualNovo({
         {erro ? (
           <Aviso estado="critico" titulo="Não foi possível cadastrar">
             {erro}
+          </Aviso>
+        ) : null}
+        {avisoSemLogin ? (
+          <Aviso estado="atencao" titulo="E-mail sem login no app">
+            {avisoSemLogin}{" "}
+            <Botao variante="contorno" tamanho="linha" onClick={() => void cadastrar(true)} disabled={salvando}>
+              Cadastrar mesmo assim
+            </Botao>
           </Aviso>
         ) : null}
         <div className="grid grid-cols-1 gap-(--espaco-4) md:grid-cols-2">

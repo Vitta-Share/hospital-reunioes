@@ -348,9 +348,10 @@ export default function OuvidoriaPage() {
    * Arquivar todos os encerrados de uma vez (issue #594, PRD #591).
    *
    * A tela não peneira nada: ela pede o lote e adota a contagem do servidor. O
-   * recorte é o mesmo dos dois lados, porque esta lista não tem filtro nenhum
-   * além do próprio Arquivo, e o grupo Encerrado que oferece o botão é
-   * exatamente "todo encerrado fora do arquivo".
+   * recorte é o mesmo dos dois lados, porque a lista de hoje não tem filtro
+   * nenhum além do próprio Arquivo, e o grupo Encerrado que oferece o botão é
+   * exatamente "todo encerrado fora do arquivo". O visual novo tem filtros, e
+   * por isso conta o lote pela lista inteira, antes deles.
    *
    * A confirmação é do navegador, como nas outras ações de volume da casa. Ela
    * pergunta com o número que está NA TELA, e a mensagem depois traz o número
@@ -544,7 +545,12 @@ export default function OuvidoriaPage() {
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 
   if (visualNovo && doSetor) {
-    return <FilaDoSetor manifestacoes={manifestacoes} carregando={loading} />;
+    return (
+      <FilaDoSetor
+        manifestacoes={manifestacoes}
+        leitura={loading ? "carregando" : semAcesso ? "sem-acesso" : erroCarga ? "erro" : "pronta"}
+      />
+    );
   }
 
   if (visualNovo) {
@@ -562,19 +568,24 @@ export default function OuvidoriaPage() {
       onArquivar: (m: ManifestacaoIndice) => mudarOArquivo(m, "POST"),
       onDesarquivar: (m: ManifestacaoIndice) => mudarOArquivo(m, "DELETE"),
     };
+    // O lote arquiva TODO encerrado fora do Arquivo, sem olhar os filtros
+    // (`/arquivo-dos-encerrados`). A pergunta e o botão contam pela lista
+    // inteira, não pela filtrada: com Setor = Farmácia, perguntar por um caso
+    // e arquivar todos seria mentir na confirmação.
+    const encerradosDoLote = gruposDaFilaNova(manifestacoes).find((g) => g.chave === "encerrado")?.itens.length ?? 0;
     const grupos = gruposDaFilaNova(filtrada).map((grupo) => ({
       chave: grupo.chave,
       titulo: grupo.titulo,
       etapa: grupo.etapa,
       itens: grupo.itens.map((m) => itemDaFila(m, { ...atos, cobranca: cobrancas[m.id] })),
       acao:
-        grupo.chave === "encerrado" && podeAbrirDossie ? (
+        grupo.chave === "encerrado" && podeAbrirDossie && encerradosDoLote > 0 ? (
           <Botao
             variante="contorno"
             tamanho="linha"
             desabilitado={Boolean(noArquivo) && !loteEmVoo}
             carregando={loteEmVoo}
-            onClick={() => arquivarOsEncerrados(grupo.itens.length)}
+            onClick={() => arquivarOsEncerrados(encerradosDoLote)}
           >
             {loteEmVoo ? "Arquivando os encerrados" : "Arquivar todos os encerrados"}
           </Botao>

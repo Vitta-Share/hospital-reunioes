@@ -21,7 +21,7 @@ import { classeDoBotao } from "@/components/ui/Botao";
 import { CartaoDeNumero } from "@/components/ui/CartaoDeNumero";
 import { ListaDeLinhas, type ItemDaLista } from "@/components/ui/ListaDeLinhas";
 import { Tabela, type ColunaDaTabela } from "@/components/ui/Tabela";
-import type { ResultadoDaCobranca } from "@/lib/ouvidoria/cobranca";
+import { textoDaCobranca, tomDaCobranca, type ResultadoDaCobranca } from "@/lib/ouvidoria/cobranca";
 import { ASSUNTO_NAO_GERADO, seloDoCaso, type ManifestacaoIndice } from "@/lib/ouvidoria/fila";
 import { doisAlgarismos } from "@/lib/ouvidoria/modulo";
 import { formatarNota, ROTULO_FONTE, type FonteExterna } from "@/lib/ouvidoria/nota-externa";
@@ -167,10 +167,34 @@ export function PainelNoVisualNovo({
   const area = metricas?.prazo?.trechos?.find((t) => t.trecho === "area");
   const percentual = typeof area?.percentual_cumprido === "number" ? area.percentual_cumprido : null;
 
+  /**
+   * O botão Cobrar e o que a cobrança deu, na linha do caso. Gira só enquanto
+   * espera; reenviada, fica travado, porque cada clique a mais manda de novo o
+   * relato e um token novo do portal. A recusa e a falha aparecem na linha,
+   * como no card do Painel de hoje: setor sem responsável não fica em silêncio.
+   */
+  function cobrancaDaLinha(caso: ManifestacaoIndice): Pick<ItemDaLista, "extra"> & {
+    carregando: boolean;
+    desabilitado: boolean;
+  } {
+    const cobranca = cobrancas[caso.id];
+    return {
+      carregando: cobranca?.fase === "enviando",
+      desabilitado: cobranca?.fase === "reenviada",
+      extra:
+        cobranca && cobranca.fase !== "enviando" ? (
+          <p role="status" data-cobranca={tomDaCobranca(cobranca)} style={{ ...LEGENDA, color: COR_DA_COBRANCA[tomDaCobranca(cobranca)] }}>
+            {textoDaCobranca(cobranca)}
+          </p>
+        ) : undefined,
+    };
+  }
+
   function linhaDoCaso(caso: ManifestacaoIndice, comCobrar: boolean): ItemDaLista {
     const selo = seloDoCaso(caso);
     const responsavel = nomeDe(caso.setor);
     const podeCobrar = comCobrar && caso.status === "aguardando_area";
+    const { extra, carregando, desabilitado } = cobrancaDaLinha(caso);
     return {
       chave: caso.id,
       nivel: selo.nivel,
@@ -178,11 +202,13 @@ export function PainelNoVisualNovo({
       sobrelinha: caso.protocolo,
       titulo: caso.assunto || ASSUNTO_NAO_GERADO,
       contexto: [rotuloDoSetor(caso.setor), responsavel ?? "área a definir"].join(" · "),
+      extra: podeCobrar ? extra : undefined,
       acao: podeCobrar
         ? {
             rotulo: responsavel ? `Cobrar ${responsavel.split(" ")[0]}` : "Cobrar",
             aoClicar: () => aoCobrar(caso),
-            carregando: cobrancas[caso.id]?.fase === "enviando",
+            carregando,
+            desabilitado,
           }
         : { rotulo: "Abrir", href: `/ouvidoria/m/${caso.protocolo}` },
     };
@@ -294,17 +320,20 @@ export function PainelNoVisualNovo({
                 semAcaoCheia
                 itens={daArea.map((caso) => {
                   const selo = seloDoCaso(caso);
+                  const { extra, carregando, desabilitado } = cobrancaDaLinha(caso);
                   return {
                     chave: caso.id,
                     nivel: selo.nivel,
                     situacao: selo.rotulo,
                     titulo: nomeDe(caso.setor) ?? rotuloDoSetor(caso.setor),
                     contexto: `${rotuloDoSetor(caso.setor)} · ${caso.protocolo}`,
+                    extra,
                     acao: {
                       rotulo: "Cobrar",
                       rotuloAcessivel: `Cobrar ${caso.protocolo}`,
                       aoClicar: () => aoCobrar(caso),
-                      carregando: cobrancas[caso.id]?.fase === "enviando",
+                      carregando,
+                      desabilitado,
                     },
                   };
                 })}
@@ -463,6 +492,13 @@ const LEGENDA: CSSProperties = {
   margin: 0,
   font: "var(--texto-legenda)",
   color: "var(--cor-texto-secundario)",
+};
+
+/** A cor da frase da cobrança, pelo tom que a resposta afirmou. */
+const COR_DA_COBRANCA: Record<"ok" | "alerta" | "neutro", string> = {
+  ok: "var(--cor-sucesso-texto)",
+  alerta: "var(--cor-atencao-texto)",
+  neutro: "var(--cor-texto-secundario)",
 };
 
 const NUMERO_GRANDE: CSSProperties = {
