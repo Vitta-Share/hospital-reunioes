@@ -22,18 +22,18 @@
 {% block title %}{{ assunto }} - Hospital São Matheus{% endblock %}
 
 {% block corpo %}
-  <p style="color:{{ e.cor('#475569', 'cor_texto_secundario') }};font-size:15px;margin:0 0 16px;">
-    Olá, <strong style="color:{{ e.cor('#1e293b', 'cor_texto') }};{{ e.forte() }}">{{ destinatario_nome }}</strong>!
+  <p style="color:{{ visual.cor_texto_secundario }};font-size:15px;margin:0 0 16px;">
+    Olá, <strong style="color:{{ visual.cor_texto }};font-weight:{{ visual.peso_forte }};">{{ destinatario_nome }}</strong>!
   </p>
 
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
     <tr>
-      <td style="background:{{ e.estado(aviso.fundo, aviso.estado, 'fundo') }};border:1px solid {{ e.estado(aviso.borda, aviso.estado, 'borda') }};border-radius:{{ e.raio('10px') }};padding:16px 24px;">
-        <p style="font-size:14px;color:{{ e.estado(aviso.texto, aviso.estado, 'texto') }};line-height:1.6;margin:0;">
+      <td style="background:{{ visual.estados[aviso.estado].fundo }};border:1px solid {{ visual.estados[aviso.estado].borda }};border-radius:{{ visual.raio }};padding:16px 24px;">
+        <p style="font-size:14px;color:{{ visual.estados[aviso.estado].texto }};line-height:1.6;margin:0;">
           {{ abertura }}
         </p>
         {% if detalhe %}
-          <p style="font-size:13px;color:{{ e.estado(aviso.texto, aviso.estado, 'texto') }};line-height:1.6;margin:10px 0 0;">
+          <p style="font-size:13px;color:{{ visual.estados[aviso.estado].texto }};line-height:1.6;margin:10px 0 0;">
             {{ detalhe }}
           </p>
         {% endif %}
@@ -44,11 +44,11 @@
   {% if extrato %}
     <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
       <tr>
-        <td style="background:{{ e.cor('#f8fafc', 'cor_superficie_rebaixada') }};border:1px solid {{ e.cor('#e2e8f0', 'cor_borda_sutil') }};border-radius:{{ e.raio('10px') }};padding:20px 24px;">
-          <p style="font-size:10px;font-weight:{{ e.peso(700) }};text-transform:uppercase;letter-spacing:.8px;color:{{ e.cor('#94a3b8', 'cor_texto_secundario') }};margin:0 0 6px;">
+        <td style="background:{{ visual.cor_superficie_rebaixada }};border:1px solid {{ visual.cor_borda_sutil }};border-radius:{{ visual.raio }};padding:20px 24px;">
+          <p style="font-size:10px;font-weight:{{ visual.peso_forte }};text-transform:uppercase;letter-spacing:.8px;color:{{ visual.cor_texto_secundario }};margin:0 0 6px;">
             O que aconteceu
           </p>
-          <p style="font-size:14px;color:{{ e.cor('#334155', 'cor_texto') }};line-height:1.6;margin:0;">
+          <p style="font-size:14px;color:{{ visual.cor_texto }};line-height:1.6;margin:0;">
             {{ extrato }}
           </p>
         </td>
@@ -59,8 +59,8 @@
   {% if sigiloso %}
     <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
       <tr>
-        <td style="background:{{ e.estado('#fef2f2', 'critico', 'fundo') }};border:1px solid {{ e.estado('#fecaca', 'critico', 'borda') }};border-radius:{{ e.raio('10px') }};padding:14px 20px;">
-          <p style="font-size:13px;color:{{ e.estado('#991b1b', 'critico', 'texto') }};line-height:1.6;margin:0;">
+        <td style="background:{{ visual.estados.critico.fundo }};border:1px solid {{ visual.estados.critico.borda }};border-radius:{{ visual.raio }};padding:14px 20px;">
+          <p style="font-size:13px;color:{{ visual.estados.critico.texto }};line-height:1.6;margin:0;">
             Caso sob sigilo reforçado. O texto acima é a nota da Ouvidoria, sem o
             relato original e sem a identificação de quem manifestou. Trate o assunto sem tentar
             descobrir a autoria.
@@ -79,9 +79,9 @@
            por cima (issue #1583). #}
         <table cellpadding="0" cellspacing="0" role="presentation">
           <tr>
-            <td align="center" bgcolor="{{ e.cor('#2B2E7E', 'cor_acao') }}" style="background-color:{{ e.cor('#2B2E7E', 'cor_acao') }};border-radius:{{ e.raio('10px') }};">
+            <td align="center" bgcolor="{{ visual.cor_acao }}" style="background-color:{{ visual.cor_acao }};border-radius:{{ visual.raio }};">
               <a href="{{ link }}"
-                 style="display:inline-block;{{ e.fundo_do_botao('background-color:#2B2E7E;background-image:linear-gradient(135deg,#2B2E7E,#2558A0)') }};color:{{ e.cor('#ffffff', 'cor_texto_sobre_cor') }};font-size:14px;font-weight:{{ e.peso(700) }};text-decoration:none;padding:13px 36px;border-radius:{{ e.raio('10px') }};">
+                 style="display:inline-block;background-color:{{ visual.cor_acao }};color:{{ visual.cor_texto_sobre_cor }};font-size:14px;font-weight:{{ visual.peso_forte }};text-decoration:none;padding:13px 36px;border-radius:{{ visual.raio }};">
                 {% call e.rotulo_do_botao() %}{{ rotulo_botao }}{% endcall %}
               </a>
             </td>
@@ -91,7 +91,7 @@
     </tr>
   </table>
 
-  <p style="color:{{ e.cor('#94a3b8', 'cor_texto_secundario') }};font-size:12px;line-height:1.6;margin:0;text-align:center;">
+  <p style="color:{{ visual.cor_texto_secundario }};font-size:12px;line-height:1.6;margin:0;text-align:center;">
     Não responda a este email. A Ouvidoria acompanha a resposta do setor.
   </p>
 {% endblock %}

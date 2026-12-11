@@ -293,13 +293,13 @@ def svg_do_qr(codigo: str) -> str:
 
     Correção de erro M, sem o reforço automático do `segno`, e zona livre de 4
     módulos, como pede o layout 4.13: com M o símbolo tem menos módulos, e cada
-    módulo sai maior nos mesmos 9 cm. Módulos em `#282760` sobre branco; com a
-    chave `VISUAL_NOVO_DOCUMENTOS` ligada, no azul-escuro do núcleo (#2551)."""
+    módulo sai maior nos mesmos 9 cm. Módulos no azul-escuro do núcleo sobre
+    branco (#2551)."""
     import segno
 
     from app.services.visual_documentos import VISUAL
 
-    escuro = VISUAL.cor_superficie_marca if VISUAL.novo else "#282760"
+    escuro = VISUAL.cor_superficie_marca
     qr = segno.make(url_do_cartaz(codigo), error="m", boost_error=False)
     return qr.svg_data_uri(border=4, dark=escuro, light="#ffffff", omitsize=True)
 
@@ -371,14 +371,10 @@ def pdf_do_cartaz(ponto: dict, formato: str = "a4") -> bytes:
     POP e o relatório da Ouvidoria.
 
     A allowlist de `file://` do A5 é VAZIA de propósito: logo e QR entram
-    embutidos como `data:`. A do A4 tem só a fonte HP Simplified, que vai
-    embutida no PDF; com a chave `VISUAL_NOVO_DOCUMENTOS` ligada, o A5 também
-    declara a fonte e ganha a mesma allowlist (#2551).
+    embutidos como `data:`. Os dois formatos têm só a fonte HP Simplified,
+    que vai embutida no PDF: o A5 também declara a fonte do núcleo (#2551).
     """
-    from app.services.visual_documentos import VISUAL
-
-    assets = _assets_do_cartaz_a4() if formato == "a4" or VISUAL.novo else frozenset()
-    return gerar_pdf(html_do_cartaz(ponto, formato), assets)
+    return gerar_pdf(html_do_cartaz(ponto, formato), _assets_do_cartaz_a4())
 
 
 def por_id(supabase, ponto_id: str) -> dict | None:

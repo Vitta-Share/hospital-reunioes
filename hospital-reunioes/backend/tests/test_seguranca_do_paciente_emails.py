@@ -253,7 +253,7 @@ class TestNasceComoRegistro:
         assert saida["assunto"].startswith("Renove a sua participação")
         assert saida["texto"].startswith("Olá, Pessoa de Teste P2.")
         assert "Pessoa de Teste P2" in saida["html"]
-        assert "Abrir Membros do Núcleo" in saida["html"]
+        assert "ABRIR MEMBROS DO NÚCLEO" in saida["html"]  # botão em maiúsculas (#2646)
 
     def test_o_registro_aceita_o_caso(self, caixa):
         banco = _banco()

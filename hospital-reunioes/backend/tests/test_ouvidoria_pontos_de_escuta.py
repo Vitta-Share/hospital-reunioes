@@ -1037,8 +1037,7 @@ class TestOCartazA4:
 
     def test_o_qr_e_vetorial_na_cor_da_marca(self):
         """PDF vetorial: o QR vai como SVG, que a gráfica amplia sem serrilhar,
-        com os módulos em `#282760` (no azul-escuro do núcleo com a chave
-        `VISUAL_NOVO_DOCUMENTOS` ligada, #2551)."""
+        com os módulos no azul-escuro do núcleo (#2551)."""
         from app.services.visual_documentos import VISUAL
 
         html = self._html(**EMERGENCIA_ADULTA)
@@ -1046,7 +1045,7 @@ class TestOCartazA4:
         qr = re.search(r'<img class="qr" src="([^"]+)"', html)
         assert qr, "o cartaz A4 precisa do QR"
         assert qr.group(1).startswith("data:image/svg+xml")
-        cor = VISUAL.cor_superficie_marca[1:] if VISUAL.novo else "282760"
+        cor = VISUAL.cor_superficie_marca[1:]
         assert cor.lower() in qr.group(1).lower()
 
     def test_a_linha_de_controle_traz_o_codigo_o_nome_e_o_local_resumido(self):

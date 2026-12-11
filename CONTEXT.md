@@ -861,7 +861,7 @@ _Evitar_: decidir pelo tamanho da frase.
 O texto com maiúscula e minúscula: parágrafo, aviso (toast), mensagem de erro, texto de ajuda, placeholder, corpo de diálogo, o texto de cada aviso do sino e a conversa da Tecnologia.
 
 **Documento da plataforma**:
-O PDF ou o e-mail que o app gera com o nome do hospital: ata, POP, relatório e cartazes da Ouvidoria, termos e atas da Conduta e do NSP, e todos os e-mails, inclusive os de acesso. Segue o núcleo da marca como as telas, atrás da chave `VISUAL_NOVO_DOCUMENTOS` até o diretor aprovar a Amostra dos documentos (ADR 0124). Muda só a aparência: o texto e o formato da página ficam, e o documento assinado não é gerado de novo.
+O PDF ou o e-mail que o app gera com o nome do hospital: ata, POP, relatório e cartazes da Ouvidoria, termos e atas da Conduta e do NSP, e todos os e-mails, inclusive os de acesso. Segue o núcleo da marca como as telas (ADR 0124); desde a virada (issue #2555), sem chave e para todos. Muda só a aparência: o texto e o formato da página ficam, e o documento assinado não é gerado de novo.
 _Evitar_: template, layout, relatório (para o conjunto).
 
 **Amostra dos documentos**:

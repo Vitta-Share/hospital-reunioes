@@ -1,9 +1,9 @@
 """E-mails do Canal de Conduta e do NSP no design system (issue #2549, ADR 0124).
 
-Os 3 e-mails desta fatia leem cor, peso e raio da variável `visual`. Com a
-chave `VISUAL_NOVO_DOCUMENTOS` desligada, o HTML sai igual ao de antes, byte a
-byte; ligada, sai nos azuis por papel, botão sólido, avisos nos cinco estados
-do núcleo, raio do núcleo e nenhum peso acima de 400. O texto não muda.
+Os 3 e-mails desta fatia leem cor, peso e raio da variável `visual`, o
+conjunto do núcleo (desde a virada, issue #2555, o único): azuis por papel,
+botão sólido, avisos nos cinco estados do núcleo, raio do núcleo e nenhum peso
+acima de 400.
 
 A moldura (`email_base.html`) é de outra fatia (#2546): aqui ela vira um molde
 mínimo, e o teste olha só o que estes modelos escrevem.
@@ -11,14 +11,12 @@ mínimo, e o teste olha só o que estes modelos escrevem.
 
 from __future__ import annotations
 
-import hashlib
 import re
 from html.parser import HTMLParser
 
 import pytest
 from jinja2 import ChoiceLoader, DictLoader
 
-from app.config import settings
 from app.services import email_service, visual_documentos
 
 MOLDE_DA_MOLDURA = (
@@ -43,34 +41,15 @@ VAZIO = {k: v for k, v in CHEIO.items() if k != "botao"} | {"paragrafos": []}
 
 CONTEXTOS = {"cheio": CHEIO, "vazio": VAZIO}
 
-# sha256 do HTML que cada modelo escrevia antes desta fatia (main em 4e47fca4),
-# no molde mínimo da moldura. Com a chave desligada, nada pode mudar.
-ANTES = {
-    "email_conduta_aviso.html:cheio": "577f452c410967f2b93cd44c2df71eae218ba074274f5446085d0a3d24f08a0a",
-    "email_conduta_aviso.html:vazio": "577f452c410967f2b93cd44c2df71eae218ba074274f5446085d0a3d24f08a0a",
-    "email_nsp_aviso.html:cheio": "704cadd3ad89bfc163e51ba2ee113e8c94034be0c9519f1ae72c6a8607cae7a0",
-    "email_nsp_aviso.html:vazio": "5555a5c5d13c326a5fba7e69d216e4021c876f4c13017abb055574eb3f8ae773",
-    "email_nsp_convocacao.html:cheio": "9e870d98e6c18725f218ecc44dec768c8ef6efc4f8f5a31e9b5fd3957a720eb6",
-    "email_nsp_convocacao.html:vazio": "9e870d98e6c18725f218ecc44dec768c8ef6efc4f8f5a31e9b5fd3957a720eb6",
-}
 
-
-def _renderizar(modelo: str, contexto: dict, *, novo: bool, monkeypatch) -> str:
-    monkeypatch.setattr(settings, "visual_novo_documentos", novo)
+def _renderizar(modelo: str, contexto: dict) -> str:
     ambiente = email_service.jinja_env.overlay(
         loader=ChoiceLoader([DictLoader({"email_base.html": MOLDE_DA_MOLDURA}), email_service.jinja_env.loader])
     )
     return ambiente.get_template(modelo).render(**contexto)
 
 
-@pytest.mark.parametrize("contexto", CONTEXTOS)
-@pytest.mark.parametrize("modelo", MODELOS)
-def test_chave_desligada_escreve_o_html_de_antes(modelo, contexto, monkeypatch):
-    html = _renderizar(modelo, CONTEXTOS[contexto], novo=False, monkeypatch=monkeypatch)
-    assert hashlib.sha256(html.encode()).hexdigest() == ANTES[f"{modelo}:{contexto}"]
-
-
-# --- Chave ligada: só valores do núcleo -------------------------------------
+# --- Só valores do núcleo -----------------------------------------------------
 
 
 def _cores_do_nucleo() -> set[str]:
@@ -82,8 +61,8 @@ def _cores_do_nucleo() -> set[str]:
 
 @pytest.mark.parametrize("contexto", CONTEXTOS)
 @pytest.mark.parametrize("modelo", MODELOS)
-def test_chave_ligada_nao_tem_negrito_nem_azul_antigo_nem_cinza_do_tailwind(modelo, contexto, monkeypatch):
-    html = _renderizar(modelo, CONTEXTOS[contexto], novo=True, monkeypatch=monkeypatch)
+def test_nao_tem_negrito_nem_azul_antigo_nem_cinza_do_tailwind(modelo, contexto):
+    html = _renderizar(modelo, CONTEXTOS[contexto])
 
     pesos = [int(p) for p in re.findall(r"font-weight:\s*(\d+)", html)]
     assert all(p <= 400 for p in pesos), pesos
@@ -144,8 +123,8 @@ def _avisos(html: str) -> list[dict]:
 
 
 @pytest.mark.parametrize("modelo", MODELOS)
-def test_chave_ligada_botao_solido_e_avisos_nos_estados_do_nucleo(modelo, monkeypatch):
-    html = _renderizar(modelo, CHEIO, novo=True, monkeypatch=monkeypatch)
+def test_botao_solido_e_avisos_nos_estados_do_nucleo(modelo):
+    html = _renderizar(modelo, CHEIO)
     nucleo = visual_documentos.NUCLEO
 
     botoes = re.findall(r'<a href="[^"]*"\s+style="([^"]*)"', html)
@@ -160,31 +139,3 @@ def test_chave_ligada_botao_solido_e_avisos_nos_estados_do_nucleo(modelo, monkey
         texto_do_estado = nucleo["estados"][aviso["estado"]]["texto"].upper()
         assert texto_do_estado in aviso["cores"], aviso
         assert aviso["texto"].strip(), "aviso sem texto junto"
-
-
-# --- O texto não muda --------------------------------------------------------
-
-
-class _Texto(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.partes: list[str] = []
-
-    def handle_data(self, data):
-        self.partes.append(data)
-
-
-def _texto_visivel(html: str) -> str:
-    leitor = _Texto()
-    leitor.feed(html)
-    return " ".join(" ".join(leitor.partes).split())
-
-
-@pytest.mark.parametrize("contexto", CONTEXTOS)
-@pytest.mark.parametrize("modelo", MODELOS)
-def test_texto_visivel_e_o_mesmo_com_a_chave_ligada_e_desligada(modelo, contexto, monkeypatch):
-    desligada = _renderizar(modelo, CONTEXTOS[contexto], novo=False, monkeypatch=monkeypatch)
-    ligada = _renderizar(modelo, CONTEXTOS[contexto], novo=True, monkeypatch=monkeypatch)
-    # Só a caixa muda: o botão de chamada sai em maiúsculas com a chave (#2646).
-    assert _texto_visivel(ligada).casefold() == _texto_visivel(desligada).casefold()
-    assert _texto_visivel(ligada)

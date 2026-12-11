@@ -1,12 +1,11 @@
-"""PDFs da Ouvidoria no núcleo da marca, atrás da chave (issue #2551, ADR 0124).
+"""PDFs da Ouvidoria no núcleo da marca (issues #2551 e #2555, ADR 0124).
 
 O relatório (`ouvidoria_relatorio_template.html`) e os dois cartazes
 (`ouvidoria_cartaz.html`, A5, e `ouvidoria_cartaz_a4.html`) leem cor, peso,
-raio e fonte de `visual`. Com a chave `VISUAL_NOVO_DOCUMENTOS` desligada, cada
-um sai igual ao de antes da fatia: a cópia de antes fica em
-`tests/fixtures/*_antes_do_nucleo.html` e serve de régua. Com a chave ligada,
-os cartazes entram como Aviso (nível 3 da seção 3.10 do núcleo), nos dois
-azuis oficiais, e o A5 passa a declarar a HP Simplified.
+raio e fonte de `visual`, o conjunto do núcleo. Os cartazes entram como Aviso
+(nível 3 da seção 3.10 do núcleo), nos dois azuis oficiais, e o A5 declara a
+HP Simplified. O texto e a página do PDF saem iguais aos da cópia de antes do
+núcleo, em `tests/fixtures/*_antes_do_nucleo.html`.
 """
 
 from __future__ import annotations
@@ -20,7 +19,6 @@ import pytest
 import weasyprint
 from jinja2 import ChoiceLoader, DictLoader
 
-from app.config import settings
 from app.services import email_service, ouvidoria_pontos, ouvidoria_relatorio
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -104,21 +102,15 @@ MODELOS = {
 }
 
 
-def _html(modelo: str, monkeypatch, ligada: bool, de_antes: bool = False) -> str:
-    monkeypatch.setattr(settings, "visual_novo_documentos", ligada)
-    if de_antes:
-        env = MODELOS[modelo][0]()
-        antes = (FIXTURES / modelo.replace(".html", "_antes_do_nucleo.html")).read_text(encoding="utf-8")
-        monkeypatch.setattr(env, "loader", ChoiceLoader([DictLoader({modelo: antes}), env.loader]))
+def _html(modelo: str) -> str:
     return MODELOS[modelo][1]()
 
 
-@pytest.mark.parametrize("modelo", sorted(MODELOS))
-def test_modelo_sai_igual_ao_de_hoje_com_a_chave_desligada(modelo, monkeypatch):
-    # O de hoje primeiro: a cópia de antes fica no ambiente até o fim do teste.
-    depois = _html(modelo, monkeypatch, ligada=False)
-    antes = _html(modelo, monkeypatch, ligada=False, de_antes=True)
-    assert depois == antes
+def _usar_a_copia_de_antes(modelo: str, monkeypatch) -> None:
+    """Troca o modelo pela cópia de antes do núcleo até o fim do teste."""
+    env = MODELOS[modelo][0]()
+    antes = (FIXTURES / modelo.replace(".html", "_antes_do_nucleo.html")).read_text(encoding="utf-8")
+    monkeypatch.setattr(env, "loader", ChoiceLoader([DictLoader({modelo: antes}), env.loader]))
 
 
 # Cinzas do Tailwind (slate e gray) que os modelos de antes usavam.
@@ -134,8 +126,8 @@ def _estilo(html: str) -> str:
 
 
 @pytest.mark.parametrize("modelo", sorted(MODELOS))
-def test_modelo_ligado_sem_negrito_azul_antigo_cinza_do_tailwind_pilula_nem_degrade(modelo, monkeypatch):
-    css = _estilo(_html(modelo, monkeypatch, ligada=True))
+def test_modelo_sem_negrito_azul_antigo_cinza_do_tailwind_pilula_nem_degrade(modelo):
+    css = _estilo(_html(modelo))
     pesos = [int(p) for p in re.findall(r"font-weight\s*:\s*(\d+)", css)]
     assert pesos, "o modelo deveria declarar o peso"
     assert max(pesos) <= 400
@@ -151,8 +143,8 @@ def test_modelo_ligado_sem_negrito_azul_antigo_cinza_do_tailwind_pilula_nem_degr
 
 
 @pytest.mark.parametrize("modelo", sorted(MODELOS))
-def test_modelo_ligado_declara_a_fonte_da_marca_so_no_peso_400(modelo, monkeypatch):
-    css = _estilo(_html(modelo, monkeypatch, ligada=True))
+def test_modelo_declara_a_fonte_da_marca_so_no_peso_400(modelo):
+    css = _estilo(_html(modelo))
     faces = re.findall(r"@font-face\s*\{(.*?)\}", css, re.S)
     assert len(faces) == 1
     assert re.search(r"font-family:\s*\"HP Simplified\"", faces[0])
@@ -162,20 +154,20 @@ def test_modelo_ligado_declara_a_fonte_da_marca_so_no_peso_400(modelo, monkeypat
 
 
 @pytest.mark.parametrize("modelo", ["ouvidoria_cartaz.html", "ouvidoria_cartaz_a4.html"])
-def test_cartaz_ligado_usa_os_dois_azuis_oficiais(modelo, monkeypatch):
+def test_cartaz_usa_os_dois_azuis_oficiais(modelo, monkeypatch):
     from app.services.visual_documentos import NUCLEO
 
-    css = _estilo(_html(modelo, monkeypatch, ligada=True)).upper()
+    css = _estilo(_html(modelo)).upper()
     assert NUCLEO["cor_superficie_marca"] in css
     assert NUCLEO["cor_acao"] in css
     assert "#282760" not in css
     assert "#1E4394" not in css
 
 
-def test_qr_do_cartaz_a4_ligado_sai_no_azul_oficial(monkeypatch):
+def test_qr_do_cartaz_a4_sai_no_azul_oficial():
     from app.services.visual_documentos import NUCLEO
 
-    html = _html("ouvidoria_cartaz_a4.html", monkeypatch, ligada=True)
+    html = _html("ouvidoria_cartaz_a4.html")
     qr = re.search(r'class="qr" src="([^"]+)"', html).group(1)
     assert NUCLEO["cor_superficie_marca"][1:].lower() in qr.lower()
     assert "282760" not in qr
@@ -225,17 +217,18 @@ def _pagina_e_margens(html: str) -> tuple[str, ...]:
 
 
 @pytest.mark.parametrize("modelo", sorted(MODELOS))
-def test_pdf_tem_o_mesmo_texto_pagina_e_rodape_nos_dois_estados(modelo, monkeypatch, htmls):
+def test_pdf_tem_o_mesmo_texto_pagina_e_rodape_que_o_de_antes_do_nucleo(modelo, monkeypatch, htmls):
     gerar = MODELOS[modelo][2]
-    monkeypatch.setattr(settings, "visual_novo_documentos", False)
-    texto_de_hoje, paginas_de_hoje, _ = _paginas(gerar())
-    monkeypatch.setattr(settings, "visual_novo_documentos", True)
+    # O de hoje primeiro: a cópia de antes fica no ambiente até o fim do teste.
     texto_novo, paginas_novas, fontes_novas = _paginas(gerar())
+    _usar_a_copia_de_antes(modelo, monkeypatch)
+    texto_de_antes, paginas_de_antes, _ = _paginas(gerar())
 
-    assert texto_novo == texto_de_hoje
-    assert paginas_novas == paginas_de_hoje
+    assert htmls[1] != htmls[0], "a cópia de antes não entrou no lugar do modelo"
+    assert texto_novo == texto_de_antes
+    assert paginas_novas == paginas_de_antes
     assert set(paginas_novas) == {TAMANHO[modelo]}
-    assert _pagina_e_margens(htmls[1]) == _pagina_e_margens(htmls[0])
+    assert _pagina_e_margens(htmls[0]) == _pagina_e_margens(htmls[1])
     # Só a HP Simplified Regular: nem a Arial de reserva, nem um negrito.
     assert {fonte.split("+")[-1] for fonte in fontes_novas} == {"HP-Simplified"}, fontes_novas
     if modelo == "ouvidoria_relatorio_template.html":

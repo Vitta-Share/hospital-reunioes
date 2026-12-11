@@ -358,7 +358,8 @@ _TITULOS = [
     "Rotinas não realizadas",
     "Suas pendências em aberto",
     "Rotinas a verificar",
-    "Abrir o aplicativo",
+    # O botão de chamada sai em maiúsculas (#2646).
+    "ABRIR O APLICATIVO",
 ]
 
 
@@ -450,7 +451,7 @@ def test_email_do_responsavel_traz_so_as_pendencias_dele_em_aberto(job):
     (email,) = _para(estado, "P_HELO")
     assert email["assunto"] == "Resumo de segunda: suas pendências em aberto"
     secoes = _secoes(email["html"])
-    assert set(secoes) == {"Suas pendências em aberto", "Abrir o aplicativo"}
+    assert set(secoes) == {"Suas pendências em aberto", "ABRIR O APLICATIVO"}
     abertas = secoes["Suas pendências em aberto"]
     assert "Ligar para o fornecedor" in abertas
     assert "Organizar o arquivo" in abertas  # co-responsável
@@ -684,7 +685,7 @@ def test_quem_nunca_entrou_recebe_o_link_pessoal_que_abre_as_pendencias_dele(job
     assert len(tokens) == 1
     (token,) = tokens
     assert f"/minhas-pendencias/{token}" in email["texto"]
-    assert "Atualizar minhas pendências" in email["html"]
+    assert "ATUALIZAR MINHAS PENDÊNCIAS" in email["html"]
     assert "/inicio" not in email["html"]
     # O token do e-mail é o da pessoa, e só dela. Lido no dia do envio: o relógio de
     # verdade passa dos 14 dias de validade e o teste quebraria com o calendário.
@@ -702,7 +703,7 @@ def test_quem_ja_entrou_no_app_recebe_o_link_comum(job):
     (email,) = _para(estado, "P_CARLA")
     assert "/inicio" in email["html"]
     assert "/inicio" in email["texto"]
-    assert "Abrir o aplicativo" in email["html"]
+    assert "ABRIR O APLICATIVO" in email["html"]
     assert not _LINK_PESSOAL.search(email["html"] + email["texto"])
     # Só o Bruno ganhou link emitido no banco.
     assert [linha["participante_id"] for linha in banco.pendencias_links_pessoais] == ["P_BRUNO"]
@@ -719,7 +720,7 @@ def test_quem_nunca_entrou_e_so_tem_rotina_a_verificar_recebe_o_link_comum(job):
     rodar()
 
     (email,) = _para(estado, "P_BRUNO")
-    assert "Abrir o aplicativo" in email["html"]
+    assert "ABRIR O APLICATIVO" in email["html"]
     assert "/inicio" in email["texto"]
     assert not _LINK_PESSOAL.search(email["html"] + email["texto"])
     assert banco.pendencias_links_pessoais == []

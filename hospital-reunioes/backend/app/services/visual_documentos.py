@@ -1,10 +1,9 @@
 """Valores visuais dos PDFs e dos e-mails num lugar só (issue #2544, ADR 0124).
 
-Cor por papel, peso, raio, fundo e fonte dos modelos Jinja saem daqui, em dois
-conjuntos com as mesmas chaves: `ATUAL`, o visual de hoje, e `NUCLEO`, o do
-núcleo da marca (`docs/design-system/tokens.json`). A setting
-`VISUAL_NOVO_DOCUMENTOS` escolhe o conjunto na hora de renderizar; desligada
-(o padrão), sai o de hoje.
+Cor por papel, peso, raio, fundo e fonte dos modelos Jinja saem daqui, do
+`NUCLEO`, o conjunto do núcleo da marca (`docs/design-system/tokens.json`).
+Desde a virada (issue #2555) ele é o único: saíram a chave
+`VISUAL_NOVO_DOCUMENTOS` e o conjunto de valores de antes.
 
 Os valores do núcleo estão escritos à mão porque a pasta `docs/` não entra na
 imagem do backend (ADR 0124, decisão 3). O `test_visual_documentos.py` compara
@@ -21,35 +20,6 @@ from typing import Any
 from jinja2 import Environment
 
 from app.config import settings
-
-ATUAL: dict[str, Any] = {
-    "cor_texto_titulo": "#2B2E7E",
-    "cor_superficie_marca": "#2B2E7E",
-    "cor_acao": "#2558A0",
-    "cor_texto_link": "#2558A0",
-    "cor_texto": "#1E293B",
-    "cor_texto_secundario": "#64748B",
-    "cor_texto_desabilitado": "#94A3B8",
-    "cor_texto_sobre_cor": "#FFFFFF",
-    "cor_borda_sutil": "#E2E8F0",
-    "cor_borda": "#CBD5E1",
-    "cor_fundo_tela": "#EDF2F7",
-    "cor_superficie": "#FFFFFF",
-    "cor_superficie_rebaixada": "#F8FAFC",
-    "cor_superficie_selecionada": "#F0F7FF",
-    "peso_forte": 700,
-    "raio": "10px",
-    "raio_pequeno": "8px",
-    "fonte": "'Segoe UI', Arial, sans-serif",
-    "fonte_reserva": "'Segoe UI', Arial, sans-serif",
-    "estados": {
-        "critico": {"fundo": "#FEF2F2", "borda": "#FECACA", "texto": "#991B1B"},
-        "alerta": {"fundo": "#FFF4DE", "borda": "#FDE68A", "texto": "#7C2D12"},
-        "atencao": {"fundo": "#FFFBEB", "borda": "#FDE68A", "texto": "#92400E"},
-        "sucesso": {"fundo": "#ECFDF5", "borda": "#A7F3D0", "texto": "#065F46"},
-        "informacao": {"fundo": "#EFF6FF", "borda": "#DBEAFE", "texto": "#1E3A8A"},
-    },
-}
 
 NUCLEO: dict[str, Any] = {
     "cor_texto_titulo": "#252158",
@@ -82,16 +52,10 @@ NUCLEO: dict[str, Any] = {
 
 
 class _Visual(Mapping):
-    """O conjunto que a chave escolhe, lido a cada acesso (a chave pode mudar em teste)."""
-
-    @property
-    def novo(self) -> bool:
-        """Se a chave está ligada: o modelo que ainda escreve um valor de hoje
-        fora do `ATUAL` (um cinza do Tailwind, o degradê) escolhe por aqui."""
-        return bool(settings.visual_novo_documentos)
+    """O conjunto do núcleo, com o endereço da fonte da marca."""
 
     def _conjunto(self) -> dict[str, Any]:
-        return NUCLEO if self.novo else ATUAL
+        return NUCLEO
 
     @property
     def url_fonte(self) -> str:
@@ -117,9 +81,9 @@ class _Visual(Mapping):
 VISUAL = _Visual()
 
 # O desenho do fluxograma do POP (ADR 0024) é gravado na Versão com as cores do
-# gabarito do PRD #210, escritas no `svg.ts` do front. No PDF, com a chave
-# ligada, cada cor do gabarito vira o papel equivalente do núcleo, e o peso do
-# texto cai para o do núcleo (issue #2550).
+# gabarito do PRD #210, escritas no `svg.ts` do front. No PDF, cada cor do
+# gabarito vira o papel equivalente do núcleo, e o peso do texto cai para o do
+# núcleo (issue #2550).
 _PAPEL_DA_COR_DO_FLUXOGRAMA: dict[str, tuple[str, ...]] = {
     "#2B2E7E": ("cor_superficie_marca",),
     "#FFFFFF": ("cor_superficie",),
@@ -156,12 +120,12 @@ def _valor(caminho: tuple[str, ...]) -> str:
 
 
 def desenho_no_visual(svg: str) -> str:
-    """O SVG do fluxograma com as cores e o peso do conjunto que a chave escolhe.
+    """O SVG do fluxograma nas cores e no peso do núcleo.
 
-    Desligada, sai como foi gravado. Ligada, cada cor do gabarito vira a do
-    papel no núcleo e todo `font-weight` vira o peso do núcleo.
+    Cada cor do gabarito vira a do papel no núcleo e todo `font-weight` vira o
+    peso do núcleo.
     """
-    if not VISUAL.novo or not svg:
+    if not svg:
         return svg
 
     def _cor(achado: re.Match) -> str:

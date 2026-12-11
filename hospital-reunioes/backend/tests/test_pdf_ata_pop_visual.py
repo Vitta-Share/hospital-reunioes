@@ -1,10 +1,8 @@
-"""PDFs da ata e do POP no núcleo da marca, atrás da chave (issue #2550, ADR 0124).
+"""PDFs da ata e do POP no núcleo da marca (issues #2550 e #2555, ADR 0124).
 
 O `ata_template.html` e o `pop_template.html` leem cor, peso, raio e fonte de
-`visual`. Com a chave `VISUAL_NOVO_DOCUMENTOS` desligada, cada um sai igual ao
-de antes da fatia: a cópia de antes fica em `tests/fixtures/*_antes_do_nucleo.html`
-e serve de régua. Com a chave ligada, o fluxograma embutido no POP também troca
-as cores do desenho pelas do núcleo.
+`visual`, o conjunto do núcleo. O fluxograma embutido no POP também troca as
+cores do desenho pelas do núcleo.
 """
 
 from __future__ import annotations
@@ -18,7 +16,6 @@ import pytest
 import weasyprint
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader
 
-from app.config import settings
 from app.services import pdf_generator, visual_documentos
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -135,31 +132,15 @@ def _contexto_ata() -> dict:
 
 
 MODELOS = {
-    "ata_template.html": ("ata_template_antes_do_nucleo.html", _contexto_ata),
-    "pop_template.html": ("pop_template_antes_do_nucleo.html", _contexto_pop),
+    "ata_template.html": _contexto_ata,
+    "pop_template.html": _contexto_pop,
 }
 
 
-def _ambiente(modelo: str, de_antes: bool) -> Environment:
-    carregador = FileSystemLoader(pdf_generator.TEMPLATE_DIR)
-    if de_antes:
-        antes = (FIXTURES / MODELOS[modelo][0]).read_text(encoding="utf-8")
-        carregador = ChoiceLoader([DictLoader({modelo: antes}), carregador])
-    env = visual_documentos.registrar(Environment(loader=carregador, autoescape=True))
+def _html(modelo: str) -> str:
+    env = visual_documentos.registrar(Environment(loader=FileSystemLoader(pdf_generator.TEMPLATE_DIR), autoescape=True))
     env.filters.update(pdf_generator.env.filters)
-    return env
-
-
-def _html(modelo: str, monkeypatch, ligada: bool, de_antes: bool = False) -> str:
-    monkeypatch.setattr(settings, "visual_novo_documentos", ligada)
-    return _ambiente(modelo, de_antes).get_template(modelo).render(**MODELOS[modelo][1]())
-
-
-@pytest.mark.parametrize("modelo", sorted(MODELOS))
-def test_modelo_sai_igual_ao_de_hoje_com_a_chave_desligada(modelo, monkeypatch):
-    antes = _html(modelo, monkeypatch, ligada=False, de_antes=True)
-    depois = _html(modelo, monkeypatch, ligada=False)
-    assert depois == antes
+    return env.get_template(modelo).render(**MODELOS[modelo]())
 
 
 # Cinzas do Tailwind (slate e gray) que os modelos de antes usavam.
@@ -170,8 +151,8 @@ CINZAS_DO_TAILWIND = {
 
 
 @pytest.mark.parametrize("modelo", sorted(MODELOS))
-def test_modelo_ligado_sem_negrito_azul_antigo_cinza_do_tailwind_pilula_nem_degrade(modelo, monkeypatch):
-    html = _html(modelo, monkeypatch, ligada=True)
+def test_modelo_sem_negrito_azul_antigo_cinza_do_tailwind_pilula_nem_degrade(modelo):
+    html = _html(modelo)
     pesos = [int(p) for p in re.findall(r"font-weight\s*[:=]\s*\"?(\d+)", html)]
     assert pesos, "o modelo deveria declarar o peso"
     assert max(pesos) <= 400
@@ -187,8 +168,8 @@ def test_modelo_ligado_sem_negrito_azul_antigo_cinza_do_tailwind_pilula_nem_degr
 
 
 @pytest.mark.parametrize("modelo", sorted(MODELOS))
-def test_modelo_ligado_declara_a_fonte_da_marca_so_no_peso_400(modelo, monkeypatch):
-    html = _html(modelo, monkeypatch, ligada=True)
+def test_modelo_declara_a_fonte_da_marca_so_no_peso_400(modelo):
+    html = _html(modelo)
     faces = re.findall(r"@font-face\s*\{(.*?)\}", html, re.S)
     assert len(faces) == 1
     assert re.search(r"font-family:\s*\"HP Simplified\"", faces[0])
@@ -197,8 +178,8 @@ def test_modelo_ligado_declara_a_fonte_da_marca_so_no_peso_400(modelo, monkeypat
 
 
 @pytest.mark.parametrize("modelo", sorted(MODELOS))
-def test_modelo_ligado_usa_selo_com_raio_de_8px_e_o_raio_do_nucleo(modelo, monkeypatch):
-    html = _html(modelo, monkeypatch, ligada=True)
+def test_modelo_usa_selo_com_raio_de_8px_e_o_raio_do_nucleo(modelo):
+    html = _html(modelo)
     raios = set(re.findall(r"border-radius:\s*([^;]+);", html))
     assert raios <= {"8px", "12px"}
     assert "12px" in raios
@@ -216,17 +197,12 @@ def _svg_do_html(html: str) -> str:
     return re.search(r"<svg.*?</svg>", html, re.S).group(0)
 
 
-def test_fluxograma_do_pop_ligado_usa_so_cores_do_nucleo(monkeypatch):
-    svg = _svg_do_html(_html("pop_template.html", monkeypatch, ligada=True))
+def test_fluxograma_do_pop_usa_so_cores_do_nucleo():
+    svg = _svg_do_html(_html("pop_template.html"))
     cores = {h.upper() for h in re.findall(r"#[0-9A-Fa-f]{6}\b", svg)}
     assert cores, "o desenho deveria ter cor"
     assert cores <= _cores_do_nucleo()
     assert max(int(p) for p in re.findall(r'font-weight="(\d+)"', svg)) <= 400
-
-
-def test_fluxograma_do_pop_desligado_sai_como_foi_gravado(monkeypatch):
-    svg = _svg_do_html(_html("pop_template.html", monkeypatch, ligada=False))
-    assert svg == SVG_DO_FLUXOGRAMA
 
 
 # ─────────────────────────── PDF de verdade ───────────────────────────
@@ -283,16 +259,23 @@ def _paginas(pdf: bytes) -> tuple[str, list[tuple[float, float]]]:
 
 GERADORES = {"ata": _pdf_ata, "pop": _pdf_pop}
 
+MODELO_DO_DOCUMENTO = {"ata": "ata_template.html", "pop": "pop_template.html"}
+
 
 @pytest.mark.parametrize("documento", sorted(GERADORES))
-def test_pdf_tem_o_mesmo_texto_pagina_e_rodape_nos_dois_estados(documento, monkeypatch, htmls):
-    monkeypatch.setattr(settings, "visual_novo_documentos", False)
-    texto_de_hoje, paginas_de_hoje = _paginas(GERADORES[documento]())
-    monkeypatch.setattr(settings, "visual_novo_documentos", True)
+def test_pdf_tem_o_mesmo_texto_pagina_e_rodape_que_o_de_antes_do_nucleo(documento, monkeypatch, htmls):
+    # O de hoje primeiro: a cópia de antes fica no ambiente até o fim do teste.
     texto_novo, paginas_novas = _paginas(GERADORES[documento]())
+    modelo = MODELO_DO_DOCUMENTO[documento]
+    antes = (FIXTURES / modelo.replace(".html", "_antes_do_nucleo.html")).read_text(encoding="utf-8")
+    env = pdf_generator.env
+    monkeypatch.setattr(env, "loader", ChoiceLoader([DictLoader({modelo: antes}), env.loader]))
+    texto_de_antes, paginas_de_antes = _paginas(GERADORES[documento]())
 
-    assert texto_novo == texto_de_hoje
-    assert paginas_novas == paginas_de_hoje
+    assert htmls[1] != htmls[0], "a cópia de antes não entrou no lugar do modelo"
+    assert texto_novo == texto_de_antes
+    assert paginas_novas == paginas_de_antes
+
     assert set(paginas_novas) == {(595, 842)}  # A4 em pontos
     rodape = "ID: REU-2550" if documento == "ata" else "UTI-001 · v1.0"
     assert rodape in texto_novo
@@ -307,5 +290,5 @@ def test_pdf_tem_o_mesmo_texto_pagina_e_rodape_nos_dois_estados(documento, monke
             *rodapes,
         )
 
-    assert pagina_e_margens(htmls[1]) == pagina_e_margens(htmls[0])
-    assert pagina_e_margens(htmls[1])[:2] == ("A4", "2cm 1.8cm 1.8cm 1.8cm")
+    assert pagina_e_margens(htmls[0]) == pagina_e_margens(htmls[1])
+    assert pagina_e_margens(htmls[0])[:2] == ("A4", "2cm 1.8cm 1.8cm 1.8cm")
