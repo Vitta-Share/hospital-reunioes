@@ -106,6 +106,18 @@ export interface ItemDaLista {
    */
   data?: string;
   selecionada?: boolean;
+  /**
+   * A caixa de marcar da linha que entra numa ação em lote (issue #2409),
+   * antes do selo. A linha marcada fica selecionada.
+   */
+  marcacao?: MarcacaoDaLinha;
+}
+
+export interface MarcacaoDaLinha {
+  /** O nome da caixa para o leitor de tela ("Marcar NSP-2026-0001 para confirmar em lote"). */
+  rotulo: string;
+  marcada: boolean;
+  aoAlternar: () => void;
 }
 
 export interface GrupoDaLista {
@@ -128,7 +140,10 @@ type ListaDeLinhasProps = {
   semAcaoCheia?: boolean;
   /** A lista sem prazo (definições, cadastros): nenhuma linha desenha o selo (issue #2464). */
   semSelo?: boolean;
-} & ({ itens: readonly ItemDaLista[]; grupos?: never } | { grupos: readonly GrupoDaLista[]; itens?: never });
+} & (
+  | { itens: readonly ItemDaLista[]; grupos?: never }
+  | { grupos: readonly GrupoDaLista[]; itens?: never }
+);
 
 /** Os limites da largura enxuta (`largura-selo-min`, `largura-selo`, `largura-botao-linha`). */
 const LARGURA_MINIMA = 96;
@@ -142,7 +157,8 @@ const MULTIPLO = 8;
  * cima em múltiplo de 8, de 96 a 152 px.
  */
 export function larguraEnxuta(larguraDoTexto: number): number {
-  const comRespiro = Math.ceil((larguraDoTexto + 2 * RESPIRO) / MULTIPLO) * MULTIPLO;
+  const comRespiro =
+    Math.ceil((larguraDoTexto + 2 * RESPIRO) / MULTIPLO) * MULTIPLO;
   return Math.min(LARGURA_MAXIMA, Math.max(LARGURA_MINIMA, comRespiro));
 }
 
@@ -158,7 +174,10 @@ function estimarLarguraDoRotulo(rotulo: string): number {
 }
 
 /** O texto mais longo, medido numa régua escondida dentro da lista. */
-function medirTextoMaisLongo(dentro: HTMLElement, rotulos: readonly string[]): number {
+function medirTextoMaisLongo(
+  dentro: HTMLElement,
+  rotulos: readonly string[],
+): number {
   const regua = document.createElement("span");
   Object.assign(regua.style, ROTULO_EM_CAIXA_ALTA, {
     position: "absolute",
@@ -180,14 +199,22 @@ function medirTextoMaisLongo(dentro: HTMLElement, rotulos: readonly string[]): n
  * a fonte carregar, passa à medida na tela (`PLATAFORMA.md` 6, item 11). Sem
  * layout (o jsdom mede zero), fica a estimativa.
  */
-export function useLarguraEnxuta(rotulos: readonly string[], raiz: RefObject<HTMLElement | null>): number {
-  const estimada = larguraEnxuta(Math.max(0, ...rotulos.map(estimarLarguraDoRotulo)));
+export function useLarguraEnxuta(
+  rotulos: readonly string[],
+  raiz: RefObject<HTMLElement | null>,
+): number {
+  const estimada = larguraEnxuta(
+    Math.max(0, ...rotulos.map(estimarLarguraDoRotulo)),
+  );
   const [medida, setMedida] = useState<number | null>(null);
   const chave = rotulos.join("\n");
 
   useEffect(() => {
     let viva = true;
-    const fontes = typeof document !== "undefined" && document.fonts ? document.fonts.ready : Promise.resolve();
+    const fontes =
+      typeof document !== "undefined" && document.fonts
+        ? document.fonts.ready
+        : Promise.resolve();
     void fontes.then(() => {
       if (!viva || !raiz.current) return;
       const texto = medirTextoMaisLongo(raiz.current, chave.split("\n"));
@@ -219,8 +246,16 @@ interface LinhaDeListaProps {
  * contexto, a etiqueta, o verbo de contorno com 32 px e o "⋯". No cartão
  * (abaixo de 768 px) o verbo ocupa a largura toda, com 48 px.
  */
-export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, forma, semSelo = false }: LinhaDeListaProps) {
+export function LinhaDeLista({
+  item,
+  larguraDoSelo,
+  larguraDoBotao,
+  acaoCheia,
+  forma,
+  semSelo = false,
+}: LinhaDeListaProps) {
   const cartao = forma === "cartao";
+  const selecionada = item.selecionada || item.marcacao?.marcada;
   // O cartão do caso (issue #2407): quando a linha tem a sobrelinha, o cartão
   // segue a ordem da referência, uma coisa por linha: selo com o ponto de
   // novidade à direita, protocolo e título, etiquetas, contexto e, embaixo,
@@ -232,32 +267,71 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
       role="img"
       aria-label="Novidade desde a sua última visita"
       title="Novidade desde a sua última visita"
-      style={ficha ? { ...PONTO_DE_NOVIDADE, gridRow: 1, gridColumn: 3, justifySelf: "end" } : PONTO_DE_NOVIDADE}
+      style={
+        ficha
+          ? {
+              ...PONTO_DE_NOVIDADE,
+              gridRow: 1,
+              gridColumn: 3,
+              justifySelf: "end",
+            }
+          : PONTO_DE_NOVIDADE
+      }
     />
   ) : null;
   const lugarDoTexto: CSSProperties = ficha
     ? { gridRow: 2, gridColumn: "1 / -1" }
     : cartao
-    ? semSelo
-      ? { gridRow: 1, gridColumn: 1 }
-      : { gridColumn: "1 / -1" }
-    : { flex: "1 1 200px" };
+      ? semSelo
+        ? { gridRow: 1, gridColumn: 1 }
+        : { gridColumn: "1 / -1" }
+      : { flex: "1 1 200px" };
   return (
     <li
       id={item.ancora}
       data-forma={forma}
       className={
         "transition-colors duration-(--tempo-hover) motion-reduce:transition-none " +
-        (item.selecionada ? "" : "hover:bg-(--cor-superficie-rebaixada)")
+        (selecionada ? "" : "hover:bg-(--cor-superficie-rebaixada)")
       }
       style={{
         ...(cartao ? CARTAO : LINHA),
-        background: item.selecionada ? "var(--cor-superficie-selecionada)" : cartao ? "var(--cor-superficie)" : undefined,
+        background: selecionada
+          ? "var(--cor-superficie-selecionada)"
+          : cartao
+            ? "var(--cor-superficie)"
+            : undefined,
       }}
     >
       {semSelo ? null : (
-        <span style={cartao ? { gridRow: 1, gridColumn: 1 } : { flex: "none", display: "flex" }}>
-          <SeloDeSituacao nivel={item.nivel} rotulo={item.situacao} largura={larguraDoSelo} />
+        <span
+          style={
+            cartao
+              ? { gridRow: 1, gridColumn: 1, ...SELO_COM_CAIXA }
+              : { flex: "none", ...SELO_COM_CAIXA }
+          }
+        >
+          {item.marcacao && (
+            <label style={CAIXA_DE_MARCAR}>
+              <input
+                type="checkbox"
+                aria-label={item.marcacao.rotulo}
+                checked={item.marcacao.marcada}
+                onChange={item.marcacao.aoAlternar}
+                className="accent-(--cor-acao)"
+                style={{
+                  width: "var(--espaco-5)",
+                  height: "var(--espaco-5)",
+                  margin: 0,
+                }}
+              />
+            </label>
+          )}
+          <SeloDeSituacao
+            nivel={item.nivel}
+            rotulo={item.situacao}
+            largura={larguraDoSelo}
+          />
         </span>
       )}
       <span style={{ ...TEXTO, ...lugarDoTexto }}>
@@ -266,11 +340,26 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
             {item.sobrelinha}
           </span>
         ) : null}
-        <span style={{ position: "relative", display: "flex", alignItems: "baseline", minWidth: 0 }}>
+        <span
+          style={{
+            position: "relative",
+            display: "flex",
+            alignItems: "baseline",
+            minWidth: 0,
+          }}
+        >
           {ficha ? null : novidade ? (
             // Na linha, o ponto fica pendurado à esquerda do título, para o
             // título seguir alinhado ao protocolo, como na referência.
-            <span style={{ position: "absolute", left: "calc(-1 * var(--espaco-3))", top: 0, bottom: 0, display: "flex" }}>
+            <span
+              style={{
+                position: "absolute",
+                left: "calc(-1 * var(--espaco-3))",
+                top: 0,
+                bottom: 0,
+                display: "flex",
+              }}
+            >
               {novidade}
             </span>
           ) : null}
@@ -278,11 +367,15 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
             {item.titulo}
           </span>
         </span>
-        {item.contexto && !ficha && <span style={CONTEXTO}>{item.contexto}</span>}
+        {item.contexto && !ficha && (
+          <span style={CONTEXTO}>{item.contexto}</span>
+        )}
       </span>
       {ficha ? novidade : null}
       {ficha && item.contexto ? (
-        <span style={{ ...CONTEXTO, gridRow: 4, gridColumn: "1 / -1" }}>{item.contexto}</span>
+        <span style={{ ...CONTEXTO, gridRow: 4, gridColumn: "1 / -1" }}>
+          {item.contexto}
+        </span>
       ) : null}
       {cartao && item.data ? (
         <span data-data-da-linha="" style={DATA}>
@@ -293,14 +386,23 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
       {item.etiqueta && (
         <span
           style={
-            ficha ? { gridRow: 3, gridColumn: "1 / -1" } : cartao ? { gridRow: 1, gridColumn: 2 } : { flex: "none" }
+            ficha
+              ? { ...ETIQUETA_NO_CARTAO, gridRow: 3 }
+              : cartao
+                ? ETIQUETA_NO_CARTAO
+                : { flex: "none" }
           }
         >
           {item.etiqueta}
         </span>
       )}
       {item.extra ? (
-        <span data-extra-da-linha="" style={cartao ? { gridColumn: "1 / -1", minWidth: 0 } : { flex: "none" }}>
+        <span
+          data-extra-da-linha=""
+          style={
+            cartao ? { gridColumn: "1 / -1", minWidth: 0 } : { flex: "none" }
+          }
+        >
           {item.extra}
         </span>
       ) : null}
@@ -308,11 +410,22 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
         <span
           style={
             cartao
-              ? { gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--espaco-3)" }
+              ? {
+                  gridColumn: "1 / -1",
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: "var(--espaco-3)",
+                }
               : { flex: "none", display: "flex", gap: "var(--espaco-2)" }
           }
         >
-          <AcaoDaLinhaNaTela acao={item.acao} cheia={acaoCheia} cartao={cartao} largura={larguraDoBotao} soltoNoCartao={false} />
+          <AcaoDaLinhaNaTela
+            acao={item.acao}
+            cheia={acaoCheia}
+            cartao={cartao}
+            largura={larguraDoBotao}
+            soltoNoCartao={false}
+          />
           <SegundaAcaoNaTela acao={item.segundaAcao} cartao={cartao} />
         </span>
       ) : item.acao ? (
@@ -322,7 +435,11 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
           cartao={cartao}
           largura={larguraDoBotao}
           soltoNoCartao
-          lugar={ficha ? { gridRow: 5, gridColumn: item.menu ? "1 / 3" : "1 / -1" } : undefined}
+          lugar={
+            ficha
+              ? { gridRow: 5, gridColumn: item.menu ? "1 / 3" : "1 / -1" }
+              : undefined
+          }
         />
       ) : null}
       {item.menu ? (
@@ -350,8 +467,12 @@ export function LinhaDeLista({ item, larguraDoSelo, larguraDoBotao, acaoCheia, f
           onClick={item.aoAbrirMaisOpcoes}
           className="inline-flex shrink-0 items-center justify-center rounded-(--raio) text-(--cor-texto-secundario) hover:bg-(--cor-superficie-rebaixada)"
           style={{
-            width: cartao ? "var(--altura-toque-min)" : "var(--altura-botao-linha)",
-            height: cartao ? "var(--altura-toque-min)" : "var(--altura-botao-linha)",
+            width: cartao
+              ? "var(--altura-toque-min)"
+              : "var(--altura-botao-linha)",
+            height: cartao
+              ? "var(--altura-toque-min)"
+              : "var(--altura-botao-linha)",
             ...(cartao ? { gridRow: 1, gridColumn: 3 } : {}),
           }}
         >
@@ -396,9 +517,16 @@ function AcaoDaLinhaNaTela({
     width: cartao ? "100%" : `${largura}px`,
     minWidth: 0,
     padding: "0 var(--espaco-2)",
-    ...(cartao ? (soltoNoCartao ? (lugar ?? { gridColumn: "1 / -1" }) : {}) : { flex: "none" }),
+    ...(cartao
+      ? soltoNoCartao
+        ? (lugar ?? { gridColumn: "1 / -1" })
+        : {}
+      : { flex: "none" }),
   };
-  const comum = { "data-acao": cheia ? "cheia" : "contorno", "aria-label": acao.rotuloAcessivel };
+  const comum = {
+    "data-acao": cheia ? "cheia" : "contorno",
+    "aria-label": acao.rotuloAcessivel,
+  };
 
   if (acao.href) {
     return (
@@ -432,7 +560,13 @@ function AcaoDaLinhaNaTela({
  * A segunda ação, só texto: link para a tela dona do item quando tem `href`,
  * botão de texto quando tem `aoClicar`.
  */
-function SegundaAcaoNaTela({ acao, cartao }: { acao: SegundaAcaoDaLinha; cartao: boolean }) {
+function SegundaAcaoNaTela({
+  acao,
+  cartao,
+}: {
+  acao: SegundaAcaoDaLinha;
+  cartao: boolean;
+}) {
   if (acao.href) {
     return (
       <Link
@@ -458,7 +592,12 @@ function SegundaAcaoNaTela({ acao, cartao }: { acao: SegundaAcaoDaLinha; cartao:
       data-acao="texto"
       aria-label={acao.rotuloAcessivel}
       onClick={acao.aoClicar}
-      style={{ ...ROTULO_DO_BOTAO, width: cartao ? "100%" : undefined, minWidth: 0, padding: "0 var(--espaco-2)" }}
+      style={{
+        ...ROTULO_DO_BOTAO,
+        width: cartao ? "100%" : undefined,
+        minWidth: 0,
+        padding: "0 var(--espaco-2)",
+      }}
     >
       {acao.rotulo}
     </Botao>
@@ -484,7 +623,44 @@ const CARTAO: CSSProperties = {
   borderRadius: "var(--raio)",
 };
 
-const TEXTO: CSSProperties = { display: "flex", flexDirection: "column", minWidth: 0 };
+const TEXTO: CSSProperties = {
+  display: "flex",
+  flexDirection: "column",
+  minWidth: 0,
+};
+
+/**
+ * No cartão, a etiqueta tem uma faixa própria, abaixo do texto e na largura
+ * toda, e quebra linha: ao lado do selo de 152 px, uma etiqueta longa ("Grave
+ * ou houve morte") passaria dos 324 px que o cartão tem em 390 px e a tela
+ * rolaria de lado.
+ */
+const ETIQUETA_NO_CARTAO: CSSProperties = {
+  gridColumn: "1 / -1",
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: "var(--espaco-2)",
+  minWidth: 0,
+};
+
+/** O selo, com a caixa de marcar à esquerda quando a linha entra no lote. */
+const SELO_COM_CAIXA: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: "var(--espaco-1)",
+};
+
+/** A caixa de 20 px dentro de um alvo de toque de 44 px (`PLATAFORMA.md` 9.3, item 7). */
+const CAIXA_DE_MARCAR: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flex: "none",
+  width: "var(--altura-toque-min)",
+  height: "var(--altura-toque-min)",
+  cursor: "pointer",
+};
 
 /** O protocolo acima do título: legenda em algarismos de largura igual. */
 const SOBRELINHA: CSSProperties = {
@@ -594,7 +770,9 @@ export function ListaDeLinhas(props: ListaDeLinhasProps) {
   const raiz = useRef<HTMLDivElement>(null);
   const prefixo = useId();
   const forma: FormaDaLinha = useTelaEstreita() ? "cartao" : "linha";
-  const todos = props.grupos ? props.grupos.flatMap((grupo) => grupo.itens) : props.itens;
+  const todos = props.grupos
+    ? props.grupos.flatMap((grupo) => grupo.itens)
+    : props.itens;
   const larguraDoSelo = useLarguraEnxuta(
     todos.map((item) => item.situacao),
     raiz,
@@ -605,17 +783,34 @@ export function ListaDeLinhas(props: ListaDeLinhasProps) {
   );
   // Uma só por tela: a da primeira linha vencida (nível 5), na ordem da fila.
   // Compara o próprio item, não a chave: a chave só é única dentro do grupo.
-  const itemCheio = props.semAcaoCheia ? null : (todos.find((item) => item.nivel === 5) ?? null);
-  const comum = { forma, larguraDoSelo, larguraDoBotao, itemCheio, semSelo: props.semSelo };
+  const itemCheio = props.semAcaoCheia
+    ? null
+    : (todos.find((item) => item.nivel === 5) ?? null);
+  const comum = {
+    forma,
+    larguraDoSelo,
+    larguraDoBotao,
+    itemCheio,
+    semSelo: props.semSelo,
+  };
 
   return (
     <div ref={raiz} style={{ position: "relative" }}>
       {props.grupos ? (
-        <div role="group" aria-label={rotulo} className="flex flex-col" style={{ gap: "var(--espaco-7)" }}>
+        <div
+          role="group"
+          aria-label={rotulo}
+          className="flex flex-col"
+          style={{ gap: "var(--espaco-7)" }}
+        >
           {props.grupos.map((grupo) => {
             const id = `${prefixo}-${grupo.chave}`;
             return (
-              <div key={grupo.chave} className="flex flex-col" style={{ gap: "var(--espaco-1)" }}>
+              <div
+                key={grupo.chave}
+                className="flex flex-col"
+                style={{ gap: "var(--espaco-1)" }}
+              >
                 <CabecalhoDeGrupo
                   id={id}
                   titulo={grupo.titulo}
