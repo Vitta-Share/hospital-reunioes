@@ -3,60 +3,60 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Redefinir senha — Hospital São Matheus</title>
+  <title>Redefinir senha, Hospital São Matheus</title>
+  <style>@font-face{font-family:'HP Simplified';src:url('https://app.hospitalsaomatheus.cloud/fonts/HPSimplified_Rg.ttf') format('truetype');font-weight:400;font-style:normal;}</style>
 </head>
-<body style="margin:0;padding:0;background:#edf2f7;font-family:'Segoe UI',Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#edf2f7;padding:32px 0;">
+<body style="margin:0;padding:0;background:#F9FAFD;font-family:'HP Simplified', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#F9FAFD;padding:32px 0;">
     <tr>
       <td align="center">
-        <table width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.10);">
+        <table width="560" cellpadding="0" cellspacing="0" style="background:#FFFFFF;border-radius:12px;overflow:hidden;">
 
-          <!-- Faixa gradiente no topo -->
+          <!-- Faixa de cor no topo -->
           <tr>
-            <td style="background:linear-gradient(90deg,#2B2E7E 0%,#2558A0 60%,#3b82f6 100%);height:5px;font-size:0;line-height:0;">&nbsp;</td>
+            <td style="background:#252158;height:5px;font-size:0;line-height:0;">&nbsp;</td>
           </tr>
 
           <!-- Header com logo -->
           <tr>
-            <td style="background:#ffffff;padding:32px 40px 24px;text-align:center;border-bottom:1px solid #e8edf5;">
+            <td style="background:#FFFFFF;padding:32px 40px 24px;text-align:center;border-bottom:1px solid #E3E6ED;">
               <img src="https://app.hospitalsaomatheus.cloud/email-templates/logo-email.png" alt="Hospital São Matheus" width="160" style="max-width:160px;height:auto;display:block;margin:0 auto;" />
-              <p style="color:#64748b;margin:10px 0 0;font-size:12px;font-weight:500;letter-spacing:.8px;text-transform:uppercase;">
-                Segurança da Conta
+              <p style="color:#5D6373;margin:10px 0 0;font-size:12px;font-weight:400;letter-spacing:.8px;text-transform:uppercase;">
+                SEGURANÇA DA CONTA
               </p>
             </td>
           </tr>
 
           <!-- Body -->
           <tr>
-            <td style="padding:36px 40px 32px;background:#ffffff;">
+            <td style="padding:36px 40px 32px;background:#FFFFFF;">
               
-  <h1 style="color:#1e293b;font-size:22px;font-weight:700;margin:0 0 8px;">
+  <h1 style="color:#252158;font-size:22px;font-weight:400;margin:0 0 8px;">
     Redefinir sua senha
   </h1>
-  <p style="color:#64748b;font-size:15px;line-height:1.6;margin:0 0 28px;">
-    Recebemos uma solicitação para redefinir a senha da sua conta no Hospital São Matheus.
-    Clique no botão abaixo para criar uma nova senha.
+  <p style="color:#5D6373;font-size:15px;line-height:1.6;margin:0 0 28px;">
+    Recebemos uma solicitação para redefinir a senha da sua conta no Hospital São Matheus. Clique no botão abaixo para criar uma nova senha.
   </p>
   <table width="100%" cellpadding="0" cellspacing="0">
     <tr>
       <td align="center" style="padding:8px 0 32px;">
         <a href="{{ .SiteURL }}/reset-password/update?token_hash={{ .TokenHash }}&type=recovery"
-           style="display:inline-block;background:linear-gradient(135deg,#2B2E7E,#2558A0);color:#ffffff;font-size:16px;font-weight:600;text-decoration:none;padding:16px 40px;border-radius:12px;letter-spacing:.2px;">
-          Redefinir minha Senha
+           style="display:inline-block;background-color:#1E4694;color:#FFFFFF;font-size:16px;font-weight:400;text-decoration:none;padding:16px 40px;border-radius:12px;letter-spacing:.2px;">
+          REDEFINIR MINHA SENHA
         </a>
       </td>
     </tr>
   </table>
   <table width="100%" cellpadding="0" cellspacing="0">
     <tr>
-      <td style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:20px 24px;">
-        <p style="color:#475569;font-size:13px;margin:0 0 8px;"><strong style='color:#1e293b;'>Validade do link:</strong> 1 hora a partir do envio.</p><p style="color:#475569;font-size:13px;margin:0 0 0px;"><strong style='color:#1e293b;'>Não solicitou isso?</strong> Ignore este email. Sua senha permanece a mesma.</p>
+      <td style="background:#F2F3F8;border:1px solid #E3E6ED;border-radius:12px;padding:20px 24px;">
+        <p style="color:#5D6373;font-size:13px;margin:0 0 8px;"><strong style='color:#151A29;font-weight:400;'>Validade do link:</strong> 1 hora a partir do envio.</p><p style="color:#5D6373;font-size:13px;margin:0 0 0px;"><strong style='color:#151A29;font-weight:400;'>Não solicitou isso?</strong> Ignore este email. Sua senha permanece a mesma.</p>
       </td>
     </tr>
   </table>
-  <p style="color:#94a3b8;font-size:12px;margin:20px 0 0;line-height:1.5;">
+  <p style="color:#5D6373;font-size:12px;margin:20px 0 0;line-height:1.5;">
     Se o botão não funcionar, copie e cole este link no navegador:<br/>
-    <a href="{{ .SiteURL }}/reset-password/update?token_hash={{ .TokenHash }}&type=recovery" style="color:#2558A0;word-break:break-all;">{{ .SiteURL }}/reset-password/update?token_hash={{ .TokenHash }}&type=recovery</a>
+    <a href="{{ .SiteURL }}/reset-password/update?token_hash={{ .TokenHash }}&type=recovery" style="color:#1E4694;word-break:break-all;">{{ .SiteURL }}/reset-password/update?token_hash={{ .TokenHash }}&type=recovery</a>
   </p>
 
             </td>
@@ -64,9 +64,9 @@
 
           <!-- Footer -->
           <tr>
-            <td style="background:#f8fafc;border-top:1px solid #e8edf5;padding:20px 40px;text-align:center;">
-              <p style="color:#94a3b8;font-size:12px;margin:0;line-height:1.6;">
-                Hospital São Matheus — Sistema de Gestão de Reuniões<br/>
+            <td style="background:#F2F3F8;border-top:1px solid #E3E6ED;padding:20px 40px;text-align:center;">
+              <p style="color:#5D6373;font-size:12px;margin:0;line-height:1.6;">
+                Hospital São Matheus, Sistema de Gestão de Reuniões<br/>
                 Este email foi enviado automaticamente. Por favor, não responda.
               </p>
             </td>
