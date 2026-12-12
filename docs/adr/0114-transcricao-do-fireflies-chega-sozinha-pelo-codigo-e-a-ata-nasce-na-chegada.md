@@ -1,7 +1,7 @@
 ---
 status: accepted
 amends: 0082
-amended_by: 0115
+amended_by: 0115, 0127
 ---
 
 # A Transcrição do Fireflies chega sozinha pelo Código da gravação, e a Ata nasce na chegada
