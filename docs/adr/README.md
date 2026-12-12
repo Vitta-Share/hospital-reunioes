@@ -38,6 +38,7 @@ Só `status: accepted` vale como decisão; `superseded` é histórico (CLAUDE.md
 | [0097](0097-canal-de-conduta-fundacao.md) | accepted | Canal de Conduta: fundação, sigilo do conteúdo e exceções de IA (emenda 0082, 0088 e 0095) |
 | [0125](0125-encaminhamento-da-ouvidoria-ao-nsp-e-ao-canal-com-dados-minimos.md) | accepted | Encaminhamento da Ouvidoria ao Núcleo e ao Canal de Conduta com Dados mínimos (emenda 0087, 0088, 0097 e 0107) |
 | [0115](0115-fireflies-no-comite-de-conduta-o-audio-do-depoimento-entra-cifrado.md) | accepted | Fireflies no Comitê de Conduta: o áudio do depoimento entra cifrado vindo do Fireflies, pela conta única (emenda 0097 e 0114) |
+| [0127](0127-gravar-a-reuniao-no-app-e-transcrever-no-fireflies-pela-api.md) | proposed | Gravar a reunião no próprio app e transcrever no Fireflies pela API (emenda 0114 e 0115) |
 | [0101](0101-dados-do-atendimento-e-espelho-so-para-super-admin.md) | accepted | Dados do Atendimento e o Espelho da Global Health ficam só com o Super admin (emenda 0031 e 0038) |
 | [0121](0121-substituto-na-vespera-gestor-no-vencimento-e-critico-aos-tres.md) | accepted | Substituto na véspera, gestor no vencimento e crítico direto aos três responsáveis (emenda 0034) |
 

@@ -60,15 +60,15 @@ A entidade central. Nasce PROGRAMADA e caminha por uma máquina de estados até 
 _Evitar_: encontro, meeting, evento.
 
 **Transcrição**:
-O texto bruto da Reunião. Chega sozinha do Fireflies, quando a [Gravação] leva o [Código da gravação] no título, ou é anexada à mão. É a entrada do Pipeline de IA.
-_Evitar_: gravação, áudio (o áudio é a [Gravação], que não entra nas Reuniões).
+O texto bruto da Reunião. Chega sozinha do Fireflies, quando a [Gravação] é feita pelo botão Gravar do app ou leva o [Código da gravação] no título, ou é anexada à mão. É a entrada do Pipeline de IA.
+_Evitar_: gravação, áudio (o áudio é a [Gravação], que só passa pelo app nas Reuniões).
 
 **Gravação**:
-O áudio de uma Reunião, de um depoimento ou da reunião do [Comitê de Conduta], feito no Fireflies (aplicativo do celular ou navegador do computador) e guardado lá até o app apagar. Nas Reuniões e na reunião do Comitê ela é só passagem: sai do Fireflies assim que a Transcrição chega ao app, e o áudio não entra. No depoimento o app traz o áudio e o guarda cifrado no cartão da pessoa ouvida.
+O áudio de uma Reunião, de um depoimento ou da reunião do [Comitê de Conduta]. Nasce pelo botão Gravar do app, que manda o áudio ao Fireflies para transcrever, ou no próprio Fireflies (aplicativo do celular, navegador ou robô da reunião online). Nas Reuniões e no Núcleo o áudio só passa pelo app, e a cópia fica no Fireflies até a Ata ser aprovada ou assinada, com limite de 30 dias. Na reunião do Comitê ela é só passagem e sai dos dois quando a Transcrição chega. No depoimento o app guarda o áudio cifrado no cartão da pessoa ouvida, e nada fica no Fireflies (ADR 0127).
 _Evitar_: chamar a Transcrição de gravação; "áudio da ata".
 
 **Código da gravação**:
-O código curto e único de uma Reunião agendada, de um depoimento ou da reunião do [Comitê de Conduta] que quem grava digita no título da [Gravação] para a Transcrição chegar sozinha ao destino certo. É a letra do módulo e cinco números, sem sequência, e o último número confere os outros (`R-48273` em Reuniões, `N-30517` no Núcleo, `C-61904` no Comitê). No Comitê ele não tem relação com o protocolo do caso, vale até concluir o depoimento ou a reunião e só aparece para quem abre o caso, nunca por e-mail.
+O código curto e único de uma Reunião agendada, de um depoimento ou da reunião do [Comitê de Conduta] que quem grava digita no título da [Gravação] para a Transcrição chegar sozinha ao destino certo, quando grava fora do app. Pelo botão Gravar o código não é preciso. É a letra do módulo e cinco números, sem sequência, e o último número confere os outros (`R-48273` em Reuniões, `N-30517` no Núcleo, `C-61904` no Comitê). No Comitê ele não tem relação com o protocolo do caso, vale até concluir o depoimento ou a reunião e só aparece para quem abre o caso, nunca por e-mail.
 _Evitar_: protocolo, número da reunião; confundir com o Código do POP (`HSM_[SIGLA]-NNN`).
 
 **Transcrições sem destino**:

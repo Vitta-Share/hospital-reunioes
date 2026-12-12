@@ -1,6 +1,7 @@
 ---
 status: accepted
 amends: 0097, 0114
+amended_by: 0127
 ---
 
 # Fireflies no Comitê de Conduta: o áudio do depoimento entra cifrado vindo do Fireflies, pela conta única
